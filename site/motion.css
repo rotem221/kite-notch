@@ -1,0 +1,40 @@
+/* Everything that moves as the page opens and scrolls. The accessibility settings
+   turn this whole file off, and the page is then still and complete. */
+/* The first screen comes in once. */
+@media(prefers-reduced-motion:no-preference){
+.hero h1 span,.hero>.lead,.hero>.go,.hero>.fine,.stage,.deck{animation:come .9s var(--ease) both}.hero h1 span+span{animation-delay:.12s}.hero>.lead{animation-delay:.22s}.hero>.go{animation-delay:.3s}.hero>.fine{animation-delay:.36s}.stage{animation-delay:.28s;animation-duration:1.2s}
+@keyframes come{from{opacity:0;translate:0 44px}}
+.w{display:inline-block}
+@supports(animation-timeline:view()){
+  /* The laptop opens towards you as you start to scroll. */
+  .stage{perspective:1700px}.laptop{transform-origin:50% 100%;animation:open linear both;animation-timeline:scroll(root);animation-range:0 62vh}@keyframes open{from{transform:rotateX(17deg) scale(.95)}}
+  /* Titles arrive word by word. */
+  h2 .w{animation:word linear both;animation-timeline:view();animation-range:entry calc(var(--i)*7%) entry calc(130% + var(--i)*26%)}@keyframes word{from{opacity:0;transform:translateY(.75em) rotate(5deg)}}
+  .lit .w{animation:lit linear both;animation-timeline:view();animation-range:entry calc(60% + var(--i)*7%) entry calc(130% + var(--i)*7%)}@keyframes lit{from{opacity:.22}}
+  .head p,.brains p,.source .lead,.code,.links,details{animation:up linear both;animation-timeline:view();animation-range:entry 0% entry 130%}@keyframes up{from{opacity:0;translate:0 46px}}
+  .four li,.source dl div,.tail li{animation:up linear both;animation-timeline:view();animation-range:entry calc(var(--n,0)*14%) entry calc(100% + var(--n,0)*22%)}
+  li:nth-child(2),dl div:nth-child(2){--n:1}li:nth-child(3),dl div:nth-child(3){--n:2}li:nth-child(4),dl div:nth-child(4){--n:3}
+  /* The dark and the blue parts open up to the edges. */
+  .night::before,.source::before{animation:spread linear both;animation-timeline:view();animation-range:entry 0% entry 62%}@keyframes spread{from{clip-path:inset(0 max(0px,7vw - 26px) 0 max(0px,7vw - 26px) round 60px)}to{clip-path:inset(0 0 0 0 round 0px)}}
+  /* The string pulls itself through the four steps, and ties a bow at each. */
+  .tail{view-timeline:--tail}.tail .t{stroke-dasharray:1;animation:pull linear both;animation-timeline:--tail;animation-range:entry 20% cover 58%}@keyframes pull{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  .bow{animation:tie linear both;animation-timeline:--tail}@keyframes tie{0%{transform:scale(0) rotate(-120deg)}70%{transform:scale(1.35) rotate(10deg)}100%{transform:none}}
+  .tail g:nth-of-type(1)>.bow{animation-range:cover 18% cover 28%}.tail g:nth-of-type(2)>.bow{animation-range:cover 26% cover 37%}.tail g:nth-of-type(3)>.bow{animation-range:cover 35% cover 46%}.tail g:nth-of-type(4)>.bow{animation-range:cover 44% cover 55%}
+  .split{overflow:visible;view-timeline:--split}.split>div{animation:meet linear both;animation-timeline:--split;animation-range:entry 0% cover 42%}.split>div:first-child{--d:-70px;border-radius:30px 0 0 30px}.split>div+div{--d:70px;border-radius:0 30px 30px 0}[dir=rtl] .split>div:first-child{--d:70px;border-radius:0 30px 30px 0}[dir=rtl] .split>div+div{--d:-70px;border-radius:30px 0 0 30px}@keyframes meet{from{translate:var(--d) 0;opacity:.2;border-radius:30px}}
+  .brains{perspective:1500px;z-index:2}.brains img{--t:-26deg;animation:turn linear both;animation-timeline:view();animation-range:entry 0% cover 52%}[dir=rtl] .brains img{--t:26deg}@keyframes turn{from{transform:translateY(90px) rotateY(var(--t)) rotateX(9deg) scale(.9)}}
+  .land svg{animation:none}
+}}
+/* On a computer the answers get a whole screen: it stays put while a question
+   is asked in the notch and its card lands, three times. */
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference) and (min-width:981px) and (min-height:600px){
+  .board{padding-inline:0;padding-bottom:0}.board .head{margin-inline:max(var(--side),calc(50vw - 580px))}
+  .pin{height:330vh;margin-top:clamp(34px,4.5vw,64px);view-timeline:--pin}
+  .table{position:sticky;top:0;height:100vh;height:100svh;max-width:none;margin:0;border-radius:0;animation:fill linear both;animation-timeline:--pin;animation-range:entry 0% entry 100%}@keyframes fill{from{clip-path:inset(0 9% 0 9% round 80px)}to{clip-path:inset(0 0 0 0 round 0px)}}
+  .says{display:block;position:absolute;inset:0 0 auto}.says p{position:absolute;top:70px;left:50%;padding:13px 24px;border-radius:24px;background:#0b0b0c;color:#fff;font-size:21px;font-weight:600;white-space:nowrap;box-shadow:0 18px 40px rgb(16 28 53/.3);opacity:0;transform:translateX(-50%);animation:asked linear both;animation-timeline:--pin}
+  @keyframes asked{0%{opacity:0;transform:translateX(-50%) translateY(-26px) scale(.7)}9%,88%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.85)}}
+  .says .s1{animation-range:contain 0% contain 30%}.says .s2{animation-range:contain 30% contain 60%}.says .s3{animation-range:contain 60% contain 92%}
+  .c1{width:min(36vw,60vh,600px);inset-inline-start:9vw;top:25vh}.c2{width:min(33vw,54vh,540px);inset-inline-end:9vw;top:17vh}.c3{width:min(32vw,53vh,530px);inset-inline-end:13vw;top:auto;bottom:11vh}
+  .card{animation:land linear both;animation-timeline:--pin}@keyframes land{0%{opacity:0;translate:var(--x) 55vh;rotate:var(--r);scale:.7}25%{opacity:1}72%{translate:0 -10px;rotate:calc(var(--r)*-.12);scale:1.02}100%{translate:0 0;rotate:0deg;scale:1}}
+  .c1{--x:-12vw;--r:-16deg;animation-range:contain 7% contain 24%}.c2{--x:14vw;--r:15deg;animation-range:contain 37% contain 54%}.c3{--x:6vw;--r:-13deg;animation-range:contain 67% contain 84%}
+}}
+@media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){@media(max-width:980px){.card{animation:drift linear both;animation-timeline:view();animation-range:entry 0% cover 38%}@keyframes drift{from{opacity:0;translate:0 70px;rotate:-7deg;scale:.9}}.c2{animation-name:drift2}@keyframes drift2{from{opacity:0;translate:0 70px;rotate:7deg;scale:.9}}.tail li::before{animation:tie linear both;animation-timeline:view();animation-range:entry 40% cover 40%}}}}

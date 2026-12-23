@@ -1,0 +1,131 @@
+<div align="center">
+
+<img src="docs/media/icon.png" width="112" alt="האייקון של Kite">
+
+# Kite
+
+**מבקשים בקול או בכתב, ו-Kite עושה את זה על המק.**
+
+גרסה 1.2.0 · macOS 26 ומעלה · Apple Silicon · קוד פתוח (GPL-3.0)
+
+[האתר](https://kite.dadon.app/he/) · עברית · [English](README.md)
+
+</div>
+
+<div dir="rtl">
+
+העוזר הזה יושב בנוטש, למעלה באמצע המסך. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח. לפני שליחה, תשלום או מחיקה הוא מבקש אישור, אלא אם כיבית את זה בהגדרות.
+
+## איך זה נראה
+
+[**לסרטון**](site/media/he/kite-film.mp4) (47 שניות, בלי קול)
+
+### מדברים ומקבלים תשובה
+
+<img src="docs/media/talk.gif" width="720" alt="לחיצה על העפיפון, שאלה בקול ותשובה על המסך">
+
+### הוא עובד מול העיניים
+
+<img src="docs/media/work.gif" width="720" alt="Kite עובר על ארבעה מיילים והופך אותם למשימות">
+
+### ההחלטה נשארת אצל המשתמש
+
+<img src="docs/media/approve.gif" width="720" alt="Kite כותב הודעה ומחכה לאישור לפני השליחה">
+
+<sub>הסרטונים הם הדמיה: הם מצוירים מהרכיבים של האפליקציה, עם תוכן מומצא ובקצב מהיר מהמציאות.</sub>
+
+### הוא מצייר בזמן אמת
+
+<img src="docs/media/draw.gif" width="320" alt="Kite מצייר חתול, קו אחר קו">
+
+<sub>״תצייר לי חתול״: ציור אמיתי שהמוח Claude עשה, כמו שהוא הופיע על המסך. מוצג במהירות כפולה.</sub>
+
+## מסכים מהאפליקציה
+
+| פתיחה ראשונה | בחירת מוח | הרשאות |
+|:---:|:---:|:---:|
+| <img src="docs/media/screen-talk.png" width="240" alt="מסך הפתיחה"> | <img src="docs/media/screen-brain.png" width="240" alt="בחירה בין Claude ל-Codex"> | <img src="docs/media/screen-permissions.png" width="240" alt="מסך ההרשאות"> |
+
+| הגדרות | תשובה ככרטיס | טבלה בכרטיס |
+|:---:|:---:|:---:|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/screen-settings-dark.png"><img src="docs/media/screen-settings.png" width="240" alt="דף ההגדרות"></picture> | <img src="docs/media/card-list.png" width="240" alt="כרטיס סיכום"> | <img src="docs/media/card-table.png" width="240" alt="כרטיס עם טבלה"> |
+
+<details>
+<summary><b>כל הפתיחה הראשונה, ברצף</b></summary>
+<br>
+<img src="docs/media/onboarding.gif" width="420" alt="מסכי הפתיחה הראשונה ברצף">
+</details>
+
+| הדרכה כשנותנים הרשאה | הודעה כשיש עדכון |
+|:---:|:---:|
+| <img src="docs/media/permission.gif" width="360" alt="גרירת Kite לתוך רשימת ההרשאות"> | <img src="docs/media/screen-update.png" width="270" alt="הודעה על גרסה חדשה עם עדכון עכשיו ומחר"> |
+
+## איך זה בנוי
+
+המוח חושב, והאפליקציה מבצעת. המוח לא נוגע במחשב ישירות: הוא מציע צעד, והליבה בודקת אם מותר לבצע אותו.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/architecture-dark.png">
+  <img src="docs/media/architecture.png" width="720" alt="תרשים: המשתמש, Kite על המק (ממשק, ליבה, ידיים, עיניים ואוזניים), והמוח">
+</picture>
+
+### הלולאה
+
+<img src="docs/media/loop.gif" width="720" alt="רואה, מחליט, פועל, בודק, וחוזר חלילה">
+
+כל משימה היא חזרה על אותם ארבעה צעדים, עד שהיא נגמרת או שעוצרים אותה.
+
+| חלק | מה הוא עושה | איפה בקוד |
+|---|---|---|
+| לולאה | מנהלת משימה מתחילתה ועד סופה | [`AgentLoop.swift`](Sources/KiteKit/AgentLoop.swift) |
+| בטיחות | מחליטה מה דורש אישור ומה חסום | [`SafetyPolicy.swift`](Sources/KiteKit/SafetyPolicy.swift) |
+| זיכרון | שומר העדפות ודרכים שעבדו | [`Memory.swift`](Sources/KiteKit/Memory.swift) |
+| מוח | מדבר עם Claude Code או Codex שמותקנים במק | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
+| למי דיברו | מבדיל בין פנייה ל-Kite לשיחה בחדר | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
+| עיניים | צילום המסך | [`ScreenCapturer.swift`](Sources/Kite/System/ScreenCapturer.swift) |
+| ידיים | עכבר ומקלדת | [`InputController.swift`](Sources/Kite/System/InputController.swift) |
+| ממשק | הנוטש, הכרטיסים והסמן | [`UI`](Sources/Kite/UI) |
+
+הליבה (`KiteKit`) לא תלויה במסך או במקלדת, ולכן אפשר לבדוק אותה לבד, עם בדיקות אוטומטיות.
+
+## פרטיות ובטיחות
+
+- **מה יוצא מהמק:** בזמן משימה נשלחים למוח שבחרת (Claude או Codex) הבקשה וצילומי מסך. כשההקשבה פועלת נשלחים גם משפטים שנשמעו, כדי להבין אם פנו ל-Kite. כשצריך מידע מהרשת, המוח מחפש אותו בעצמו.
+- **מה נשאר במק:** ההיסטוריה, הזיכרון, ההגדרות ורישום הפעילות.
+- **עצירה מיידית:** Esc פעמיים, כפתור העצירה, או לומר ״עצור״.
+- **סיסמאות:** Kite לא אמור להקליד אותן. מקלידים אותן לבד.
+- הוא יכול לטעות. קוראים לפני שמאשרים.
+
+## התקנה
+
+**עם קובץ ההתקנה** ([הורדת Kite למק](https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg)): פותחים את הקובץ, גוררים את Kite לתיקיית היישומים ופותחים. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט. בוחרים "פתח".
+
+**עדכונים:** כשיוצאת גרסה חדשה קופצת הודעה קטנה עם ״עדכון עכשיו״ ו״מחר״. רואים בה את ההורדה, ובסוף מגיעה הודעה שהעדכון הסתיים. אפשר גם לבדוק בהגדרות. לא צריך חשבון.
+
+**מהקוד** (צריך Xcode 27.3 ומעלה, עם ה-SDK של macOS 27.3):
+
+</div>
+
+```bash
+git clone https://github.com/rotem221/kite-notch.git
+cd kite-notch
+./build.sh --open
+```
+
+<div dir="rtl">
+
+בפתיחה הראשונה בוחרים מוח, Claude או Codex, ומאשרים הרשאות. צריך מפתח API משלך: של [Anthropic](https://platform.claude.com/settings/keys) בשביל Claude, או של [OpenAI](https://platform.openai.com/api-keys) בשביל Codex. משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kite עצמו לא עולה כלום. המפתח נשמר ב-Keychain של המק. Kite מדבר עברית ואנגלית: השפה נקבעת לפי המק, ואפשר להחליף אותה במסך הראשון ובהגדרות.
+
+## עוד לקרוא
+
+- [המדריך המלא](docs/DETAILS.md): שימוש, בטיחות, בדיקות ומגבלות
+- [הארכיטקטורה לעומק](docs/ARCHITECTURE.md) (באנגלית)
+- [קרדיטים](docs/CREDITS.md) (באנגלית)
+
+## רישיון
+
+Kite הוא תוכנה חופשית ברישיון [GPL-3.0](LICENSE): מותר להשתמש, לשנות ולהפיץ, ומי שמפיץ גרסה משלו משאיר גם את הקוד שלה פתוח. Kite ניתן כמו שהוא, בלי אחריות. רוצים לעזור? [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן על ידי Anthropic,‏ OpenAI או Apple.
+
+</div>

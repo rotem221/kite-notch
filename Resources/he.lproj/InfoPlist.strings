@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Kite מסתכל במצלמה רק כשאתה מבקש להראות לו משהו, ורק לכמה שניות.";
+"NSMicrophoneUsageDescription" = "Kite מאזין לבקשות קוליות רק כשאתה מפעיל את המיקרופון.";
+"NSSpeechRecognitionUsageDescription" = "Kite ממיר את הדיבור שלך לטקסט כדי להבין בקשות קוליות.";

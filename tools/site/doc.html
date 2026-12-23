@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{doc_title}} | Kite</title>
+<meta name="description" content="{{doc_lead}}">
+<meta name="theme-color" content="#e4eeff">
+<link rel="icon" type="image/svg+xml" href="{{root}}media/kite.svg">
+<link rel="canonical" href="{{here}}">
+<link rel="alternate" hreflang="{{lang}}" href="{{here}}">
+<link rel="alternate" hreflang="{{other_lang}}" href="{{other_full}}">
+<link rel="preload" as="font" type="font/woff" href="{{root}}fonts/{{font}}.woff" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css">
+<link rel="stylesheet" href="{{root}}motion.css" id="motion">
+<script src="{{root}}common.js"></script>
+</head>
+<body class="paper">
+<a class="skip" href="#main">{{skip}}</a>
+
+{{>header}}
+
+<main id="main" class="doc">
+<h1>{{doc_title}}</h1>
+<p class="lead">{{doc_lead}}</p>
+<p class="fine">{{updated}}</p>
+{{doc_body}}
+</main>
+{{>footer}}
+{{>tools}}
+</body>
+</html>

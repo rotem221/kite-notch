@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Kite looks through the camera only when you ask to show it something, and only for a few seconds.";
+"NSMicrophoneUsageDescription" = "Kite listens for spoken requests only when you turn the microphone on.";
+"NSSpeechRecognitionUsageDescription" = "Kite turns your speech into text to understand spoken requests.";

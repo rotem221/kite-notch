@@ -1,0 +1,123 @@
+<div align="center">
+
+<img src="docs/media/icon.png" width="112" alt="Kite's icon">
+
+# Kite
+
+**Ask out loud or in writing, and Kite does it on your Mac.**
+
+Version 1.2.0 · macOS 26 or later · Apple silicon · Open source (GPL-3.0)
+
+[Website](https://kite.dadon.app) · [עברית](README.he.md) · English
+
+</div>
+
+This assistant lives in the notch, at the top of the screen. It sees what is open, clicks and types with a cursor of its own, and checks that it worked. Before sending, paying or deleting it asks you, unless you turned that off in Settings.
+
+## What it looks like
+
+[**Watch the film**](site/media/en/kite-film.mp4) (47 seconds, no sound)
+
+### Talk and get an answer
+
+<img src="docs/media/en/talk.gif" width="720" alt="A click on the kite, a spoken question and an answer on the screen">
+
+### It works in front of you
+
+<img src="docs/media/en/work.gif" width="720" alt="Kite goes through four emails and turns them into tasks">
+
+### The decision stays yours
+
+<img src="docs/media/en/approve.gif" width="720" alt="Kite writes a message and waits for approval before sending it">
+
+<sub>These animations are simulations: they are drawn from the app's own views, with invented content, and run faster than real life.</sub>
+
+### It draws in real time
+
+<img src="docs/media/draw.gif" width="320" alt="Kite draws a cat, stroke by stroke">
+
+<sub>"Draw me a cat": a real drawing made by the Claude brain, as it appeared on the screen. Shown at double speed.</sub>
+
+## Screens from the app
+
+| First run | Choosing a brain | Permissions |
+|:---:|:---:|:---:|
+| <img src="docs/media/en/screen-talk.png" width="240" alt="The first screen"> | <img src="docs/media/en/screen-brain.png" width="240" alt="The choice between Claude and Codex"> | <img src="docs/media/en/screen-permissions.png" width="240" alt="The permissions screen"> |
+
+| Settings | An answer as a card | A table in a card |
+|:---:|:---:|:---:|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/en/screen-settings-dark.png"><img src="docs/media/en/screen-settings.png" width="240" alt="The settings page"></picture> | <img src="docs/media/en/card-list.png" width="240" alt="A summary card"> | <img src="docs/media/en/card-table.png" width="240" alt="A card with a table"> |
+
+<details>
+<summary><b>The whole first run, in order</b></summary>
+<br>
+<img src="docs/media/en/onboarding.gif" width="420" alt="The first-run screens in order">
+</details>
+
+| Help while giving a permission | A message when there is an update |
+|:---:|:---:|
+| <img src="docs/media/en/permission.gif" width="360" alt="Dragging Kite into the list of permissions"> | <img src="docs/media/en/screen-update.png" width="270" alt="A message about a new version, with Update Now and Later"> |
+
+## How it is built
+
+The brain thinks, the app acts. The brain never touches the computer directly: it suggests a step, and the core checks whether that step is allowed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/en/architecture-dark.png">
+  <img src="docs/media/en/architecture.png" width="720" alt="Diagram: the person, Kite on the Mac (interface, core, hands, eyes and ears), and the brain">
+</picture>
+
+### The loop
+
+<img src="docs/media/en/loop.gif" width="720" alt="Sees, decides, acts, checks, and around again">
+
+Every task repeats the same four steps until it is done or you stop it.
+
+| Part | What it does | Where in the code |
+|---|---|---|
+| Loop | Runs a task from start to end | [`AgentLoop.swift`](Sources/KiteKit/AgentLoop.swift) |
+| Safety | Decides what needs approval and what is blocked | [`SafetyPolicy.swift`](Sources/KiteKit/SafetyPolicy.swift) |
+| Memory | Keeps preferences and ways that worked | [`Memory.swift`](Sources/KiteKit/Memory.swift) |
+| Brain | Talks to the Claude Code or Codex installed on the Mac | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
+| Who is it for | Tells a request to Kite from talk in the room | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
+| Eyes | Captures the screen | [`ScreenCapturer.swift`](Sources/Kite/System/ScreenCapturer.swift) |
+| Hands | Mouse and keyboard | [`InputController.swift`](Sources/Kite/System/InputController.swift) |
+| Interface | The notch, the cards and the cursor | [`UI`](Sources/Kite/UI) |
+
+The core (`KiteKit`) does not depend on a screen or a keyboard, so it can be tested on its own, automatically.
+
+## Privacy and safety
+
+- **What leaves the Mac:** during a task, your request and screenshots go to the brain you chose (Claude or Codex). While Kite listens, sentences it heard go there too, to tell whether they were meant for Kite. When something has to be looked up online, the brain searches for it itself.
+- **What stays on the Mac:** history, memory, settings and the activity log.
+- **Stop at once:** Esc twice, the stop button, or say "stop".
+- **Passwords:** Kite is not meant to type them. Type them yourself.
+- It can make mistakes. Read before you approve.
+
+## Installing
+
+**With the installer** ([download Kite for Mac](https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg)): open the file, drag Kite into the Applications folder and open it. The first time, macOS asks whether to open an app from the internet. Choose "Open".
+
+**Updates:** when there is a new version, a small message appears with "Update Now" and "Later". It shows the download, and tells you when the update is done. You can also check in Settings. No account is needed.
+
+**From the code** (needs Xcode 27.3 or later, with the macOS 27.3 SDK):
+
+```bash
+git clone https://github.com/rotem221/kite-notch.git
+cd kite-notch
+./build.sh --open
+```
+
+On the first run you choose a brain, Claude or Codex, and give permissions. You need an API key of your own, from [Anthropic](https://platform.claude.com/settings/keys) for Claude or from [OpenAI](https://platform.openai.com/api-keys) for Codex. You pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key stays in your Mac's Keychain. Kite speaks English and Hebrew: it starts in the Mac's language, and you can change that on the first screen and in Settings.
+
+## More to read
+
+- [The full guide](docs/DETAILS.en.md): use, safety, tests and limits
+- [The architecture in depth](docs/ARCHITECTURE.md)
+- [Credits](docs/CREDITS.md)
+
+## License
+
+Kite is free software under the [GPL-3.0](LICENSE): use it, change it and share it, and if you share your own version, share its code too. It comes as it is, without warranty. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.

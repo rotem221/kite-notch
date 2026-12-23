@@ -1,0 +1,469 @@
+import AppKit
+import Carbon.HIToolbox
+import Observation
+import KiteKit
+import SwiftUI
+
+@main
+enum Main {
+    static func main() {
+        if CommandLine.arguments.contains("--selftest") {
+            exit(SelfTest.run())
+        }
+        #if KITE_TEST_HOOKS
+        if CommandLine.arguments.contains("--english") { AppLanguage.current = .english }
+        // Draws the first-run screen into files, with nothing on the screen.
+        if let i = CommandLine.arguments.firstIndex(of: "--welcome-demo"), CommandLine.arguments.indices.contains(i + 1) {
+            welcomeDemo(to: CommandLine.arguments[i + 1])
+            exit(0)
+        }
+        // Would this app be accepted as an update? (its path, the team)
+        if let i = CommandLine.arguments.firstIndex(of: "--is-ours"), CommandLine.arguments.indices.contains(i + 2) {
+            print(Updater.isOurs(URL(fileURLWithPath: CommandLine.arguments[i + 1]), team: CommandLine.arguments[i + 2]) ? "accepted" : "refused")
+            exit(0)
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--notch-demo"), CommandLine.arguments.indices.contains(i + 1) {
+            _ = NSApplication.shared
+            NotchDemo.render(to: CommandLine.arguments[i + 1])
+            exit(0)
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--cards-demo"), CommandLine.arguments.indices.contains(i + 1) {
+            _ = NSApplication.shared
+            CardsDemo.render(to: CommandLine.arguments[i + 1])
+            exit(0)
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--save-demo"), CommandLine.arguments.indices.contains(i + 2) {
+            _ = NSApplication.shared
+            CardsDemo.save(CommandLine.arguments[i + 1], home: CommandLine.arguments[i + 2])
+            exit(0)
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--draw-demo"), CommandLine.arguments.indices.contains(i + 2) {
+            _ = NSApplication.shared
+            CardsDemo.draw(CommandLine.arguments[i + 1], to: CommandLine.arguments[i + 2])
+            exit(0)
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--film"), CommandLine.arguments.indices.contains(i + 3) {
+            _ = NSApplication.shared
+            let a = CommandLine.arguments, only = a.firstIndex(of: "--only").map { a[$0 + 1] }
+            Film.render(wallpaper: a[i + 1], cat: a[i + 2], to: a[i + 3], only: only)
+            exit(0)
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--reel"), CommandLine.arguments.indices.contains(i + 1) {
+            _ = NSApplication.shared
+            Reel.render(to: CommandLine.arguments[i + 1])
+            exit(0)
+        }
+        #endif
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        AppDelegate.shared = delegate
+        app.delegate = delegate
+        // A regular Dock app: the Kite icon lives in the Dock. Kite still gives
+        // the focus back to the user's app after its own clicks.
+        app.setActivationPolicy(.regular)
+        app.run()
+    }
+
+    #if KITE_TEST_HOOKS
+    private static func welcomeDemo(to folder: String) {
+        _ = NSApplication.shared
+        let model = AppModel()
+        model.settings.language = CommandLine.arguments.contains("--english") ? .english : .hebrew
+        typealias Shot = (String, NSSize, AnyView)
+        let page = NSSize(width: WelcomeView.size.width, height: WelcomeView.size.height)
+        func welcome(_ step: WelcomeView.Step, _ brain: WelcomeView.Brain = .ready) -> AnyView {
+            AnyView(WelcomeView(model: model, finish: {}, step: step, brain: brain))
+        }
+        var shots: [Shot] = WelcomeView.Step.allCases.map { ("step-\($0.rawValue + 1)-\($0)", page, welcome($0)) }
+        shots += [("brain-missing", page, welcome(.brain, .missing)), ("brain-noKey", page, welcome(.brain, .noKey)),
+                  ("brain-waiting", page, welcome(.brain, .waiting)), ("brain-failed", page, welcome(.brain, .failed))]
+        shots += WelcomePicture.Kind.allCases.map { ("picture-\($0)", NSSize(width: 444, height: 277), AnyView(WelcomePicture(kind: $0))) }
+        shots += Permissions.Kind.allCases.map { ("guide-\($0)", NSSize(width: 320, height: PermissionGuideView.height($0)), AnyView(PermissionGuideView(kind: $0, done: false, close: {}))) }
+        shots += SettingsView.Page.allCases.map { ("settings-\($0)", SettingsView.size, AnyView(SettingsView(model: model, page: $0))) }
+        shots.append(("update", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: "1.2.0", notes: say("הדרכה ברורה להרשאות", "Clearer permissions guide"), later: {}, close: {}))))
+        let moments: [(String, Updater.Phase)] = [("downloading", .downloading(0.42)), ("installing", .installing), ("failed", .failed(Updater.Problem.download.errorDescription!))]
+        for (name, moment) in moments { shots.append(("update-\(name)", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: nil, notes: nil, moment: moment, later: {}, close: {})))) }
+        shots.append(("update-done", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: nil, notes: nil, updated: .init(version: "1.2.1", news: say("הדרכה ברורה להרשאות", "Clearer permissions guide")), later: {}, close: {}))))
+        shots.append(("step-6-all-given", page, welcome(.permissions)))
+        shots.append(("greeting", GreetingView.size, AnyView(GreetingView(finished: true) {})))
+        shots.append(("panel", NSSize(width: 380, height: 560), AnyView(PanelView(model: model).inLanguage(of: model))))
+        shots.append(("kite-in-hebrew-window", NSSize(width: 120, height: 100), AnyView(KiteShape().fill(.blue).environment(\.layoutDirection, AppLanguage.current.direction))))
+        for dark in [false, true] {
+            for (name, size, view) in shots where !dark || name.hasPrefix("step") || name.hasPrefix("settings") {
+                Permissions.drawAllGiven = name == "step-6-all-given"
+                let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+                host.frame = NSRect(origin: .zero, size: size)
+                let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.contentView = host
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.25))
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + (dark ? "-dark" : "") + ".png"))
+            }
+        }
+    }
+    #endif
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    static var shared: AppDelegate?
+
+    let model = AppModel()
+    private var panel: PanelController!
+    private var bubble: BubbleController!
+    private var overlay: OverlayController!
+    private var settingsWindow: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        panel = PanelController(model: model)
+        panel.openSettingsAction = { [weak self] in self?.showSettings() }
+        overlay = OverlayController(model: model.overlayModel)
+        model.overlay = overlay
+        bubble = BubbleController(model: model)
+        // Kite lives in the notch: hiding the app (⌘H, or the system) must
+        // not take the notch away. "Hide Kite" folds it instead.
+        NotificationCenter.default.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { NSApp.unhideWithoutActivation() }
+        }
+        model.applyLiveSettings()
+        setUpDock()
+        setUpHotKeys()
+        // The microphone stays closed until the user presses the kite (or the hotkey).
+        // Opening: the island grows out of the notch.
+        if model.pillMinimized {
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.playMinimize(false) }
+        }
+        giveFocusBack(after: 0.2)
+        model.sounds.play(.open)
+        if model.settings.showPanelOnLaunch { panel.show() }
+        UpdatePrompt.shared.showDone(model: model)
+        Updater.shared.watch { [weak self] release in if let self { UpdatePrompt.shared.offer(release, model: self.model) } }
+        if !model.settings.setupDone { showWelcome(at: WelcomeView.Step(rawValue: UserDefaults.standard.integer(forKey: WelcomeView.savedStep))) } else if !model.missingPermissions.isEmpty { showWelcome(at: .permissions) } else { Greeting.shared.showOnce(after: 2) }
+        model.watchPasswordFields()
+        ClaudeCodeProcess.onLaunch = { warm in VoiceLog.write(warm ? "model process: ready (started ahead)" : "model process: started now") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.model.startPrewarming() }
+        #if KITE_TEST_HOOKS
+        runLaunchTask()
+        #endif
+    }
+
+    #if KITE_TEST_HOOKS
+    /// Only in test builds (`./build.sh --test-hooks`): in the app people use,
+    /// no other program can hand Kite a task through its launch arguments.
+    /// `--dry-run` shows actions without performing them for this launch only;
+    /// `--task "<text>"` starts a task right away (for scripts and checks);
+    /// `--listen` starts listening right away, as if ⌃⌥Space was pressed
+    /// (`--hands-free` keeps the conversation going).
+    private func runLaunchTask() {
+        let args = CommandLine.arguments
+        // Shows the permission guide although nothing is missing.
+        if args.contains("--guide-demo") { PermissionGuide.shared.show(.screen, demo: true) }
+        if args.contains("--dry-run") { model.dryRunOverride = true }
+        if args.contains("--no-takeover") { model.takeoverPauseDisabled = true }
+        // `--settings memory` opens Settings on that tab.
+        if args.contains("--settings") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showSettings() }
+        }
+        if let i = args.firstIndex(of: "--spoken"), args.indices.contains(i + 3) {
+            let first = args[i + 1], sec = Double(args[i + 2]) ?? 2, full = args[i + 3]
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                self?.model.testSpoken(first: first, full: full, after: sec)
+            }
+        }
+        if args.contains("--look-demo") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                self?.model.testLook()
+            }
+        }
+        if args.contains("--glide-demo") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                self?.model.testGlide()
+            }
+        }
+        for i in args.indices where args[i] == "--heard" && args.indices.contains(i + 2) {
+            let sec = Double(args[i + 1]) ?? 2, text = args[i + 2]
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(sec * 1_000_000_000))
+                self?.model.testHeard(text)
+            }
+        }
+        if let i = args.firstIndex(of: "--asr-compare"), args.indices.contains(i + 1) {
+            let folder = args[i + 1]
+            Task.detached { await ASRCompare.run(folder: folder) }
+        }
+        // Test hook: `--then 6 "<text>"` says something more while the task runs.
+        for i in args.indices where args[i] == "--then" && args.indices.contains(i + 2) {
+            guard let after = Double(args[i + 1]) else { continue }
+            let text = args[i + 2]
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64((0.8 + after) * 1_000_000_000))
+                VoiceLog.write("test: said more while running")
+                self?.model.handleUserText(text)
+            }
+        }
+        // Test hook: `--task-inbox <file>`: a request written to this file runs
+        // when Kite is free (the file is emptied), so one Kite can take many.
+        if let i = args.firstIndex(of: "--task-inbox"), args.indices.contains(i + 1) {
+            let url = URL(fileURLWithPath: args[i + 1])
+            Task { @MainActor [weak self] in
+                while true {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    guard let self, !self.model.isRunning,
+                          let text = try? String(contentsOf: url, encoding: .utf8)
+                            .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { continue }
+                    try? "".write(to: url, atomically: true, encoding: .utf8)
+                    VoiceLog.write("test: request from the inbox")
+                    self.model.handleUserText(text)
+                }
+            }
+        }
+        if let i = args.firstIndex(of: "--task"), args.indices.contains(i + 1) {
+            let task = args[i + 1]
+            // `--task-delay 4`: as if Kite had been running (models ready).
+            let delay = args.firstIndex(of: "--task-delay").flatMap { args.indices.contains($0 + 1) ? Double(args[$0 + 1]) : nil } ?? 0.8
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                self?.model.handleUserText(task)
+            }
+        }
+        if args.contains("--dump-elements") {
+            // Writes what Accessibility reports for the front app (for checks).
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                _ = await AXElementReader().snapshot() // first read wakes Chromium/Electron trees
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                let snap = await AXElementReader().snapshot()
+                let lines = (snap?.elements ?? []).map { "\($0.role) \"\($0.label)\" \(Int($0.frame.midX)),\(Int($0.frame.midY))\($0.value.map { " value=" + $0 } ?? "")" }
+                let head = "app=\(snap?.app ?? "-") window=\(snap?.window ?? "-") url=\(snap?.url ?? "-") count=\(lines.count)\n"
+                try? (head + lines.joined(separator: "\n")).write(to: VoiceLog.url.deletingLastPathComponent().appendingPathComponent("elements.txt"), atomically: true, encoding: .utf8)
+            }
+        }
+        if args.contains("--listen") {
+            let handsFree = args.contains("--hands-free")
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                self?.model.toggleListening()
+                if handsFree { self?.model.conversationActive = true }
+            }
+        }
+    }
+    #endif
+
+    /// The program that asked for this quit; nil when Kite quits itself.
+    private static func whoAsked() -> String? {
+        guard let pid = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value,
+              pid > 0, pid != getpid() else { return nil }
+        var path = [CChar](repeating: 0, count: 4096)
+        return proc_pidpath(pid, &path, UInt32(path.count)) > 0 ? String(decoding: path.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self) : nil
+    }
+
+    /// Kite folds into the notch, with its closing sound, before quitting.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if QuitRequest.comesBack(sender: Self.whoAsked(), askedForScreen: Permissions.askedForScreen) {
+            WelcomeView.openAgainAfterQuit()
+            return .terminateNow
+        }
+        var wait = bubble?.leaveForGood() ?? 0
+        wait = max(wait, model.sounds.playGoodbye())
+        guard wait > 0 else { return .terminateNow }
+        // A timer, not a task: while macOS waits here, main-actor tasks may not run.
+        let timer = Timer(timeInterval: wait, repeats: false) { _ in MainActor.assumeIsolated { NSApp.reply(toApplicationShouldTerminate: true) } }
+        RunLoop.main.add(timer, forMode: .common)
+        RunLoop.main.add(timer, forMode: .modalPanel)
+        return .terminateLater
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        SessionFactory.dropWarm(quitting: true)
+        model.stop(reason: say("יציאה", "Quit"))
+        model.saveTasks()
+    }
+
+    // MARK: Menu bar
+
+    // MARK: Dock
+
+    private var lastOtherApp: NSRunningApplication?
+    private var flying = false
+
+    private func setUpDock() {
+        model.minimizeAnimation = { [weak self] minimized in self?.playMinimize(minimized) }
+        // Remember the user's app, to hand the focus back after a Dock click.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                if let app, app.processIdentifier != ProcessInfo.processInfo.processIdentifier { self?.lastOtherApp = app }
+            }
+        }
+        lastOtherApp = NSWorkspace.shared.frontmostApplication.flatMap { $0.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : $0 }
+        buildMenus()
+        model.languageChanged = { [weak self] in
+            self?.buildMenus()
+            self?.settingsWindow?.title = say("הגדרות Kite", "Kite Settings")
+        }
+    }
+
+    private func buildMenus() {
+        NSApp.mainMenu = mainMenu()
+        let menu = NSMenu()
+        menu.addItem(item(say("הצג או מזער את Kite", "Show or Minimize Kite"), "", []) { [weak self] in self?.model.pillMinimized.toggle() })
+        menu.addItem(item(say("שוחח עם Kite", "Chat with Kite"), "k", [.control, .option]) { [weak self] in self?.model.setBubbleExpanded(true, focus: true) })
+        menu.addItem(item(say("פאנל מלא", "Full Panel"), "", []) { [weak self] in self?.panel.toggle() })
+        menu.addItem(item(say("דבר", "Talk"), " ", [.control, .option]) { [weak self] in self?.model.toggleListening() })
+        menu.addItem(item(say("מצב סימון על המסך", "Mark the Screen"), "d", [.control, .option]) { [weak self] in
+            guard let self else { return }
+            self.model.setDrawing(!self.model.overlayModel.drawing)
+        })
+        menu.addItem(item(say("נקה סימונים", "Clear Marks"), "", []) { [weak self] in self?.model.clearMarks() })
+        menu.addItem(.separator())
+        menu.addItem(item(say("עצור", "Stop"), ".", [.command, .option]) { [weak self] in self?.model.stop(reason: say("נעצר מהתפריט", "Stopped from the menu")) })
+        menu.addItem(item(say("משימה חדשה", "New Task"), "", []) { [weak self] in self?.model.newTask(); self?.model.setBubbleExpanded(true, focus: true) })
+        menu.addItem(.separator())
+        menu.addItem(item(say("הגדרות…", "Settings…"), ",", [.command]) { [weak self] in self?.showSettings() })
+        menu.addItem(item(say("איך זה עובד…", "How It Works…"), "", []) { [weak self] in self?.showWelcome() })
+        menu.addItem(item(say("צא מ-Kite", "Quit Kite"), "q", [.command]) { NSApp.terminate(nil) })
+        dockMenu = menu
+    }
+
+    private var dockMenu: NSMenu?
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? { dockMenu }
+
+    /// A click on the Dock icon opens Kite's settings (Kite itself lives in
+    /// the notch); when Kite was hidden it comes back into the notch too.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if model.pillMinimized, !flying { model.pillMinimized = false }
+        showSettings()
+        return false
+    }
+
+    private func giveFocusBack(after seconds: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard NSApp.isActive, self?.settingsWindow?.isKeyWindow != true, self?.model.bubbleExpanded != true else { return }
+            if let app = self?.lastOtherApp, !app.isTerminated { app.activate() } else { NSApp.deactivate() }
+        }
+    }
+
+    /// Show / hide: the island's wings grow out of the notch, or fold back
+    /// into it.
+    private func playMinimize(_ minimized: Bool) {
+        flying = true
+        bubble.setMinimized(minimized) { [weak self] in self?.flying = false }
+    }
+
+    private func mainMenu() -> NSMenu {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu(title: "Kite")
+        appMenu.addItem(item(say("אודות Kite", "About Kite"), "", []) { About.showPanel() })
+        appMenu.addItem(.separator())
+        appMenu.addItem(item(say("הגדרות…", "Settings…"), ",", [.command]) { [weak self] in self?.showSettings() })
+        appMenu.addItem(.separator())
+        appMenu.addItem(item(say("מזער את Kite", "Minimize Kite"), "m", [.command]) { [weak self] in self?.model.pillMinimized = true })
+        appMenu.addItem(item(say("הסתר את Kite", "Hide Kite"), "h", [.command]) { [weak self] in self?.model.pillMinimized = true })
+        appMenu.addItem(item(say("צא מ-Kite", "Quit Kite"), "q", [.command]) { NSApp.terminate(nil) })
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+        // Edit: copy, paste and undo in the text box.
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: say("עריכה", "Edit"))
+        edit.addItem(NSMenuItem(title: say("בטל", "Undo"), action: Selector(("undo:")), keyEquivalent: "z"))
+        edit.addItem(NSMenuItem(title: say("בצע שוב", "Redo"), action: Selector(("redo:")), keyEquivalent: "Z"))
+        edit.addItem(.separator())
+        edit.addItem(NSMenuItem(title: say("גזור", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        edit.addItem(NSMenuItem(title: say("העתק", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        edit.addItem(NSMenuItem(title: say("הדבק", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        edit.addItem(NSMenuItem(title: say("בחר הכל", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editItem.submenu = edit
+        main.addItem(editItem)
+        return main
+    }
+
+    private func item(_ title: String, _ key: String, _ mods: NSEvent.ModifierFlags, action: @escaping () -> Void) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: #selector(runMenuItem(_:)), keyEquivalent: key)
+        item.target = self
+        item.representedObject = MenuHandler(action)
+        item.keyEquivalentModifierMask = mods
+        return item
+    }
+
+    @objc private func runMenuItem(_ sender: NSMenuItem) {
+        (sender.representedObject as? MenuHandler)?.action()
+    }
+
+    // MARK: Hot keys
+
+    private func setUpHotKeys() {
+        let hk = HotKeyCenter.shared
+        hk.register(id: HotKeyCenter.ID.stop.rawValue, keyCode: kVK_ANSI_Period, modifiers: cmdKey | optionKey) { [weak self] in
+            self?.model.stop(reason: say("נעצר (⌥⌘.)", "Stopped (⌥⌘.)"))
+        }
+        hk.register(id: HotKeyCenter.ID.voice.rawValue, keyCode: kVK_Space, modifiers: controlKey | optionKey) { [weak self] in
+            self?.model.toggleListening()
+        }
+        hk.register(id: HotKeyCenter.ID.panel.rawValue, keyCode: kVK_ANSI_K, modifiers: controlKey | optionKey) { [weak self] in
+            guard let model = self?.model else { return }
+            model.setBubbleExpanded(!model.bubbleExpanded || !(self?.bubble.panel.isKeyWindow ?? false), focus: true)
+        }
+        hk.register(id: HotKeyCenter.ID.draw.rawValue, keyCode: kVK_ANSI_D, modifiers: controlKey | optionKey) { [weak self] in
+            guard let self else { return }
+            self.model.setDrawing(!self.model.overlayModel.drawing)
+        }
+    }
+
+    // MARK: Settings
+
+    private var welcomeWindow: NSWindow?
+
+    func showWelcome(at step: WelcomeView.Step? = nil) {
+        welcomeWindow?.close()
+        let view = WelcomeView(model: model, finish: { [weak self] in
+            guard let self else { return }
+            self.model.settings.setupDone = true
+            self.model.saveSettings()
+            UserDefaults.standard.removeObject(forKey: WelcomeView.savedStep)
+            self.welcomeWindow?.close()
+            Greeting.shared.showOnce(after: 0.5)
+        }, step: step ?? .talk)
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view.inLanguage(of: model)))
+        window.title = "Kite"
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.center()
+        welcomeWindow = window
+        model.refreshPermissions()
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func showSettings() {
+        if settingsWindow == nil {
+            let controller = NSHostingController(rootView: SettingsView(model: model).inLanguage(of: model))
+            let window = NSWindow(contentViewController: controller)
+            window.title = say("הגדרות Kite", "Kite Settings")
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        model.refreshPermissions()
+        NSApp.activate()
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        // No field selected on open (the model name used to open selected).
+        DispatchQueue.main.async { [weak self] in self?.settingsWindow?.makeFirstResponder(nil) }
+    }
+}
+
+final class MenuHandler: NSObject {
+    let action: () -> Void
+    init(_ action: @escaping () -> Void) { self.action = action }
+}

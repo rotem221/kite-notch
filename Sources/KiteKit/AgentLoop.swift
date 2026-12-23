@@ -1,0 +1,1634 @@
+import CoreGraphics
+import Foundation
+
+/// Captures displays. Implemented with ScreenCaptureKit in the app.
+@MainActor
+public protocol ScreenProvider: AnyObject {
+    func displays() async throws -> [DisplayInfo]
+    /// Full display, sized to fit `limits`, with the user's marks drawn in.
+    func capture(display: DisplayInfo, limits: ImageLimits, marks: [Annotation]) async throws -> ImagePayload
+    /// A global-point rect at full resolution, sized to fit `limits`.
+    func captureRegion(_ rect: CGRect, display: DisplayInfo, limits: ImageLimits) async throws -> ImagePayload
+    /// Waits for the screen to react to an action that ran at `start`, at
+    /// least `minimum` seconds. Returns whether the screen changed, or nil
+    /// when the provider cannot tell (then it just waits `minimum`).
+    func waitForScreen(since start: Date, minimum: Double) async -> Bool?
+    /// A model-requested wait: returns as soon as the screen has been still
+    /// for a moment (a page finished loading), at most `maximum` seconds.
+    /// Returns false when the provider cannot watch (it then waits it all).
+    func waitUntilQuiet(maximum: Double) async -> Bool
+}
+
+public extension ScreenProvider {
+    func waitForScreen(since start: Date, minimum: Double) async -> Bool? {
+        if minimum > 0 { try? await Task.sleep(nanoseconds: UInt64(minimum * 1_000_000_000)) }
+        return nil
+    }
+
+    func waitUntilQuiet(maximum: Double) async -> Bool {
+        if maximum > 0 { try? await Task.sleep(nanoseconds: UInt64(maximum * 1_000_000_000)) }
+        return false
+    }
+}
+
+/// Posts mouse and keyboard events. Implemented with CGEvent in the app.
+@MainActor
+public protocol InputDriver: AnyObject {
+    func perform(_ op: InputOperation) async throws
+    /// Global points.
+    func cursorLocation() -> CGPoint
+    /// Releases every key and button the driver holds down.
+    func releaseAll()
+}
+
+/// A normal window on the screen and the app it belongs to.
+public struct WindowOwner: Sendable, Equatable {
+    public var frame: CGRect
+    /// nil when it is not a regular app (a system helper's panel).
+    public var bundleID: String?
+    public var name: String
+
+    public init(frame: CGRect, bundleID: String?, name: String) {
+        self.frame = frame
+        self.bundleID = bundleID
+        self.name = name
+    }
+}
+
+/// The app side of the loop: UI, confirmations, overlay.
+@MainActor
+public protocol AgentDelegate: AnyObject {
+    func agentEvent(_ event: AgentEvent)
+    func confirm(_ request: ConfirmationRequest) async -> ConfirmationDecision
+    func ask(_ question: String) async -> String?
+    func showAnnotations(_ annotations: [Annotation], clearPrevious: Bool, seconds: Double)
+    /// Called right before an input action runs: show it, move the panel out
+    /// of the way, give the user a moment to react.
+    func willPerform(_ action: ComputerAction, at global: CGPoint?, display: DisplayInfo) async
+    /// The pointer moved while the button is held (drawing, dragging): the
+    /// cursor follows at once, with no preview pause.
+    func strokeMoved(to global: CGPoint)
+    /// True while the user is still saying something to Kite.
+    func userIsSpeaking() -> Bool
+    /// After typing: true when the field with the keyboard does not hold the
+    /// text, false when it does, nil when it cannot tell.
+    func typingMissed(_ text: String) async -> Bool?
+    /// The user is still saying the request, and has said more than the brain was told.
+    func userIsAddingWords() -> Bool
+    /// Web research by a separate researcher; nil when not available.
+    func research(_ question: String) async -> String?
+    func riskContext() -> RiskContext
+    /// The app a click at `point` (global points) lands in: the Dock or
+    /// another window rather than the app in front.
+    func riskContext(at point: CGPoint?) -> RiskContext
+    /// The normal windows on the screen, front to back (not Kite's).
+    func windowOwners() -> [WindowOwner]
+    /// Marks the user drew on screen, in global points.
+    func userMarks() -> [Annotation]
+    /// Shows (or replaces, same id) a card on the screen.
+    func showCard(_ card: ScreenCard)
+    /// Saves a drawing (nil: the last one) as a picture. Returns where it is now.
+    func saveDrawing(id: String?, name: String?, folder: String?) -> Result<String, DrawingFile.SaveError>
+    /// Removes one card, or all with nil.
+    func clearCards(id: String?)
+    /// Kite's own blocks now on the screen (global points). They are drawn
+    /// over the screen and left out of the screenshots.
+    func screenCards() -> [ScreenCardInfo]
+    /// Where the Dock is (global points), when it takes room on a screen.
+    func dockFrame() -> CGRect?
+    /// Moves a block, its content kept; false when there is no such block.
+    func moveCard(id: String, to placement: ScreenCard.Placement) -> Bool
+    /// Default bubble colours the user asked for (nil = back to the style).
+    func setBubbleStyle(background: String?, text: String?)
+    /// Opens or activates an app by name. Returns nil when done, else an error text.
+    func openApp(named name: String) async -> String?
+    /// Where a running app's quit would land (bundle id and name), nil if it is not running.
+    func runningAppContext(named name: String) -> RiskContext?
+    /// Quits an app (Finder: closes its windows). Nil when done, else what to tell the model.
+    func quitApp(named name: String) async -> String?
+    /// Opens an http(s) address. Returns nil when done, else an error text.
+    func openURL(_ url: URL, app: String?) async -> String?
+    /// Chooses a menu bar item of the front app. Nil when done, else an error text.
+    func chooseMenu(path: [String]) async -> String?
+    /// A photo from the camera (after a visible countdown), or an error text.
+    func cameraPhoto(countdown: Double) async -> Result<ImagePayload, CameraError>
+    /// Copies a screen area (global points) to the clipboard. Nil when done.
+    func copyScreenArea(_ rect: CGRect) async -> String?
+    /// Long-term memory. Returns what to tell the model.
+    func remember(kind: MemoryItem.Kind, text: String) -> String
+    func forget(_ text: String) -> String
+}
+
+public struct CameraError: Error, Sendable { public let message: String; public init(_ m: String) { message = m } }
+
+public extension AgentDelegate {
+    func chooseMenu(path: [String]) async -> String? { "Menus are not available." }
+    func cameraPhoto(countdown: Double) async -> Result<ImagePayload, CameraError> { .failure(CameraError("No camera.")) }
+    func copyScreenArea(_ rect: CGRect) async -> String? { "Not available." }
+    func showCard(_ card: ScreenCard) {}
+    func saveDrawing(id: String?, name: String?, folder: String?) -> Result<String, DrawingFile.SaveError> { .failure(.init("Saving is not available.")) }
+    func clearCards(id: String?) {}
+    func screenCards() -> [ScreenCardInfo] { [] }
+    func dockFrame() -> CGRect? { nil }
+    func moveCard(id: String, to placement: ScreenCard.Placement) -> Bool { false }
+    func setBubbleStyle(background: String?, text: String?) {}
+    func openApp(named name: String) async -> String? { "Opening apps is not available." }
+    func runningAppContext(named name: String) -> RiskContext? { nil }
+    func quitApp(named name: String) async -> String? { "Closing apps is not available." }
+    func openURL(_ url: URL, app: String?) async -> String? { "Opening addresses is not available." }
+    func remember(kind: MemoryItem.Kind, text: String) -> String { "Memory is not available." }
+    func riskContext(at point: CGPoint?) -> RiskContext { riskContext() }
+    func forget(_ text: String) -> String { "Memory is not available." }
+}
+
+public struct AgentOptions: Sendable, Equatable {
+    public var limits: ImageLimits
+    public var maxSteps: Int
+    /// Pause after each input action so the UI can settle.
+    public var settleDelay: Double
+    /// Attach a screenshot to the last result of a batch that changed the screen
+    /// but did not end with a screenshot (saves a round trip).
+    public var autoScreenshotAfterBatch: Bool
+
+    public init(limits: ImageLimits = .standard, maxSteps: Int = 80, settleDelay: Double = 0.25, autoScreenshotAfterBatch: Bool = true) {
+        self.limits = limits
+        self.maxSteps = maxSteps
+        self.settleDelay = settleDelay
+        self.autoScreenshotAfterBatch = autoScreenshotAfterBatch
+    }
+}
+
+struct ActionRefused: Error, LocalizedError {
+    var message: String
+    var errorDescription: String? { message }
+}
+
+struct StopRequested: Error {}
+
+struct ActionFailed: Error, LocalizedError {
+    var message: String
+    var errorDescription: String? { message }
+}
+
+/// The see -> decide -> act -> re-check loop.
+///
+/// One `AgentLoop` is one conversation: call `run` again for follow-up
+/// requests and the model keeps the context.
+@MainActor
+public final class AgentLoop {
+    /// Model waits up to this long end early once the screen is still.
+    public static let smartWaitLimit: Double = 5
+    public static let haltText = "Not executed: an earlier computer action in this turn failed."
+    public static let deniedHaltText = "Not executed: the user denied an earlier action in this turn."
+    public static let stoppedText = "Not executed: the user stopped the task."
+    public static let takeoverText = "Not executed: the user took manual control of the computer. Take a new screenshot before continuing."
+    public static let userWorkedText = "Not executed yet: the user used the mouse or keyboard for a moment, so you waited for them. Look at the new screenshot: they may have fixed, changed or moved something, or done part of the task. Continue from what is on the screen now, adjust your plan, and do not redo or undo what they did."
+    public static let noChangeText = "OK, but nothing on the screen changed within 0.6 s. Check the next screenshot before assuming it worked."
+    public static let typingMissedText = "Sent, but the field that has the keyboard does not hold this text. Look at the screen: if it is not there, do not type it again the same way. Get to the field another way (the app's menu item or shortcut for it, Tab) and then type."
+    public static let typingMissedAgainText = "Sent, but again the text did not land in the field. Stop typing into it. Reach the goal by another route now (a different search or filter, sorting the list, the menu, scrolling), or tell the user in one sentence what does not work."
+    public static let moreSaidText = "Not executed: the user said more after you wrote this (see their words). Decide again by everything they said."
+    public static let correctionText = "Not executed: the user sent a new instruction (see the user's message)."
+
+    public let session: ModelSession
+    public let screen: ScreenProvider
+    public let input: InputDriver
+    public weak var delegate: AgentDelegate?
+    public var policy: SafetyPolicy
+    public var options: AgentOptions
+
+    public private(set) var displays: [DisplayInfo] = []
+    public private(set) var activeIndex = 0
+    public private(set) var geometry: ScreenshotGeometry?
+
+    /// Splits a leading "@x1,y1,x2,y2" line off the final reply.
+    public nonisolated static func splitAnchor(_ text: String) -> (CGRect?, String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("@") else {
+            // After the answer instead of before it: the place still counts
+            // and its numbers are not shown.
+            guard let m = trimmed.firstMatch(of: /\n[ \t]*(@\s*-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?){3})(?![\d,])/) else { return (nil, text) }
+            let before = String(trimmed[..<m.range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let (region, after) = splitAnchor(String(trimmed[m.range.lowerBound...]))
+            return (region, after.isEmpty ? before : before + "\n" + after)
+        }
+        // "@x1,y1,x2,y2" on its own line, or followed by the answer on the same line.
+        guard let m = trimmed.firstMatch(of: /^@\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/) else {
+            let firstLine = trimmed.prefix { $0 != "\n" }
+            let rest = String(trimmed.dropFirst(firstLine.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            return (nil, rest.isEmpty ? text : rest)
+        }
+        let nums = [m.1, m.2, m.3, m.4].compactMap { Double($0) }
+        let rest = String(trimmed[m.range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard nums.count == 4 else { return (nil, rest) }
+        let r = CGRect(x: min(nums[0], nums[2]), y: min(nums[1], nums[3]), width: abs(nums[2] - nums[0]), height: abs(nums[3] - nums[1]))
+        return (r.width > 0 && r.height > 0 ? r : nil, rest)
+    }
+    public private(set) var isRunning = false
+    public private(set) var isPaused = false
+    public private(set) var totalUsage = Usage()
+
+    /// Reads the controls on the screen; their list goes with every full screenshot.
+    public weak var elements: ElementProvider?
+    /// Frames of the controls in the latest element list (global points).
+    var lastElementFrames: [CGRect] = []
+
+    private var stopRequested = false
+    /// What the user last approved when the model asked: for one kind of
+    /// button ("Send"), the first one clicked after the approval.
+    private struct ModelApproval { var summary: String; var at = Date(); var button: String? }
+    private var modelApproval: ModelApproval?
+    /// Approved, but another app came forward before it was carried out: the
+    /// same step in the same app is not asked about again for a short while.
+    /// (The whole step, not its short title: another command that begins the
+    /// same way, or another "Delete", is another step.)
+    private var waitingApproval: (step: String, app: String?, at: Date)?
+    private static func key(_ action: ComputerAction, _ label: String?) -> String { "\(action) · \(label ?? "")" }
+    private func approvedAlready(_ step: String, in app: String?) -> Bool {
+        defer { waitingApproval = nil }
+        guard let w = waitingApproval else { return false }
+        return w.step == step && w.app == app && Date().timeIntervalSince(w.at) < 60
+    }
+    /// A pause that came before the task's first step.
+    public var pauseOnStart = false
+    private var cardCount = 0
+    private var drawingCount = 0
+    /// The model put a card on the screen during the current task.
+    public private(set) var shownCards = false
+    private var pendingInterjections: [String] = []
+    /// More of what the user is saying, passed on without stopping the step in progress.
+    private var pendingNotes: [String] = []
+    /// Results the model has not received yet (after a stop or a network error).
+    private var outstanding: [ToolResult] = []
+    private var pauseWaiters: [CheckedContinuation<Void, Never>] = []
+    /// The left button is held by the agent (between left_mouse_down and up).
+    private var strokeHeld = false
+    private var progressNudges = 0
+    /// Work turns in this run, and whether the brain already looked back over
+    /// the whole request before ending.
+    private var workTurns = 0
+    private var reviewedBeforeEnd = false
+    /// The final reply held back while the brain looks back over the request.
+    private var heldFinal: [String]?
+    private var lastInput = ""
+    private var sameInputCount = 0
+    /// Everything the user said in this task (the request and later words).
+    private var userWords: [String] = []
+    /// When the latest image went to the model; any input action clears it.
+    private var lastScreenContentAt: Date?
+
+    /// A line that says what the model is about to do or is doing ("בודק",
+    /// "אני מסתכל על…", "Opening…"), not an answer or a result.
+    public nonisolated static func isProgressNote(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, t.count <= 70, !t.contains("\n") else { return false }
+        let lower = t.lowercased()
+        if lower.hasSuffix("...") || lower.hasSuffix("…") { return true }
+        // Numbers are an answer ("פותח ב-8:00", "בודק 3 קבצים: …").
+        if t.contains(where: \.isNumber) { return false }
+        let done = ["סיימתי", "נפתח", "נסגר", "נשלח", "בוצע", "הנה", "done", "finished"]
+        if done.contains(where: { lower.contains($0) }) { return false }
+        let starts = ["אני מסתכל", "אני בודק", "אני מחפש", "אני פותח", "אני עובר", "מסתכל", "בודק", "מחפש", "פותח", "עובר ל", "מנסה", "ממתין", "גולל", "לוחץ", "מקליד", "סוגר",
+                      "looking", "checking", "searching", "opening", "let me", "i'll", "i will", "now i"]
+        return starts.contains { lower.hasPrefix($0) }
+    }
+    /// The app Kite is working in (last opened or clicked into). Keys and
+    /// typing go only to it, never to an app the user brought forward.
+    private var workApp: (id: String, name: String)?
+
+    /// System parts that are never "the app": the Dock, menus, Spotlight, Kite.
+    static let systemUI: Set<String> = [
+        "com.apple.dock", "com.apple.WindowManager", "com.apple.controlcenter", "com.apple.systemuiserver",
+        "com.apple.Spotlight", "com.apple.notificationcenterui", "com.apple.screencaptureui", "app.kitenotch.kite",
+        "com.apple.loginwindow", "com.apple.SecurityAgent",
+    ]
+
+    /// After Kite opens or clicks into something, the app in front is the one it works in.
+    private func noteWorkApp() {
+        guard let ctx = delegate?.riskContext(), let id = ctx.frontmostBundleID, !Self.systemUI.contains(id) else { return }
+        workApp = (id, ctx.frontmostAppName ?? id)
+    }
+
+    public init(session: ModelSession, screen: ScreenProvider, input: InputDriver, delegate: AgentDelegate?, policy: SafetyPolicy, options: AgentOptions = AgentOptions()) {
+        self.session = session
+        self.screen = screen
+        self.input = input
+        self.delegate = delegate
+        self.policy = policy
+        self.options = options
+    }
+
+    // MARK: Control
+
+    /// Stops as soon as possible: no further actions run, held keys are released.
+    public func stop() {
+        stopRequested = true
+        input.releaseAll()
+        resumePaused()
+    }
+
+    /// The user took over the mouse or keyboard: finish nothing else until `resume`.
+    public func pause() {
+        // (While Kite waits for the user's hands it is held but not paused:
+        // pausing then must last until the user resumes.)
+        guard isRunning, !isPaused || yieldedToUser else { return }
+        yieldedToUser = false
+        isPaused = true
+        typedCommand = nil // it may have been cut in the middle
+        input.releaseAll()
+        emit(.phase(.paused))
+    }
+
+    /// The user is using the mouse or keyboard: hold the next action (do not
+    /// stop the model's thinking) until `endYield`.
+    public func yieldToUser() {
+        guard isRunning, !isPaused else { return }
+        isPaused = true
+        yieldedToUser = true
+        typedCommand = nil // the user's hands were on the keyboard
+        input.releaseAll()
+    }
+
+    /// The user's hands are still again: carry on, starting from a fresh look.
+    public func endYield() {
+        guard yieldedToUser else { return }
+        yieldedToUser = false
+        isPaused = false
+        resumePaused()
+    }
+
+    private var yieldedToUser = false
+
+    public func resume() {
+        guard isPaused else { return }
+        isPaused = false
+        yieldedToUser = false
+        resumePaused()
+        emit(.phase(.acting))
+    }
+
+    /// A correction or extra instruction while the agent works. Delivered at
+    /// the next model call; the rest of the current batch is skipped.
+    public func interject(_ text: String) {
+        userWords.append(text)
+        pendingInterjections.append(text)
+    }
+
+    /// The request grew: from the next model call on, another model carries on
+    /// with the same conversation.
+    public func use(model: String, effort: String) { nextBrain = (model, effort) }
+    private var nextBrain: (model: String, effort: String)?
+
+    /// True for a line with no Hebrew at all, of a few Latin words, when
+    /// the request was in Hebrew.
+    /// A status line to a Hebrew speaker keeps only its Hebrew sentences on
+    /// the screen; English ones ("Mail 1 → תמיכה. Adding the task…") go to
+    /// the history as thinking.
+    public nonisolated static func splitStatus(_ line: String, request: String) -> (shown: String, aside: String) {
+        let hebrewLetter: (Character) -> Bool = { $0.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) } }
+        guard request.contains(where: hebrewLetter) else { return (line, "") }
+        // Each sentence: how many Hebrew words, how many Latin ones.
+        var parts: [(text: String, he: Int, latin: Int)] = []
+        var sentence = ""
+        func flush() {
+            let t = sentence.trimmingCharacters(in: .whitespaces)
+            sentence = ""
+            guard !t.isEmpty else { return }
+            let words = t.split(whereSeparator: \.isWhitespace)
+            let he = words.filter { $0.contains(where: hebrewLetter) }.count
+            let latin = words.filter { w in w.contains { $0.isASCII && $0.isLetter } && !w.contains(where: hebrewLetter) }.count
+            parts.append((t, he, latin))
+        }
+        for ch in line {
+            sentence.append(ch)
+            if ".!?\n".contains(ch) { flush() }
+        }
+        flush()
+        // A half-English sentence goes aside only when a Hebrew one says it.
+        let hasHebrew = parts.contains { $0.he > $0.latin }
+        var shown: [String] = [], aside: [String] = []
+        for p in parts {
+            let english = p.latin >= 2 && p.latin > p.he
+            let mixed = p.latin > 0 && p.he <= 1 && p.latin >= p.he
+            if english || (mixed && hasHebrew) { aside.append(p.text) } else { shown.append(p.text) }
+        }
+        return (shown.joined(separator: " "), aside.joined(separator: " "))
+    }
+
+    /// Extra words from the user (speech still coming in). Delivered at the
+    /// next model call, word for word; the current batch keeps running.
+    /// `said` is the whole sentence so far: it takes the place of its first
+    /// words in what the user asked for.
+    public func note(_ text: String, said: String? = nil) {
+        pendingNotes.append(text)
+        if let said, !userWords.isEmpty { userWords[userWords.count - 1] = said }
+    }
+
+    private func resumePaused() {
+        let waiters = pauseWaiters
+        pauseWaiters = []
+        waiters.forEach { $0.resume() }
+    }
+
+    private func waitWhilePaused() async {
+        while isPaused && !stopRequested {
+            await withCheckedContinuation { pauseWaiters.append($0) }
+        }
+    }
+
+    private func checkStop() throws {
+        if stopRequested || Task.isCancelled { throw StopRequested() }
+    }
+
+    private func emit(_ e: AgentEvent) { delegate?.agentEvent(e) }
+
+    // MARK: Run
+
+    public func run(_ userMessage: String) async -> AgentOutcome {
+        guard !isRunning else { interject(userMessage); return .failed("already running") }
+        userWords = [userMessage]
+        workTurns = 0; reviewedBeforeEnd = false; heldFinal = nil
+        lastInput = ""; sameInputCount = 0
+        isRunning = true
+        stopRequested = false
+        isPaused = pauseOnStart
+        pauseOnStart = false
+        yieldedToUser = false
+        shownCards = false
+        modelApproval = nil
+        waitingApproval = nil
+        typedCommand = nil
+        missedTyping = 0
+        defer {
+            isRunning = false
+            input.releaseAll()
+            emit(.phase(.idle))
+        }
+        do {
+            // Screens come and go between requests: the list is read anew.
+            _ = try await refreshDisplays()
+            guard !displays.isEmpty else { return .failed(say("לא נמצא מסך לצילום", "No display to capture")) }
+            // The picture and the list of controls are read side by side.
+            async let controls = readControls()
+            let shot = try await captureActive()
+            displayNote = nil // the task message describes the display as it is now
+            let list = await elementsText(controls)
+            var next = TurnInput(
+                toolResults: outstanding,
+                userText: [SystemPrompt.taskMessage(userMessage, geometry: geometry!)] + [list, policy.mode == .open ? SystemPrompt.openMode : nil].compactMap { $0 },
+                images: [shot]
+            )
+            for _ in 0..<options.maxSteps {
+                try checkStop()
+                emit(.phase(.thinking))
+                next.userText += drainInterjections()
+                outstanding = next.toolResults
+                if let b = nextBrain { nextBrain = nil; session.use(model: b.model, effort: b.effort) }
+                let (turn, done) = try await think(next, request: userMessage)
+                outstanding = done ?? []
+                if let u = turn.usage {
+                    totalUsage.inputTokens += u.inputTokens
+                    totalUsage.outputTokens += u.outputTokens
+                    totalUsage.cacheReadTokens += u.cacheReadTokens
+                    emit(.usage(totalUsage))
+                }
+                turn.thinking.forEach { emit(.thinking($0)) }
+                // "Wait" holds everything, the answer too, until "go on" or stop.
+                if isPaused {
+                    await waitWhilePaused()
+                    try checkStop()
+                }
+                // A status line in English to a user who speaks Hebrew goes
+                // to the history as thinking, not onto the screen.
+                // A reply with no action may be the final one: shown once it is
+                // known to be (not before the look-back, which could show it twice).
+                var finalText: [String] = []
+                func flushFinal() { finalText.forEach { emit(.assistantText($0)) }; finalText = [] }
+                for t in turn.text {
+                    guard !turn.toolCalls.isEmpty else { finalText.append(t); continue }
+                    if done == nil { showStep(t, request: userMessage) }
+                }
+                try checkStop()
+
+                if case .refusal(let category) = turn.stopReason {
+                    return .failed(ProviderError.refused(category).localizedDescription)
+                }
+                if turn.toolCalls.isEmpty {
+                    if turn.stopReason == .pauseTurn {
+                        flushFinal()
+                        next = TurnInput()
+                        continue
+                    }
+                    // The user is still talking (the task started on the first
+                    // words): wait for the rest instead of ending here.
+                    var waited = 0.0
+                    while delegate?.userIsSpeaking() == true, waited < 6, !stopRequested {
+                        try await Task.sleep(nanoseconds: 200_000_000)
+                        waited += 0.2
+                    }
+                    if waited > 0 { try await Task.sleep(nanoseconds: 300_000_000) }
+                    try checkStop()
+                    let corrections = drainInterjections()
+                    if !corrections.isEmpty {
+                        flushFinal()
+                        let shot = try await captureActive()
+                        next = TurnInput(userText: corrections + [takeDisplayNote(), await elementsText()].compactMap { $0 }, images: [shot])
+                        continue
+                    }
+                    // "@x1,y1,x2,y2" first: where on the screen the answer is
+                    // (a zoom without the extra turn).
+                    // "אני מסתכל על סרגל הלשוניות." and no action: the model
+                    // stopped mid-way. Tell it once to go on.
+                    if progressNudges < 2, Self.isProgressNote(turn.text.joined(separator: " ")) {
+                        progressNudges += 1
+                        flushFinal()
+                        next = TurnInput(userText: ["[Kite]: You wrote what you are doing but sent no action, so nothing happened and the task is not done. Carry on now with the actions (in this same reply), or, if it really is finished, give the final reply."], images: [])
+                        continue
+                    }
+                    // Before ending a real piece of work (several steps, or words
+                    // the user added while it worked), the brain looks back once
+                    // over everything asked: its own judgment, not a rule.
+                    let endText = turn.text.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+                    // "-" in the middle of the work ("not for me": words said to
+                    // someone else, or the user went to another app) does not
+                    // end the work that came before it.
+                    let silent = ["", "-", "—", "–", "…"].contains(endText)
+                    let asked = userWords.map { "- \($0.prefix(1500))" }.joined(separator: "\n")
+                    if silent, !reviewedBeforeEnd, workTurns > 0 {
+                        reviewedBeforeEnd = true
+                        next = TurnInput(userText: ["[Kite]: You replied that there is nothing for you, in the middle of a task. The user's words in this run:\n\(asked)\nWords that were not for you, or the user working in another app meanwhile, do not end the task: leave them and carry on with what is left (open the app you worked in again if it is not in front). If everything asked of you is done, or none of it was for you, reply only \"-\"."], images: [])
+                        continue
+                    }
+                    if !reviewedBeforeEnd, !silent, workTurns >= 4 || userWords.count > 1 && workTurns > 0 {
+                        reviewedBeforeEnd = true
+                        heldFinal = turn.text
+                        next = TurnInput(userText: ["[Kite]: Before you end, look back at everything the user asked in this run:\n\(asked)\nGo over it part by part: is each one done, on the screen, for every item, including what they added while you worked? If anything is left, carry on with it now (actions in this reply); a way that did not work (a search, a menu) is a reason to try another way, not to end. If it is all done, reply only \"=\" (your final reply above stands)."], images: [])
+                        continue
+                    }
+                    // "=" (or nothing) after the look-back: the held reply stands.
+                    var texts = turn.text
+                    if let held = heldFinal {
+                        let t = texts.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+                        if ["", "=", "-", "—", "–", "…"].contains(t) { texts = held }
+                        heldFinal = nil
+                    }
+                    finalText = texts
+                    flushFinal()
+                    let (region, raw) = Self.splitAnchor(texts.joined(separator: "\n"))
+                    // "-": nothing for Kite (talk to someone else in the room).
+                    let reply = ["-", "—", "–", "…"].contains(raw.trimmingCharacters(in: .whitespacesAndNewlines)) ? "" : raw
+                    if let region, let geo = geometry { emit(.focusRegion(geo.globalRect(fromScreenshotRegion: region))) }
+                    return .completed(reply)
+                }
+                emit(.phase(.acting))
+                workTurns += 1
+                let results: [ToolResult]
+                if let done { results = done } else { results = await execute(turn.toolCalls) }
+                next = TurnInput(toolResults: results)
+                if stopRequested {
+                    outstanding = results
+                    return .stopped
+                }
+            }
+            return .stepLimit
+        } catch is StopRequested {
+            return .stopped
+        } catch is CancellationError {
+            return .stopped
+        } catch let e as URLError where e.code == .cancelled {
+            return .stopped
+        } catch {
+            return stopRequested ? .stopped : .failed(error.localizedDescription)
+        }
+    }
+
+    private func drainInterjections() -> [String] {
+        defer { pendingInterjections = []; pendingNotes = [] }
+        // Only the newest note matters: each one repeats everything said so far.
+        return pendingNotes.suffix(1) + pendingInterjections.map { "[The user, while you were working]: \($0)" }
+    }
+
+    // MARK: Batch execution
+
+    /// One reply's calls being carried out, in order.
+    @MainActor final class Batch {
+        var results: [ToolResult] = []
+        var halt: String?
+        var changedScreen = false
+        var endedWithImage = false
+    }
+
+    func execute(_ calls: [ToolCall]) async -> [ToolResult] {
+        let batch = Batch()
+        for call in calls { await step(call, in: batch) }
+        return await finish(batch)
+    }
+
+    /// The words that go with a step: Hebrew on the screen, English notes aside.
+    private func showStep(_ text: String, request: String) {
+        let (shown, aside) = Self.splitStatus(text, request: request)
+        if !aside.isEmpty { emit(.thinking(aside)) }
+        if !shown.isEmpty { emit(.assistantText(shown)) }
+    }
+
+    /// One model call. When the model can say its actions as it writes them,
+    /// they are carried out meanwhile, one after the other through the same
+    /// checks (stop, pause, corrections, approvals), and the results come
+    /// back with the turn; nil results: nothing was started.
+    private func think(_ input: TurnInput, request: String) async throws -> (ModelTurn, [ToolResult]?) {
+        guard let session = session as? EarlyModelSession else { return (try await session.send(input), nil) }
+        let batch = Batch()
+        let (parts, pipe) = AsyncStream<EarlyPart>.makeStream()
+        var started: [ToolCall] = []
+        let worker = Task { [weak self] in
+            for await part in parts {
+                guard let self else { return }
+                switch part {
+                case .words(let t):
+                    await self.waitWhilePaused()
+                    if !self.stopRequested { self.showStep(t, request: request) }
+                case .call(let call):
+                    // Held while it was thinking: go on from there, as before.
+                    if batch.results.isEmpty { await self.waitWhilePaused() }
+                    if !self.stopRequested, batch.halt == nil { self.emit(.phase(.acting)) }
+                    await self.step(call, in: batch)
+                case .drawing(let call):
+                    guard batch.halt == nil, !self.stopRequested, !self.isPaused else { continue }
+                    self.emit(.phase(.acting))
+                    self.drawSoFar(call)
+                }
+            }
+        }
+        /// Every call gets a result, also those a stop left in the pipe.
+        func settle(_ calls: [ToolCall]) async -> [ToolResult] {
+            pipe.finish()
+            await worker.value
+            let answered = Set(batch.results.map(\.toolUseID))
+            for call in calls where !answered.contains(call.id) {
+                batch.results.append(.text(call, batch.halt ?? Self.stoppedText, isError: true))
+            }
+            return await finish(batch)
+        }
+        do {
+            let turn = try await withTaskCancellationHandler {
+                try await session.send(input) { part in
+                    if case .call(let call) = part { started.append(call) }
+                    pipe.yield(part)
+                }
+            } onCancel: { worker.cancel() }
+            guard !started.isEmpty else {
+                pipe.finish()
+                await worker.value
+                return (turn, nil)
+            }
+            for call in turn.toolCalls.dropFirst(started.count) { pipe.yield(.call(call)) }
+            return (turn, await settle(turn.toolCalls))
+        } catch {
+            // The brain broke off: nothing more of this reply runs, and what
+            // did run is told to it when the conversation goes on.
+            batch.halt = batch.halt ?? "Not executed: your reply broke off before it was complete."
+            let results = await settle(started)
+            if !started.isEmpty { outstanding += results }
+            throw error
+        }
+    }
+
+    /// A step that is hard to take back if the user's next words change the
+    /// request. Looking, waiting, scrolling and opening an app are not.
+    private func changesThings(_ call: ToolCall) -> Bool {
+        if call.isComputerAction {
+            guard let action = try? ComputerAction.parse(name: call.name, input: call.input) else { return false }
+            switch action {
+            case .mouseMove, .scroll: return false
+            default: return action.isInput
+            }
+        }
+        return [KiteTools.chooseMenu, KiteTools.quitApp, KiteTools.openURL, KiteTools.requestConfirmation].contains(call.name)
+    }
+
+    /// Carries out one call of the batch, or answers why not.
+    private func step(_ call: ToolCall, in batch: Batch) async {
+        if let halt = batch.halt {
+            batch.results.append(.text(call, halt, isError: true))
+            return
+        }
+        // The reply was written before the user's last words, and those may
+        // change it ("תעביר את זה… לא, תשאיר"): let them finish the sentence.
+        if changesThings(call) {
+            var waited = 0.0
+            while pendingNotes.isEmpty, pendingInterjections.isEmpty, waited < 4, !stopRequested, !Task.isCancelled,
+                  delegate?.userIsAddingWords() == true {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+                waited += 0.05
+            }
+            if !pendingNotes.isEmpty, pendingInterjections.isEmpty, !stopRequested {
+                batch.halt = Self.moreSaidText
+                batch.results.append(.text(call, Self.moreSaidText, isError: true))
+                return
+            }
+        }
+        if stopRequested || Task.isCancelled {
+            batch.halt = Self.stoppedText
+            batch.results.append(.text(call, Self.stoppedText, isError: true))
+            return
+        }
+        if isPaused { return await hold(call, in: batch) }
+        if !pendingInterjections.isEmpty {
+            batch.halt = Self.correctionText
+            batch.results.append(.text(call, Self.correctionText, isError: true))
+            return
+        }
+        do {
+            let (result, wasInput) = try await executeOne(call)
+            batch.results.append(result)
+            if wasInput { batch.changedScreen = true }
+            // The app did not come to the front: what follows in this batch
+            // (keys, typing) would land in another app.
+            if result.isError, call.name == KiteTools.openApp {
+                batch.halt = "Not executed: the app you opened is not in front (see above). Look first."
+                batch.changedScreen = true
+            }
+            batch.endedWithImage = result.content.contains { if case .image = $0 { return true } else { return false } }
+        } catch is HeldByUser {
+            await hold(call, in: batch)
+        } catch is StopRequested {
+            batch.halt = Self.stoppedText
+            batch.results.append(.text(call, Self.stoppedText, isError: true))
+        } catch is CancellationError {
+            batch.halt = Self.stoppedText
+            batch.results.append(.text(call, Self.stoppedText, isError: true))
+        } catch let e as ActionRefused {
+            batch.results.append(.text(call, e.message, isError: true))
+            batch.halt = Self.deniedHaltText
+        } catch {
+            batch.results.append(.text(call, "Error: \(error.localizedDescription)", isError: true))
+            batch.halt = Self.haltText
+        }
+    }
+
+    /// The user paused or took the mouse before this step was done: wait, then
+    /// show the model what they did in the meantime.
+    private func hold(_ call: ToolCall, in batch: Batch) async {
+        let byUser = yieldedToUser
+        await waitWhilePaused()
+        let halt = stopRequested ? Self.stoppedText : (byUser ? Self.userWorkedText : Self.takeoverText)
+        batch.halt = halt
+        batch.results.append(.text(call, halt, isError: true))
+        batch.changedScreen = true
+    }
+    private struct HeldByUser: Error {}
+
+    /// The results, with a fresh look when the batch changed the screen.
+    private func finish(_ batch: Batch) async -> [ToolResult] {
+        if options.autoScreenshotAfterBatch, batch.changedScreen, !batch.endedWithImage, !stopRequested, !batch.results.isEmpty,
+           let content = try? await screenContent() {
+            batch.results[batch.results.count - 1].content.append(contentsOf: content)
+        }
+        return batch.results
+    }
+
+    /// The strokes of a drawing the brain is still writing.
+    private func drawSoFar(_ call: ToolCall) {
+        guard let geo = geometry,
+              let card = try? ScreenCard.drawing(call.input, geometry: geo, defaultID: "drawing-\(drawingCount + 1)", complete: false) else { return }
+        delegate?.showCard(card)
+        shownCards = true
+    }
+
+    /// Runs one call. Returns the result and whether it changed the screen.
+    func executeOne(_ call: ToolCall) async throws -> (ToolResult, Bool) {
+        if call.isComputerAction {
+            let action: ComputerAction
+            do {
+                action = try ComputerAction.parse(name: call.name, input: call.input)
+            } catch {
+                throw ActionFailed(message: error.localizedDescription)
+            }
+            if action.isInput { lastScreenContentAt = nil }
+            let result = try await perform(action, call: call)
+            return (result, action.isInput)
+        }
+        typedCommand = nil // a menu, another app: no longer the plain command
+        let result = try await runCustomTool(call)
+        if call.name == KiteTools.openApp || call.name == KiteTools.openURL { noteWorkApp() }
+        return (result, false)
+    }
+
+    // MARK: Computer actions
+
+    /// The app in front when the model last looked, and whether Kite has
+    /// acted since: the first input after a look must land on what it saw.
+    private var frontAtLook: String?
+    private var actedSinceLook = false
+    /// The windows at that look, and the app Kite has clicked in since: a
+    /// window that jumps in front must not get the click or the keys.
+    private var ownersAtLook: [WindowOwner] = []
+    private var clickedOwner: WindowOwner?
+    /// The app that got in the way: the rest of the steps planned from that
+    /// look are not sent either.
+    private var inTheWay: String?
+
+    @discardableResult
+    /// A full screenshot of the active display plus the list of its controls.
+    func screenContent() async throws -> [ResultContent] {
+        defer { lastScreenContentAt = Date() }
+        let img = try await captureActive()
+        var out: [ResultContent] = [.image(img)]
+        if let note = takeDisplayNote() { out.append(.text(note)) }
+        if let t = await elementsText() { out.append(.text(t)) }
+        // Keys and typing go to this app: if it is not the one the work is
+        // in (the user may be using another app), bring the right one forward first.
+        if let front = delegate?.riskContext().frontmostAppName {
+            out.append(.text("App in front (receives keys and typing): \(front)"))
+        }
+        return out
+    }
+
+    func elementsText() async -> String? {
+        elementsText(await readControls())
+    }
+
+    private func readControls() async -> UISnapshot? { await elements?.snapshot() }
+
+    private func elementsText(_ snap: UISnapshot?) -> String? {
+        guard let geo = geometry else { return nil }
+        let blocks = cardsText(geo)
+        guard let snap else { return blocks.isEmpty ? nil : blocks }
+        lastElementFrames = snap.elements.map(\.frame)
+        guard let described = ElementText.describe(snap, geometry: geo) else { return blocks.isEmpty ? nil : blocks }
+        return described + blocks
+    }
+
+    /// Where Kite's own blocks are: they are not in the screenshot, so the
+    /// brain is told, to see whether one hides something.
+    func cardsText(_ geo: ScreenshotGeometry) -> String {
+        let shown = (delegate?.screenCards() ?? []).compactMap { c -> String? in
+            let a = geo.toScreenshot(CGPoint(x: c.frame.minX, y: c.frame.minY))
+            let b = geo.toScreenshot(CGPoint(x: c.frame.maxX, y: c.frame.maxY))
+            guard b.x > 0, b.y > 0 else { return nil }
+            let first = c.text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            return "- \"\(c.id)\" at \(Int(a.x)),\(Int(a.y)),\(Int(b.x)),\(Int(b.y)): \(first.prefix(60))"
+        }
+        var dock = ""
+        if let d = delegate?.dockFrame() {
+            let a = geo.toScreenshot(CGPoint(x: d.minX, y: d.minY)), b = geo.toScreenshot(CGPoint(x: d.maxX, y: d.maxY))
+            if geo.display.frame.intersects(d), b.x > 0, b.y > 0, a.y < Double(geo.imageHeight) {
+                dock = "\n\nThe Dock (app icons) is at \(Int(max(0, a.x))),\(Int(max(0, a.y))),\(Int(b.x)),\(Int(b.y)): a click there opens an app; what a window shows under it cannot be clicked there (scroll it up first)."
+            }
+        }
+        guard !shown.isEmpty else { return dock }
+        return dock + "\n\nYour blocks on the screen (drawn over it, not in the screenshot; move one with move_card if it hides something):\n" + shown.joined(separator: "\n")
+    }
+
+    func captureActive() async throws -> ImagePayload {
+        frontAtLook = delegate?.riskContext().frontmostBundleID
+        actedSinceLook = false
+        ownersAtLook = delegate?.windowOwners() ?? []
+        clickedOwner = nil
+        inTheWay = nil
+        followDisplays(try await refreshDisplays())
+        var display = displays[activeIndex]
+        let marks = delegate?.userMarks().filter { !$0.bounds.isNull && display.frame.intersects($0.bounds.insetBy(dx: -1, dy: -1)) } ?? []
+        // The system now and then refuses one capture (a passing TCC or
+        // stream error); try again before failing the user's request.
+        var img: ImagePayload
+        var attempt = 0
+        while true {
+            do {
+                img = try await screen.capture(display: display, limits: options.limits, marks: marks)
+                break
+            } catch {
+                if error is CancellationError { throw error }
+                attempt += 1
+                // The screen it worked on may be gone (unplugged, lid closed):
+                // carry on with one that is left. While none is there (they
+                // are being rearranged) wait a little longer.
+                let change = try await refreshDisplays()
+                followDisplays(change)
+                display = displays[activeIndex]
+                if attempt >= (change == .noneConnected ? 8 : 3) { throw error }
+                try await Task.sleep(nanoseconds: UInt64(min(attempt, 3)) * 400_000_000)
+            }
+        }
+        geometry = ScreenshotGeometry(display: display, imageWidth: img.width, imageHeight: img.height)
+        emit(.screenshot(display: display.name, width: img.width, height: img.height))
+        return img
+    }
+
+    /// The command Kite is writing in a terminal, from the last Return on.
+    struct TypedCommand: Equatable {
+        var text: String
+        /// The user approved exactly this text, to be run.
+        var approved: Bool
+        var app: String?
+        var at: Date
+    }
+    private var typedCommand: TypedCommand?
+    /// How often typing did not reach its field in this run.
+    private var missedTyping = 0
+
+    /// The whole command this step writes or runs, or nil when it is not a
+    /// plain command in a terminal. `approved`: this is the Return right after
+    /// the user approved that very command.
+    private func commandLine(for action: ComputerAction, context: RiskContext) -> TypedCommand? {
+        guard let id = context.frontmostBundleID, SafetyPolicy.terminalApps.contains(id) else { return nil }
+        let before = typedCommand.flatMap { $0.app == id ? $0 : nil }
+        switch action {
+        case .type(let text) where !text.contains(where: \.isNewline) && !text.contains("\t"):
+            return TypedCommand(text: (before?.text ?? "") + text, approved: false, app: id, at: Date())
+        case .key(let combo, _, let times):
+            guard times <= 1, combo.modifiers.isEmpty, combo.canonicalName == "return", var c = before else { return nil }
+            c.approved = c.approved && Date().timeIntervalSince(c.at) < 60
+            return c
+        default: return nil
+        }
+    }
+
+    /// Follows the command being written. Anything else done in between (a
+    /// click, another key, the user's own hands) ends the approval.
+    private func noteCommand(_ action: ComputerAction, line: TypedCommand?, asked: Bool) {
+        guard case .type = action, var line else { typedCommand = nil; return }
+        // Only what fits on the card was really read.
+        line.approved = asked && line.text.count <= 300
+        line.at = Date()
+        typedCommand = line
+    }
+
+    /// Said to the brain with the next screenshot, once.
+    private var displayNote: String?
+
+    static func displayLostText(_ name: String) -> String {
+        "The display you were working on is gone (unplugged or turned off). You now see \(name); windows from the other display moved here. Find your window (open_app brings it forward) and carry on; coordinates from earlier screenshots no longer apply."
+    }
+
+    private func takeDisplayNote() -> String? {
+        defer { displayNote = nil }
+        return displayNote
+    }
+
+    enum DisplayChange { case same, resized, lost, noneConnected }
+
+    /// Reads the connected displays again. Keeps the active one if it is
+    /// still there, else picks the one with the pointer, or the main one.
+    @discardableResult
+    func refreshDisplays() async throws -> DisplayChange {
+        let old = displays.indices.contains(activeIndex) ? displays[activeIndex] : nil
+        let now = try await screen.displays()
+        // None for a moment: keep what we know until they are back.
+        guard !now.isEmpty else { return .noneConnected }
+        displays = now
+        if let old, let i = now.firstIndex(where: { $0.id == old.id }) {
+            activeIndex = i
+            return now[i].frame == old.frame ? .same : .resized
+        }
+        let cursor = input.cursorLocation()
+        activeIndex = now.firstIndex { $0.frame.contains(cursor) } ?? now.firstIndex { $0.isMain } ?? 0
+        return old == nil ? .same : .lost
+    }
+
+    private func followDisplays(_ change: DisplayChange) {
+        guard change == .lost || change == .resized else { return }
+        if change == .lost { displayNote = Self.displayLostText(displays[activeIndex].name) }
+        emit(.displaySwitched(displays[activeIndex]))
+    }
+
+    func perform(_ action: ComputerAction, call: ToolCall) async throws -> ToolResult {
+        guard let geo = geometry else { throw ActionRefused(message: "Take a screenshot first.") }
+        for p in action.pointsToValidate where !geo.contains(screenshotPoint: p) {
+            throw ActionFailed(message: "coordinate (\(p.x), \(p.y)) is outside the screenshot (\(geo.imageWidth)x\(geo.imageHeight)).")
+        }
+
+        switch action {
+        case .screenshot:
+            // Asked for right after a result that already carried a fresh
+            // image (open_app, a zoom-free batch end), with nothing done since.
+            if let at = lastScreenContentAt, Date().timeIntervalSince(at) < 1.0 {
+                return .text(call, "The screenshot in the previous result is current (nothing happened since).")
+            }
+            return ToolResult(toolUseID: call.id, toolset: call.toolset, content: try await screenContent())
+
+        case .zoom(let region):
+            emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+            let rect = geo.globalRect(fromScreenshotRegion: region)
+            emit(.focusRegion(rect))
+            let img = try await screen.captureRegion(rect, display: geo.display, limits: options.limits)
+            emit(.actionFinished(id: call.id, success: true, message: nil))
+            return ToolResult(toolUseID: call.id, toolset: call.toolset, content: [.image(img)])
+
+        case .cursorPosition:
+            let g = input.cursorLocation()
+            guard geo.display.frame.contains(g) else {
+                return .text(call, "The cursor is on another display (global \(Int(g.x)), \(Int(g.y))).")
+            }
+            let p = geo.toScreenshot(g)
+            return .text(call, "X=\(Int(p.x.rounded())), Y=\(Int(p.y.rounded()))")
+
+        case .wait(let seconds):
+            emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+            // Short waits are for loading: watch the screen and go on once it
+            // is still. Longer ones may be what the user asked for ("wait 30
+            // seconds"), so they run in full.
+            if seconds <= Self.smartWaitLimit {
+                _ = await screen.waitUntilQuiet(maximum: seconds)
+            } else {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            }
+            try checkStop()
+            emit(.actionFinished(id: call.id, success: true, message: nil))
+            return .text(call, "OK")
+
+        default:
+            break
+        }
+
+        // Inside a stroke (button held), moves run back to back: no preview
+        // pause, no waiting for the screen; it is checked on release.
+        if strokeHeld, case .mouseMove(let p) = action {
+            let global = geo.landing(p)
+            emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+            delegate?.strokeMoved(to: global)
+            do { try await input.perform(.move(global)) } catch {
+                emit(.actionFinished(id: call.id, success: false, message: error.localizedDescription))
+                throw error
+            }
+            emit(.actionFinished(id: call.id, success: true, message: nil))
+            return .text(call, "OK")
+        }
+
+        // Input actions: policy, confirmation, preview, then perform.
+        let target = action.targetPoint.map(geo.landing)
+        // A click is judged by the app it lands in; keys go to the app in front.
+        var clickPoint: CGPoint?
+        switch action {
+        // Without a place it lands where the pointer already is.
+        case .click where target == nil: clickPoint = input.cursorLocation()
+        case .click, .leftMouseDown, .leftMouseUp: clickPoint = target
+        // A drag acts on what it takes hold of.
+        case .drag(let from, _, _): clickPoint = geo.landing(from)
+        default: break
+        }
+        var context = delegate?.riskContext(at: clickPoint) ?? RiskContext()
+        // Another app came to the front since the model looked (the user or
+        // another program switched): the click or keys would land elsewhere.
+        if !actedSinceLook, let seen = frontAtLook, let now = delegate?.riskContext().frontmostBundleID,
+           now != seen, !Self.systemUI.contains(now), !Self.systemUI.contains(seen) {
+            switch action {
+            case .click, .key, .type, .drag, .leftMouseDown:
+                let name = delegate?.riskContext().frontmostAppName ?? now
+                emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+                emit(.actionFinished(id: call.id, success: false, message: say("\(name) עלה לחזית", "\(name) came to the front")))
+                return .text(call, "Not sent: \(name) came to the front since your last screenshot (the user or another program switched apps), so this would land in the wrong place. Look at the new screen and bring the right app forward first.", isError: true)
+            default: break
+            }
+        }
+        if let name = inTheWay {
+            return notSent(action, call, name, "Not sent: \(name) got in the way of the step before. Take a screenshot first.")
+        }
+        // The same for the window under a click: another one may cover it now.
+        var landsIn: WindowOwner?
+        switch action {
+        case .click, .drag, .leftMouseDown:
+            guard let p = clickPoint ?? target, let now = delegate?.windowOwners().first(where: { $0.frame.contains(p) }) else { break }
+            if !actedSinceLook, let seen = ownersAtLook.first(where: { $0.frame.contains(p) }),
+               let was = seen.bundleID, let isNow = now.bundleID, was != isNow {
+                return notSent(action, call, now.name, "Not sent: a window of \(now.name) now covers the place you meant in \(seen.name) (the user or another program brought it up). Bring \(seen.name) forward (open_app) and look before you click or type. If it happens again, tell the user in one sentence.")
+            }
+            landsIn = now
+        case .key, .type, .holdKey:
+            if let clicked = clickedOwner, let id = clicked.bundleID, let front = context.frontmostBundleID,
+               front != id, !Self.systemUI.contains(front) {
+                let name = context.frontmostAppName ?? front
+                return notSent(action, call, name, "Not sent: you clicked in \(clicked.name), but \(name) is in front now and would get the keys. Look at the screen; if \(clicked.name) is still the right place, bring it forward (open_app) first.")
+            }
+        default: break
+        }
+        actedSinceLook = true
+        switch action {
+        case .key, .type, .holdKey:
+            if let work = workApp, let frontID = context.frontmostBundleID, frontID != work.id, !Self.systemUI.contains(frontID) {
+                let front = context.frontmostAppName ?? frontID
+                emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+                emit(.actionFinished(id: call.id, success: false, message: say("\(front) בחזית", "\(front) is in front")))
+                return .text(call, "Not sent: \(front) is in front now (the user may be working in it), not \(work.name). Bring \(work.name) forward (open_app), then send the keys again.", isError: true)
+            }
+        default: break
+        }
+        // The user just approved this step when the model asked: the button
+        // that carries it out ("Pay", "Send") need not ask a second time. Another
+        // button ("Delete account") was not part of that answer.
+        let labelAsked = context.targetLabel
+        if let approved = modelApproval, Date().timeIntervalSince(approved.at) < 120,
+           let label = context.targetLabel?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), SafetyPolicy.commitReason(label) != nil,
+           approved.button == label || (approved.button == nil && SafetyPolicy.approval(approved.summary, covers: label)) {
+            modelApproval?.button = label
+            context.targetLabel = nil
+        }
+        // A weak model (a small local one) can click the same spot again and
+        // again: the third identical input in a row is not sent.
+        // (Scrolling and keys repeat on purpose; clicks and typing do not.)
+        var repeatable = true
+        switch action { case .click, .type: repeatable = false; default: break }
+        if !repeatable {
+            let sig = action.summary
+            sameInputCount = sig == lastInput ? sameInputCount + 1 : 1
+            lastInput = sig
+            if sameInputCount >= 3 {
+                emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+                emit(.actionFinished(id: call.id, success: false, message: say("חוזר על עצמו", "Repeating itself")))
+                return .text(call, "Not sent: this is the same action for the third time in a row, and repeating it has not helped. Do something different, or stop and tell the user in one sentence what you see. If the user only asked a question, just answer it with no action.", isError: true)
+            }
+        }
+        let assessment = policy.assess(action, context: context)
+        let line = commandLine(for: action, context: context)
+        // Name the button when Accessibility knows it: "לחיצה על "שלם"" reads better than coordinates.
+        var summary = action.summary
+        if case .click = action, let label = context.targetLabel, label.count <= 40 { summary = say("לחיצה על \"\(label)\"", "Click “\(label)”") }
+        emit(.actionStarted(id: call.id, summary: summary, symbol: action.symbolName, risk: assessment.level))
+
+        if assessment.blocked {
+            emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
+            throw ActionRefused(message: "Blocked by the user's safety settings: \(assessment.reasons.joined(separator: "; ")). Do not try to work around this; tell the user.")
+        }
+        let step = Self.key(action, labelAsked)
+        let approvedBefore = approvedAlready(step, in: context.frontmostBundleID)
+        var approvedNow = approvedBefore
+        if policy.needsConfirmation(action, assessment: assessment),
+           !(line?.approved ?? false), !approvedBefore,
+           !SafetyPolicy.explicitlyRequested(action, assessment: assessment, words: userWords.joined(separator: " ")) {
+            emit(.phase(.awaitingConfirmation))
+            // A command is approved once, as a whole, when it is typed (or,
+            // when typing did not ask, before the Return that runs it).
+            let request = ConfirmationRequest(
+                title: line.map { say("להריץ במסוף: \($0.text)", "Run in Terminal: \($0.text)") } ?? summary,
+                detail: context.frontmostAppName.map { say("ב-\($0)", "in \($0)") } ?? "",
+                reasons: assessment.reasons,
+                risk: assessment.level,
+                source: .policy,
+                target: target
+            )
+            let decision = await delegate?.confirm(request) ?? .deny(reason: "no UI")
+            try checkStop()
+            emit(.phase(.acting))
+            if case .deny(let reason) = decision {
+                emit(.actionFinished(id: call.id, success: false, message: say("נדחה", "Denied")))
+                typedCommand = nil
+                modelApproval = nil
+                throw ActionRefused(message: "The user denied this action\(reason.map { ": \($0)" } ?? ""). Do not retry it; ask the user how to proceed.")
+            }
+            // The question can stay open for minutes. The answer was about this
+            // app: if another one is there now, the click or keys would land in it.
+            if isPaused {
+                await waitWhilePaused()
+                try checkStop()
+            }
+            approvedNow = true
+            let after = delegate?.riskContext(at: clickPoint) ?? RiskContext()
+            if policy.isBlocked(after) {
+                waitingApproval = (step, context.frontmostBundleID, Date())
+                emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
+                throw ActionRefused(message: "Approved, but not sent: \(after.frontmostAppName ?? "a protected app") is in front now, and Kite never acts in it. If it asks the user for something, tell them and wait.")
+            }
+            if after.targetLabel != labelAsked, [after.targetLabel, labelAsked].contains(where: { $0.flatMap(SafetyPolicy.commitReason) != nil }) {
+                waitingApproval = (step, context.frontmostBundleID, Date())
+                emit(.actionFinished(id: call.id, success: false, message: say("המסך השתנה", "The screen changed")))
+                throw ActionFailed(message: "Approved, but not clicked: what is under that place changed while the user was answering. Take a screenshot, find the button they approved, and click it.")
+            }
+            if let id = after.frontmostBundleID, let was = context.frontmostBundleID, id != was, !Self.systemUI.contains(id) {
+                waitingApproval = (step, was, Date())
+                let now = after
+                let name = now.frontmostAppName ?? id
+                emit(.actionFinished(id: call.id, success: false, message: say("\(name) עלה לחזית", "\(name) came to the front")))
+                throw ActionFailed(message: "Approved, but not sent: \(name) came to the front while the user was answering. Bring \(context.frontmostAppName ?? was) forward (open_app), look, and do exactly the same step again.")
+            }
+        }
+
+        noteCommand(action, line: line, asked: policy.mode != .everyAction && policy.needsConfirmation(action, assessment: assessment))
+
+        try checkStop()
+        await delegate?.willPerform(action, at: target, display: geo.display)
+        try checkStop()
+        // Paused, or the user took the mouse, while the cursor was on its way.
+        if isPaused, action.isInput {
+            if approvedNow { waitingApproval = (step, context.frontmostBundleID, Date()) }
+            typedCommand = nil
+            emit(.actionFinished(id: call.id, success: false, message: say("נעצר לפני הביצוע", "Held before it was done")))
+            throw HeldByUser()
+        }
+
+        let started = Date()
+        do {
+            try await input.perform(operation(for: action, geometry: geo))
+        } catch {
+            typedCommand = nil // it may be there only in part
+            emit(.actionFinished(id: call.id, success: false, message: error.localizedDescription))
+            throw error
+        }
+        emit(.actionFinished(id: call.id, success: true, message: nil))
+        if let landsIn { clickedOwner = landsIn }
+        switch action {
+        case .leftMouseDown:
+            strokeHeld = true
+            noteWorkApp()
+            return .text(call, "OK")
+        case .leftMouseUp:
+            strokeHeld = false
+            _ = await screen.waitForScreen(since: started, minimum: 0.03)
+            return .text(call, "OK")
+        default: break
+        }
+        let changed = await screen.waitForScreen(since: started, minimum: options.settleDelay)
+        switch action {
+        case .click, .drag: noteWorkApp() // the app a click brought forward
+        default: break
+        }
+        if case .type(let text) = action, await delegate?.typingMissed(text) == true {
+            missedTyping += 1
+            return .text(call, missedTyping == 1 ? Self.typingMissedText : Self.typingMissedAgainText)
+        }
+        if changed == false, action.expectsVisibleChange {
+            return .text(call, Self.noChangeText)
+        }
+        return .text(call, "OK")
+    }
+
+    private func notSent(_ action: ComputerAction, _ call: ToolCall, _ inFront: String, _ text: String) -> ToolResult {
+        inTheWay = inFront
+        emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+        emit(.actionFinished(id: call.id, success: false, message: say("\(inFront) עלה לחזית", "\(inFront) came to the front")))
+        return .text(call, text, isError: true)
+    }
+
+    func operation(for action: ComputerAction, geometry geo: ScreenshotGeometry) -> InputOperation {
+        let cursor = input.cursorLocation()
+        switch action {
+        case .click(let button, let count, let at, let mods):
+            return .click(button: button, count: count, at: at.map(geo.landing) ?? cursor, modifiers: mods)
+        case .drag(let from, let to, let mods):
+            return .drag(from: geo.landing(from), to: geo.landing(to), modifiers: mods)
+        case .mouseMove(let p):
+            return .move(geo.landing(p))
+        case .leftMouseDown(let p):
+            return .leftDown(at: p.map(geo.landing) ?? cursor)
+        case .leftMouseUp(let p):
+            return .leftUp(at: p.map(geo.landing) ?? cursor)
+        case .scroll(let dir, let amount, let at, let mods):
+            return .scroll(direction: dir, amount: amount, at: at.map(geo.landing) ?? cursor, modifiers: mods)
+        case .type(let text):
+            return .typeText(text)
+        case .key(let combo, _, let rep):
+            return .key(combo, repeat: rep)
+        case .holdKey(let combo, _, let d):
+            return .holdKey(combo, duration: d)
+        case .screenshot, .zoom, .cursorPosition, .wait:
+            return .move(cursor)
+        }
+    }
+
+    // MARK: Custom tools
+
+    func runCustomTool(_ call: ToolCall) async throws -> ToolResult {
+        switch call.name {
+        case KiteTools.updatePlan:
+            let steps = (call.input["steps"]?.arrayValue ?? []).enumerated().map { i, s in
+                PlanStep(
+                    id: i,
+                    title: s["title"]?.stringValue ?? "",
+                    status: PlanStep.Status(rawValue: s["status"]?.stringValue ?? "pending") ?? .pending
+                )
+            }
+            emit(.plan(steps))
+            return .text(call, "Plan shown to the user.")
+
+        case KiteTools.annotate:
+            guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
+            let frames = lastElementFrames
+            let shapes = Self.annotations(from: call.input, geometry: geo).map { a -> Annotation in
+                // A circle or box around a control lands exactly on it.
+                guard [.circle, .rect, .highlight].contains(a.kind), a.points.count == 2, a.fillHex == nil else { return a }
+                let r = CGRect(x: min(a.points[0].x, a.points[1].x), y: min(a.points[0].y, a.points[1].y),
+                               width: abs(a.points[1].x - a.points[0].x), height: abs(a.points[1].y - a.points[0].y))
+                let s = FreeSpot.snap(r, to: frames)
+                var b = a
+                b.points = [CGPoint(x: s.minX, y: s.minY), CGPoint(x: s.maxX, y: s.maxY)]
+                return b
+            }
+            delegate?.showAnnotations(shapes, clearPrevious: call.input["clear_previous"]?.boolValue ?? true, seconds: call.input["seconds"]?.doubleValue ?? 12)
+            return .text(call, "Shown \(shapes.count) annotation(s) to the user.")
+
+        case KiteTools.requestConfirmation:
+            let summary = call.input["action_summary"]?.stringValue ?? say("פעולה", "Action")
+            let risk: RiskLevel = call.input["risk"]?.stringValue == "high" ? .dangerous : .sensitive
+            if policy.mode == .open { return .text(call, "approved. " + SystemPrompt.openMode) }
+            emit(.phase(.awaitingConfirmation))
+            let decision = await delegate?.confirm(ConfirmationRequest(
+                title: summary,
+                detail: call.input["reason"]?.stringValue ?? "",
+                reasons: [],
+                risk: risk,
+                source: .model
+            )) ?? .deny(reason: nil)
+            try checkStop()
+            emit(.phase(.acting))
+            switch decision {
+            case .approve:
+                modelApproval = ModelApproval(summary: summary)
+                return .text(call, "approved")
+            case .deny(let reason):
+                // What the reply already holds after this question was written
+                // before the answer: none of it runs.
+                modelApproval = nil
+                throw ActionRefused(message: "denied" + (reason.map { ": \($0)" } ?? ""))
+            }
+
+        case KiteTools.askUser:
+            let question = call.input["question"]?.stringValue ?? ""
+            emit(.phase(.awaitingAnswer))
+            let answer = await delegate?.ask(question)
+            try checkStop()
+            emit(.phase(.acting))
+            return .text(call, answer.map { "The user answered: \($0)" } ?? "The user did not answer.")
+
+        case KiteTools.showCard:
+            guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
+            cardCount += 1
+            do {
+                let card = try ScreenCard.parse(call.input, geometry: geo, cursor: input.cursorLocation(), defaultID: "card-\(cardCount)")
+                delegate?.showCard(card)
+                shownCards = true
+                return .text(call, "Card \"\(card.id)\" is on the screen.")
+            } catch {
+                return .text(call, error.localizedDescription, isError: true)
+            }
+
+        case KiteTools.draw:
+            guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
+            do {
+                let card = try ScreenCard.drawing(call.input, geometry: geo, defaultID: "drawing-\(drawingCount + 1)")
+                drawingCount += 1
+                delegate?.showCard(card)
+                shownCards = true
+                return .text(call, "The user watched you draw it: drawing \"\(card.id)\", \(card.picture?.elements.count ?? 0) shapes.")
+            } catch {
+                return .text(call, error.localizedDescription, isError: true)
+            }
+
+        case KiteTools.saveDrawing:
+            emit(.actionStarted(id: call.id, summary: say("שמירת הציור", "Save the drawing"), symbol: "square.and.arrow.down", risk: .none))
+            switch delegate?.saveDrawing(id: call.input["id"]?.stringValue, name: call.input["name"]?.stringValue, folder: call.input["folder"]?.stringValue) {
+            case .success(let path): return .text(call, "Saved: \(path). Tell the user in a few words where it is.")
+            case .failure(let error): return .text(call, error.message, isError: true)
+            case nil: return .text(call, "Not available.", isError: true)
+            }
+
+        case KiteTools.setBubbleStyle:
+            let bg = ScreenCard.color(call.input["background"]?.stringValue)
+            let fg = ScreenCard.color(call.input["text_color"]?.stringValue)
+            delegate?.setBubbleStyle(background: bg, text: fg == "none" ? nil : fg)
+            return .text(call, bg == nil && fg == nil ? "Bubbles use the user's style again." : "Bubble colours set.")
+
+        case KiteTools.moveCard:
+            guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
+            guard let id = call.input["id"]?.stringValue else { return .text(call, "Give the id of the block to move.", isError: true) }
+            var placement: ScreenCard.Placement?
+            if let r = call.input["away_from"]?.arrayValue, r.count == 4, let x0 = r[0].doubleValue, let y0 = r[1].doubleValue,
+               let x1 = r[2].doubleValue, let y1 = r[3].doubleValue {
+                let a = geo.toGlobal(CGPoint(x: min(x0, x1), y: min(y0, y1)))
+                let b = geo.toGlobal(CGPoint(x: max(x0, x1), y: max(y0, y1)))
+                placement = .near(CGRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y))
+            } else if let at = call.input["at"]?.arrayValue, at.count == 2, let x = at[0].doubleValue, let y = at[1].doubleValue {
+                placement = .at(geo.toGlobal(CGPoint(x: x, y: y)))
+            } else if let s = call.input["place"]?.stringValue, let place = ScreenCard.Place(rawValue: s.lowercased()) {
+                placement = .place(place)
+            }
+            guard let placement else { return .text(call, "Say where: place, at [x, y] (its top-left corner), or away_from [x1, y1, x2, y2].", isError: true) }
+            let ids = delegate?.screenCards().map(\.id) ?? []
+            let open = ids.contains(id)
+            guard delegate?.moveCard(id: id, to: placement) == true else {
+                return .text(call, "No block \"\(id)\" on the screen. Blocks now: \(ids.isEmpty ? "none" : ids.joined(separator: ", ")).", isError: true)
+            }
+            guard open else { return .text(call, "Block \"\(id)\" had already closed. Your next answers and questions will appear at that place.") }
+            shownCards = true // the block it moved stays as it is: the final words do not replace it
+            return .text(call, "Block \"\(id)\" moved; its content is unchanged and still on the screen.")
+
+        case KiteTools.clearCards:
+            delegate?.clearCards(id: call.input["id"]?.stringValue)
+            return .text(call, "Cleared.")
+
+        case KiteTools.openApp:
+            let name = call.input["name"]?.stringValue ?? ""
+            emit(.actionStarted(id: call.id, summary: say("פתיחת \(name)", "Open \(name)"), symbol: "app.badge", risk: .none))
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            if let error = await delegate.openApp(named: name) {
+                return .text(call, error, isError: true)
+            }
+            try checkStop()
+            _ = await screen.waitForScreen(since: Date(), minimum: 0.5)
+            return ToolResult(toolUseID: call.id, toolset: nil, content: [.text("\(name) is in front.")] + (try await screenContent()))
+
+        case KiteTools.chooseMenu:
+            let path = (call.input["path"]?.arrayValue ?? []).compactMap { $0.stringValue }.filter { !$0.isEmpty }
+            guard path.count >= 2 else { return .text(call, "Give the menu title and the item, e.g. [\"File\", \"New Window\"].", isError: true) }
+            if policy.mode != .open, Self.riskyMenuItem(path.last ?? "") {
+                return .text(call, "This menu item deletes, sends or quits: click it yourself so the user can approve it.", isError: true)
+            }
+            emit(.actionStarted(id: call.id, summary: say("תפריט: \(path.joined(separator: " › "))", "Menu: \(path.joined(separator: " › "))"), symbol: "filemenu.and.selection", risk: .none))
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            // The same rules as a click in that app.
+            let app = delegate.riskContext()
+            if policy.isBlocked(app) {
+                emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
+                throw ActionRefused(message: "Blocked by the user's safety settings. Do not try to work around this; tell the user.")
+            }
+            let step = "menu " + path.joined(separator: " › ")
+            if policy.mode == .everyAction || (policy.mode == .riskyOnly && policy.isSensitive(app)), !approvedAlready(step, in: app.frontmostBundleID) {
+                let name = app.frontmostAppName ?? say("האפליקציה", "the app")
+                emit(.phase(.awaitingConfirmation))
+                let decision = await delegate.confirm(ConfirmationRequest(
+                    title: say("תפריט: \(path.joined(separator: " › "))", "Menu: \(path.joined(separator: " › "))"), detail: say("ב-\(name)", "in \(name)"),
+                    reasons: policy.isSensitive(app) ? [say("\(name) מוגדרת כאפליקציה רגישה", "\(name) is set as a sensitive app")] : [], risk: .sensitive, source: .policy))
+                try checkStop()
+                emit(.phase(.acting))
+                if case .deny(let reason) = decision {
+                    emit(.actionFinished(id: call.id, success: false, message: say("נדחה", "Denied")))
+                    throw ActionRefused(message: "The user denied this menu item\(reason.map { ": \($0)" } ?? ""). Do not retry it.")
+                }
+                let after = delegate.riskContext()
+                if after.frontmostBundleID != app.frontmostBundleID, after.frontmostBundleID.map(Self.systemUI.contains) != true || policy.isBlocked(after) {
+                    waitingApproval = (step, app.frontmostBundleID, Date())
+                    throw ActionFailed(message: "Not chosen: another app came to the front while the user was answering. Bring \(name) forward first, then choose it again.")
+                }
+            }
+            if let error = await delegate.chooseMenu(path: path) { return .text(call, error, isError: true) }
+            try checkStop()
+            _ = await screen.waitForScreen(since: Date(), minimum: 0.4)
+            return ToolResult(toolUseID: call.id, toolset: nil, content: [.text("Chose \(path.joined(separator: " > ")).")] + (try await screenContent()))
+
+        case KiteTools.lookCamera:
+            let seconds = min(6, max(1, call.input["seconds"]?.doubleValue ?? 3))
+            emit(.actionStarted(id: call.id, summary: say("מסתכל במצלמה", "Looking through the camera"), symbol: "camera", risk: .none))
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            switch await delegate.cameraPhoto(countdown: seconds) {
+            case .success(let img):
+                return ToolResult(toolUseID: call.id, toolset: nil, content: [.text("The camera photo (what the user shows you):"), .image(img)])
+            case .failure(let e):
+                return .text(call, e.message, isError: true)
+            }
+
+        case KiteTools.copyScreenArea:
+            guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
+            let n = (call.input["region"]?.arrayValue ?? []).compactMap { $0.doubleValue }
+            guard n.count == 4 else { return .text(call, "region = [x1, y1, x2, y2].", isError: true) }
+            let r = CGRect(x: min(n[0], n[2]), y: min(n[1], n[3]), width: abs(n[2] - n[0]), height: abs(n[3] - n[1]))
+            guard r.width >= 8, r.height >= 8 else { return .text(call, "The area is too small.", isError: true) }
+            emit(.actionStarted(id: call.id, summary: say("מעתיק אזור מהמסך", "Copying an area of the screen"), symbol: "camera.viewfinder", risk: .none))
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            if let error = await delegate.copyScreenArea(geo.globalRect(fromScreenshotRegion: r)) { return .text(call, error, isError: true) }
+            return .text(call, "The area is on the clipboard as an image: click where it should go and press ⌘V.")
+
+        case KiteTools.quitApp:
+            let name = call.input["name"]?.stringValue ?? ""
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            guard let ctx = delegate.runningAppContext(named: name) else {
+                return .text(call, "\(name) is not running (nothing to close).")
+            }
+            let shown = ctx.frontmostAppName ?? name
+            let ask = policy.quitNeedsConfirmation(ctx)
+            emit(.actionStarted(id: call.id, summary: say("סגירת \(shown)", "Quit \(shown)"), symbol: "xmark.app", risk: ask ? .sensitive : .none))
+            if policy.isBlocked(ctx) {
+                emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
+                return .text(call, "Blocked by the user's safety settings.", isError: true)
+            }
+            if ask {
+                emit(.phase(.awaitingConfirmation))
+                let decision = await delegate.confirm(ConfirmationRequest(
+                    title: say("סגירת \(shown)", "Quit \(shown)"), detail: "", reasons: [policy.quitReason(ctx)], risk: .sensitive, source: .policy))
+                try checkStop()
+                emit(.phase(.acting))
+                if case .deny(let reason) = decision {
+                    emit(.actionFinished(id: call.id, success: false, message: say("נדחה", "Denied")))
+                    throw ActionRefused(message: "The user denied closing \(shown)\(reason.map { ": \($0)" } ?? ""). Do not retry it.")
+                }
+            }
+            let started = Date()
+            let note = await delegate.quitApp(named: name)
+            emit(.actionFinished(id: call.id, success: note == nil, message: nil))
+            try checkStop()
+            _ = await screen.waitForScreen(since: started, minimum: 0.4)
+            return ToolResult(toolUseID: call.id, toolset: nil, content: [.text(note ?? "\(shown) is closed.")] + (try await screenContent()))
+
+        case KiteTools.remember:
+            let kind = MemoryItem.Kind(rawValue: call.input["kind"]?.stringValue ?? "fact") ?? .fact
+            return .text(call, delegate?.remember(kind: kind, text: call.input["text"]?.stringValue ?? "") ?? "Not available.")
+
+        case KiteTools.forget:
+            return .text(call, delegate?.forget(call.input["text"]?.stringValue ?? "") ?? "Not available.")
+
+        case KiteTools.openURL:
+            let raw = call.input["url"]?.stringValue ?? ""
+            let fixed = raw.contains("://") ? raw : "https://" + raw
+            guard let url = URL(string: fixed), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+                return .text(call, "Only http and https addresses can be opened.", isError: true)
+            }
+            emit(.actionStarted(id: call.id, summary: say("פתיחת \(url.host() ?? fixed)", "Open \(url.host() ?? fixed)"), symbol: "safari", risk: .none))
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            if let error = await delegate.openURL(url, app: call.input["app"]?.stringValue) {
+                return .text(call, error, isError: true)
+            }
+            try checkStop()
+            _ = await screen.waitForScreen(since: Date(), minimum: 1.2)
+            return ToolResult(toolUseID: call.id, toolset: nil, content: [.text("Opened \(url.absoluteString).")] + (try await screenContent()))
+
+        case KiteTools.research:
+            let question = call.input["question"]?.stringValue ?? ""
+            guard !question.isEmpty else { return .text(call, "Give the research question.", isError: true) }
+            emit(.actionStarted(id: call.id, summary: say("מחקר ברשת: \(question.prefix(60))", "Web research: \(question.prefix(60))"), symbol: "magnifyingglass", risk: .none))
+            guard let delegate, let found = await delegate.research(question) else {
+                try checkStop()
+                return .text(call, "Web research is not available now. Search in the browser instead: open several results, not one, and read them.", isError: true)
+            }
+            try checkStop()
+            return .text(call, "Research findings (from the web, read by a researcher):\n\(found)\n\nGive the user these findings in your final reply: the answer line, the key bullets and the sources. Keep the facts as found; do not shorten them to one line.")
+
+        case KiteTools.macInfo:
+            emit(.actionStarted(id: call.id, summary: say("בדיקת נתוני המחשב", "Checking this Mac"), symbol: "laptopcomputer", risk: .none))
+            return .text(call, MacInfo.summary())
+
+        case KiteTools.listDisplays:
+            let lines = displays.enumerated().map { i, d in
+                "\(i): \(d.name), \(Int(d.frame.width))x\(Int(d.frame.height)) pt at (\(Int(d.frame.minX)), \(Int(d.frame.minY)))\(d.isMain ? ", main" : "")\(i == activeIndex ? ", ACTIVE" : "")"
+            }
+            return .text(call, lines.joined(separator: "\n"))
+
+        case KiteTools.switchDisplay:
+            guard let index = call.input["index"]?.intValue, displays.indices.contains(index) else {
+                return .text(call, "Invalid display index. Call list_displays.", isError: true)
+            }
+            activeIndex = index
+            emit(.displaySwitched(displays[index]))
+            return ToolResult(toolUseID: call.id, toolset: nil, content: [.text("Active display is now \(index): \(displays[index].name).")] + (try await screenContent()))
+
+        default:
+            return .text(call, "Unknown tool \(call.name)", isError: true)
+        }
+    }
+
+    /// Menu items that delete, send or quit go through a click (and approval).
+    static func riskyMenuItem(_ title: String) -> Bool {
+        let t = title.lowercased()
+        return ["delete", "erase", "empty", "remove", "send", "quit", "log out", "shut down", "restart", "move to trash",
+                "מחק", "מחיקה", "רוקן", "הסר", "שלח", "שליחה", "צא", "יציאה", "סיים", "התנתק", "כבה", "הפעל מחדש", "העבר לפח"]
+            .contains { t.contains($0) }
+    }
+
+    public static func annotations(from input: JSONValue, geometry geo: ScreenshotGeometry) -> [Annotation] {
+        (input["shapes"]?.arrayValue ?? []).compactMap { s in
+            guard let kindText = s["kind"]?.stringValue,
+                  let kind = Annotation.Kind(rawValue: kindText) ?? (kindText == "line" || kindText == "path" ? .freehand : nil) else { return nil }
+            let text = s["text"]?.stringValue
+            func pt(_ v: JSONValue?) -> CGPoint? {
+                guard let (x, y) = v?.pointValue else { return nil }
+                return geo.toGlobal(CGPoint(x: x, y: y))
+            }
+            let region = s["region"]?.arrayValue?.compactMap(\.doubleValue) ?? []
+            let stroke = ScreenCard.color(s["color"]?.stringValue).flatMap { $0 == "none" ? nil : $0 }
+            let fill = ScreenCard.color(s["fill"]?.stringValue).flatMap { $0 == "none" ? nil : $0 }
+            let width = s["width"]?.doubleValue.map { min(30, max(1, $0)) }
+            func styled(_ a: Annotation) -> Annotation {
+                var a = a
+                if let stroke { a.colorHex = stroke }
+                a.fillHex = fill
+                a.lineWidth = width
+                return a
+            }
+            if kindText == "line" || kindText == "path" {
+                let pts = (s["points"]?.arrayValue ?? []).compactMap { pt($0) }
+                guard pts.count >= 2 else { return nil }
+                var a = styled(Annotation(kind: .freehand, points: pts, text: text))
+                a.closed = kindText == "path" && (s["closed"]?.boolValue ?? false)
+                return a
+            }
+            switch kind {
+            case .arrow:
+                guard let a = pt(s["from"]), let b = pt(s["to"]) else { return nil }
+                return styled(Annotation(kind: .arrow, points: [a, b], text: text))
+            case .text:
+                guard region.count >= 2 else { return nil }
+                return styled(Annotation(kind: .text, points: [geo.toGlobal(CGPoint(x: region[0], y: region[1]))], text: text ?? ""))
+            default:
+                guard region.count == 4 else { return nil }
+                let a = geo.toGlobal(CGPoint(x: region[0], y: region[1]))
+                let b = geo.toGlobal(CGPoint(x: region[2], y: region[3]))
+                return styled(Annotation(kind: kind, points: [a, b], text: text, colorHex: kind == .highlight ? "#FFD60A" : "#FF2D55"))
+            }
+        }
+    }
+}
+
+
+public extension AgentDelegate {
+    func strokeMoved(to global: CGPoint) {}
+    func userIsSpeaking() -> Bool { false }
+    func typingMissed(_ text: String) async -> Bool? { nil }
+    func windowOwners() -> [WindowOwner] { [] }
+    func userIsAddingWords() -> Bool { false }
+    func research(_ question: String) async -> String? { nil }
+}

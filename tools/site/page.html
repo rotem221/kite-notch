@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{here}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+{{share}}<link rel="icon" type="image/svg+xml" href="{{root}}media/kite.svg">
+<link rel="canonical" href="{{here}}">
+<link rel="alternate" hreflang="{{lang}}" href="{{here}}">
+<link rel="alternate" hreflang="{{other_lang}}" href="{{other_full}}">
+<link rel="preload" as="font" type="font/woff" href="{{root}}fonts/{{font}}.woff" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css">
+<link rel="stylesheet" href="{{root}}motion.css" id="motion">
+<script src="{{root}}common.js"></script>
+</head>
+<body>
+{{>symbols}}
+<a class="skip" href="#main">{{skip}}</a>
+
+{{>header}}
+
+<main id="main">
+<svg class="fly" id="fly" aria-hidden="true"><defs><linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"></linearGradient><linearGradient id="shine" x1=".95" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1c3fb8" stop-opacity=".2"/></linearGradient></defs><path id="string"/></svg>
+<div class="kite" id="flyer" aria-hidden="true"><svg viewBox="-6 -8 350 290"><path class="fold" d="M85 216Q204 106 327 20L336 17Q213 146 88 219Z"/><use href="#kite" x="-6" y="-8" width="350" height="290"/><path fill="url(#shine)" d="M86 214 134 74Q140 61 158 54L318 2Q338-5 337 10 336 15 328 22 204 106 86 214Z"/><path fill="url(#shine)" d="M89 218Q213 144 335 18L284 160Q279 177 263 184Z"/></svg></div>
+<section class="hero">
+  <h1>{{h1}}</h1>
+  <p class="lead">{{lead}}</p>
+  <div class="go">
+    <a class="btn" href="{{repo}}/releases/latest/download/Kite.dmg">{{download}}</a>
+    <a class="btn quiet" href="{{repo}}">{{view_code}}</a>
+  </div>
+  <p class="fine">{{needs}}</p>
+
+  <div class="stage" id="stage">
+    <div class="laptop">
+      <div class="screen">
+{{videos}}
+      </div>
+      <i id="hook"></i>
+      <img class="shell" src="{{root}}media/laptop.webp" width="1160" height="700" alt="">
+    </div>
+  </div>
+  <div class="deck">
+    <div class="tabs" role="group" aria-label="{{tabs_label}}">
+{{tabs}}
+    </div>
+    <button class="round" id="pause" aria-label="{{pause}}" data-play="{{play}}" data-pause="{{pause}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pa" d="M8 5h3v14H8zM13 5h3v14h-3z"/><path class="pl" d="M8 5l11 7-11 7z"/></svg></button>
+    <button class="btn quiet small" id="watch">{{watch}}</button>
+  </div>
+  <p class="fine note">{{film_note}}</p>
+</section>
+
+<section class="board" id="answers">
+  <div class="head">
+    <h2>{{cards_h}}</h2>
+    <p>{{cards_p}}</p>
+  </div>
+  <div class="pin">
+    <div class="table" id="table">
+      <div class="says" aria-hidden="true">
+        <div class="wing"><svg viewBox="-6 -8 350 290"><use href="#kite"/></svg><i><b></b><b></b><b></b><b></b></i></div>
+        <p class="s1">{{say_table}}</p><p class="s2">{{say_list}}</p><p class="s3">{{say_steps}}</p>
+      </div>
+      <img class="card c1" src="{{media}}card-table.webp" alt="{{card_table}}" draggable="false">
+      <img class="card c2" src="{{media}}card-done-list.webp" alt="{{card_list}}" draggable="false">
+      <img class="card c3" src="{{media}}card-steps.webp" alt="{{card_steps}}" draggable="false">
+    </div>
+  </div>
+</section>
+
+<section class="night" id="safety">
+  <div class="notch" id="ask" data-state="ask">
+    <div class="wing"><svg viewBox="-6 -8 350 290" aria-hidden="true"><use href="#kite"/></svg><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></div>
+    <div class="bubble" aria-live="polite">
+      <div class="q">
+        <p class="warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10h.6V3.9a1.5 1.5 0 0 1 3 0V10h.6V5a1.5 1.5 0 0 1 3 0v6h.5V8a1.4 1.4 0 0 1 2.8 0v6.5c0 4.4-2.8 7.5-6.9 7.5-3.3 0-5-1.6-6.6-4.4l-2.5-4.4c-.5-.9-.2-1.7.5-2.1.8-.4 1.6-.1 2 .6z"/></svg>{{ask_q}}</p>
+        <div><button class="yes" data-to="yes">{{approve}}</button><button class="no" data-to="no">{{deny}}</button><small>{{or_say}}</small></div>
+      </div>
+      <p class="a yes">{{ask_yes}}</p>
+      <p class="a no">{{ask_no}}</p>
+    </div>
+  </div>
+  <h2>{{safe_h}}</h2>
+  <p class="lead lit">{{safe_p}}</p>
+  <ul class="four">
+{{safe}}
+  </ul>
+</section>
+
+<section class="how" id="how">
+  <div class="head">
+    <h2>{{how_h}}</h2>
+    <p>{{how_p}}</p>
+  </div>
+  <div class="tail">
+    <svg viewBox="0 0 1240 180" aria-hidden="true"><path class="t" pathLength="1" d="M-80 40C-54 54 0 124 75 128C150 131 273 61 372 62C471 63 570 135 669 134C768 132 855 54 966 52C1076 49 1269 108 1330 120"/><g transform="translate(75 128) rotate(3)"><g class="bow"><path class="p" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g><g transform="translate(372 62) rotate(1)"><g class="bow"><path class="s" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g><g transform="translate(669 134) rotate(-1)"><g class="bow"><path class="p" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g><g transform="translate(966 52) rotate(-1)"><g class="bow"><path class="s" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g></svg>
+    <ol>
+{{steps}}
+    </ol>
+  </div>
+  <div class="split">
+    <div><h3>{{leaves_h}}</h3><p>{{leaves_p}}</p></div>
+    <div><h3>{{stays_h}}</h3><p>{{stays_p}}</p></div>
+  </div>
+</section>
+
+<section class="brains">
+  <div>
+    <h2>{{brain_h}}</h2>
+    <p>{{brain_p}}</p>
+    <p>{{brain_p2}}</p>
+  </div>
+  <img src="{{root}}media/{{lang}}/brain.png" width="560" height="661" loading="lazy" alt="{{brain_alt}}">
+</section>
+
+<section class="source" id="source">
+  <h2>{{src_h}}</h2>
+  <p class="lead">{{src_p}}</p>
+  <dl>
+{{stats}}
+  </dl>
+  <div class="code">
+    <pre dir="ltr"><code id="clone">git clone {{repo}}.git
+cd {{repo_name}}
+./build.sh --open</code></pre>
+    <button class="btn small" id="copy" data-done="{{copied}}">{{copy}}</button>
+  </div>
+  <p class="links"><a href="{{repo}}/blob/main/docs/ARCHITECTURE.md">{{link_arch}}</a><a href="{{repo}}/blob/main/CONTRIBUTING.md">{{link_help}}</a><a href="{{repo}}/blob/main/{{details}}">{{link_guide}}</a></p>
+</section>
+
+<section class="faq">
+  <h2>{{faq_h}}</h2>
+  <div>
+{{faq}}
+  </div>
+</section>
+
+<section class="end">
+  <div class="land" id="land" aria-hidden="true"><svg viewBox="-6 -8 350 290"><path class="fold" d="M85 216Q204 106 327 20L336 17Q213 146 88 219Z"/><use href="#kite" x="-6" y="-8" width="350" height="290"/><path fill="url(#shine)" d="M86 214 134 74Q140 61 158 54L318 2Q338-5 337 10 336 15 328 22 204 106 86 214Z"/><path fill="url(#shine)" d="M89 218Q213 144 335 18L284 160Q279 177 263 184Z"/></svg></div>
+  <h2>{{end_h}}</h2>
+  <div class="go">
+    <a class="btn" href="{{repo}}/releases/latest/download/Kite.dmg">{{download}}</a>
+    <a class="btn quiet" href="{{repo}}">{{view_code}}</a>
+  </div>
+  <p class="fine">{{needs}}</p>
+  {{>footer}}
+</section>
+</main>
+
+<dialog id="film" aria-label="{{watch}}">
+  <video controls playsinline preload="none" poster="{{media}}film.jpg" src="{{media}}kite-film.mp4"></video>
+  <button class="round" id="close" aria-label="{{close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+</dialog>
+{{>tools}}
+<script src="{{root}}app.js"></script>
+</body>
+</html>

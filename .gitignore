@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/
+xcuserdata/
+.DS_Store
+.env*
+/shots/
+*.mp4
+!site/media/**/*.mp4
+*.mov
+__pycache__/

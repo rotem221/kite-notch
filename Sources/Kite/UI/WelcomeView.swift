@@ -1,0 +1,359 @@
+import AppKit
+import KiteKit
+import SwiftUI
+
+/// The first time Kite opens: three pictures, the brain, and the permissions.
+/// One button on every screen. It comes back at the step it stopped at
+/// (macOS may reopen Kite in the middle).
+struct WelcomeView: View {
+    enum Step: Int, CaseIterable { case talk, work, approve, brain, permissions }
+
+    @Bindable var model: AppModel
+    var finish: () -> Void
+
+    @State var step: Step
+    /// (Set from outside only for drawing the screens in checks.)
+    @State var brain: Brain = .checking
+    @State private var asked: Set<Permissions.Kind> = []
+    @State private var tick = 0
+    /// The key as it is pasted, until it is kept in the Keychain.
+    @State private var pasted = ""
+    @State private var problem: String?
+
+    enum Brain: Equatable { case checking, missing, waiting, noKey, trying, ready, failed }
+
+    static let savedStep = "SetupStep"
+    static let size = CGSize(width: 500, height: 590)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if Self.inWrongPlace {
+                page(picture: nil, title: say("קודם מעבירים ליישומים", "First, move it to Applications"),
+                     text: say("גוררים את Kite לתיקיית היישומים ופותחים אותו משם. אחרת macOS לא ישמור את ההרשאות שלו.", "Drag Kite into the Applications folder and open it from there. Otherwise macOS does not keep its permissions."), note: nil)
+                mainButton(say("סגירה", "Close")) { NSApp.terminate(nil) }
+            } else {
+                switch step {
+                case .talk:
+                    page(picture: .talk, title: say("לוחצים על העפיפון ומדברים", "Click the kite and talk"),
+                         text: say("Kite יושב למעלה, באמצע המסך. לחיצה מתחילה הקשבה, ועוד לחיצה מפסיקה.", "Kite sits at the top, in the middle of the screen. One click starts listening, another stops."),
+                         note: say("כשההקשבה פועלת, מה שנאמר נשלח למוח של Kite כדי להבין אם פונים אליו.", "While it listens, what is said goes to Kite’s brain, to tell whether you mean Kite."))
+                case .work:
+                    page(picture: .work, title: say("Kite עובד מול העיניים", "Kite works in front of you"),
+                         text: say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor."),
+                         note: say("בזמן משימה נשלחים צילומי מסך למוח שלו. בוחרים אותו עוד רגע.", "During a task, screenshots go to its brain. You choose it in a moment."))
+                case .approve:
+                    page(picture: .approve, title: say("ההחלטה נשארת אצלך", "The decision stays yours"),
+                         text: say("לפני שליחה, תשלום או מחיקה הוא מבקש אישור. לעצירה מיידית: Esc פעמיים.", "Before sending, paying or deleting, it asks. To stop it at once: Esc twice."),
+                         note: say("הוא יכול לטעות, אז קוראים לפני שמאשרים.", "It can make mistakes, so read before you approve."))
+                case .brain: chooser
+                case .permissions: permissions
+                }
+                button
+                dots
+            }
+        }
+        .padding(28)
+        .frame(width: Self.size.width, height: Self.size.height)
+        .environment(\.layoutDirection, AppLanguage.current.direction)
+        .onChange(of: step) { UserDefaults.standard.set(step.rawValue, forKey: Self.savedStep) }
+        .task(id: step) { await watch() }
+    }
+
+    // MARK: Parts
+
+    private func page(picture: WelcomePicture.Kind?, title: String, text: String, note: String?) -> some View {
+        VStack(spacing: 10) {
+            if let picture { WelcomePicture(kind: picture, chosen: kind, choose: choose).padding(.bottom, 12) }
+            Text(AppLanguage.mark + title).font(.title.weight(.bold))
+            Text(AppLanguage.mark + text).font(.title3).foregroundStyle(.secondary)
+            if let note { Text(AppLanguage.mark + note).font(.callout).foregroundStyle(.tertiary).padding(.top, 2) }
+            Spacer(minLength: 0)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: false)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func mainButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).font(.title3.weight(.semibold)).frame(width: 220, height: 28) }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+    }
+
+    private var dots: some View {
+        HStack(spacing: 7) {
+            ForEach(Step.allCases, id: \.self) { s in
+                Circle().fill(s == step ? Color.accentColor : Color.primary.opacity(0.15)).frame(width: 7, height: 7)
+            }
+        }
+        .padding(.top, 16)
+        .accessibilityHidden(true)
+    }
+
+    /// The one button, and a quiet one under it where there is a choice.
+    private var button: some View {
+        VStack(spacing: 8) {
+            switch step {
+            case .talk, .work, .approve: mainButton(say("המשך", "Continue"), action: next)
+            case .brain:
+                switch brain {
+                case .checking, .trying: ProgressView().controlSize(.small).frame(height: 40)
+                case .missing: mainButton(say("התקנה", "Install"), action: install)
+                case .waiting: mainButton(say("לפתוח שוב", "Open Again"), action: install)
+                case .noKey: mainButton(say("חיבור", "Connect")) { Task { await connect() } }.disabled(pasted.isEmpty)
+                case .failed: mainButton(pasted.isEmpty ? say("לנסות שוב", "Try Again") : say("חיבור", "Connect")) { Task { if pasted.isEmpty { await check() } else { await connect() } } }
+                case .ready: mainButton(say("המשך", "Continue"), action: next)
+                }
+            case .permissions:
+                mainButton(missing == nil ? say("מתחילים", "Start") : say("המשך", "Continue")) { if let missing { ask(missing) } else { finish() } }
+            }
+            // The other language at the start; "later" where something can wait.
+            let other: AppLanguage = model.settings.language == .hebrew ? .english : .hebrew
+            Button(step == .talk ? other.title : needsReopen ? say("כבר אישרתי, לפתוח מחדש", "Already Allowed, Reopen") : say("אחר כך", "Not Now")) {
+                if step == .talk { model.settings.language = other } else if needsReopen { Self.reopen() } else { next() }
+            }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .opacity(canWait ? 1 : 0).disabled(!canWait)
+        }
+    }
+
+    private var canWait: Bool {
+        switch step {
+        case .talk: true
+        case .brain: brain != .ready
+        case .permissions: missing != nil
+        default: false
+        }
+    }
+
+    private func next() {
+        guard let after = Step(rawValue: step.rawValue + 1) else { finish(); return }
+        step = after
+    }
+
+    // MARK: The brain
+
+    private var kind: ProviderKind { model.settings.provider.kind }
+
+    private var chooser: some View {
+        let name = Brand.name(kind), maker = Brand.maker(kind), program = kind == .codex ? "Codex" : "Claude Code"
+        let (title, text): (String, String) = switch brain {
+        case .checking: (say("בוחרים מוח", "Choose a brain"), say("עוד רגע.", "One moment."))
+        case .missing: (say("\(name) עוד לא מותקן", "\(name) is not installed yet"), say("ייפתח חלון מסוף שמתקין את \(program) מהאתר של \(maker). אחר כך מוסיפים מפתח.", "A Terminal window installs \(program) from \(maker)’s site. Then you add a key."))
+        case .waiting: (say("ממתין להתקנה", "Waiting for the installation"), say("כשהיא תסתיים, המסך הזה ימשיך לבד.", "When it is done, this window goes on by itself."))
+        case .noKey: (say("מדביקים מפתח API", "Paste an API key"), say("יוצרים אותו באתר של \(maker), ומשלמים ישירות להם לפי שימוש.", "You make it on \(maker)’s site, and pay them directly for what you use."))
+        case .trying: (say("בודק ש-\(name) עונה", "Checking that \(name) answers"), say("עוד רגע.", "One moment."))
+        case .ready: (say("\(name) מחובר", "\(name) is connected"), say("המפתח שמור ב-Keychain של המק. השימוש מחויב בחשבון שלך ב-\(maker).", "The key is kept in your Mac’s Keychain. Use is billed to your \(maker) account."))
+        case .failed: (say("\(name) לא עונה", "\(name) does not answer"), say("המפתח תקין, אבל לא הגיעה תשובה. אולי אין קרדיט בחשבון ב-\(maker).", "The key is fine, but no answer came. The \(maker) account may have no credit."))
+        }
+        let asks = brain == .noKey || brain == .failed
+        return VStack(spacing: 0) {
+            page(picture: .brain, title: title, text: text, note: asks ? nil : say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."))
+            if asks { KeyField(kind: kind, pasted: $pasted, problem: problem).padding(.bottom, 14) }
+        }
+    }
+
+    private func choose(_ kind: ProviderKind) {
+        guard kind != self.kind else { return }
+        model.settings.provider = ProviderConfig.defaults(for: kind)
+        pasted = ""
+        problem = nil
+        Task { await check() }
+    }
+
+    private func install() {
+        BrainInstaller.open(kind)
+        brain = .waiting
+    }
+
+    private func connect() async {
+        let asked = kind, before = brain
+        brain = .trying
+        problem = await BrainKey.take(pasted, for: asked)
+        guard asked == kind else { return }
+        guard problem == nil else { brain = before; return }
+        pasted = ""
+        model.brainKeyChanged()
+        await check()
+    }
+
+    /// While a step waits for something outside Kite, look for it.
+    private func watch() async {
+        if step == .brain, brain == .checking {
+            // Only Codex is here: start from it.
+            if kind == .claudeCode, !BrainStatus.isInstalled(.claudeCode), BrainStatus.isInstalled(.codex) { choose(.codex) } else { await check() }
+        }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(step == .brain ? 2.5 : 1))
+            guard !Task.isCancelled else { return }
+            if step == .brain, brain == .waiting {
+                if BrainStatus.isInstalled(kind) { await check() }
+            }
+            if step == .permissions { model.refreshPermissions(); tick += 1 }
+        }
+    }
+
+    private func check() async {
+        let asked = kind
+        brain = .checking
+        let status = await BrainStatus.check(asked)
+        // (Another one was chosen meanwhile: this answer is not about it.)
+        guard asked == kind else { return }
+        switch status {
+        case .missing: brain = .missing
+        case .noKey: brain = .noKey
+        case .ready, .unknown:
+            // A real question: the account may lack this model, or credit.
+            brain = .trying
+            let answered = await BrainStatus.answering(model.settings.provider)
+            guard asked == kind else { return }
+            if let answered {
+                if answered != model.settings.provider.model { model.settings.provider.model = answered }
+                brain = .ready
+            } else { brain = .failed }
+        }
+    }
+
+    // MARK: Permissions
+
+    private var missing: Permissions.Kind? {
+        _ = tick
+        return Permissions.Kind.allCases.first { $0.state != .granted }
+    }
+
+    /// Screen recording counts only after Kite is opened again.
+    private var needsReopen: Bool { step == .permissions && missing == .screen && asked.contains(.screen) }
+
+    private var permissionsTitle: String {
+        _ = tick
+        return switch Permissions.Kind.allCases.count(where: { $0.state != .granted }) {
+        case 0: say("כל האישורים ניתנו", "All permissions given")
+        case 1: say("עוד אישור אחד", "One permission left")
+        case 2: say("עוד שני אישורים", "Two permissions left")
+        case 3: say("עוד שלושה אישורים", "Three permissions left")
+        default: say("עוד ארבעה אישורים", "Four permissions left")
+        }
+    }
+
+    private var permissions: some View {
+        VStack(spacing: 10) {
+            Text(permissionsTitle).font(.title.weight(.bold))
+            Text(AppLanguage.mark + (say("macOS ישאל על כל אחד בנפרד. אפשר לבטל אותם בכל רגע בהגדרות המערכת.", "macOS asks about each one. You can take them back any time in System Settings.")))
+                .font(.title3).foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                ForEach(Permissions.Kind.allCases, id: \.self) { kind in
+                    HStack(spacing: 12) {
+                        Image(systemName: kind.symbol).font(.title3).frame(width: 26).foregroundStyle(kind == missing ? Color.accentColor : .secondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(kind.title).fontWeight(kind == missing ? .semibold : .regular)
+                            Text(AppLanguage.mark + (kind == missing ? kind.explained : kind.why)).font(.callout).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: kind.state == .granted ? "checkmark.circle.fill" : "circle")
+                            .font(.title3).foregroundStyle(kind.state == .granted ? Color.green : Color.primary.opacity(0.2))
+                    }
+                    .padding(.vertical, 11)
+                    if kind != Permissions.Kind.allCases.last { Divider() }
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 14, style: .continuous))
+            .padding(.top, 10)
+            // The last choice, once nothing else is waiting.
+            if missing == nil {
+                LoginItemToggle(wide: true).toggleStyle(.switch)
+                    .padding(.horizontal, 16).padding(.vertical, 11)
+                    .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 14, style: .continuous))
+            }
+            Spacer(minLength: 0)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The first time macOS asks; after that only its Settings can change it.
+    private func ask(_ kind: Permissions.Kind) {
+        if asked.insert(kind).inserted, kind.state == .notDetermined || kind == .screen || kind == .control {
+            kind.request()
+            if kind == .screen || kind == .control { PermissionGuide.shared.show(kind) }
+        } else {
+            Permissions.openSettings(kind.anchor)
+            PermissionGuide.shared.show(kind)
+        }
+    }
+
+    // MARK: Where Kite runs from
+
+    /// Opened from the disk image, or moved aside by macOS: permissions would not last.
+    static var inWrongPlace: Bool {
+        let path = Bundle.main.bundlePath
+        return path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/")
+    }
+
+    static func reopen() {
+        openAgainAfterQuit()
+        // Not from inside a task: quitting waits for the closing sound.
+        RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+    }
+
+    static func openAgainAfterQuit() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // Once this copy is really gone: `open` would only bring it forward.
+        // The same if macOS was quicker to open it again.
+        p.arguments = ["-c", "while /bin/kill -0 $1 2>/dev/null; do sleep 0.2; done; sleep 0.8; /usr/bin/pgrep -qf \"$0/Contents/MacOS/\" || /usr/bin/open \"$0\"", Bundle.main.bundlePath, String(getpid())]
+        try? p.run()
+    }
+}
+
+/// Installs Claude Code or Codex when it is missing: a Terminal window runs
+/// the maker's own installer. Kite works with it through an API key, so there
+/// is nothing to sign in to.
+enum BrainInstaller {
+    static func script(_ kind: ProviderKind) -> String {
+        let (name, from, installer) = kind == .codex
+            ? ("Codex", "chatgpt.com", "curl -fsSL https://chatgpt.com/codex/install.sh | sh")
+            : ("Claude Code", "claude.ai", "curl -fsSL https://claude.ai/install.sh | bash")
+        return """
+        #!/bin/bash
+        set -o pipefail
+        clear
+        echo "Installing \(name) from \(from) ..."
+        \(installer) || { echo; echo "The installation did not finish. Check the internet connection and try again."; exit 1; }
+        echo
+        echo "Done. No need to sign in here: close this window and go back to Kite."
+        """
+    }
+
+    static func open(_ kind: ProviderKind) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Install \(Brand.name(kind)).command")
+        do {
+            try script(kind).write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        } catch { return }
+        let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+        NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
+    }
+}
+
+/// Where a key is pasted, what is wrong with it, and where to get one.
+struct KeyField: View {
+    let kind: ProviderKind
+    @Binding var pasted: String
+    var problem: String?
+    var submit: () -> Void = {}
+
+    var body: some View {
+        VStack(spacing: 7) {
+            SecureField(say("מפתח API", "API key"), text: $pasted, prompt: Text(verbatim: kind == .codex ? "sk-…" : "sk-ant-…"))
+                .labelsHidden().textFieldStyle(.roundedBorder).controlSize(.large)
+                .environment(\.layoutDirection, .leftToRight)
+                .onSubmit(submit)
+            if let problem { Text(AppLanguage.mark + problem).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+            Link(say("יצירת מפתח באתר של \(Brand.maker(kind))", "Make a key on \(Brand.maker(kind))’s site"), destination: BrainKey.page(kind)).font(.callout).pointerStyle(.link)
+        }
+        .frame(maxWidth: 380)
+    }
+}
