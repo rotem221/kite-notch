@@ -308,6 +308,8 @@ public enum SystemPrompt {
     /// Off: Kite itself shows whether it listens, works, corrects or stops, so
     /// the brain writes nothing before an action, and the action comes sooner.
     nonisolated(unsafe) public static var stepNotes = false
+    /// Kite waits by itself; the brain adds waits only for what loads.
+    nonisolated(unsafe) public static var sparseWaits = true
     static let noNotes = "- Kite itself shows the user whether it is listening, working, correcting or stopping. So your reply starts with the action itself: not one word before or between actions, in any language. Not what you do, look for or wait for, not that something did not open, not what you try next. Words together with actions only when you answer something the user just said to you (they are shown in large type). Something else they must know in the middle of the work: \(KiteTools.showCard)."
     /// Told to the brain with each request while approvals are off, so that
     /// it ends by itself when the user turns them on again.
@@ -329,7 +331,7 @@ public enum SystemPrompt {
         \(displayLines)
         - Coordinates are pixels in the latest full screenshot of the active display (origin top-left), also after a zoom. list_displays / switch_display reach other displays.
         - Most screenshots come with "Screen elements": the front app's controls with names and exact centres. They are more precise than estimating from the image.
-        - Kite waits by itself until the screen settles after each action. The user may keep working beside you; Kite holds your next action while their hands are on the mouse or keyboard, and the app in front can change under you, so act on what the latest screenshot shows.
+        - Kite waits by itself until the screen settles after each action.\(sparseWaits ? " So put no wait after a click, a key, typing or switching apps: the next action already finds the screen ready. Use wait only for something that really loads (a page, an upload, a file opening), once, and look after it. Press escape only to close something that is open or to leave a field, once. The same thing on several items: do the first one and look; once you have seen that the way works, send all the others in one block and look at them at the end." : "") The user may keep working beside you; Kite holds your next action while their hands are on the mouse or keyboard, and the app in front can change under you, so act on what the latest screenshot shows.
         - Speech reaches you through speech recognition: words may be misheard (\(say("\"אימייל\" for \"ג'ימייל\"", "\"kite\" as \"kate\""))). Names and terms in another language suffer most: they come out as similar-sounding letters or words of the language spoken (\(say("\"IPL הרץ\" or \"אייטי אלרט\" for \"IT Alert\"", "\"eye tea a lert\" for \"IT Alert\""))). Say such words aloud to yourself and look for what sounds like them on the screen (subjects, folders, senders, file names); do not search for the misheard spelling, and do not ask how it is written before you have looked. Sentences may arrive while the user is still talking ("[The user is still speaking…]" repeats everything said so far), and some words may be meant for someone else in the room or dictated into another app (a chat, an AI app, a document: the words appear there on the screen, often talking about you as "he"). Work starts on the first words, while the user is still talking; when what you hear is not for you, reply "-" and do nothing.
 
         What you have
@@ -483,6 +485,12 @@ public enum VoiceCommands {
             if a == "don't" || a == "dont" { return .soft }
         }
         return nil
+    }
+
+    /// Words that may turn a request around ("לא, את השני", "בעצם", "instead").
+    static let turningWords: Set<String> = ["לא", "אל", "רגע", "בעצם", "סליחה", "במקום", "עזוב", "עזבי", "no", "not", "don't", "dont", "wait", "actually", "instead", "sorry"]
+    public static func mayTurn(_ text: String) -> Bool {
+        words(text).contains { turningWords.contains($0) || holdWords.contains($0) || stopWords.contains($0) }
     }
 
     /// "תמשיך", "continue": go on after a pause (up to 3 words).

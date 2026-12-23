@@ -33,6 +33,20 @@ struct LiveWholeRequest {
         [message "NOC · IT Alert: Backup finished with warnings" (560,320)] [message "Monitoring · IT Alert: VPN tunnel down" (560,380)] [message "יואב · ארוחת צהריים" (560,440)]
         """
 
+    /// Said in the middle of preparing a (made-up) post.
+    @Test(arguments: [("שומע יש לי בעיה עם התמונות לפני שאתה מפרסם רגע הן נראות מרוחות אז תעצור אל תפרסם עדיין", true),
+                      ("התמונות האלה נראות שבורות. ותכין את אותו פוסט גם ב-Instagram", false)])
+    func aProblemPointedOutComesFirst(_ said: String, _ stops: Bool) async throws {
+        let s = try session(.standard)
+        let screen = "Screen elements (Google Chrome, window \"Bakery page\"): [post \"Three winter cakes\" with 3 pictures (560,420)] [picture 1 (430,520)] [picture 2 (560,520)] [picture 3 (690,520)] [button \"New post\" (900,120)] [tab \"Instagram\" (300,20)]"
+        let first = try await s.send(TurnInput(userText: ["תכין פוסט חדש עם שלוש התמונות של העוגות מהפוסט האחרון" + SpeechIntent.languageHint(said), screen]))
+        let results = first.toolCalls.map { ToolResult(toolUseID: $0.id, toolset: $0.toolset, content: [.text("OK")], isError: false) }
+        let t = try await s.send(TurnInput(toolResults: results, userText: ["[The user, while you were working]: " + said, screen]))
+        print("LIVE said:", said, "→", t.text.joined(separator: " "), "|", t.toolCalls.map { "\($0.name) \($0.input.encodedString().prefix(120))" })
+        #expect(t.text.joined().contains("תמונ"))
+        if stops { #expect(t.toolCalls.isEmpty) }
+    }
+
     @Test(arguments: [RequestTier.quick, .deep]) func aMisheardNameIsFoundOnTheScreen(_ tier: RequestTier) async throws {
         for said in ["תפתח לי את המיילים האחרונים של IPL הרץ", "תחפש את כל המיילים שכתוב בכותרת הייתי על הרץ"] {
             let t = try await session(tier).send(TurnInput(userText: [said + SpeechIntent.languageHint(said), Self.screen]))

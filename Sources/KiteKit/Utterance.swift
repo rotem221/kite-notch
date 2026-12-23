@@ -102,7 +102,8 @@ public struct UtteranceTracker: Equatable, Sendable {
         let r = rest(text)
         guard !SpeechIntent.words(r).isEmpty else { return .none }
         if let sent {
-            guard SpeechIntent.hasNews(sent: sent, now: r) else { return .none }
+            // (Older words, from a judgment that came back late, are no news.)
+            guard SpeechIntent.hasNews(sent: sent, now: r), !SpeechIntent.words(sent).starts(with: SpeechIntent.words(r)) else { return .none }
             self.sent = r
             return .stillSpeaking(r)
         }
@@ -115,6 +116,23 @@ public struct UtteranceTracker: Equatable, Sendable {
             return .startTask(r)
         }
         return .none
+    }
+
+    /// In the middle of a flow of words, with no pause: a clear request starts
+    /// now, and what is added goes to the model every few words. The newest
+    /// word is left out, since the recognizer may still change it.
+    public mutating func flow(_ text: String, minWords: Int = 4, newWords: Int = 6) -> Step {
+        let settled = text.split(whereSeparator: \.isWhitespace).dropLast().joined(separator: " ")
+        let r = rest(settled)
+        if let sent {
+            guard SpeechIntent.words(r).count >= SpeechIntent.words(sent).count + newWords else { return .none }
+            self.sent = r
+            return .stillSpeaking(r)
+        }
+        // Small talk is answered at a pause or at the end, not here.
+        guard SmallTalk.reply(r) == nil, SpeechIntent.isActionable(r, minWords: minWords) else { return .none }
+        sent = r
+        return .startTask(r)
     }
 
     /// The model has part of the request, and more has been said since.

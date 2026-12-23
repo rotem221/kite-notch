@@ -292,6 +292,65 @@ import Testing
     }
 }
 
+@Suite struct HandsStopAnywhereInTheSentence {
+    /// The word at which the hands stop, as the sentence comes in.
+    private func heldAt(_ sentence: String) -> (String, VoiceCommands.Hold)? {
+        let w = sentence.split(separator: " ")
+        for n in 1...w.count { if let h = VoiceCommands.holdsHands(w.prefix(n).joined(separator: " ")) { return (String(w[n - 1]), h) } }
+        return nil
+    }
+
+    @Test func inTheMiddleOfALongSentence() {
+        #expect(heldAt("יש לי בעיה עם הצבעים של המצגת הזאת לפני שאתה שולח אותה רגע אני רוצה לבדוק")?.0 == "רגע")
+        #expect(heldAt("אני חושב שהמסמך הזה עוד לא מוכן אז תעצור ונבדוק אותו")! == ("תעצור", .strong))
+        #expect(heldAt("המצגת לא נראית טוב אז אל תשלח אותה עדיין")! == ("תשלח", .soft))
+        #expect(heldAt("המצגת לא נראית טוב אז אל לשלוח אותה עדיין")! == ("לשלוח", .soft))
+        #expect(heldAt("the slides look wrong so please don't send them yet")?.1 == .soft)
+        #expect(heldAt("שומע תעצור")! == ("תעצור", .strong))
+    }
+
+    @Test func otherWordsDoNot() {
+        #expect(heldAt("תפתח את הפתקים ותכתוב רשימת קניות של חלב לחם וביצים") == nil)
+        #expect(heldAt("אל תשכח להוסיף גם ביצים") == nil)
+        #expect(heldAt("אמרתי לו לעצור ליד הבית") == nil)
+        #expect(heldAt("תפסיק להקשיב")?.0 != "להקשיב")
+    }
+}
+
+@Suite struct WorkStartsInTheFlowOfWords {
+    @Test func olderWordsThatComeLateAreNoNews() {
+        var u = UtteranceTracker()
+        #expect(u.flow("תפתח את הפתקים ותכתוב פתק חדש היום") == .startTask("תפתח את הפתקים ותכתוב פתק חדש"))
+        #expect(u.pause("תפתח את הפתקים ותכתוב") == .none)
+        #expect(u.pause("תפתח את הפתקים ותכתוב פתק חדש היום") != .none)
+    }
+
+    /// What a sentence said without a pause gives, word by word.
+    private func steps(_ sentence: String) -> [UtteranceTracker.Step] {
+        var u = UtteranceTracker(); let w = sentence.split(separator: " ")
+        return (1...w.count).map { u.flow(w.prefix($0).joined(separator: " ")) }.filter { $0 != .none }
+    }
+
+    @Test func aLongRequestStartsAtItsFirstClearWords() {
+        let s = steps("תפתח את הפתקים ותכתוב פתק חדש עם רשימת קניות של חלב לחם וביצים")
+        #expect(s.first == .startTask("תפתח את הפתקים ותכתוב"))
+        #expect(s.dropFirst().allSatisfy { if case .stillSpeaking = $0 { true } else { false } })
+        #expect(s.count == 2)
+    }
+
+    @Test func theRestStillArrivesAtTheEnd() {
+        var u = UtteranceTracker()
+        #expect(u.flow("תפתח את המחשבון ותחשב לי") == .startTask("תפתח את המחשבון ותחשב"))
+        #expect(u.end("תפתח את המחשבון ותחשב לי כמה זה") == .finished("תפתח את המחשבון ותחשב לי כמה זה"))
+    }
+
+    @Test func shortOrUnclearWordsWait() {
+        #expect(steps("תפתח את ספארי").isEmpty)
+        #expect(steps("אתה שומע אותי").isEmpty)
+        #expect(steps("כן").isEmpty)
+    }
+}
+
 @Suite struct WordsNotSentYet {
     @Test func onlyWhatCameAfterTheStart() {
         var u = UtteranceTracker()

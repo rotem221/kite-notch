@@ -32,14 +32,25 @@ final class ScreenCapturer: ScreenProvider {
     /// or nil for the whole screen. Settling only watches this area.
     var focus: CGRect?
 
+    /// The latest action, and until when the screen was watched after it.
+    private var actionAt: Date?
+    private var watchedUntil: Date?
+
     func waitForScreen(since start: Date, minimum: Double) async -> Bool? {
+        await waitForScreen(since: start, minimum: minimum, idle: 0.6)
+    }
+
+    func waitForScreen(since start: Date, minimum: Double, idle: Double) async -> Bool? {
         guard let live, live.isRunning else {
             if minimum > 0 { try? await Task.sleep(nanoseconds: UInt64(minimum * 1_000_000_000)) }
             return nil
         }
         // A short floor so the event reaches the app before we look.
         try? await Task.sleep(nanoseconds: 60_000_000)
-        return await live.settle(since: start, focus: focus)
+        let changed = await live.settle(since: start, focus: focus, idle: idle)
+        actionAt = start
+        watchedUntil = Date()
+        return changed
     }
 
     func waitUntilQuiet(maximum: Double) async -> Bool {
@@ -48,7 +59,10 @@ final class ScreenCapturer: ScreenProvider {
             return false
         }
         // Still for half a second (or nothing moving at all): loaded.
-        _ = await live.settle(since: Date(), focus: nil, quiet: 0.5, idle: 0.5, maximum: maximum)
+        let from = ScreenSettling.waitCounts(from: Date(), maximum: maximum, actionAt: actionAt, watchedUntil: watchedUntil)
+        let passed = Date().timeIntervalSince(from)
+        _ = await live.settle(since: from, focus: nil, quiet: 0.5, idle: 0.5, maximum: passed + maximum)
+        if from == actionAt { watchedUntil = Date() }
         return true
     }
 

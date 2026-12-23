@@ -13,6 +13,8 @@ public protocol ScreenProvider: AnyObject {
     /// least `minimum` seconds. Returns whether the screen changed, or nil
     /// when the provider cannot tell (then it just waits `minimum`).
     func waitForScreen(since start: Date, minimum: Double) async -> Bool?
+    /// The same, giving up after `idle` seconds with no change.
+    func waitForScreen(since start: Date, minimum: Double, idle: Double) async -> Bool?
     /// A model-requested wait: returns as soon as the screen has been still
     /// for a moment (a page finished loading), at most `maximum` seconds.
     /// Returns false when the provider cannot watch (it then waits it all).
@@ -23,6 +25,10 @@ public extension ScreenProvider {
     func waitForScreen(since start: Date, minimum: Double) async -> Bool? {
         if minimum > 0 { try? await Task.sleep(nanoseconds: UInt64(minimum * 1_000_000_000)) }
         return nil
+    }
+
+    func waitForScreen(since start: Date, minimum: Double, idle: Double) async -> Bool? {
+        await waitForScreen(since: start, minimum: minimum)
     }
 
     func waitUntilQuiet(maximum: Double) async -> Bool {
@@ -370,6 +376,7 @@ public final class AgentLoop {
     /// the next model call; the rest of the current batch is skipped.
     public func interject(_ text: String) {
         userWords.append(text)
+        wordsGiven = 0; newestSaid = "" // another sentence
         pendingInterjections.append(text)
     }
 
@@ -420,6 +427,7 @@ public final class AgentLoop {
     /// words in what the user asked for.
     public func note(_ text: String, said: String? = nil) {
         pendingNotes.append(text)
+        if let said { newestSaid = said }
         if let said, !userWords.isEmpty { userWords[userWords.count - 1] = said }
     }
 
@@ -446,6 +454,7 @@ public final class AgentLoop {
     public func run(_ userMessage: String) async -> AgentOutcome {
         guard !isRunning else { interject(userMessage); return .failed("already running") }
         userWords = [userMessage]
+        putOff = nil; wordsGiven = 0; newestSaid = ""
         workTurns = 0; reviewedBeforeEnd = false; heldFinal = nil
         lastInput = ""; sameInputCount = 0
         isRunning = true
@@ -603,6 +612,7 @@ public final class AgentLoop {
 
     private func drainInterjections() -> [String] {
         defer { pendingInterjections = []; pendingNotes = [] }
+        if !pendingNotes.isEmpty { wordsGiven = SpeechIntent.words(newestSaid).count }
         // Only the newest note matters: each one repeats everything said so far.
         return pendingNotes.suffix(1) + pendingInterjections.map { "[The user, while you were working]: \($0)" }
     }
@@ -702,7 +712,32 @@ public final class AgentLoop {
             default: return action.isInput
             }
         }
-        return [KiteTools.chooseMenu, KiteTools.quitApp, KiteTools.openURL, KiteTools.requestConfirmation].contains(call.name)
+        // Opening a site is like opening an app; an address with a query may
+        // be made of the words said so far.
+        if call.name == KiteTools.openURL {
+            guard let text = call.input["url"]?.stringValue, let url = URL(string: text.contains("://") ? text : "https://" + text) else { return true }
+            // ("mailto:dana@…" has no "://" and is no site.)
+            return !["http", "https"].contains(url.scheme?.lowercased() ?? "") || url.query != nil || url.user != nil
+        }
+        return [KiteTools.chooseMenu, KiteTools.quitApp, KiteTools.requestConfirmation].contains(call.name)
+    }
+
+    /// The step put off because the user said more. Chosen again by the brain,
+    /// which has those words by then, it is not put off a second time, unless
+    /// what was said since may turn it around ("לא, את השני").
+    private var putOff: ToolCall?
+    /// How many words of the sentence being said the brain has.
+    private var wordsGiven = 0
+    private var newestSaid = ""
+
+    private func stillFits(_ call: ToolCall) -> Bool {
+        guard let old = putOff, old.name == call.name, ["left_click", "double_click", KiteTools.openURL].contains(call.name) else { return false }
+        let since = SpeechIntent.words(newestSaid).dropFirst(wordsGiven).joined(separator: " ")
+        guard !VoiceCommands.mayTurn(since) else { return false }
+        if old.input == call.input { return true }
+        guard let a = old.input["coordinate"]?.arrayValue?.compactMap(\.doubleValue), let b = call.input["coordinate"]?.arrayValue?.compactMap(\.doubleValue),
+              a.count == 2, b.count == 2 else { return false }
+        return abs(a[0] - b[0]) <= 12 && abs(a[1] - b[1]) <= 12
     }
 
     /// Carries out one call of the batch, or answers why not.
@@ -713,7 +748,7 @@ public final class AgentLoop {
         }
         // The reply was written before the user's last words, and those may
         // change it ("תעביר את זה… לא, תשאיר"): let them finish the sentence.
-        if changesThings(call) {
+        if changesThings(call), !stillFits(call) {
             var waited = 0.0
             while pendingNotes.isEmpty, pendingInterjections.isEmpty, waited < 4, !stopRequested, !Task.isCancelled,
                   delegate?.userIsAddingWords() == true {
@@ -721,6 +756,7 @@ public final class AgentLoop {
                 waited += 0.05
             }
             if !pendingNotes.isEmpty, pendingInterjections.isEmpty, !stopRequested {
+                putOff = call
                 batch.halt = Self.moreSaidText
                 batch.results.append(.text(call, Self.moreSaidText, isError: true))
                 return
@@ -738,6 +774,7 @@ public final class AgentLoop {
             return
         }
         do {
+            putOff = nil
             let (result, wasInput) = try await executeOne(call)
             batch.results.append(result)
             if wasInput { batch.changedScreen = true }
@@ -1245,7 +1282,7 @@ public final class AgentLoop {
             return .text(call, "OK")
         default: break
         }
-        let changed = await screen.waitForScreen(since: started, minimum: options.settleDelay)
+        let changed = await screen.waitForScreen(since: started, minimum: options.settleDelay, idle: ScreenSettling.idle(after: action))
         switch action {
         case .click, .drag: noteWorkApp() // the app a click brought forward
         default: break

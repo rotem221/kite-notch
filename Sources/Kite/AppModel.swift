@@ -909,6 +909,8 @@ final class AppModel: AgentDelegate {
         earlyTimer?.cancel()
         early = nil
         utteranceCleared = false
+        judgedInFlow = false
+        judgedForOther = false
         hearing = false
         room = RoomTalk()
         calledAt = nil
@@ -996,6 +998,13 @@ final class AppModel: AgentDelegate {
         room = RoomTalk()
     }
 
+    /// The words right after the press, unless they are plainly for someone else.
+    private func calledFor(_ text: String) -> Bool {
+        guard justCalled else { return false }
+        if case .addressed = Addressee.decide(text, context: AddressContext(inCall: callApp != nil, justCalled: true)) { return true }
+        return false
+    }
+
     /// The user is in a chat (with people or with another AI): what they say is
     /// often dictated into it, also when it sounds like a request.
     private var inChat: Bool {
@@ -1013,11 +1022,11 @@ final class AppModel: AgentDelegate {
         // It hears: said at the first word, before it is known who it is for.
         // Once it is understood to be for someone else, the word goes away.
         let others = room.withOthers()
-        let shows = WorkState.showsListening(toKite: wake != nil || justCalled || utteranceCleared || (engaged && !others), running: isRunning,
-                                             withOthers: others || (inChat && !isRunning), inCall: callApp != nil,
-                                             score: Addressee.score(text), words: SpeechIntent.words(text).count)
-        if shows { hear() } else { hearing = false }
+        if !judgedForOther, WorkState.showsListening(toKite: wake != nil || justCalled || utteranceCleared || (engaged && !others), running: isRunning,
+                                                     withOthers: others || (inChat && !isRunning), inCall: callApp != nil,
+                                                     score: Addressee.score(text), words: SpeechIntent.words(text).count) { hear() } else { hearing = false }
         holdForWords(text)
+        judgeInFlow(text)
         // Talking with someone else: the brain says whether this is for Kite.
         // say("עצור", "Stop") still acts at once.
         let calledNow = wake != nil
@@ -1033,7 +1042,7 @@ final class AppModel: AgentDelegate {
         // addressee check, so room conversation never starts a task.
         let named = wake != nil
         // ("Stop" and "wait" during a task are held to nothing: hands still first.)
-        guard named || utteranceCleared || Addressee.score(t) >= 2 || (isRunning && (VoiceCommands.isStop(t) || VoiceCommands.isWait(t))) else { return }
+        guard named || utteranceCleared || calledFor(t) || Addressee.score(t) >= 2 || (isRunning && (VoiceCommands.isStop(t) || VoiceCommands.isWait(t))) else { return }
         heardPartial(t)
     }
 
@@ -1095,6 +1104,8 @@ final class AppModel: AgentDelegate {
         earlyTimer?.cancel()
         let cleared = utteranceCleared
         utteranceCleared = false
+        judgedInFlow = false
+        judgedForOther = false
         defer { early = nil }
         if saidBeforeAsked(text) { utterance = UtteranceTracker(); return }
         let named = Addressee.afterWakeWord(text) != nil
@@ -1141,6 +1152,12 @@ final class AppModel: AgentDelegate {
                 utterance = UtteranceTracker()
                 return
             }
+            // Begun on its first words, in a chat or among people: is the whole
+            // sentence for Kite too?
+            let doubt = cleared && !named && utterance.sent != nil && (room.withOthers() || inChat)
+            let whole = doubt ? askAddressee(text) : nil
+            let opening = saysOpening
+            defer { if let whole { takeBackUnlessForKite(text, whole, began: opening, profile: profile) } }
             engage()
             room.add(text, side: .kite)
             lastForKite = text
@@ -1244,6 +1261,62 @@ final class AppModel: AgentDelegate {
                 self.hearing = false
                 self.releaseSpeechHold()
             }
+        }
+    }
+
+    /// Work began while the sentence was still said, and the whole of it may
+    /// show it was meant for someone else (dictated to another app, said to
+    /// a person): the hands wait for the answer, about a second.
+    private func takeBackUnlessForKite(_ text: String, _ asked: Task<AddresseeQuestion.Answer, Never>, began: Bool, profile: SpeechProfile) {
+        guard isRunning else { return }
+        let working = loop
+        working?.yieldToUser()
+        Task { [weak self] in
+            let answer = await asked.value
+            guard let self, self.loop === working else { return }
+            if answer == .other || (answer == .unsure && began) {
+                VoiceLog.write("taken back: the whole sentence was not for Kite")
+                self.lastForKite = nil
+                if began {
+                    self.stop(reason: say("זה לא היה בשבילי, עצרתי", "That was not for me, so I stopped"))
+                    if answer == .unsure { self.maybeProfile = profile; self.askMaybe(text) }
+                } else {
+                    working?.interject("[Kite]: The user's last words (\"\(text.prefix(300))\") were said to someone else, not to you. Leave them, undo nothing, and carry on with the task as it was before them.")
+                }
+            }
+            if !self.userYielding { working?.endYield() }
+        }
+    }
+
+    /// Asked once in a sentence, while it is still said without a pause: is it
+    /// for Kite? The answer comes in about a second, so the work can start
+    /// before the sentence ends.
+    private var judgedInFlow = false
+    /// The words being said now were found to be for someone else.
+    private var judgedForOther = false
+    private func judgeInFlow(_ text: String) {
+        guard settings.actWhileSpeaking, !judgedInFlow, !utteranceCleared, !justCalled, pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil,
+              Addressee.afterWakeWord(text) == nil, SpeechIntent.words(text).count >= 5 else { return }
+        // In a chat (often dictation) or among people a few words are not
+        // enough: those are judged at a breath, and again at the end.
+        // (While Kite works, a change to the work is likely: judged right away.)
+        let score = Addressee.score(text)
+        if room.withOthers() || inChat {
+            guard isRunning, callApp == nil, score >= 1 else { return }
+        } else {
+            // Already clear by its words, or no sign at all of a request.
+            guard score == 1 || (isEngaged && score == 0) else { return }
+        }
+        judgedInFlow = true
+        let asked = askAddressee(text)
+        Task { [weak self] in
+            let answer = await asked.value
+            guard let self, self.judgedInFlow, self.voice.isListening else { return }
+            if answer == .other, !self.utteranceCleared { self.judgedForOther = true; self.hearing = false }
+            guard answer == .kite else { return }
+            VoiceLog.write("cleared while speaking")
+            self.utteranceCleared = true
+            self.engage()
         }
     }
 
@@ -1462,6 +1535,7 @@ final class AppModel: AgentDelegate {
         partialTimer?.cancel()
         lastPartial = text
         guard !stoppedByVoice, pendingConfirmation == nil, pendingQuestion == nil else { return }
+        actInFlow(text)
         partialTimer = Task { [weak self] in
             // A breath: probably the end. Read the controls meanwhile.
             try? await Task.sleep(nanoseconds: 150_000_000)
@@ -1503,6 +1577,21 @@ final class AppModel: AgentDelegate {
     /// The words being said now are the ones that began the task.
     private var saysOpening: Bool {
         spokenEntryID.flatMap { id in transcript.first { $0.id == id } }?.text.hasPrefix("↪︎ ") == false
+    }
+
+    /// No pause needed: the first clear words of a request start the work.
+    private func actInFlow(_ text: String) {
+        guard settings.actWhileSpeaking else { return }
+        let step = utterance.flow(text)
+        guard step != .none else { return }
+        VoiceLog.write("flow: \(VoiceLog.said(text)) → \(VoiceLog.described(step))")
+        switch step {
+        case .startTask(let t):
+            utteranceCleared = ambientListening
+            startSpoken(t)
+        case .stillSpeaking(let t): deliverSpoken(t, final: false)
+        default: break
+        }
     }
 
     private func actOnPause(_ text: String) {

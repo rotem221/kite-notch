@@ -160,6 +160,46 @@ struct AgentLoopTests {
         #expect(next.userText.contains { $0.contains("use the other window") })
     }
 
+    /// Two replies with the same step, while the user goes on talking.
+    private func sameStepTwice(_ first: ToolCall, _ second: ToolCall, then more: String) async -> (FakeInput, FakeSession) {
+        let (loop, session, input, _, _) = makeLoop([toolTurn(first), toolTurn(second), endTurn("ok"), endTurn("=")])
+        var n = 0
+        session.onSend = { _ in
+            n += 1
+            let start = "תפתח את התיקייה של הטיולים"
+            if n == 1 { loop.note(SpeechIntent.stillSpeaking(start), said: start) }
+            if n == 2 { loop.note(SpeechIntent.stillSpeaking(start + " " + more), said: start + " " + more) }
+        }
+        _ = await loop.run("תפתח את התיקייה")
+        return (input, session)
+    }
+
+    @Test func aStepChosenAgainIsNotPutOffAgain() async {
+        let (input, session) = await sameStepTwice(call("left_click", ["coordinate": [10, 10]], id: "a"), call("left_click", ["coordinate": [14, 11]], id: "b"), then: "ותמיין לפי תאריך")
+        #expect(input.ops.count == 1)
+        #expect(session.inputs[1].toolResults[0].content == [.text(AgentLoop.moreSaidText)])
+        #expect(session.inputs[2].toolResults[0].content.first != .text(AgentLoop.moreSaidText))
+    }
+
+    @Test func unlessTheNewWordsMayTurnItAround() async {
+        let (input, _) = await sameStepTwice(call("left_click", ["coordinate": [10, 10]], id: "a"), call("left_click", ["coordinate": [10, 10]], id: "b"), then: "לא את השנייה")
+        #expect(input.ops.isEmpty)
+    }
+
+    @Test func anotherStepOrTypingIsStillPutOff() async {
+        let (one, _) = await sameStepTwice(call("left_click", ["coordinate": [10, 10]], id: "a"), call("left_click", ["coordinate": [90, 90]], id: "b"), then: "ותמיין לפי תאריך")
+        #expect(one.ops.isEmpty)
+        let (two, _) = await sameStepTwice(call("type", ["text": "x"], id: "a"), call("type", ["text": "x"], id: "b"), then: "ותמיין לפי תאריך")
+        #expect(two.ops.isEmpty)
+    }
+
+    @Test func aSiteOpensWhileTheUserIsStillTalking() async {
+        for (url, putOff) in [("www.example.com", false), ("https://example.com/a", false), ("https://example.com/search?q=half", true), ("mailto:a@example.com", true)] {
+            let (_, session) = await sameStepTwice(ToolCall(id: "a", name: KiteTools.openURL, toolset: nil, input: ["url": .string(url)]), call("wait", ["duration": 0], id: "b"), then: "ותבדוק מה חדש")
+            #expect((session.inputs[1].toolResults[0].content.first == .text(AgentLoop.moreSaidText)) == putOff, "\(url)")
+        }
+    }
+
     @Test(arguments: [true, false]) func aLongWaitEndsWhenTheUserSpeaks(_ spokenRequest: Bool) async {
         let (loop, session, _, _, _) = makeLoop([toolTurn(call("wait", ["duration": 60], id: "w")), endTurn("ok"), endTurn("=")]) // "=": the look-back after an addition
         Task { @MainActor in

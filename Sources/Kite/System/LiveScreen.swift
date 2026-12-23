@@ -189,14 +189,10 @@ final class LiveScreen {
         guard isRunning, let display else { return false }
         let region = focus.map { ChangeLog.normalize($0, in: display.frame) }
         while true {
-            let now = Date()
             let last = box.lastChange(in: region)
-            let changed = last > start
-            if changed, now.timeIntervalSince(last) >= quiet { return true }
-            if !changed, now.timeIntervalSince(start) >= idle { return false }
-            if now.timeIntervalSince(start) >= maximum { return changed }
+            if let done = ScreenSettling.settled(now: Date(), start: start, lastChange: last, quiet: quiet, idle: idle, maximum: maximum) { return done }
             try? await Task.sleep(nanoseconds: 40_000_000)
-            if Task.isCancelled { return changed }
+            if Task.isCancelled { return last > start }
         }
     }
 }

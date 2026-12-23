@@ -1,0 +1,34 @@
+import Foundation
+
+/// When the screen is ready for the next step. Pure, so it can be tested; the
+/// app feeds it the time of the last change it saw.
+public enum ScreenSettling {
+    /// After an action at `start`: nil means keep watching, true that the
+    /// screen changed and is still again, false that nothing changed.
+    public static func settled(now: Date, start: Date, lastChange: Date, quiet: Double, idle: Double, maximum: Double) -> Bool? {
+        let changed = lastChange > start
+        if changed, now.timeIntervalSince(lastChange) >= quiet { return true }
+        if !changed, now.timeIntervalSince(start) >= idle { return false }
+        if now.timeIntervalSince(start) >= maximum { return changed }
+        return nil
+    }
+
+    /// From when a wait counts the stillness. A short wait right after an
+    /// action goes on from that action (Kite has watched the screen since), and
+    /// does not begin the half second again. A longer one is for something that
+    /// loads and may not have begun, and one after a look is for what was seen:
+    /// both count from now.
+    public static func waitCounts(from now: Date, maximum: Double, actionAt: Date?, watchedUntil: Date?) -> Date {
+        guard maximum <= 1, let actionAt, let watchedUntil, now.timeIntervalSince(watchedUntil) < 0.15 else { return now }
+        return actionAt
+    }
+
+    /// How long to wait for a change that may never come. Keys that mostly
+    /// change nothing (copy, select all, escape, arrows) get less.
+    public static func idle(after action: ComputerAction) -> Double {
+        guard case .key(let combo, _, _) = action else { return 0.6 }
+        let name = combo.canonicalName?.lowercased() ?? ""
+        if combo.modifiers.isEmpty { return ["escape", "left", "right", "up", "down"].contains(name) ? 0.35 : 0.6 }
+        return combo.modifiers == .command && ["a", "c"].contains(name) ? 0.35 : 0.6
+    }
+}

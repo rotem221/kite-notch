@@ -32,6 +32,36 @@ struct LiveCodex {
         #expect(turn.toolCalls.allSatisfy { ["screenshot", "zoom", "wait"].contains($0.name) })
     }
 
+    /// A request that comes in parts while the user talks: it starts on the
+    /// first words, takes the rest, and writes nothing before its actions.
+    /// `old`: as it was when the brain wrote a note before each step.
+    @Test(arguments: [true, false]) func aRequestInParts(_ old: Bool) async throws {
+        SystemPrompt.stepNotes = old; SystemPrompt.sparseWaits = !old
+        let session = session(.standard)
+        SystemPrompt.stepNotes = false; SystemPrompt.sparseWaits = true
+        var times: [Double] = [], words = 0, did: [String] = []
+        func say(_ input: TurnInput) async throws -> ModelTurn {
+            let t = Date()
+            let turn = try await session.send(input)
+            times.append(Date().timeIntervalSince(t))
+            if !turn.toolCalls.isEmpty { words += turn.text.joined(separator: " ").split(separator: " ").count }
+            did += turn.toolCalls.map { "\($0.name) \($0.input.encodedString())" }
+            return turn
+        }
+        let window = try drawnWindow(1920, 1200, button: CGRect(x: 1043, y: 742, width: 90, height: 30))
+        var turn = try await say(TurnInput(userText: [SpeechIntent.earlyTask("תפתח לי את המחשבון")], images: [window]))
+        #expect(did.joined().lowercased().contains("calculator") || did.joined().contains("מחשבון"))
+        turn = try await say(TurnInput(toolResults: turn.toolCalls.map { .text($0, "OK. Calculator is open and in front.") },
+                                       userText: [SpeechIntent.stillSpeaking("תפתח לי את המחשבון ותחשב כמה זה 12")]))
+        turn = try await say(TurnInput(toolResults: turn.toolCalls.map { .text($0, "OK") },
+                                       userText: [SpeechIntent.finished("תפתח לי את המחשבון ותחשב כמה זה 12 ועוד 30")]))
+        print("CODEX \(old ? "before" : "now") rounds \(times.map { String(format: "%.1f", $0) }) words before actions \(words) | \(did.joined(separator: "; ").prefix(420)) | \(turn.text)")
+        // Typed at once or key by key: 12+30 in the end.
+        let typed = did.filter { $0.hasPrefix("key") || $0.hasPrefix("type") }.joined().filter(\.isNumber)
+        #expect(typed.contains("1230") || turn.text.joined().contains("42"))
+        if !old { #expect(words == 0) }
+    }
+
     @Test func searchesTheWeb() async throws {
         var config = ProviderConfig.codexDefault
         config.model = config.quickModel

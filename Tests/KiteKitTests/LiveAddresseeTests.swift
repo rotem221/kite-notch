@@ -55,8 +55,9 @@ struct LiveAddressee {
         let env = ProcessInfo.processInfo.environment
         var cases = Self.made
         if let p = env["KITE_ADDRESS_SET"] { cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: URL(fileURLWithPath: p))) }
-        var config = ProviderConfig(kind: .claudeCode)
-        config.model = env["KITE_LIVE_MODEL"] ?? "claude-sonnet-5-5"
+        let codex = env["KITE_LIVE_KIND"] == "codex"
+        var config = codex ? ProviderConfig.codexDefault : ProviderConfig(kind: .claudeCode)
+        config.model = env["KITE_LIVE_MODEL"] ?? (codex ? config.quickModel : "claude-sonnet-5-5")
         config.effort = "low"
         let now = Date()
         var wrong: [String] = [], times: [Double] = []
