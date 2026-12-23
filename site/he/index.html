@@ -48,7 +48,7 @@
     <a class="btn" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">הורדה למק</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">לקוד</a>
   </div>
-  <p class="fine">חינם ובקוד פתוח. ‏macOS 26 ומעלה, Apple silicon. עובד עם מפתח API משלך, של Anthropic או OpenAI.</p>
+  <p class="fine">חינם ובקוד פתוח. ‏macOS 26 ומעלה, Apple silicon. עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.</p>
 
   <div class="stage" id="stage">
     <div class="laptop">
@@ -137,8 +137,13 @@
 
 <section class="brains">
   <div>
-    <h2>המוח שלך</h2>
-    <p>‏Kite חושב עם Claude או עם Codex, עם מפתח API משלך מ־Anthropic או מ־OpenAI. משלמים ישירות להם לפי שימוש, ול־Kite לא משלמים כלום. המפתח נשאר ב־Keychain של המק.</p>
+    <h2>עובד עם מפתח API של Anthropic</h2>
+    <p>‏Kite חושב עם Claude, דרך מפתח API שיוצרים אצל Anthropic. מעדיפים Codex? זה עובד אותו דבר, עם מפתח של OpenAI.</p>
+    <ol>
+      <li><b>יוצרים מפתח.</b> ב<a href="https://platform.claude.com/settings/keys">אתר של Anthropic</a> או ב<a href="https://platform.openai.com/api-keys">אתר של OpenAI</a>. כדאי לקבוע שם גם מגבלת הוצאה.</li>
+      <li><b>מדביקים ב־Kite.</b> הוא נשמר ב־Keychain של המק, ונשלח רק לחברה שנתנה אותו.</li>
+      <li><b>משלמים לפי שימוש.</b> ישירות להם. ל־Kite לא משלמים כלום.</li>
+    </ol>
     <p>הוא מדבר עברית ואנגלית, ומתחיל בשפה של המק.</p>
   </div>
   <img src="../media/he/brain.png" width="560" height="661" loading="lazy" alt="מסך ההפעלה הראשונה של Kite, עם בחירה בין Claude ל־Codex">
@@ -166,6 +171,7 @@ cd kite-notch
   <h2>כדאי לדעת</h2>
   <div>
     <details><summary>זה באמת חינם?</summary><p>כן. Kite לא עולה כלום. המוח עובד עם מפתח API משלך, של Anthropic (Claude) או של OpenAI (Codex), ומשלמים להם לפי שימוש. משימות ארוכות עולות יותר, ולכן כדאי לקבוע אצלם מגבלת הוצאה.</p></details>
+    <details><summary>אפשר להשתמש במנוי Claude או ChatGPT שלי?</summary><p>לא. Kite עובד רק עם מפתח API, ש־Anthropic ו־OpenAI מחייבות עליו בנפרד מהמנוי. הוא אף פעם לא מבקש את ההתחברות שלך ל־Claude או ל־ChatGPT.</p></details>
     <details><summary>macOS יחסום את ההתקנה?</summary><p>לא אמור לקרות. Apple בדקה את Kite לתוכנות זדוניות ואישרה אותו. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט, ובוחרים ״פתח״.</p></details>
     <details><summary>אילו הרשאות צריך?</summary><p>הקלטת מסך כדי לראות, נגישות כדי ללחוץ ולהקליד, ומיקרופון וזיהוי דיבור כדי לשמוע. Kite מלווה בכל אחת מהן.</p></details>
     <details><summary>צריך מק עם נוטש?</summary><p>לא. במסך בלי נוטש, Kite מצייר לעצמו אי קטן בראש המסך.</p></details>
@@ -180,10 +186,10 @@ cd kite-notch
     <a class="btn" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">הורדה למק</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">לקוד</a>
   </div>
-  <p class="fine">חינם ובקוד פתוח. ‏macOS 26 ומעלה, Apple silicon. עובד עם מפתח API משלך, של Anthropic או OpenAI.</p>
+  <p class="fine">חינם ובקוד פתוח. ‏macOS 26 ומעלה, Apple silicon. עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.</p>
   <footer>
-    <p class="legal"><a href="privacy.html">פרטיות</a><a href="accessibility.html">הצהרת נגישות</a><button type="button" data-ease>הגדרות נגישות</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">רישיון</a></p>
-    <p>‏Kite הוא פרויקט עצמאי ברישיון GPL-3.0. הוא לא נוצר, אושר או ממומן בידי Anthropic,‏ OpenAI או Apple.</p>
+    <p class="legal"><a href="terms.html">תנאי שימוש</a><a href="privacy.html">פרטיות</a><a href="accessibility.html">הצהרת נגישות</a><button type="button" data-ease>הגדרות נגישות</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">רישיון</a></p>
+    <p>זכויות יוצרים 2026, יוצרי Kite. פרויקט עצמאי ברישיון GPL-3.0, בלי אחריות. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI או Apple.</p>
   </footer>
 </section>
 </main>

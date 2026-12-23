@@ -22,7 +22,7 @@ lines = sum(len(f.read_text(encoding="utf8").splitlines()) for f in (root / "Sou
 chapters = ["ask", "work", "approve", "draw"]
 
 en = dict(
-    home="", menu="Menu", privacy="Privacy", statement="Accessibility", ease="Accessibility settings", licence="License", to_top="Back to the top", ease_reset="Reset everything", report="Report a problem",
+    home="", menu="Menu", privacy="Privacy", terms="Terms of use", statement="Accessibility", ease="Accessibility settings", licence="License", to_top="Back to the top", ease_reset="Reset everything", report="Report a problem",
     size="Text size", size_names=["Regular text", "Large text", "Very large text"],
     switch_words=[("High contrast", "Black on white, clear edges"), ("Shades of gray", "The page without color"), ("Highlight links", "Every link stands out"), ("Readable font", "A plain, simple typeface"), ("Text spacing", "More room between letters and lines"), ("Stop motion", "No animation, and the films wait"), ("Large pointer", "A bigger mouse pointer"), ("Reading guide", "A bar that follows the pointer")],
     lang="en", dir="ltr", font="bricolage", root="", other_lang="he", other_href="he/index.html", other_name="עברית", details="docs/DETAILS.en.md",
@@ -32,7 +32,7 @@ en = dict(
     h1="<span>Talk to your Mac.</span> <span>It does the work.</span>",
     lead="Kite lives in the notch. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.",
     download="Download for Mac", view_code="View the code",
-    needs="Free and open source. macOS 26 or later, Apple silicon. Works with your own API key from Anthropic or OpenAI.",
+    needs="Free and open source. macOS 26 or later, Apple silicon. Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.",
     tabs_label="Parts of the film", pause="Pause", play="Play", watch="Watch the film", close="Close",
     film_note="Drawn from Kite’s own interface with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, at three times its speed.",
     chapters=[("Ask", "Someone clicks the kite in the notch and asks out loud to split 1,240 dollars between five friends. A card answers: $248 each."),
@@ -52,23 +52,25 @@ en = dict(
     steps=[("Sees", "A picture of the screen, and the buttons on it."), ("Decides", "The brain picks one next step."), ("Acts", "Kite clicks and types."), ("Checks", "Did it work? If not, it tries another way.")],
     leaves_h="What leaves your Mac", leaves_p="During a task, your request and pictures of the screen go to the brain you chose. While Kite listens, sentences it hears go there too, to tell whether they were meant for Kite. <a href=\"privacy.html\">The full list</a>",
     stays_h="What stays on it", stays_p="Your history, what Kite remembers, your settings and the activity log. There is no Kite server and no Kite account.",
-    brain_h="Bring your own brain", brain_p="Kite thinks with Claude or with Codex, with your own API key from Anthropic or OpenAI. You pay them directly for what you use, and nothing to Kite. The key stays in your Mac’s Keychain.",
+    brain_h="Works with your Anthropic API key", brain_p="Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? It works the same way with a key from OpenAI.",
+    keys=[("Make a key", "On <a href=\"https://platform.claude.com/settings/keys\">Anthropic’s site</a> or <a href=\"https://platform.openai.com/api-keys\">OpenAI’s</a>. Set a spending limit there too."), ("Paste it into Kite", "It is kept in your Mac’s Keychain, and goes only to the company that gave it."), ("Pay for what you use", "Directly to them. Nothing to Kite.")],
     brain_p2="It speaks English and Hebrew, and starts in the language of your Mac.", brain_alt="Kite’s first-run screen, with a choice between Claude and Codex",
     src_h="<span>Read it.</span> <span>Change it.</span> <span>Share it.</span>", src_p="Kite started as one person’s tool for their own Mac. It may be useful on yours too. All of it is here: the interface, the safety rules, the tests, even the code that drew the film above.",
     stats=[(f"{lines:,}+", "lines of Swift"), (f"{tests}", "automatic tests"), ("0", "outside libraries"), ("GPL-3.0", "share your version, share its code")],
     copy="Copy", copied="Copied", link_arch="Read the architecture", link_help="Help build it", link_guide="The full guide",
     faq_h="Good to know",
     faq=[("Is it really free?", "Yes. Kite costs nothing. The brain works with your own API key from Anthropic (Claude) or OpenAI (Codex), and you pay them for what you use. Longer tasks cost more, so set a spending limit on their site."),
+         ("Can I use my Claude or ChatGPT subscription?", "No. Kite works only with an API key, which Anthropic and OpenAI bill separately from a subscription. It never asks for your sign-in to Claude or ChatGPT."),
          ("Will macOS block it?", "It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open."),
          ("Which permissions does it need?", "Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one."),
          ("Does my Mac need a notch?", "No. On a screen without one, Kite draws its own small island at the top."),
          ("Is it always listening?", "Only when you turn it on. The bars in the notch move while it listens, and one click on the kite stops it.")],
     end_h="Give it some string",
-    footer="Kite is an independent project under the GPL-3.0. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.",
+    footer="Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.",
 )
 
 he = dict(
-    home="", menu="תפריט", privacy="פרטיות", statement="הצהרת נגישות", ease="הגדרות נגישות", licence="רישיון", to_top="חזרה למעלה", ease_reset="איפוס הכול", report="דיווח על בעיה",
+    home="", menu="תפריט", privacy="פרטיות", terms="תנאי שימוש", statement="הצהרת נגישות", ease="הגדרות נגישות", licence="רישיון", to_top="חזרה למעלה", ease_reset="איפוס הכול", report="דיווח על בעיה",
     size="גודל הטקסט", size_names=["טקסט רגיל", "טקסט גדול", "טקסט גדול מאוד"],
     switch_words=[("ניגודיות גבוהה", "שחור על לבן, עם קווים ברורים"), ("גווני אפור", "הדף בלי צבע"), ("הדגשת קישורים", "כל קישור בולט"), ("גופן קריא", "אותיות פשוטות וברורות"), ("ריווח טקסט", "יותר מקום בין אותיות ושורות"), ("עצירת תנועה", "בלי אנימציות, והסרטונים ממתינים"), ("סמן גדול", "סמן עכבר מוגדל"), ("סרגל קריאה", "פס שזז עם הסמן")],
     lang="he", dir="rtl", font="rubik-700", root="../", other_lang="en", other_href="../index.html", other_name="English", details="docs/DETAILS.md",
@@ -78,7 +80,7 @@ he = dict(
     h1="<span>מדברים עם המק.</span> <span>הוא עושה את העבודה.</span>",
     lead="‏Kite חי בנוטש. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח.",
     download="הורדה למק", view_code="לקוד",
-    needs="חינם ובקוד פתוח. ‏macOS 26 ומעלה, Apple silicon. עובד עם מפתח API משלך, של Anthropic או OpenAI.",
+    needs="חינם ובקוד פתוח. ‏macOS 26 ומעלה, Apple silicon. עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.",
     tabs_label="חלקי הסרטון", pause="השהיה", play="הפעלה", watch="לסרטון המלא", close="סגירה",
     film_note="מצויר מתוך הממשק של Kite עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, במהירות פי שלושה.",
     chapters=[("שואלים", "לחיצה על העפיפון בנוטש ובקשה בקול לחלק 1,240 שקל בין חמישה חברים. כרטיס עונה: 248 ₪ לכל אחד."),
@@ -98,19 +100,21 @@ he = dict(
     steps=[("רואה", "תמונה של המסך, והכפתורים שעליו."), ("מחליט", "המוח בוחר צעד אחד."), ("פועל", "‏Kite לוחץ ומקליד."), ("בודק", "זה הצליח? אם לא, הוא מנסה דרך אחרת.")],
     leaves_h="מה יוצא מהמק", leaves_p="בזמן משימה, הבקשה ותמונות של המסך נשלחות למוח שבחרת. כש־Kite מקשיב, גם משפטים שהוא שומע נשלחים לשם, כדי להבין אם פנו אליו. <a href=\"privacy.html\">הרשימה המלאה</a>",
     stays_h="מה נשאר בו", stays_p="ההיסטוריה, מה ש־Kite זוכר, ההגדרות ויומן הפעילות. אין שרת של Kite ואין חשבון של Kite.",
-    brain_h="המוח שלך", brain_p="‏Kite חושב עם Claude או עם Codex, עם מפתח API משלך מ־Anthropic או מ־OpenAI. משלמים ישירות להם לפי שימוש, ול־Kite לא משלמים כלום. המפתח נשאר ב־Keychain של המק.",
+    brain_h="עובד עם מפתח API של Anthropic", brain_p="‏Kite חושב עם Claude, דרך מפתח API שיוצרים אצל Anthropic. מעדיפים Codex? זה עובד אותו דבר, עם מפתח של OpenAI.",
+    keys=[("יוצרים מפתח", "ב<a href=\"https://platform.claude.com/settings/keys\">אתר של Anthropic</a> או ב<a href=\"https://platform.openai.com/api-keys\">אתר של OpenAI</a>. כדאי לקבוע שם גם מגבלת הוצאה."), ("מדביקים ב־Kite", "הוא נשמר ב־Keychain של המק, ונשלח רק לחברה שנתנה אותו."), ("משלמים לפי שימוש", "ישירות להם. ל־Kite לא משלמים כלום.")],
     brain_p2="הוא מדבר עברית ואנגלית, ומתחיל בשפה של המק.", brain_alt="מסך ההפעלה הראשונה של Kite, עם בחירה בין Claude ל־Codex",
     src_h="<span>לקרוא.</span> <span>לשנות.</span> <span>לשתף.</span>", src_p="‏Kite התחיל ככלי אישי של אדם אחד, ואולי יועיל גם לך. הכול כאן: הממשק, כללי הבטיחות, הבדיקות, ואפילו הקוד שצייר את הסרטון למעלה.",
     stats=[(f"{lines:,}+", "שורות Swift"), (f"{tests}", "בדיקות אוטומטיות"), ("0", "ספריות חיצוניות"), ("GPL-3.0", "משתפים גרסה, משתפים את הקוד שלה")],
     copy="העתקה", copied="הועתק", link_arch="הארכיטקטורה", link_help="לעזור לבנות", link_guide="המדריך המלא",
     faq_h="כדאי לדעת",
     faq=[("זה באמת חינם?", "כן. Kite לא עולה כלום. המוח עובד עם מפתח API משלך, של Anthropic (Claude) או של OpenAI (Codex), ומשלמים להם לפי שימוש. משימות ארוכות עולות יותר, ולכן כדאי לקבוע אצלם מגבלת הוצאה."),
+         ("אפשר להשתמש במנוי Claude או ChatGPT שלי?", "לא. Kite עובד רק עם מפתח API, ש־Anthropic ו־OpenAI מחייבות עליו בנפרד מהמנוי. הוא אף פעם לא מבקש את ההתחברות שלך ל־Claude או ל־ChatGPT."),
          ("macOS יחסום את ההתקנה?", "לא אמור לקרות. Apple בדקה את Kite לתוכנות זדוניות ואישרה אותו. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט, ובוחרים ״פתח״."),
          ("אילו הרשאות צריך?", "הקלטת מסך כדי לראות, נגישות כדי ללחוץ ולהקליד, ומיקרופון וזיהוי דיבור כדי לשמוע. Kite מלווה בכל אחת מהן."),
          ("צריך מק עם נוטש?", "לא. במסך בלי נוטש, Kite מצייר לעצמו אי קטן בראש המסך."),
          ("הוא מקשיב תמיד?", "רק כשמדליקים אותו. הפסים בנוטש זזים כשהוא מקשיב, ולחיצה על העפיפון עוצרת אותו.")],
     end_h="תנו לו קצת חוט",
-    footer="‏Kite הוא פרויקט עצמאי ברישיון GPL-3.0. הוא לא נוצר, אושר או ממומן בידי Anthropic,‏ OpenAI או Apple.",
+    footer="זכויות יוצרים 2026, יוצרי Kite. פרויקט עצמאי ברישיון GPL-3.0, בלי אחריות. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI או Apple.",
 )
 
 parts = dict(re.findall(r"^=== (\w+)\n(.*?)\n?(?=^=== |\Z)", (here / "parts.html").read_text(encoding="utf8"), re.M | re.S))
@@ -141,6 +145,7 @@ def build(w):
     v["tabs"] = "\n".join(f'      <button{" class=on aria-current=true" if i == 0 else ""}><span>{t}</span></button>' for i, (t, _) in enumerate(w["chapters"]))
     v["safe"] = "\n".join(f"    <li><b>{a}</b> {b}</li>" for a, b in w["safe"])
     v["steps"] = "\n".join(f"      <li><h3>{a}</h3><p>{b}</p></li>" for a, b in w["steps"])
+    v["keys"] = "\n".join(f"      <li><b>{a}.</b> {b}</li>" for a, b in w["keys"])
     v["stats"] = "\n".join(f'    <div><dt>{b}</dt><dd dir="ltr">{a}</dd></div>' for a, b in w["stats"])
     v["faq"] = "\n".join(f"    <details><summary>{a}</summary><p>{b}</p></details>" for a, b in w["faq"])
     v["sizes"] = "".join(f'<button type="button" data-size aria-pressed="{"true" if i == 0 else "false"}" aria-label="{n}">{"א" if w["lang"] == "he" else "A"}</button>' for i, n in enumerate(w["size_names"]))
@@ -158,4 +163,4 @@ entries = "\n".join(f'<url><loc>{here}</loc><xhtml:link rel="alternate" hreflang
 (site / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {address}sitemap.xml\n", encoding="utf8")
 shutil.copy(root / "docs/media/en/screen-brain.png", site / "media/en/brain.png")
 shutil.copy(root / "docs/media/screen-brain.png", site / "media/he/brain.png")
-print(f"made the page, privacy and accessibility in both languages ({tests} tests, {lines}+ lines)")
+print(f"made the page, terms, privacy and accessibility in both languages ({tests} tests, {lines}+ lines)")

@@ -42,6 +42,8 @@
 <h2>מה האפליקציה שולחת, ולמי</h2>
 <ul>
 <li><b>למוח שבחרת (Claude או Codex):</b> בזמן משימה נשלחים הבקשה, תמונות של המסך, הטקסט והכפתורים שעליו, ומה ש־Kite זוכר ונוגע למשימה. כל מה שרואים על המסך יכול להיכלל בתמונה. זה עובר עם מפתח ה־API שלך, לפי התנאים ומדיניות הפרטיות של Anthropic או OpenAI.</li>
+<li><b>מה החברות האלה שומרות:</b> לפי האתרים שלהן בדצמבר 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">מוחקת תוך 30 יום את מה שמגיע דרך מפתח API</a>, ושומרת לזמן ארוך יותר אם הופרו הכללים שלה. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">שומרת את היומנים שלה עד 30 יום</a>. שתיהן לא מאמנות על זה מודלים בלי הסכמה שלך. המחשבים שלהן יכולים להיות במדינה אחרת.</li>
+<li><b>‏Claude Code ו־Codex</b> הן תוכנות של החברות האלה, וייתכן שהן שולחות אליהן גם דיווחים משלהן, למשל על תקלות.</li>
 <li><b>כש־Kite מקשיב:</b> גם הטקסט של משפטים שהוא שומע נשלח למוח, כדי להבין אם פנו אליו. אלה יכולים להיות גם דברים שאנשים אחרים בחדר אומרים. Kite מקשיב רק אחרי שמדליקים אותו.</li>
 <li><b>ל־Apple:</b> ‏macOS הופך דיבור לטקסט. בהקשבה רצופה, אם המק יודע לעשות את זה בשפה שלך, זה קורה במק עצמו. אחרת ייתכן שההקלטה תעובד אצל Apple.</li>
 <li><b>לחיפוש ולאתרים:</b> כשצריך לברר משהו, המוח מחפש. אם הוא לא מצליח, Kite שולח את מילות החיפוש ל־DuckDuckGo ופותח כמה מהתוצאות.</li>
@@ -68,8 +70,8 @@
 <p>כשמשתנה מה ש־Kite שולח או שומר, גם הדף הזה משתנה, וכל ההיסטוריה שלו גלויה בקוד. לשאלה, <a href="https://github.com/rotem221/kite-notch/issues">אפשר לפתוח פנייה ב־GitHub</a>. הפניות גלויות לכולם, אז עדיף בלי פרטים אישיים.</p>
 </main>
 <footer>
-    <p class="legal"><a href="privacy.html">פרטיות</a><a href="accessibility.html">הצהרת נגישות</a><button type="button" data-ease>הגדרות נגישות</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">רישיון</a></p>
-    <p>‏Kite הוא פרויקט עצמאי ברישיון GPL-3.0. הוא לא נוצר, אושר או ממומן בידי Anthropic,‏ OpenAI או Apple.</p>
+    <p class="legal"><a href="terms.html">תנאי שימוש</a><a href="privacy.html">פרטיות</a><a href="accessibility.html">הצהרת נגישות</a><button type="button" data-ease>הגדרות נגישות</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">רישיון</a></p>
+    <p>זכויות יוצרים 2026, יוצרי Kite. פרויקט עצמאי ברישיון GPL-3.0, בלי אחריות. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI או Apple.</p>
   </footer>
 <button class="float" id="ease-open" type="button" data-ease aria-haspopup="dialog" aria-label="הגדרות נגישות" title="הגדרות נגישות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 6c-2.61.7-5.67 1-8.5 1s-5.89-.3-8.5-1L3 8c1.86.5 4 .83 6 1v13h2v-6h2v6h2V9c2-.17 4.14-.5 6-1l-.5-2zM12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></button>
 <button class="float" id="up" type="button" aria-label="חזרה למעלה" title="חזרה למעלה"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22.5" pathLength="1"/><path d="M25 33V18M18.5 24 25 17.5 31.5 24"/></svg></button>

@@ -48,7 +48,7 @@
     <a class="btn" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">Download for Mac</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">View the code</a>
   </div>
-  <p class="fine">Free and open source. macOS 26 or later, Apple silicon. Works with your own API key from Anthropic or OpenAI.</p>
+  <p class="fine">Free and open source. macOS 26 or later, Apple silicon. Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
 
   <div class="stage" id="stage">
     <div class="laptop">
@@ -137,8 +137,13 @@
 
 <section class="brains">
   <div>
-    <h2>Bring your own brain</h2>
-    <p>Kite thinks with Claude or with Codex, with your own API key from Anthropic or OpenAI. You pay them directly for what you use, and nothing to Kite. The key stays in your Mac’s Keychain.</p>
+    <h2>Works with your Anthropic API key</h2>
+    <p>Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? It works the same way with a key from OpenAI.</p>
+    <ol>
+      <li><b>Make a key.</b> On <a href="https://platform.claude.com/settings/keys">Anthropic’s site</a> or <a href="https://platform.openai.com/api-keys">OpenAI’s</a>. Set a spending limit there too.</li>
+      <li><b>Paste it into Kite.</b> It is kept in your Mac’s Keychain, and goes only to the company that gave it.</li>
+      <li><b>Pay for what you use.</b> Directly to them. Nothing to Kite.</li>
+    </ol>
     <p>It speaks English and Hebrew, and starts in the language of your Mac.</p>
   </div>
   <img src="media/en/brain.png" width="560" height="661" loading="lazy" alt="Kite’s first-run screen, with a choice between Claude and Codex">
@@ -166,6 +171,7 @@ cd kite-notch
   <h2>Good to know</h2>
   <div>
     <details><summary>Is it really free?</summary><p>Yes. Kite costs nothing. The brain works with your own API key from Anthropic (Claude) or OpenAI (Codex), and you pay them for what you use. Longer tasks cost more, so set a spending limit on their site.</p></details>
+    <details><summary>Can I use my Claude or ChatGPT subscription?</summary><p>No. Kite works only with an API key, which Anthropic and OpenAI bill separately from a subscription. It never asks for your sign-in to Claude or ChatGPT.</p></details>
     <details><summary>Will macOS block it?</summary><p>It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open.</p></details>
     <details><summary>Which permissions does it need?</summary><p>Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one.</p></details>
     <details><summary>Does my Mac need a notch?</summary><p>No. On a screen without one, Kite draws its own small island at the top.</p></details>
@@ -180,10 +186,10 @@ cd kite-notch
     <a class="btn" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">Download for Mac</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">View the code</a>
   </div>
-  <p class="fine">Free and open source. macOS 26 or later, Apple silicon. Works with your own API key from Anthropic or OpenAI.</p>
+  <p class="fine">Free and open source. macOS 26 or later, Apple silicon. Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
   <footer>
-    <p class="legal"><a href="privacy.html">Privacy</a><a href="accessibility.html">Accessibility</a><button type="button" data-ease>Accessibility settings</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">License</a></p>
-    <p>Kite is an independent project under the GPL-3.0. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.</p>
+    <p class="legal"><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="accessibility.html">Accessibility</a><button type="button" data-ease>Accessibility settings</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">License</a></p>
+    <p>Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.</p>
   </footer>
 </section>
 </main>

@@ -29,7 +29,7 @@ small="split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]palette
 for l in he en; do
   x=(); [[ $l == en ]] && x=(--english)
   draw reel-$l --reel "$work/reel-$l" $x &
-  draw pages-$l --welcome-demo "$work/pages-$l" --plain-icons $x &
+  draw pages-$l --welcome-demo "$work/pages-$l" $x &
   draw cards-$l --cards-demo "$work/cards-$l" $x &
 done
 draw cat --draw-demo "$here/tools/media/cat.json" "$work/cat" &

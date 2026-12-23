@@ -124,8 +124,8 @@ cd kite-notch
 
 ## רישיון
 
-Kite הוא תוכנה חופשית ברישיון [GPL-3.0](LICENSE): מותר להשתמש, לשנות ולהפיץ, ומי שמפיץ גרסה משלו משאיר גם את הקוד שלה פתוח. Kite ניתן כמו שהוא, בלי אחריות. רוצים לעזור? [CONTRIBUTING.md](CONTRIBUTING.md).
+© 2026 יוצרי Kite. ‏Kite היא תוכנה חופשית ברישיון [GPL-3.0](LICENSE): מותר להשתמש, לשנות ולהפיץ, ומי שמפיץ גרסה משלו משאיר גם את הקוד שלה פתוח. Kite ניתן כמו שהוא, בלי אחריות. רוצים לעזור? [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן על ידי Anthropic,‏ OpenAI או Apple.
+Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן על ידי Anthropic,‏ OpenAI או Apple. ראו גם [תנאי שימוש](https://kite.dadon.app/he/terms.html) ו[פרטיות](https://kite.dadon.app/he/privacy.html).
 
 </div>

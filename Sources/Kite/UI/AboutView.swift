@@ -8,6 +8,15 @@ enum About {
     static var shared: String { say("פורסם לציבור כקוד פתוח, לשימוש של כולם.", "Released to the public as open source, for everyone.") }
     static let site = URL(string: "https://dnp.co.il")!
     static let siteName = "dnp.co.il"
+    static var legal: String { say("© 2026 יוצרי Kite. רישיון GPL-3.0, בלי אחריות. פרויקט עצמאי, לא של Anthropic,\u{200F} OpenAI או Apple.", "© 2026 the Kite authors. GPL-3.0, without warranty. An independent project, not of Anthropic, OpenAI or Apple.") }
+    /// The license and the notices travel inside the app; the rest is on the site.
+    static var papers: [(String, URL)] {
+        let page = "https://kite.dadon.app/" + say("he/", "")
+        return [(say("רישיון", "License"), Bundle.main.url(forResource: "LICENSE", withExtension: "txt") ?? URL(string: "https://www.gnu.org/licenses/gpl-3.0.html")!),
+                (say("קרדיטים", "Credits"), Bundle.main.url(forResource: "CREDITS", withExtension: "txt") ?? URL(string: "https://github.com/\(Updater.repo)/blob/main/docs/CREDITS.md")!),
+                (say("הקוד", "Code"), URL(string: "https://github.com/\(Updater.repo)")!),
+                (say("תנאי שימוש", "Terms"), URL(string: page + "terms.html")!), (say("פרטיות", "Privacy"), URL(string: page + "privacy.html")!)]
+    }
 
     /// The panel macOS shows for "About Kite" in the menu, with the same words.
     static func showPanel() {
@@ -34,6 +43,8 @@ struct AboutView: View {
             }
             .font(.title3).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
             Link(About.siteName, destination: About.site).font(.title3).padding(.top, 14).pointerStyle(.link)
+            Text(AppLanguage.mark + About.legal).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 34)
+            HStack(spacing: 16) { ForEach(About.papers, id: \.0) { Link($0.0, destination: $0.1).pointerStyle(.link) } }.font(.callout).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 30).padding(.bottom, 30)

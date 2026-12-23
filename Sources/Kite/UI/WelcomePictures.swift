@@ -73,24 +73,11 @@ struct WelcomePicture: View {
     }
 }
 
-/// How each brain looks. The pictures are the icons of the apps installed on
-/// this Mac: Kite does not carry other companies' logos.
+/// How each brain looks: its name and a plain symbol. The logos of Anthropic
+/// and OpenAI are theirs, and showing them in an app takes their permission.
 enum Brand {
     static func name(_ kind: ProviderKind) -> String { kind == .codex ? "Codex" : "Claude" }
     static func maker(_ kind: ProviderKind) -> String { kind == .codex ? "OpenAI" : "Anthropic" }
 
-    static func icon(_ kind: ProviderKind, size: CGFloat = 64) -> Image {
-        let (ids, symbol): ([String], String) = switch kind {
-        case .claudeCode: (["com.anthropic.claudefordesktop"], "brain.head.profile")
-        case .codex: (["com.openai.codex", "com.openai.chat"], "terminal")
-        }
-        #if KITE_TEST_HOOKS
-        // Pictures for the documents show no company's logo.
-        if CommandLine.arguments.contains("--plain-icons") { return Image(systemName: symbol) }
-        #endif
-        guard let app = ids.lazy.compactMap({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }).first else { return Image(systemName: symbol) }
-        let icon = NSWorkspace.shared.icon(forFile: app.path)
-        icon.size = NSSize(width: size, height: size)
-        return Image(nsImage: icon)
-    }
+    static func icon(_ kind: ProviderKind) -> Image { Image(systemName: kind == .codex ? "terminal" : "brain.head.profile") }
 }

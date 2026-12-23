@@ -1,8 +1,42 @@
-"""The words of the two other pages: privacy and accessibility."""
+"""The words of the other pages: terms of use, privacy and accessibility."""
 
 updated = dict(en="Last updated: December 23, 2026", he="עודכן לאחרונה: 23 בדצמבר 2026")
 
 docs = dict(en=dict(
+terms=dict(title="Terms of use", lead="Kite is free, it runs on your Mac, and it works with an API key of your own. This is what that means for you.", body="""
+<h2>Your rights to the software</h2>
+<p>Kite is free software under the <a href="{repo}/blob/main/LICENSE">GPL-3.0</a>. You may use it, study it, change it and share it. If you share a version of your own, share its code under the same license. This page explains how Kite is meant to be used. It takes nothing away from the rights the license gives you.</p>
+<h2>Your API key</h2>
+<ul>
+<li>Kite works only with your own API key: from Anthropic, to think with Claude, or from OpenAI, to think with Codex. It does not ask for your Claude or ChatGPT sign-in, and does not use it.</li>
+<li>Your agreement for the brain is with the company that gave you the key, and you pay that company for what you use. Kite adds no fee and gets no share. Prices and limits are theirs, so set a spending limit on their site.</li>
+<li>Their rules apply to what you do with Kite. Anthropic: <a href="https://www.anthropic.com/legal/commercial-terms">Commercial Terms</a> and <a href="https://www.anthropic.com/legal/aup">Usage Policy</a>. OpenAI: <a href="https://openai.com/policies/services-agreement/">Services Agreement</a> and <a href="https://openai.com/policies/usage-policies/">Usage Policies</a>.</li>
+<li>Use a key that belongs to you or that you were allowed to use, and do not pass it on.</li>
+<li>Kite runs the Claude Code or Codex program that is installed on your Mac, as its maker published it. Each has terms of its own.</li>
+</ul>
+<h2>You are in charge</h2>
+<ul>
+<li>Kite clicks and types on your Mac, in your name. What you ask for and what you approve is your responsibility, also when it is sent, bought or deleted.</li>
+<li>The brain is an AI, and it can be wrong. Check facts, amounts, names and addresses before you rely on them, and keep a backup of what matters.</li>
+<li>Do not let Kite decide alone in medical, legal, financial, insurance, work, housing or school matters. A qualified person should check, and people it affects should know that AI was used.</li>
+<li>Do not use it in an emergency, or where a mistake can hurt someone.</li>
+<li>When Kite writes to other people for you, do not present it as a person to someone who asks.</li>
+</ul>
+<h2>Other people</h2>
+<ul>
+<li>Your screen and the room can hold information about others. Use Kite with it only if you are allowed to, and tell the people around you when it listens.</li>
+<li>On a computer of your work or school, ask first if a tool like this is allowed there.</li>
+<li>The companies behind the brains forbid, among other things, spying on people, breaking into systems, fraud and spam. They can close an account that is used that way.</li>
+</ul>
+<h2>Age</h2>
+<p>Kite is made for people aged 18 and over. Anthropic and OpenAI have age rules of their own for their services.</p>
+<h2>No warranty</h2>
+<p>Kite comes as it is, at no cost and without a warranty of any kind. As far as the law allows, the people who make it are not liable for damage or loss from using it, including lost files, messages that were sent and charges for the brain. Sections 15 and 16 of the license say this in full. Rights that the law does not let anyone give up stay yours.</p>
+<h2>Names</h2>
+<p>Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Apple. Claude and Claude Code are trademarks of Anthropic. OpenAI, ChatGPT and Codex are trademarks of OpenAI. Apple, Mac and macOS are trademarks of Apple. They appear here only to say what Kite works with.</p>
+<h2>Changes and questions</h2>
+<p>If this page changes, the date above changes, and every earlier version stays in the project’s history. Questions: <a href="{repo}/issues">open an issue on GitHub</a>. Issues are public, so leave out private details.</p>
+"""),
 privacy=dict(title="Privacy", lead="Kite has no server and no accounts, and the people who make it receive nothing about you.", body="""
 <h2>This web site</h2>
 <ul>
@@ -13,6 +47,8 @@ privacy=dict(title="Privacy", lead="Kite has no server and no accounts, and the 
 <h2>What the app sends, and to whom</h2>
 <ul>
 <li><b>To the brain you chose (Claude or Codex):</b> during a task, your request, pictures of the screen, the text and buttons on it, and what Kite remembers that matters for the task. Anything visible on the screen can be in the picture. It goes with your own API key, under the terms and privacy policy of Anthropic or OpenAI.</li>
+<li><b>What those companies keep:</b> as their sites said in December 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">deletes what comes through an API key within 30 days</a>, and keeps it longer if it broke their rules. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">keeps its logs up to 30 days</a>. Neither trains its models on it unless you agree. Their computers may be in another country.</li>
+<li><b>Claude Code and Codex</b> are programs of those companies, and may also send them reports of their own, such as errors.</li>
 <li><b>While Kite listens:</b> the text of sentences it hears goes to that brain too, to tell whether they were meant for Kite. That can include other people in the room. Kite listens only after you turn it on.</li>
 <li><b>To Apple:</b> macOS turns speech into text. When Kite listens all the time and your Mac can do it for your language, this happens on the Mac. Otherwise the recording may be processed by Apple.</li>
 <li><b>To search and web sites:</b> when something has to be looked up, the brain searches for it. If it cannot, Kite sends the search words to DuckDuckGo and opens a few of the results.</li>
@@ -63,6 +99,40 @@ accessibility=dict(title="Accessibility", lead="This site should work for everyo
 <p><a href="{repo}/issues">Tell us on GitHub</a>: which page, what you tried to do, and which browser or assistive tool you use. Kite is a volunteer project, and accessibility problems come first.</p>
 """)),
 he=dict(
+terms=dict(title="תנאי שימוש", lead="‏Kite חינם, רץ על המק שלך ועובד עם מפתח API משלך. זה מה שזה אומר מבחינתך.", body="""
+<h2>הזכויות שלך בתוכנה</h2>
+<p>‏Kite היא תוכנה חופשית ברישיון <a href="{repo}/blob/main/LICENSE">GPL-3.0</a>. מותר להשתמש בה, ללמוד אותה, לשנות ולהפיץ. מי שמפיץ גרסה משלו מפיץ גם את הקוד שלה, באותו רישיון. הדף הזה מסביר איך Kite אמור לשמש, ולא מצמצם שום זכות שהרישיון נותן.</p>
+<h2>מפתח ה־API שלך</h2>
+<ul>
+<li>‏Kite עובד רק עם מפתח API משלך: של Anthropic, כדי לחשוב עם Claude, או של OpenAI, כדי לחשוב עם Codex. הוא לא מבקש את ההתחברות שלך ל־Claude או ל־ChatGPT, ולא משתמש בה.</li>
+<li>ההסכם על המוח הוא בינך לבין החברה שנתנה את המפתח, והתשלום הוא אליה, לפי שימוש. Kite לא מוסיף עמלה ולא מקבל חלק. המחירים והמגבלות הם שלה, ולכן כדאי לקבוע באתר שלה מגבלת הוצאה.</li>
+<li>הכללים שלהן חלים על מה שעושים עם Kite. ‏Anthropic: ‏<a href="https://www.anthropic.com/legal/commercial-terms">התנאים המסחריים</a> ו<a href="https://www.anthropic.com/legal/aup">מדיניות השימוש</a>. ‏OpenAI: ‏<a href="https://openai.com/policies/services-agreement/">הסכם השירותים</a> ו<a href="https://openai.com/policies/usage-policies/">מדיניות השימוש</a>.</li>
+<li>משתמשים במפתח ששייך לך או שקיבלת רשות להשתמש בו, ולא מעבירים אותו הלאה.</li>
+<li>‏Kite מפעיל את התוכנה Claude Code או Codex שמותקנת במק, כמו שהחברה פרסמה אותה. לכל אחת מהן תנאים משלה.</li>
+</ul>
+<h2>השליטה והאחריות אצלך</h2>
+<ul>
+<li>‏Kite לוחץ ומקליד במק בשמך. מה שביקשת ומה שאישרת הוא באחריותך, גם כשמשהו נשלח, נקנה או נמחק.</li>
+<li>המוח הוא בינה מלאכותית, והוא יכול לטעות. בודקים עובדות, סכומים, שמות וכתובות לפני שמסתמכים עליהם, ושומרים גיבוי של מה שחשוב.</li>
+<li>לא נותנים ל־Kite להחליט לבד בענייני רפואה, משפט, כספים, ביטוח, עבודה, דיור או לימודים. צריך שאדם מוסמך יבדוק, ושמי שמושפע מזה ידע שנעשה שימוש בבינה מלאכותית.</li>
+<li>לא משתמשים בו במצב חירום, או במקום שבו טעות יכולה לפגוע במישהו.</li>
+<li>כש־Kite כותב בשמך לאנשים אחרים, לא מציגים אותו כאדם למי ששואל.</li>
+</ul>
+<h2>אנשים אחרים</h2>
+<ul>
+<li>על המסך ובחדר יכול להיות מידע על אחרים. משתמשים בו עם Kite רק אם מותר, ואומרים לאנשים שבסביבה כשהוא מקשיב.</li>
+<li>במחשב של העבודה או של הלימודים, שואלים קודם אם מותר להשתמש שם בכלי כזה.</li>
+<li>החברות שמאחורי המוחות אוסרות, בין השאר, מעקב אחרי אנשים, פריצה למערכות, הונאה וספאם. הן יכולות לסגור חשבון שמשמש לכך.</li>
+</ul>
+<h2>גיל</h2>
+<p>‏Kite מיועד לבני 18 ומעלה. ל־Anthropic ול־OpenAI יש כללי גיל משלהן לשירותים שלהן.</p>
+<h2>בלי אחריות</h2>
+<p>‏Kite ניתן כמו שהוא, בלי תשלום ובלי אחריות מכל סוג. ככל שהחוק מתיר, מי שבונה אותו לא אחראי לנזק או להפסד מהשימוש בו, כולל קבצים שאבדו, הודעות שנשלחו וחיובים על המוח. סעיפים 15 ו־16 ברישיון אומרים את זה במלואו. זכויות שהחוק לא מאפשר לוותר עליהן נשארות שלך.</p>
+<h2>שמות</h2>
+<p>‏Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI או Apple. ‏Claude ו־Claude Code הם סימני מסחר של Anthropic. ‏OpenAI,‏ ChatGPT ו־Codex הם סימני מסחר של OpenAI. ‏Apple,‏ Mac ו־macOS הם סימני מסחר של Apple. הם מופיעים כאן רק כדי לומר עם מה Kite עובד.</p>
+<h2>שינויים ושאלות</h2>
+<p>אם הדף הזה משתנה, גם התאריך שלמעלה משתנה, וכל נוסח קודם נשאר בהיסטוריה של הפרויקט. שאלות: <a href="{repo}/issues">פותחים פנייה ב־GitHub</a>. הפניות שם פומביות, אז לא כותבים בהן פרטים אישיים.</p>
+"""),
 privacy=dict(title="פרטיות", lead="ל־Kite אין שרת ואין חשבונות, ומי שבונה אותו לא מקבל שום מידע עליך.", body="""
 <h2>האתר הזה</h2>
 <ul>
@@ -73,6 +143,8 @@ privacy=dict(title="פרטיות", lead="ל־Kite אין שרת ואין חשב�
 <h2>מה האפליקציה שולחת, ולמי</h2>
 <ul>
 <li><b>למוח שבחרת (Claude או Codex):</b> בזמן משימה נשלחים הבקשה, תמונות של המסך, הטקסט והכפתורים שעליו, ומה ש־Kite זוכר ונוגע למשימה. כל מה שרואים על המסך יכול להיכלל בתמונה. זה עובר עם מפתח ה־API שלך, לפי התנאים ומדיניות הפרטיות של Anthropic או OpenAI.</li>
+<li><b>מה החברות האלה שומרות:</b> לפי האתרים שלהן בדצמבר 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">מוחקת תוך 30 יום את מה שמגיע דרך מפתח API</a>, ושומרת לזמן ארוך יותר אם הופרו הכללים שלה. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">שומרת את היומנים שלה עד 30 יום</a>. שתיהן לא מאמנות על זה מודלים בלי הסכמה שלך. המחשבים שלהן יכולים להיות במדינה אחרת.</li>
+<li><b>‏Claude Code ו־Codex</b> הן תוכנות של החברות האלה, וייתכן שהן שולחות אליהן גם דיווחים משלהן, למשל על תקלות.</li>
 <li><b>כש־Kite מקשיב:</b> גם הטקסט של משפטים שהוא שומע נשלח למוח, כדי להבין אם פנו אליו. אלה יכולים להיות גם דברים שאנשים אחרים בחדר אומרים. Kite מקשיב רק אחרי שמדליקים אותו.</li>
 <li><b>ל־Apple:</b> ‏macOS הופך דיבור לטקסט. בהקשבה רצופה, אם המק יודע לעשות את זה בשפה שלך, זה קורה במק עצמו. אחרת ייתכן שההקלטה תעובד אצל Apple.</li>
 <li><b>לחיפוש ולאתרים:</b> כשצריך לברר משהו, המוח מחפש. אם הוא לא מצליח, Kite שולח את מילות החיפוש ל־DuckDuckGo ופותח כמה מהתוצאות.</li>

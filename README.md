@@ -118,6 +118,6 @@ On the first run you choose a brain, Claude or Codex, and give permissions. You 
 
 ## License
 
-Kite is free software under the [GPL-3.0](LICENSE): use it, change it and share it, and if you share your own version, share its code too. It comes as it is, without warranty. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+Copyright © 2026 the Kite authors. Kite is free software under the [GPL-3.0](LICENSE): use it, change it and share it, and if you share your own version, share its code too. It comes as it is, without warranty. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.
+Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Apple. See also the [terms of use](https://kite.dadon.app/terms.html) and [privacy](https://kite.dadon.app/privacy.html).

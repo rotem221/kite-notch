@@ -201,7 +201,7 @@ private struct ModelSection: View {
         Section {
             Picker(say("מוח", "Brain"), selection: $model.settings.provider.kind) {
                 ForEach(ProviderKind.allCases) { kind in
-                    Label { Text(Brand.name(kind)) } icon: { Brand.icon(kind, size: 16) }.tag(kind)
+                    Label { Text(Brand.name(kind)) } icon: { Brand.icon(kind) }.tag(kind)
                 }
             }
             .onChange(of: kind) { _, kind in model.settings.provider = ProviderConfig.defaults(for: kind) }

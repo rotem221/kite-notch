@@ -1,6 +1,6 @@
 # Credits
 
-Kite has no third-party code packages. Its code uses only the frameworks that come with macOS, and the brain is the Claude Code or Codex that the user installs. The icons shown for them are read from the apps on the user's Mac; none are included here.
+Kite has no third-party code packages. Its code uses only the frameworks that come with macOS, and the brain is the Claude Code or Codex that the user installs. It shows no logo of theirs, only plain symbols from macOS.
 
 While building Kite we read the public source of [Freefall](https://github.com/walidboulanouar/freefall) to learn how a voice-and-screen agent can start acting early. Its license:
 

@@ -17,7 +17,7 @@ What you contribute is shared under the project's license, [GPL-3.0](LICENSE).
 
 ## The web page
 
-The page is in [`site`](site), in English and Hebrew. Its words are in [`tools/site/build.py`](tools/site/build.py), and those of the privacy and accessibility pages in [`tools/site/words.py`](tools/site/words.py). When Kite changes what it sends or keeps, change the privacy page too. After a change, run:
+The page is in [`site`](site), in English and Hebrew. Its words are in [`tools/site/build.py`](tools/site/build.py), and those of the terms, privacy and accessibility pages in [`tools/site/words.py`](tools/site/words.py). When Kite changes what it sends or keeps, change the privacy page too, and the terms if they are affected. After a change, run:
 
 ```bash
 python3 tools/site/build.py

@@ -18,6 +18,7 @@
 <key>LSUIElement</key><false/>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 the Kite authors. GPL-3.0, without warranty.</string>
 <key>NSCameraUsageDescription</key><string>Kite looks through the camera only when you ask to show it something, and only for a few seconds.</string>
 <key>NSMicrophoneUsageDescription</key><string>Kite listens for spoken requests only when you turn the microphone on.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Kite turns your speech into text to understand spoken requests.</string>

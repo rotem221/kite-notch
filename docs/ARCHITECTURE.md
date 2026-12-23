@@ -133,7 +133,7 @@ Because Claude Code exposes no tools here, `ClaudeCodeSession` uses a text proto
 
 Codex never acts on its own: its features (shell, files, plugins, hooks, computer use and more) are off, the MCP servers of the user's configuration are disabled per thread, the sandbox is read-only, there is no environment, every request for permission is answered with an error, and a turn that starts a tool of its own is interrupted. A stop interrupts the turn and the thread goes on. Web research runs in a separate process that ends with the answer.
 
-The icons of the brains are the icons of the apps installed on the Mac (`Brand`), so no company's logo is in this repository.
+The brains are shown by name with a plain symbol (`Brand`): no company's logo is in this repository or in the app.
 
 
 ## Experience layer (bubble, cursor, callouts, sounds)
