@@ -6,7 +6,7 @@
 
 **Ask out loud or in writing, and Kite does it on your Mac.**
 
-Version 1.2.0 · macOS 26 or later · Apple silicon · Open source (GPL-3.0)
+Version 1.0.0 · macOS 26 or later · Apple silicon · Open source (GPL-3.0)
 
 [Website](https://kite.dadon.app) · [עברית](README.he.md) · English
 

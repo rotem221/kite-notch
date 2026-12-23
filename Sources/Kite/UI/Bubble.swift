@@ -6,9 +6,9 @@ import SwiftUI
 /// the right wing the kite, on the left the microphone / Stop button. A soft
 /// blue light runs around it while the user talks to Kite (with the voice's
 /// loudness) and breathes while it works. Under the notch a message comes out
-/// of it with a small arrow pointing up: say("מה עושים היום?", "What can I do for you?") as a text box when
-/// idle, the current step while working, short answers, questions and
-/// approvals. The message is Liquid Glass or black (Settings › Look).
+/// of it with a small arrow pointing up: a greeting when the user turns the
+/// microphone on, a text box, the current step while working, short answers,
+/// questions and approvals. The message is Liquid Glass or black (Settings › Look).
 /// Answers drawn elsewhere on the screen are not part of this.
 final class BubblePanel: NSPanel {
     init() {
@@ -380,11 +380,11 @@ struct NotchView: View {
     @ViewBuilder private var soundSide: some View {
         if state.hover && !collapsed {
             Button { model.toggleListeningSession() } label: {
-                Image(systemName: listening ? "mic.slash.fill" : "mic.fill")
+                Image(systemName: "mic.slash.fill") // to mute, and then (red) muted
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(listening ? Color.black : Color.white)
                     .frame(width: 22, height: 22)
-                    .background(listening ? Color.white : Color(hex: "#3A7BFF"), in: .circle)
+                    .background(listening ? Color.white : Color.muted, in: .circle)
             }
             .buttonStyle(.plain)
             .help(listening ? say("הפסק להקשיב (המיקרופון נסגר)", "Stop listening (the microphone closes)") : say("התחל להקשיב", "Start Listening"))
@@ -396,7 +396,7 @@ struct NotchView: View {
         } else {
             Image(systemName: "mic.slash.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.55))
+                .foregroundStyle(Color.muted)
                 .frame(width: 22, height: 22)
                 .help(say("מושתק", "Muted"))
         }
@@ -434,8 +434,8 @@ struct NotchView: View {
 
     private var black: Bool { model.settings.notchLook == "black" }
 
-    /// Only when there is something to say: Kite was addressed ("מה עושים
-    /// היום?"), works, answers, asks, or the user opened it to type.
+    /// Only when there is something to say: the user just turned the microphone
+    /// on, Kite works, answers or asks, or the user opened it to type.
     private var showsMessage: Bool { !collapsed && !model.pillMinimized && (showsLive || messageText != nil) }
 
     private var messageKey: String { showsLive ? "live" : (messageText ?? "") }
@@ -447,7 +447,7 @@ struct NotchView: View {
             } else if let text = messageText {
                 AtMost(width: 320) {
                     HStack(alignment: .center, spacing: 8) {
-                        if model.isRunning && !model.isPaused { WorkingDots() } else if text == say("מה עושים היום?", "What can I do for you?") { Spark().frame(width: 15, height: 15) }
+                        if model.isRunning && !model.isPaused { WorkingDots() }
                         Text(text.rtlLines)
                             .font(.system(size: 13, weight: .medium))
                             .lineLimit(3)
@@ -497,7 +497,6 @@ struct NotchView: View {
         if model.isRunning && model.userYielding { return say("נותן לך רגע…", "Giving you a moment…") }
         if model.isRunning { return model.statusLine ?? planStep ?? say("עובד על זה…", "On it…") }
         if let line = model.bubbleLine { return line }
-        if heardLive { return say("מה עושים היום?", "What can I do for you?") }
         return nil
     }
 
@@ -540,8 +539,7 @@ struct NotchView: View {
 
     private var inputRow: some View {
         HStack(spacing: 8) {
-            if !model.isRunning && model.pendingQuestion == nil { Spark().frame(width: 15, height: 15) }
-            TextField(model.pendingQuestion != nil ? say("התשובה שלך…", "Your answer…") : (model.isRunning ? say("תיקון או הוראה…", "A correction or instruction…") : say("מה עושים היום?", "What can I do for you?")), text: $model.draft, axis: .vertical)
+            TextField(model.pendingQuestion != nil ? say("התשובה שלך…", "Your answer…") : (model.isRunning ? say("תיקון או הוראה…", "A correction or instruction…") : say("לכתוב ל־Kite…", "Write to Kite…")), text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13, weight: .medium))
                 .lineLimit(1...3)
@@ -626,6 +624,11 @@ private struct KiteBadge: View {
     }
 }
 
+extension Color {
+    /// The microphone is off.
+    static let muted = Color(hex: "#FF453A")
+}
+
 /// Listening: four bars that move with the microphone, like a sound meter
 /// (brighter while the user talks to Kite).
 private struct ListeningLight: View {
@@ -656,15 +659,6 @@ final class SmoothLevel {
     func next(_ target: Double) -> Double {
         v += (max(0, min(1, target)) - v) * (target > v ? 0.5 : 0.15)
         return v
-    }
-}
-
-/// The small mark before say("מה עושים היום?", "What can I do for you?"): a four-point spark in Kite's blue.
-private struct Spark: View {
-    var body: some View {
-        Image(systemName: "sparkle")
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(LinearGradient(colors: [Color(hex: "#8FB8FF"), Color(hex: "#3A6BFF")], startPoint: .top, endPoint: .bottom))
     }
 }
 

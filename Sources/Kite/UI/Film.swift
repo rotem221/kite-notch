@@ -170,7 +170,7 @@ struct FilmScene: View {
             .frame(width: 48)
             Spacer()
             ZStack {
-                Image(systemName: "mic.slash.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.55)).opacity(1 - listening)
+                Image(systemName: "mic.slash.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.muted).opacity(1 - listening)
                 HStack(spacing: 2.6) {
                     ForEach(0..<4, id: \.self) { i in
                         Capsule().fill(Color(hex: "#6E93FF")).frame(width: 3, height: 5 + 10 * abs(sin(t * 5 + Double(i) * 1.1)))

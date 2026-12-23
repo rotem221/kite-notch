@@ -107,7 +107,7 @@ A self-test of the installed app (displays, coordinates, permissions, keys, poli
 ## Publishing a new version
 
 ```bash
-tools/new-version.sh 1.2.0 "מה חדש" "What is new"
+tools/new-version.sh 1.0.1 "מה חדש" "What is new"
 ```
 
 What is new comes in pairs, a line in Hebrew and the same line in English, and everyone sees their own language. The command runs the tests, builds, and uploads the code and the files to GitHub. It stops if something is not committed or if the number is not new.

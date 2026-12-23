@@ -73,7 +73,7 @@ enum NotchDemo {
         func running(_ model: AppModel) { model.isRunning = true; model.phase = .acting }
         shot("01-quiet") { _ in }
         shot("02-pointer-over", hover: true) { _ in }
-        shot("03-listening") { $0.bubbleLine = say("מה עושים היום?", "What can I do for you?") }
+        shot("03-listening") { $0.bubbleLine = AppModel.greeting }
         shot("04-on-it") { running($0) }
         shot("05-step") { running($0); $0.statusLine = say("פותח את המחשבון", "Opening Calculator") }
         shot("06-adjusting") { running($0); $0.statusLine = say("↪︎ מעדכן לפי מה שאמרת", "↪︎ Adjusting to what you said") }

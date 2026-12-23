@@ -2,7 +2,7 @@
 # Publishes a new version of Kite to the public GitHub repository. Every copy
 # in use offers it to its owner within a few hours.
 #
-# Usage: tools/new-version.sh 1.2.0 "מה חדש" "What is new" ["עוד" "More" ...]
+# Usage: tools/new-version.sh 1.0.1 "מה חדש" "What is new" ["עוד" "More" ...]
 # (what is new comes in pairs: a line in Hebrew, then the same line in English)
 #
 # Sets the number, runs the tests, makes the disk image and the update file,
@@ -10,12 +10,12 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 repo="rotem221/kite-notch"
-version="${1:?which version? for example 1.2.0}"; shift
+version="${1:?which version? for example 1.0.1}"; shift
 [[ $# -gt 0 && $(($# % 2)) -eq 0 ]] || { echo "say what is new in pairs: a line in Hebrew, then the same in English"; exit 1; }
-[[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "a version looks like 1.2.0"; exit 1; }
+[[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "a version looks like 1.0.1"; exit 1; }
 [[ "$(git branch --show-current)" == main && -z "$(git status --porcelain)" ]] || { echo "commit everything on main first"; exit 1; }
 
-last=$(gh release list -R "$repo" --limit 1 --json tagName -q '.[0].tagName // "v0.0.0"')
+last=$(gh release list -R "$repo" --exclude-drafts --limit 1 --json tagName -q '.[0].tagName // "v0.0.0"')
 [[ "v$version" != "$last" && "$(printf '%s\nv%s\n' "$last" "$version" | sort -V | tail -1)" == "v$version" ]] || { echo "$version is not newer than $last"; exit 1; }
 
 swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KiteKitTests > /tmp/kite-tests.$$ 2>&1 || { grep -E "✘|error:" /tmp/kite-tests.$$ | head; echo "tests failed: nothing sent"; exit 1; }

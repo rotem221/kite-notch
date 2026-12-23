@@ -80,10 +80,10 @@ enum Main {
         shots += WelcomePicture.Kind.allCases.map { ("picture-\($0)", NSSize(width: 444, height: 277), AnyView(WelcomePicture(kind: $0))) }
         shots += Permissions.Kind.allCases.map { ("guide-\($0)", NSSize(width: 320, height: PermissionGuideView.height($0)), AnyView(PermissionGuideView(kind: $0, done: false, close: {}))) }
         shots += SettingsView.Page.allCases.map { ("settings-\($0)", SettingsView.size, AnyView(SettingsView(model: model, page: $0))) }
-        shots.append(("update", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: "1.2.0", notes: say("הדרכה ברורה להרשאות", "Clearer permissions guide"), later: {}, close: {}))))
+        shots.append(("update", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: "1.1.0", notes: say("הדרכה ברורה להרשאות", "Clearer permissions guide"), later: {}, close: {}))))
         let moments: [(String, Updater.Phase)] = [("downloading", .downloading(0.42)), ("installing", .installing), ("failed", .failed(Updater.Problem.download.errorDescription!))]
         for (name, moment) in moments { shots.append(("update-\(name)", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: nil, notes: nil, moment: moment, later: {}, close: {})))) }
-        shots.append(("update-done", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: nil, notes: nil, updated: .init(version: "1.2.1", news: say("הדרכה ברורה להרשאות", "Clearer permissions guide")), later: {}, close: {}))))
+        shots.append(("update-done", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: nil, notes: nil, updated: .init(version: "1.1.0", news: say("הדרכה ברורה להרשאות", "Clearer permissions guide")), later: {}, close: {}))))
         shots.append(("step-6-all-given", page, welcome(.permissions)))
         shots.append(("greeting", GreetingView.size, AnyView(GreetingView(finished: true) {})))
         shots.append(("panel", NSSize(width: 380, height: 560), AnyView(PanelView(model: model).inLanguage(of: model))))

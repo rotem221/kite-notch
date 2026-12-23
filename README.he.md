@@ -6,7 +6,7 @@
 
 **מבקשים בקול או בכתב, ו-Kite עושה את זה על המק.**
 
-גרסה 1.2.0 · macOS 26 ומעלה · Apple Silicon · קוד פתוח (GPL-3.0)
+גרסה 1.0.0 · macOS 26 ומעלה · Apple Silicon · קוד פתוח (GPL-3.0)
 
 [האתר](https://kite.dadon.app/he/) · עברית · [English](README.md)
 

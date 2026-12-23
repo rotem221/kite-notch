@@ -115,7 +115,7 @@ KITE_LIVE=1 swift test --scratch-path "$HOME/Library/Developer/Kite Public/test"
 ## לפרסם גרסה חדשה
 
 ```bash
-tools/new-version.sh 1.2.0 "מה חדש" "What is new" "ועוד שורה" "And another line"
+tools/new-version.sh 1.0.1 "מה חדש" "What is new" "ועוד שורה" "And another line"
 ```
 
 הפקודה מריצה את הבדיקות, בונה, מעלה את הקוד ואת הקבצים למאגר ב-GitHub ויוצרת שם את הגרסה. היא נעצרת אם יש שינויים שלא נשמרו או אם המספר לא חדש.

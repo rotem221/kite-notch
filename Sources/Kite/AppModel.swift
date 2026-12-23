@@ -847,6 +847,7 @@ final class AppModel: AgentDelegate {
     func stopAmbient(muted: Bool) {
         ambientMuted = muted
         engaged = false
+        if muted, bubbleLine == Self.greeting { bubbleLine = nil }
         callWatch?.invalidate()
         callWatch = nil
         if ambientListening { voice.stopListening() }
@@ -1218,6 +1219,7 @@ final class AppModel: AgentDelegate {
                 called()
                 engage()
                 sounds.play(.listen)
+                greet()
             }
             return
         }
@@ -1228,13 +1230,22 @@ final class AppModel: AgentDelegate {
         }
         conversationActive = settings.handsFree
         beginListening(quiet: false)
+        greet()
+    }
+
+    /// Said under the notch only when the user turns the microphone on.
+    static var greeting: String { say("מה עושים היום?", "What can I do for you?") }
+
+    private func greet() {
+        guard !isRunning, pendingQuestion == nil, pendingConfirmation == nil, pendingMaybe == nil else { return }
+        flashLine(Self.greeting, seconds: 5)
     }
 
     /// The kite in the notch: play starts listening (and stays listening,
     /// acting on what is said to Kite); stop closes the microphone.
     var isListeningSession: Bool { ambientListening || voice.isListening || conversationActive }
 
-    func toggleListeningSession() {
+    func toggleListeningSession(byUser: Bool = true) {
         if isListeningSession {
             holdListening()
             VoiceLog.write("listening stopped by the user")
@@ -1242,6 +1253,7 @@ final class AppModel: AgentDelegate {
             resumeListening()
             called()
             engage(seconds: 20)
+            if byUser { greet() }
             VoiceLog.write("listening started by the user")
         }
     }
@@ -1251,6 +1263,7 @@ final class AppModel: AgentDelegate {
         if ambientListening { stopAmbient(muted: true) }
         conversationActive = false
         if voice.isListening { voice.stopListening() }
+        if bubbleLine == Self.greeting { bubbleLine = nil }
         sounds.play(.close)
     }
 
@@ -1481,7 +1494,7 @@ final class AppModel: AgentDelegate {
             if blindForSecret { blindForSecret = false; setBlind(false, reason: nil) }
             if micOffForSecret {
                 micOffForSecret = false
-                toggleListeningSession()
+                toggleListeningSession(byUser: false)
                 calledAt = nil // Opened by itself, not by the user.
             }
             VoiceLog.write("password field left")

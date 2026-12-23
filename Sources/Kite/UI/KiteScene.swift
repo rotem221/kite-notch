@@ -79,7 +79,7 @@ struct KiteScene: View {
                         }
                     }
                 } else {
-                    Image(systemName: "mic.slash.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
+                    Image(systemName: "mic.slash.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.muted)
                 }
             }
             .frame(width: 48)
