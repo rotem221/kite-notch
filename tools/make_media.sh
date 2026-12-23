@@ -5,12 +5,12 @@
 # app's own views with invented content; nothing on the screen is captured.
 #
 # Needs ffmpeg, and a build with the test entrances:
-#   swift build -c release --scratch-path ~/Library/Developer/Kite/build-hooks -Xswiftc -DKITE_TEST_HOOKS
+#   swift build -c release --scratch-path "$HOME/Library/Developer/Kite Public/build-hooks" -Xswiftc -DKITE_TEST_HOOKS
 #
 # tools/media/cat.json is a drawing a brain really made, with its real timing.
 set -euo pipefail
 here=${0:A:h:h}
-bin="${KITE_BIN:-$HOME/Library/Developer/Kite/build-hooks/release/Kite}"
+bin="${KITE_BIN:-$HOME/Library/Developer/Kite Public/build-hooks/release/Kite}"
 work=$(mktemp -d /tmp/kite-media.XXXXXX)
 trap 'rm -rf "${work:?}"' EXIT
 

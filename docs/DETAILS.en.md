@@ -87,7 +87,7 @@ Ask "draw me a…" and it draws in front of you (`draw`): the brain writes the p
 ## Tests
 
 ```bash
-swift test --scratch-path ~/Library/Developer/Kite/test --filter KiteKitTests
+swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KiteKitTests
 ```
 
 These test the core with a fake model, screen and input: actions, keys, coordinates and several displays, approval and refusal, blocked apps, stopping and going on, corrections, both brains, drawing while the picture arrives, every text in both languages, and more.
@@ -95,7 +95,7 @@ These test the core with a fake model, screen and input: actions, keys, coordina
 A live test with the brains connected on your Mac. It sends real requests with the keys in `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`, which costs money, and checks that the right tool is chosen, with Claude and with Codex:
 
 ```bash
-KITE_LIVE=1 swift test --scratch-path ~/Library/Developer/Kite/test --filter LiveToolbox
+KITE_LIVE=1 swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter LiveToolbox
 ```
 
 A self-test of the installed app (displays, coordinates, permissions, keys, policy):

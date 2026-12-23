@@ -18,7 +18,7 @@ version="${1:?which version? for example 1.2.0}"; shift
 last=$(gh release list -R "$repo" --limit 1 --json tagName -q '.[0].tagName // "v0.0.0"')
 [[ "v$version" != "$last" && "$(printf '%s\nv%s\n' "$last" "$version" | sort -V | tail -1)" == "v$version" ]] || { echo "$version is not newer than $last"; exit 1; }
 
-swift test --scratch-path "$HOME/Library/Developer/Kite/test" --filter KiteKitTests > /tmp/kite-tests.$$ 2>&1 || { grep -E "✘|error:" /tmp/kite-tests.$$ | head; echo "tests failed: nothing sent"; exit 1; }
+swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KiteKitTests > /tmp/kite-tests.$$ 2>&1 || { grep -E "✘|error:" /tmp/kite-tests.$$ | head; echo "tests failed: nothing sent"; exit 1; }
 rm -f /tmp/kite-tests.$$
 
 if [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist.in)" != "$version" ]]; then
@@ -30,7 +30,7 @@ fi
 tools/release.sh --notarize
 notes=$(for he en in "$@"; do print -r -- "- $he"; done; print "\n## English\n"; for he en in "$@"; do print -r -- "- $en"; done)
 git push "https://github.com/$repo.git" main:main
-out="$HOME/Library/Developer/Kite/release"
+out="$HOME/Library/Developer/Kite Public/release"
 # A draft until both files are up: nobody is offered half a version. An upload
 # that hangs is cut off and tried again.
 gh release create "v$version" -R "$repo" --draft --target main --title "Kite $version" --notes "$notes" > /dev/null

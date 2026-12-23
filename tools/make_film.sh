@@ -5,7 +5,7 @@
 # test entrances (see tools/make_media.sh).
 set -euo pipefail
 here=${0:A:h:h}
-bin="${KITE_BIN:-$HOME/Library/Developer/Kite/build-hooks/release/Kite}"
+bin="${KITE_BIN:-$HOME/Library/Developer/Kite Public/build-hooks/release/Kite}"
 work=$(mktemp -d /tmp/kite-film.XXXXXX)
 trap 'rm -rf "${work:?}"' EXIT
 mkdir -p "$here"/site/media/{en,he}

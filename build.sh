@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Builds Kite and installs it to ~/Applications/Kite.app.
-# Build products live in ~/Library/Developer/Kite, outside the repo.
+# Build products live in ~/Library/Developer/Kite Public, outside the repo.
 #
 # Usage: ./build.sh            release build, install
 #        ./build.sh --debug    debug build, install
@@ -16,14 +16,14 @@ set -euo pipefail
 here=${0:A:h}
 exe="Kite"
 display="Kite"
-scratch="$HOME/Library/Developer/$exe/build"
+scratch="$HOME/Library/Developer/Kite Public/build"
 config=release
 [[ " $* " == *" --debug "* ]] && config=debug
 
 hooks=()
 if [[ " $* " == *" --test-hooks "* ]]; then
   hooks=(-Xswiftc -DKITE_TEST_HOOKS)
-  scratch="$HOME/Library/Developer/$exe/build-hooks"
+  scratch="$HOME/Library/Developer/Kite Public/build-hooks"
 fi
 
 identity="${SIGN_IDENTITY:-}"

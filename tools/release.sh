@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Makes the copy of Kite to hand to someone: a disk image with the app and a
-# short guide, in ~/Library/Developer/Kite/release, and beside it the file
+# short guide, in ~/Library/Developer/Kite Public/release, and beside it the file
 # that copies already in use download as an update.
 # To number, make and publish a version in one go: tools/new-version.sh
 #
@@ -11,7 +11,7 @@
 # in System Settings > Privacy & Security > Open Anyway.
 set -euo pipefail
 here=${0:A:h:h}
-root="$HOME/Library/Developer/Kite"
+root="$HOME/Library/Developer/Kite Public"
 out="$root/release"
 version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$here/Info.plist.in")
 

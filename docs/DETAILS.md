@@ -95,7 +95,7 @@ cd Kite
 ## בדיקות
 
 ```bash
-swift test --scratch-path ~/Library/Developer/Kite/test --filter KiteKitTests
+swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KiteKitTests
 ```
 
 בדיקות (Swift Testing) על הליבה, עם מודל, מסך וקלט מזויפים: ניתוח 17 הפעולות, מיפוי מקשים, מיפוי קואורדינטות (Retina, מסך עם היסט שלילי, החלפת מסך), עצירת סבב אחרי כשל, אישור ודחייה, אפליקציה חסומה, עצירה והמשך שיחה תקין, תיקון באמצע סבב, השהיה בגלל השתלטות, כלים מותאמים, השיחה עם Claude Code ועם Codex, ציור תוך כדי קבלה, כל הטקסטים בעברית ובאנגלית, פקודות קוליות והגדרות, דיבור חלקי ושיחה קצרה ("אתה שומע אותי?"), רשימת רכיבי המסך, ופענוח כרטיסים (גודל, צבעים, מיקום, ציור, Markdown).
@@ -103,7 +103,7 @@ swift test --scratch-path ~/Library/Developer/Kite/test --filter KiteKitTests
 בדיקה חיה, עם המפתחות שב-`ANTHROPIC_API_KEY` וב-`OPENAI_API_KEY` (שולחת בקשות אמיתיות ועולה כסף): כל כלי נבחר נכון, עם Claude ועם Codex.
 
 ```bash
-KITE_LIVE=1 swift test --scratch-path ~/Library/Developer/Kite/test --filter LiveToolbox
+KITE_LIVE=1 swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter LiveToolbox
 ```
 
 בדיקה עצמית של האפליקציה המותקנת (מסכים, מיפוי, הרשאות, מקשים, מדיניות):
@@ -132,7 +132,7 @@ tools/new-version.sh 1.2.0 "מה חדש" "What is new" "ועוד שורה" "And 
 tools/release.sh
 ```
 
-יוצר `~/Library/Developer/Kite/release/Kite-<גרסה>.dmg` עם האפליקציה ומדריך קצר בעברית ובאנגלית ([GUIDE.html](GUIDE.html), [GUIDE.en.html](GUIDE.en.html)), ולידו קובץ לעדכון מתוך האפליקציה. רק מתוך קוד שנשמר ב-git, ובלי הכניסות לבדיקות (`--task` ודומיו).
+יוצר `~/Library/Developer/Kite Public/release/Kite-<גרסה>.dmg` עם האפליקציה ומדריך קצר בעברית ובאנגלית ([GUIDE.html](GUIDE.html), [GUIDE.en.html](GUIDE.en.html)), ולידו קובץ לעדכון מתוך האפליקציה. רק מתוך קוד שנשמר ב-git, ובלי הכניסות לבדיקות (`--task` ודומיו).
 
 - `tools/release.sh --notarize` שולח את האפליקציה לבדיקה ולאישור של Apple דרך החשבון שמחובר ב-Xcode (חשבון מפתחים בתשלום), וכך macOS לא חוסם אותה. `tools/new-version.sh` עושה את זה תמיד.
 - בלי `--notarize` המקבל צריך לאשר פעם אחת: הגדרות המערכת › פרטיות ואבטחה › פתח בכל זאת.
