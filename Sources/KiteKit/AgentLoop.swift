@@ -1030,7 +1030,17 @@ public final class AgentLoop {
             if seconds <= Self.smartWaitLimit {
                 _ = await screen.waitUntilQuiet(maximum: seconds)
             } else {
-                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                // Until something new is said: the user is not left without
+                // an answer for the rest of it.
+                let end = Date().addingTimeInterval(seconds)
+                while end.timeIntervalSinceNow > 0, pendingNotes.isEmpty, pendingInterjections.isEmpty, !stopRequested {
+                    try await Task.sleep(nanoseconds: UInt64(max(0.01, min(0.2, end.timeIntervalSinceNow)) * 1_000_000_000))
+                }
+                let left = end.timeIntervalSinceNow
+                if left > 0.5, !stopRequested {
+                    emit(.actionFinished(id: call.id, success: true, message: nil))
+                    return .text(call, "The wait was cut short because the user spoke (\(Int(left.rounded())) seconds were left). Deal with what they said first; wait for the rest only if it is still needed.")
+                }
             }
             try checkStop()
             emit(.actionFinished(id: call.id, success: true, message: nil))

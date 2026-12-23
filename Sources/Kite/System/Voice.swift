@@ -116,6 +116,8 @@ final class VoiceController: NSObject {
         input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tapBlock(sink))
         engine.prepare()
         do {
+            sink.opened()
+            wordsSinceOpened = false
             try engine.start()
             return true
         } catch {
@@ -123,6 +125,23 @@ final class VoiceController: NSObject {
             input.removeTap(onBus: 0)
             return false
         }
+    }
+
+    private var wordsSinceOpened = false
+    /// Why nothing is heard, when something is wrong.
+    var trouble: HearingTrouble? {
+        guard isListening else { return nil }
+        let s = sink.sinceOpened
+        return HearingTrouble.now(open: s.seconds, peak: s.peak, voice: s.voice, words: wordsSinceOpened)
+    }
+    var channelsLine: String { sink.channelsLine }
+
+    /// Opens the microphone and the recognition afresh, still listening.
+    func reopen() {
+        guard isListening else { return }
+        engine.stop()
+        engine.reset()
+        if openMicrophone() { restartRound() } else { finish() }
     }
 
     private func microphoneChanged() {
@@ -212,6 +231,7 @@ final class VoiceController: NSObject {
             }
             roundText = text
             quickFailures = 0
+            wordsSinceOpened = true
             let full = committed.isEmpty ? text : committed + " " + text
             partial = full
             onPartial?(full)
@@ -378,15 +398,17 @@ nonisolated final class MicLevel: @unchecked Sendable {
     private var floor = -60.0
     private var voiceAt = Date.distantPast
 
-    func set(_ db: Double) {
+    @discardableResult func set(_ db: Double) -> Bool {
         // -55 dB (a quiet room) … -15 dB (talking close): 0 … 1.
         let v = max(0, min(1, (db + 55) / 40))
         lock.lock()
         value = v; at = Date()
         // The room's own level, followed slowly; a voice stands well above it.
         if db < floor { floor = db } else { floor += (db - floor) * 0.01 }
-        if db > floor + 10, db > -52 { voiceAt = at }
+        let voice = db > floor + 10 && db > -52
+        if voice { voiceAt = at }
         lock.unlock()
+        return voice
     }
 
     /// Seconds since the microphone last heard something like a voice.
@@ -412,12 +434,57 @@ nonisolated final class RequestSink: @unchecked Sendable {
         lock.lock(); request = r; lock.unlock()
     }
 
+    private var mix = MicMix()
+    /// What came in since the microphone opened (no sound is kept).
+    private var heard = (openedAt: Date(), channels: 0, levels: [Double](), used: 0, peak: -200.0, voice: 0.0)
+
+    /// The microphone was opened (again).
+    func opened() {
+        lock.lock(); mix = MicMix(); heard = (Date(), 0, [], 0, -200, 0); lock.unlock()
+    }
+
+    var sinceOpened: (seconds: Double, peak: Double, voice: Double) {
+        lock.lock(); defer { lock.unlock() }
+        return (Date().timeIntervalSince(heard.openedAt), heard.peak, heard.voice)
+    }
+
+    /// For the log: numbers only.
+    var channelsLine: String {
+        lock.lock(); defer { lock.unlock() }
+        return "microphone: \(heard.channels) channels, loudest \(heard.levels.map { String(Int($0)) }.joined(separator: "/")) dB, using \(heard.used + 1), voice \(String(format: "%.1f", heard.voice)) s"
+    }
+
+    /// Several channels (another app holds the microphone in call mode) become
+    /// the one that hears best.
+    private func oneChannel(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer {
+        guard let d = buffer.floatChannelData, buffer.frameLength > 0, !buffer.format.isInterleaved else { return buffer }
+        let n = Int(buffer.frameLength), channels = Int(buffer.format.channelCount)
+        let levels = (0..<channels).map { c -> Double in
+            var sum: Float = 0
+            for i in 0..<n { sum += d[c][i] * d[c][i] }
+            return 20 * log10(Double(max(sqrt(sum / Float(n)), 1e-7)))
+        }
+        lock.lock()
+        let use = mix.next(levels: levels, seconds: Double(n) / buffer.format.sampleRate)
+        heard.channels = channels
+        heard.used = use.channel
+        heard.levels = heard.levels.count == channels ? zip(heard.levels, levels).map { max($0, $1) } : levels
+        lock.unlock()
+        guard channels > 1,
+              let format = AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: 1),
+              let one = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameLength), let out = one.floatChannelData?[0] else { return buffer }
+        one.frameLength = buffer.frameLength
+        for i in 0..<n { out[i] = max(-1, min(1, d[use.channel][i] * use.gain)) }
+        return one
+    }
+
     private var levelSum = 0.0
     private var levelCount = 0
     private var pitchSum = 0.0
     private var pitchCount = 0
 
     func append(_ buffer: AVAudioPCMBuffer) {
+        let buffer = oneChannel(buffer)
         lock.lock(); let r = request; lock.unlock()
         r?.append(buffer)
         // Loudness of the speech (frames above a quiet gate), for learning
@@ -427,7 +494,11 @@ nonisolated final class RequestSink: @unchecked Sendable {
         var sum: Float = 0
         for i in 0..<n { sum += d[i] * d[i] }
         let db = 20 * log10(Double(max(sqrt(sum / Float(n)), 1e-7)))
-        MicLevel.shared.set(db)
+        let voice = MicLevel.shared.set(db)
+        lock.lock()
+        heard.peak = max(heard.peak, db)
+        if voice { heard.voice += Double(n) / buffer.format.sampleRate }
+        lock.unlock()
         guard db > -55 else { return }
         lock.lock(); levelSum += db; levelCount += 1; lock.unlock()
     }

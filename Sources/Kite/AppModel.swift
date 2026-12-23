@@ -36,6 +36,52 @@ final class AppModel: AgentDelegate {
     var isPaused = false
     /// The input field under the pill is open (typing).
     var bubbleExpanded = false
+    /// The user is saying something to Kite at this moment.
+    var hearing = false
+    /// Hands held because the user said to stop or wait.
+    var handsHeld = false
+    /// A new instruction came in the middle, and Kite is turning to it.
+    var correcting = false
+    @ObservationIgnored private var hearingTask: Task<Void, Never>?
+    @ObservationIgnored private var correctingSince = Date.distantPast
+    /// Something was really done in this run (waiting does not count).
+    @ObservationIgnored private var acted = false
+    /// The user said to stop, and nothing was done since.
+    @ObservationIgnored private var toldToStop = false
+
+    var workState: WorkState? {
+        let at = plan.firstIndex { $0.status == .inProgress } ?? plan.firstIndex { $0.status == .pending }
+        return WorkState.now(running: isRunning, paused: isPaused, yielding: userYielding, handsHeld: handsHeld,
+                             hearing: hearing, correcting: correcting, step: at.map { $0 + 1 } ?? 0, of: plan.count)
+    }
+
+    private func hear() {
+        hearing = true
+        hearingTask?.cancel()
+        hearingTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard !Task.isCancelled else { return }
+            self?.hearing = false
+        }
+    }
+
+    private func turnToCorrection() {
+        correcting = true
+        correctingSince = Date()
+    }
+
+    /// The first real step after the instruction: it is work again. The word
+    /// stays long enough to be read.
+    private func correctionTaken() {
+        guard correcting else { return }
+        let since = correctingSince
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, 1.2 - Date().timeIntervalSince(since)) * 1_000_000_000))
+            guard let self, self.correctingSince == since else { return }
+            self.correcting = false
+        }
+    }
+
     /// What the assistant is doing right now, in its own short words.
     var liveLine: String?
     /// The pill folded into a small handle at the top.
@@ -64,6 +110,8 @@ final class AppModel: AgentDelegate {
     var pendingMaybe: String? { didSet { if pendingMaybe != nil { pillMinimized = false } } }
     /// Another app holds the microphone (a call): only the wake word counts.
     var callApp: String?
+    /// Any other app that has the microphone open, a call or not.
+    @ObservationIgnored private var micApp: String?
     @ObservationIgnored private var engageTask: Task<Void, Never>?
     @ObservationIgnored private var maybeTask: Task<Void, Never>?
     @ObservationIgnored private var callWatch: Timer?
@@ -402,7 +450,7 @@ final class AppModel: AgentDelegate {
         guard missingPermissions.isEmpty else {
             if currentTaskID == nil { newTaskRecord(title: text) }
             append(.init(kind: .error, text: say("חסרות הרשאות: \(missingPermissions.joined(separator: ", ")). פתחתי את המסך להשלמה.", "Missing permissions: \(missingPermissions.joined(separator: ", ")). I opened the window to finish them.")))
-            AppDelegate.shared?.showWelcome(at: .permissions)
+            tellMissing([Permissions.Kind.screen, .control].filter { $0.state != .granted })
             return
         }
         var recap: String?
@@ -442,6 +490,9 @@ final class AppModel: AgentDelegate {
             runStarted = Date()
             runSteps = []
             pendingStep = nil
+            acted = false
+            toldToStop = false
+            correcting = false
             runCorrected = false
         } else {
             // A new instruction in the middle: this run's path is no longer clean.
@@ -453,7 +504,7 @@ final class AppModel: AgentDelegate {
         // Kite's own notes above are in English; the reply must still be in
         // the user's language, so that comes last.
         if !SpeechIntent.languageHint(text).isEmpty, message.count > (modelText ?? text).count + 60 {
-            message += "\n\n(Your notes on the screen and your final reply: in Hebrew.)"
+            message += "\n\n(Anything you write to the user: in Hebrew.)"
         }
         runNumber += 1
         let mine = runNumber
@@ -610,6 +661,7 @@ final class AppModel: AgentDelegate {
         if bubbleExpanded, pendingQuestion == nil, draft.isEmpty { setBubbleExpanded(false, sound: false) }
         isRunning = false
         isPaused = false
+        correcting = false
         phase = .idle
         activity.stop()
         overlayModel.preview = nil
@@ -641,18 +693,18 @@ final class AppModel: AgentDelegate {
             updateCurrent { $0.status = .completed }
             // Words that were not for Kite end in silence, and the talk they
             // belong to is remembered as a talk with someone else.
-            if text.isEmpty, runSteps.isEmpty, let said = lastForKite {
+            if text.isEmpty, !acted, let said = lastForKite {
                 room.add(said, side: .others)
                 engageTask?.cancel()
                 engaged = false
             }
             lastForKite = nil
-            if !text.isEmpty || !runSteps.isEmpty { sounds.play(.done) }
+            if !text.isEmpty || acted { sounds.play(.done) }
             if loop?.shownCards == true, !cards.isEmpty, !text.isEmpty {
                 // The model laid out (or moved) its own blocks: they stay as they
                 // are, and its last words come apart, briefly, on the screen.
                 if !Self.isJustStatus(text) { replyBriefly(Self.firstLine(Self.speakable(text))) } else { flashDone(Self.firstLine(text)) }
-            } else if !text.isEmpty, runSteps.isEmpty, text != "-", SpeechIntent.words(text).count <= 10 {
+            } else if !text.isEmpty, !acted, !toldToStop, text != "-", SpeechIntent.words(text).count <= 10 {
                 // Only conversation, no work ("היי, אתה פה?"): a few words, big on the screen.
                 replyBriefly(Self.firstLine(text))
             } else if !text.isEmpty, !requestAsks, Self.isJustStatus(text) || Self.inLanguage(text, of: runRequestForLanguage) == nil {
@@ -660,7 +712,7 @@ final class AppModel: AgentDelegate {
                 flashDone(Self.firstLine(text))
             } else if settings.resultCallouts, !text.isEmpty {
                 // The answer goes on the screen, by the result; the pill only says it is done.
-                flashDone(say("סיימתי", "Done"))
+                flashDone(toldToStop ? say("נעצר", "Stopped") : say("סיימתי", "Done"))
                 showOnScreen(Self.cardText(text), anchor: anchor)
             } else if !text.isEmpty {
                 flashLine(Self.firstLine(text), seconds: min(9, ScreenCard.readingTime(text)))
@@ -825,7 +877,7 @@ final class AppModel: AgentDelegate {
                 if let err = self.voice.lastError {
                     // It would only fail again: off, with the reason, until turned on.
                     self.ambientMuted = true
-                    self.flashLine(err, seconds: 9)
+                    self.tellNotHearing(err)
                     return
                 }
                 // Ended by itself (not muted): open again shortly.
@@ -838,7 +890,9 @@ final class AppModel: AgentDelegate {
             })
             if let err = voice.lastError, !voice.isListening {
                 self?.ambientListening = false
-                self?.flashLine(err, seconds: 9)
+                self?.ambientMuted = true
+                let missing = [Permissions.Kind.microphone, .speech].filter { $0.state != .granted }
+                if missing.isEmpty { self?.tellNotHearing(err) } else { self?.tellMissing(missing) }
                 VoiceLog.write("ambient failed: \(err)")
             }
         }
@@ -855,6 +909,7 @@ final class AppModel: AgentDelegate {
         earlyTimer?.cancel()
         early = nil
         utteranceCleared = false
+        hearing = false
         room = RoomTalk()
         calledAt = nil
     }
@@ -878,13 +933,55 @@ final class AppModel: AgentDelegate {
         }
     }
 
+    /// Said out loud on the screen, and the window to fix it opens: without
+    /// this Kite only looks deaf, or does nothing.
+    func tellMissing(_ kinds: [Permissions.Kind]) {
+        let names = kinds.map(\.title).joined(separator: ", ")
+        VoiceLog.write("missing permissions: \(kinds)")
+        bubbleLine = nil
+        let deaf = kinds.contains(.microphone) || kinds.contains(.speech)
+        showOnScreen(deaf ? say("אני לא שומע: חסרה הרשאה (\(names)). פתחתי חלון להשלמה.", "I can't hear you: a permission is missing (\(names)). I opened a window to finish it.")
+                          : say("חסרה לי הרשאה: \(names). פתחתי חלון להשלמה.", "I'm missing a permission: \(names). I opened a window to finish it."),
+                     anchor: nil, isError: true, seconds: 20)
+        AppDelegate.shared?.showWelcome(at: .permissions)
+    }
+
+    private func tellNotHearing(_ text: String) {
+        bubbleLine = nil
+        showOnScreen(text, anchor: nil, isError: true, seconds: 15)
+    }
+
+    /// The microphone is open and nothing is heard: opened again once, and if
+    /// that does not help the user is told, not left talking to nobody.
+    private var hearingChecks = 0
+    private func checkHearing() {
+        hearingChecks += 1
+        if hearingChecks == 2 { VoiceLog.write(voice.channelsLine) }
+        guard let trouble = voice.trouble, hearingTold < 2 else { return }
+        hearingTold += 1
+        VoiceLog.write("not hearing (\(trouble)); \(voice.channelsLine)")
+        guard hearingTold == 2 else { voice.reopen(); return }
+        switch trouble {
+        case .silent: tellNotHearing(say("המיקרופון פתוח, אבל לא מגיע ממנו קול. כדאי לבדוק איזה מיקרופון נבחר בהגדרות המערכת › צליל.", "The microphone is open but no sound comes from it. Check which one is chosen in System Settings › Sound."))
+        case .noWords: tellNotHearing(micApp.map { say("אני שומע קול, אבל לא מצליח לזהות מילים. ייתכן ש-\($0) תופסת את המיקרופון.", "I hear a voice but can't make out words. \($0) may be holding the microphone.") }
+                                      ?? say("אני שומע קול, אבל לא מצליח לזהות מילים. כדאי לכבות ולהדליק את המיקרופון שלי.", "I hear a voice but can't make out words. Try turning my microphone off and on."))
+        }
+    }
+    private var hearingTold = 0
+
     private func watchCalls() {
+        hearingChecks = 0
+        hearingTold = 0
         callWatch?.invalidate()
         callWatch = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let app = MicUsage.otherAppsUsingInput().first
-                if app != self.callApp { self.callApp = app; VoiceLog.write("microphone also used by: \(app ?? "nobody")") }
+                let apps = MicUsage.otherAppsUsingInput()
+                let call = apps.first(where: CallApps.isCall)
+                if call != self.callApp { self.callApp = call }
+                let app = call ?? apps.first
+                if app != self.micApp { self.micApp = app; VoiceLog.write("microphone also used by: \(app ?? "nobody")\(call == nil ? "" : " (a call)")") }
+                self.checkHearing()
             }
         }
     }
@@ -913,6 +1010,14 @@ final class AppModel: AgentDelegate {
             engage()
             sounds.play(.listen)
         }
+        // It hears: said at the first word, before it is known who it is for.
+        // Once it is understood to be for someone else, the word goes away.
+        let others = room.withOthers()
+        let shows = WorkState.showsListening(toKite: wake != nil || justCalled || utteranceCleared || (engaged && !others), running: isRunning,
+                                             withOthers: others || (inChat && !isRunning), inCall: callApp != nil,
+                                             score: Addressee.score(text), words: SpeechIntent.words(text).count)
+        if shows { hear() } else { hearing = false }
+        holdForWords(text)
         // Talking with someone else: the brain says whether this is for Kite.
         // say("עצור", "Stop") still acts at once.
         let calledNow = wake != nil
@@ -1017,7 +1122,11 @@ final class AppModel: AgentDelegate {
             default: break
             }
         }
-        if case .addressed(let t) = verdict { lastVoiceStart = (t, profile, Date()); calledAt = nil }
+        if case .addressed(let t) = verdict {
+            lastVoiceStart = (t, profile, Date())
+            // "Do you hear me?" is not yet what they called it for.
+            calledAt = justCalled && SmallTalk.kind(t) != nil ? Date() : nil
+        }
         if case .ignore(let reason) = verdict {
             // Room talk stays off disk, unless debugging is turned on by hand
             // (defaults write app.kitenotch.kite VoiceDebug -bool YES).
@@ -1048,14 +1157,16 @@ final class AppModel: AgentDelegate {
             judgeAddressee(t, profile: profile, askIfUnsure: pendingConfirmation == nil && pendingQuestion == nil)
         case .ignore:
             utterance = UtteranceTracker()
+            hearing = false
             // In a conversation with Kite (or while it works), word rules do
             // not get the last say: the brain reads the sentence in context.
             let n = SpeechIntent.words(text).count
             let score = Addressee.score(text, appNames: context.appNames)
             if (isEngaged || context.afterTask) && n >= 2 || n >= 2 && n <= 5 && score >= 0 || score >= 1 {
                 judgeAddressee(text, profile: profile, askIfUnsure: false)
-            } else if n >= 3 {
-                room.add(text, side: .others)
+            } else {
+                releaseSpeechHold()
+                if n >= 3 { room.add(text, side: .others) }
             }
         case .endConversation:
             utterance = UtteranceTracker()
@@ -1085,6 +1196,7 @@ final class AppModel: AgentDelegate {
         let front = (NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")
             + (WindowLookup.caretPoint() != nil ? " (a text field is focused there: the user may be dictating into it)" : "")
             + " (if it is a chat, messaging, mail or AI app, the user may be dictating into it)"
+            + (callApp == nil && micApp != nil ? ". \(micApp!) also has the microphone open: the user may be dictating into it" : "")
         let question = AddresseeQuestion(
             sentence: text,
             withKite: (ago ?? .infinity) < 1800 ? recent.map { "\($0.kind == .user ? "User" : "Kite"): \($0.text.prefix(160))" } : [],
@@ -1125,9 +1237,12 @@ final class AppModel: AgentDelegate {
                 // Newer words are already being worked on: this sentence goes in by itself.
                 if self.utterance.sent != nil { self.lastInputWasVoice = true; self.handleUserText(text) } else { self.heard(text) }
             case .unsure where askIfUnsure && self.addressLearning.settle(text, profile: profile) != false:
+                self.releaseSpeechHold()
                 self.maybeProfile = profile
                 self.askMaybe(text)
-            default: break
+            default:
+                self.hearing = false
+                self.releaseSpeechHold()
             }
         }
     }
@@ -1250,10 +1365,11 @@ final class AppModel: AgentDelegate {
             holdListening()
             VoiceLog.write("listening stopped by the user")
         } else {
+            let missing = Permissions.Kind.allCases.filter { $0.state == .denied }
             resumeListening()
             called()
             engage(seconds: 20)
-            if byUser { greet() }
+            if !missing.isEmpty { tellMissing(missing) } else if byUser { greet() }
             VoiceLog.write("listening started by the user")
         }
     }
@@ -1333,26 +1449,16 @@ final class AppModel: AgentDelegate {
             handleUserText(t)
         }
         spokenEntryID = nil
+        releaseSpeechHold()
     }
 
     /// Live words while the user talks. "Stop" acts at once; at each short
     /// pause small talk is answered, and a clear request starts working.
     private func heardPartial(_ text: String) {
         if !isRunning, SpeechIntent.words(text).count <= 2 { prewarmModels() }
+        hear()
         lookAhead()
-        // A reflex, not a decision: say("עצור", "Stop"), "רגע" mid-sentence and Kite's hands
-        // stop at once; the whole sentence then goes to the brain, which decides.
-        if isRunning, !isPaused, speechHold == nil, pendingConfirmation == nil, pendingQuestion == nil,
-           SpeechIntent.words(text).count <= 3, VoiceCommands.isStop(text) || VoiceCommands.isWait(text) {
-            VoiceLog.write("hands held while the user speaks")
-            loop?.yieldToUser()
-            speechHold = Task { [weak self] in
-                // Nothing came of it (not for Kite): carry on.
-                try? await Task.sleep(nanoseconds: 8_000_000_000)
-                guard !Task.isCancelled else { return }
-                self?.releaseSpeechHold()
-            }
-        }
+        if !ambientListening { holdForWords(text) }
         partialTimer?.cancel()
         lastPartial = text
         guard !stoppedByVoice, pendingConfirmation == nil, pendingQuestion == nil else { return }
@@ -1365,6 +1471,38 @@ final class AppModel: AgentDelegate {
             guard !Task.isCancelled, let self, self.voice.isListening, self.lastPartial == text else { return }
             self.actOnPause(text)
         }
+    }
+
+    /// A reflex, not a decision: "תעצור", "רגע", "אל תפרסם" anywhere in what is
+    /// being said, and Kite's hands stop at once. The whole sentence then goes
+    /// to the brain, which decides.
+    private func holdForWords(_ text: String) {
+        lastWordsAt = Date()
+        guard isRunning, !isPaused, speechHold == nil, pendingConfirmation == nil, pendingQuestion == nil,
+              let kind = VoiceCommands.holdsHands(text) else { return }
+        // "תפתח רגע את…" in the sentence that began the work is only a filler,
+        // and among people it is said to them.
+        if kind == .soft, saysOpening || room.withOthers() { return }
+        VoiceLog.write("hands held while the user speaks")
+        handsHeld = true
+        if kind == .strong { toldToStop = true }
+        hear()
+        loop?.yieldToUser()
+        speechHold = Task { [weak self] in
+            // Nothing came of it (not for Kite): carry on.
+            let began = Date()
+            while let last = self?.lastWordsAt, Date().timeIntervalSince(last) < 8, Date().timeIntervalSince(began) < 30 {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            self?.releaseSpeechHold()
+        }
+    }
+    @ObservationIgnored private var lastWordsAt = Date.distantPast
+
+    /// The words being said now are the ones that began the task.
+    private var saysOpening: Bool {
+        spokenEntryID.flatMap { id in transcript.first { $0.id == id } }?.text.hasPrefix("↪︎ ") == false
     }
 
     private func actOnPause(_ text: String) {
@@ -1382,6 +1520,7 @@ final class AppModel: AgentDelegate {
     /// bubble, so speech that was not meant for Kite never changes a task
     /// unseen (the user can say say("עצור", "Stop") or press Esc).
     private func showHeardCorrection(_ text: String) {
+        turnToCorrection()
         guard lastInputWasVoice else { return }
         _ = text
         showStatus(say("↪︎ מעדכן לפי מה שאמרת", "↪︎ Adjusting to what you said"))
@@ -1816,14 +1955,15 @@ final class AppModel: AgentDelegate {
             } else if settings.provider.showThinking {
                 append(.init(kind: .thinking, text: t))
             }
-            if replyDue, isRunning, shown, SpeechIntent.words(t).count >= 5 {
+            // (While the user still talks it is not an answer yet.)
+            if replyDue, isRunning, shown, !hearing, SpeechIntent.words(t).count >= 4 {
                 // Its answer to what the user just said: on the screen, as an answer.
                 replyDue = false
                 showOnScreen(Self.cardText(t), anchor: nil)
                 break
             }
-            if shown { bubbleLine = Self.firstLine(t) }
-            if isRunning, shown, let note = Self.screenNote(t).flatMap({ Self.inLanguage($0, of: runRequest) }) {
+            if shown, !isRunning { bubbleLine = Self.firstLine(t) }
+            if SystemPrompt.stepNotes, isRunning, shown, let note = Self.screenNote(t).flatMap({ Self.inLanguage($0, of: runRequest) }) {
                 liveLine = Self.firstLine(note)
                 // A step of the path only once an action follows it; the
                 // final reply ("21.6 GB פנויים") is an answer, not a step.
@@ -1837,6 +1977,17 @@ final class AppModel: AgentDelegate {
         case .thinking(let t):
             if settings.provider.showThinking { append(.init(kind: .thinking, text: t)) }
         case .actionStarted(let id, let summary, let symbol, let risk):
+            if symbol != "hourglass" { // not only a wait
+                acted = true
+                toldToStop = false
+                correctionTaken()
+            }
+            // The path to remember: which apps, sites and menus, never what was typed.
+            if !SystemPrompt.stepNotes, isRunning, ["app.badge", "safari", "filemenu.and.selection"].contains(symbol) {
+                pendingStep = summary
+                shortTerm.step(summary)
+                try? store.save(shortTerm, to: ShortTermMemory.fileName)
+            }
             if let step = pendingStep, isRunning {
                 if runSteps.last != step { runSteps.append(step) }
                 pendingStep = nil
@@ -2417,6 +2568,8 @@ final class AppModel: AgentDelegate {
     @ObservationIgnored private var speechHold: Task<Void, Never>?
 
     private func releaseSpeechHold() {
+        hearing = false
+        handsHeld = false
         guard let hold = speechHold else { return }
         hold.cancel()
         speechHold = nil

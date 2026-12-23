@@ -160,6 +160,28 @@ struct AgentLoopTests {
         #expect(next.userText.contains { $0.contains("use the other window") })
     }
 
+    @Test(arguments: [true, false]) func aLongWaitEndsWhenTheUserSpeaks(_ spokenRequest: Bool) async {
+        let (loop, session, _, _, _) = makeLoop([toolTurn(call("wait", ["duration": 60], id: "w")), endTurn("ok"), endTurn("=")]) // "=": the look-back after an addition
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            if spokenRequest { loop.note("open the calendar instead") } else { loop.interject("open the calendar instead") }
+        }
+        let began = Date()
+        let outcome = await loop.run("go")
+        #expect(outcome == .completed("ok"))
+        #expect(Date().timeIntervalSince(began) < 5)
+        #expect(session.inputs[1].userText.contains { $0.contains("open the calendar instead") })
+        if case .text(let t)? = session.inputs[1].toolResults.first?.content.first { #expect(t.contains("cut short")) } else { Issue.record("no result for the wait") }
+    }
+
+    @Test func aLongWaitWithNoWordsRunsInFull() async {
+        let (loop, session, _, _, _) = makeLoop([toolTurn(call("wait", ["duration": 5.5], id: "w")), endTurn("ok")])
+        let began = Date()
+        _ = await loop.run("wait a little")
+        #expect(Date().timeIntervalSince(began) >= 5.4)
+        #expect(session.inputs[1].toolResults.first?.content == [.text("OK")])
+    }
+
     @Test func pauseHaltsBatchUntilResumed() async {
         let (loop, session, input, delegate, _) = makeLoop([
             toolTurn(call("left_click", ["coordinate": [10, 10]], id: "a"), call("left_click", ["coordinate": [20, 20]], id: "b")),

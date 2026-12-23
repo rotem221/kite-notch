@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if model.settings.showPanelOnLaunch { panel.show() }
         UpdatePrompt.shared.showDone(model: model)
         Updater.shared.watch { [weak self] release in if let self { UpdatePrompt.shared.offer(release, model: self.model) } }
-        if !model.settings.setupDone { showWelcome(at: WelcomeView.Step(rawValue: UserDefaults.standard.integer(forKey: WelcomeView.savedStep))) } else if !model.missingPermissions.isEmpty { showWelcome(at: .permissions) } else { Greeting.shared.showOnce(after: 2) }
+        if !model.settings.setupDone { showWelcome(at: WelcomeView.Step(rawValue: UserDefaults.standard.integer(forKey: WelcomeView.savedStep))) } else if case let missing = Permissions.Kind.allCases.filter({ $0.state != .granted }), !missing.isEmpty { model.tellMissing(missing) } else { Greeting.shared.showOnce(after: 2) }
         model.watchPasswordFields()
         ClaudeCodeProcess.onLaunch = { warm in VoiceLog.write(warm ? "model process: ready (started ahead)" : "model process: started now") }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.model.startPrewarming() }

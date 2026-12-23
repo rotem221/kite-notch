@@ -75,8 +75,9 @@ enum NotchDemo {
         shot("02-pointer-over", hover: true) { _ in }
         shot("03-listening") { $0.bubbleLine = AppModel.greeting }
         shot("04-on-it") { running($0) }
-        shot("05-step") { running($0); $0.statusLine = say("פותח את המחשבון", "Opening Calculator") }
-        shot("06-adjusting") { running($0); $0.statusLine = say("↪︎ מעדכן לפי מה שאמרת", "↪︎ Adjusting to what you said") }
+        shot("05-step") { running($0); $0.hearing = true }
+        shot("06-adjusting") { running($0); $0.correcting = true }
+        shot("06b-stopping") { running($0); $0.handsHeld = true }
         shot("07-yielding") { running($0); $0.userYielding = true }
         shot("08-paused") { running($0); $0.isPaused = true }
         shot("09-approve") {
@@ -90,7 +91,7 @@ enum NotchDemo {
         shot("11-question") { running($0); $0.pendingQuestion = "?" }
         shot("12-for-me") { $0.pendingMaybe = say("תפתח את המצגת של מחר", "open tomorrow’s slides") }
         shot("13-typing") { $0.bubbleExpanded = true }
-        shot("14-typing-while-working") { running($0); $0.statusLine = say("ממלא את הטבלה", "Filling in the table"); $0.bubbleExpanded = true }
+        shot("14-typing-while-working") { running($0); $0.bubbleExpanded = true }
         shot("15-done") { $0.bubbleLine = say("סיימתי", "Done") }
         shot("16-short-answer") { $0.bubbleLine = say("פגישה אחת היום, בשעה 15:00 עם דנה", "One meeting today, at 3 PM with Dana") }
         shot("17-stopped") { $0.bubbleLine = say("נעצר", "Stopped") }

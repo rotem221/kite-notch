@@ -447,7 +447,12 @@ struct NotchView: View {
             } else if let text = messageText {
                 AtMost(width: 320) {
                     HStack(alignment: .center, spacing: 8) {
-                        if model.isRunning && !model.isPaused { WorkingDots() }
+                        switch model.workState {
+                        case .working, .correcting: WorkingDots()
+                        case .listening: Image(systemName: "waveform").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
+                        case .stopping: Image(systemName: "hand.raised.fill").font(.system(size: 11, weight: .semibold))
+                        default: EmptyView()
+                        }
                         Text(text.rtlLines)
                             .font(.system(size: 13, weight: .medium))
                             .lineLimit(3)
@@ -485,17 +490,9 @@ struct NotchView: View {
         model.voice.isListening && (!model.ambientListening || model.isEngaged)
     }
 
-    private var planStep: String? {
-        let plan = model.plan
-        guard let i = plan.firstIndex(where: { $0.status == .inProgress }) ?? plan.firstIndex(where: { $0.status == .pending }) else { return nil }
-        return "\(plan[i].title) · \(i + 1)/\(plan.count)"
-    }
-
     /// The words in the message: never what the user said.
     private var messageText: String? {
-        if model.isRunning && model.isPaused { return say("מושהה · ▶︎ להמשך", "Paused · ▶︎ to continue") }
-        if model.isRunning && model.userYielding { return say("נותן לך רגע…", "Giving you a moment…") }
-        if model.isRunning { return model.statusLine ?? planStep ?? say("עובד על זה…", "On it…") }
+        if let state = model.workState { return state.text }
         if let line = model.bubbleLine { return line }
         return nil
     }

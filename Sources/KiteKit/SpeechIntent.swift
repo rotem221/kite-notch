@@ -70,12 +70,12 @@ public enum SpeechIntent {
     public static func earlyTask(_ text: String) -> String {
         """
         [Spoken request. The user is still talking; this is what they said so far]: \(text)
-        Start on the clear first step right away. The rest of the request may arrive while you work; adjust to it when it does. If what they said so far is not yet a clear request ("אתה יכול להמשיך", "תקשיב"), do not ask and do not answer: use the wait action (2 seconds) and the rest will arrive. Speech recognition can mishear words: go by the most likely meaning.\(languageHint(text))
+        Start on the clear first step right away. The rest of the request may arrive while you work; adjust to it when it does. If what they said so far is not yet a clear request ("אתה יכול להמשיך", "תקשיב"), do not ask and do not answer: use the wait action (2 seconds), with no words, and the rest will arrive. Speech recognition can mishear words: go by the most likely meaning.\(languageHint(text))
         """
     }
 
     public static func stillSpeaking(_ text: String) -> String {
-        "[The user is still speaking. Everything they said so far]: \(text)" + languageHint(text)
+        "[The user is still speaking: act, but write nothing to them before they finish. Everything they said so far]: \(text)" + languageHint(text)
     }
 
     public static func finished(_ text: String) -> String {

@@ -91,7 +91,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
           Coordinates are pixels in the latest full screenshot.
         - Kite tools:
         \(custom)
-        - Words before the block are shown to the user on the screen: at most one short sentence in the user's language written in its own script (Hebrew in Hebrew letters, never transliterated into Latin letters, and never English for a Hebrew-speaking user, also in short status lines and after tool results), never coordinates, positions or notes to yourself. Each action is carried out as soon as you have written it, so write one block only, with the calls in their final order.
+        - Words before the block \(SystemPrompt.stepNotes ? "are shown to the user on the screen:" : "are only for answering what the user just said (nearly every reply has none, and starts with the block), shown in large type:") at most one short sentence in the user's language written in its own script (Hebrew in Hebrew letters, never transliterated into Latin letters, and never English for a Hebrew-speaking user, also in short status lines and after tool results), never coordinates, positions or notes to yourself. Each action is carried out as soon as you have written it, so write one block only, with the calls in their final order.
         - When the task is done, or you need nothing more, reply with no json block: that ends your turn.
         """
     }
