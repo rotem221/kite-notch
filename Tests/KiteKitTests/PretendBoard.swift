@@ -16,6 +16,7 @@ import Foundation
     var began = Date(), name = ""
     /// The user went to a chat with an AI, over the board.
     var away = false
+    var slow = false
     /// (seconds from the beginning, what came on the board)
     var log: [(Double, String)] = []
     func note(_ s: String) { let t = Date().timeIntervalSince(began); log.append((t, s)); print(String(format: "%@ %6.1f      %@", name, t, s)) }
@@ -27,8 +28,9 @@ import Foundation
         acts += 1
         if away { note("INTO THE OTHER APP: \(op)"); return }
         // The cursor's way and the press; keys have no way to go.
+        // (As Kite's own log showed them; `slow`: before the pauses were shortened.)
         let keys = switch op { case .key, .typeText, .paste: true; default: false }
-        try? await Task.sleep(nanoseconds: keys ? 60_000_000 : 250_000_000)
+        try? await Task.sleep(nanoseconds: UInt64((keys ? slow ? 0.36 : 0.08 : slow ? 0.45 : 0.29) * 1e9))
         switch op {
         case .move(let p): cursor = p
         case .click(_, let n, let p, _):
@@ -41,7 +43,7 @@ import Foundation
                 if let s = selected { editing = s } else { shapes.append(Shape(kind: "Text", a: p, b: p)); editing = shapes.count - 1 }
             }
         case .drag(let a, let b, _):
-            try? await Task.sleep(nanoseconds: 350_000_000)
+            try? await Task.sleep(nanoseconds: slow ? 300_000_000 : 180_000_000)
             cursor = b
             finishText()
             switch tool {
@@ -57,7 +59,7 @@ import Foundation
             default: break
             }
         case .typeText(let t), .paste(let t):
-            try? await Task.sleep(nanoseconds: UInt64(Double(t.count) * 0.035e9))
+            try? await Task.sleep(nanoseconds: UInt64(Double(t.count) * (slow ? 0.045e9 : 0.022e9)))
             if let e = editing { if allSelected { shapes[e].text = "" }; allSelected = false; shapes[e].text += t } else if t.count == 1 { key(t) }
         case .key(let combo, _):
             let k = combo.canonicalName?.lowercased() ?? ""

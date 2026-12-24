@@ -10,7 +10,8 @@ public struct TalkFeed: Sendable, Equatable {
     private var sent = 0
     private var changed = Date.distantPast
 
-    static let enough = 7
+    /// New words that go on without waiting for a breath.
+    var enough = 7
     static let breath: TimeInterval = 0.45
 
     public init() {}
@@ -51,7 +52,7 @@ public struct TalkFeed: Sendable, Equatable {
         // The last word is often still being recognised.
         let ready = max(0, current.count - sent - (quiet ? 0 : 1))
         let count = waiting.count + ready
-        guard count >= Self.enough || count > 0 && (quiet || current.isEmpty) else { return nil }
+        guard count >= enough || count > 0 && (quiet || current.isEmpty) else { return nil }
         let words = waiting + current[sent..<(sent + ready)]
         waiting = []
         sent += ready

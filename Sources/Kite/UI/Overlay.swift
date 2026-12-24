@@ -88,7 +88,7 @@ final class OverlayModel {
 
     /// Glides the agent cursor to `point`. The first move starts from `from`
     /// (the user's real cursor), so it looks like it peels off from it.
-    func moveCursor(to point: CGPoint, from start: CGPoint, label: String?) {
+    func moveCursor(to point: CGPoint, from start: CGPoint, label: String?, quick: Bool = false) {
         hideCursorTask?.cancel()
         if agentCursor == nil || !cursorVisible {
             var t = Transaction()
@@ -97,7 +97,7 @@ final class OverlayModel {
         }
         cursorVisible = true
         cursorLabel = label
-        withAnimation(.spring(response: 0.2, dampingFraction: 0.9)) { agentCursor = point }
+        withAnimation(.spring(response: quick ? 0.14 : 0.2, dampingFraction: 0.9)) { agentCursor = point }
     }
 
     /// Moves the cursor with the stroke, without a spring (it is already there).

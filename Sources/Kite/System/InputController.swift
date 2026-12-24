@@ -160,7 +160,7 @@ final class InputController: InputDriver {
             leftButtonDown = true
             dragStart = a
             defer { if leftButtonDown { letGoOfLeftButton() }; dragStart = nil }
-            let steps = 20
+            let steps = quick ? 12 : 20
             for i in 1...steps {
                 let t = Double(i) / Double(steps)
                 let p = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
@@ -344,12 +344,15 @@ final class InputController: InputDriver {
         }
     }
 
+    /// Along with a talk: as quick as the apps can take it.
+    var quick = false
+
     /// Types literal text as Unicode, independent of the active keyboard
     /// layout (Hebrew and English both work). Newlines and tabs are real keys.
     /// A pace the eye can follow (as if written), but never more than about
-    /// 1.6 s for the whole text.
-    nonisolated static func charDelay(count: Int) -> Double {
-        max(0.008, min(0.04, 1.6 / Double(max(count, 1))))
+    /// 1.2 s for the whole text (along with a talk half a second).
+    nonisolated static func charDelay(count: Int, quick: Bool = false) -> Double {
+        max(0.008, min(quick ? 0.018 : 0.03, (quick ? 0.5 : 1.2) / Double(max(count, 1))))
     }
 
     private func type(_ text: String) async throws {
@@ -377,7 +380,7 @@ final class InputController: InputDriver {
                 post(up)
                 sent += min(unitsPerEvent, buffer.count - i)
                 i += unitsPerEvent
-                try await sleep(unitsPerEvent == 1 ? Self.charDelay(count: text.count) : 0.012)
+                try await sleep(unitsPerEvent == 1 ? Self.charDelay(count: text.count, quick: quick) : 0.012)
                 try check()
             }
             buffer.removeAll()

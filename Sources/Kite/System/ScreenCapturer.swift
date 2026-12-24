@@ -39,15 +39,18 @@ final class ScreenCapturer: ScreenProvider {
     func waitForScreen(since start: Date, minimum: Double) async -> Bool? {
         await waitForScreen(since: start, minimum: minimum, idle: 0.6)
     }
-
     func waitForScreen(since start: Date, minimum: Double, idle: Double) async -> Bool? {
+        await waitForScreen(since: start, minimum: minimum, idle: idle, quiet: 0.2)
+    }
+
+    func waitForScreen(since start: Date, minimum: Double, idle: Double, quiet: Double) async -> Bool? {
         guard let live, live.isRunning else {
             if minimum > 0 { try? await Task.sleep(nanoseconds: UInt64(minimum * 1_000_000_000)) }
             return nil
         }
         // A short floor so the event reaches the app before we look.
-        try? await Task.sleep(nanoseconds: 60_000_000)
-        let changed = await live.settle(since: start, focus: focus, idle: idle)
+        try? await Task.sleep(nanoseconds: UInt64(min(0.06, quiet) * 1e9))
+        let changed = await live.settle(since: start, focus: focus, quiet: quiet, idle: idle)
         actionAt = start
         watchedUntil = Date()
         return changed

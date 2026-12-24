@@ -164,4 +164,29 @@ import Testing
         #expect(brain.heard.contains { $0.contains("they are in another app now: Claude") })
         #expect(brain.inputs.contains { ($0.userText + $0.toolResults.flatMap(\.content).compactMap { if case .text(let t) = $0 { t } else { nil } }).joined().contains("the user went to another app") })
     }
+
+    /// Quick, but what opens something is given its moment.
+    @Test func theHandsDoNotLinger() throws {
+        func brief(_ name: String, _ input: JSONValue) throws -> Double { ScreenSettling.brief(after: try ComputerAction.parse(name: name, input: input)).idle }
+        #expect(try brief("key", ["text": "r"]) < 0.1 && brief("key", ["text": "escape"]) < 0.1 && brief("type", ["text": "שמש"]) < 0.1)
+        #expect(try brief("key", ["text": "return"]) > 0.15 && brief("key", ["text": "cmd+l"]) > 0.15 && brief("left_click", ["coordinate": [1, 1]]) > 0.15)
+    }
+
+    /// While they talk the picture comes with the next words, with no turn of
+    /// its own; once they are quiet the brain looks once more.
+    @Test func noLookOfItsOwnWhileTheyTalk() async {
+        let brain = Brain([toolTurn(follow())] + (1...12).map { toolTurn(click(Double($0) * 10)) })
+        let l = make(brain, FakeDelegate())
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count == 2 }
+        var said = ""
+        for i in 1...16 { said += " מילה\(i)"; l.hear(said); try? await Task.sleep(nanoseconds: 80_000_000) }
+        let during = brain.inputs.dropFirst(2)
+        #expect(!during.contains { $0.userText.contains(FollowTalk.quiet) })
+        #expect(during.contains { !$0.images.isEmpty && $0.userText.contains { $0.hasPrefix("[Heard]") } })
+        await until { brain.inputs.contains { $0.userText.contains(FollowTalk.quiet) } }
+        #expect(brain.inputs.contains { $0.userText.contains(FollowTalk.quiet) })
+        l.stop()
+        _ = await run.value
+    }
 }

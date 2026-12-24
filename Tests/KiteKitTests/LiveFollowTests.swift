@@ -3,6 +3,23 @@ import Foundation
 import Testing
 @testable import KiteKit
 
+/// The real brain with a clock on it: when each reply began and ended.
+@MainActor final class Timed: EarlyModelSession {
+    let inner: EarlyModelSession, name: String
+    var rows: [(first: Double, all: Double, calls: Int, out: Int)] = []
+    var imageCount: Int { inner.imageCount }
+    init(_ inner: EarlyModelSession, _ name: String) { self.inner = inner; self.name = name }
+    func send(_ input: TurnInput) async throws -> ModelTurn { try await send(input) { _ in } }
+    func send(_ input: TurnInput, early: @escaping (EarlyPart) -> Void) async throws -> ModelTurn {
+        let t = Date(); var first: Double?
+        let turn = try await inner.send(input) { p in if case .call = p, first == nil { first = Date().timeIntervalSince(t) }; early(p) }
+        let all = Date().timeIntervalSince(t)
+        rows.append((first ?? all, all, turn.toolCalls.count, turn.usage?.outputTokens ?? 0))
+        return turn
+    }
+    func use(model: String, effort: String) { inner.use(model: model, effort: effort) }
+}
+
 /// Working along with a made-up talk, said at a person's pace, with the real
 /// brain on a pretend drawing site (KITE_FOLLOW=water,…). Nothing on the real screen.
 @MainActor @Suite(.enabled(if: ProcessInfo.processInfo.environment["KITE_FOLLOW"] != nil))
@@ -54,17 +71,23 @@ struct LiveFollow {
 
     private func run(_ one: String, codex: Bool, number: Int) async throws {
         do {
-            let name = String(one.prefix { $0 != "/" }), model = one.contains("/") ? String(one.drop { $0 != "/" }.dropFirst()) : nil
+            // "water+old+w5/model": the hands as they were, five words at a time.
+            let flags = one.prefix { $0 != "/" }.split(separator: "+").map(String.init)
+            let name = flags[0], model = one.contains("/") ? String(one.drop { $0 != "/" }.dropFirst()) : nil
             let (ask, talk) = try #require(Self.talks[name])
             var c = codex ? ProviderConfig.codexDefault : ProviderConfig(kind: .claudeCode)
             let choice = RequestTier.standard.choice(base: c) // as the app does for a talk
             c.model = model ?? choice.model; c.effort = Self.env["KITE_LIVE_EFFORT"] ?? choice.effort
             let board = PretendBoard()
-            board.name = "\(number) \(name)"
+            board.name = "\(number) \(flags.joined(separator: "+"))"
+            board.slow = flags.contains("old")
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kite-live-follow-\(number)-\(name)")
             let session = SessionFactory.make(config: c, system: SystemPrompt.build(contextNotes: [], displays: [PretendBoard.display], activeIndex: 0), tools: KiteTools.all, workingDirectory: dir)
-            let loop = AgentLoop(session: session, screen: board, input: board, delegate: board, policy: SafetyPolicy())
+            let timed = (session as? EarlyModelSession).map { Timed($0, board.name) }
+            let loop = AgentLoop(session: timed ?? session, screen: board, input: board, delegate: board, policy: SafetyPolicy())
             loop.elements = board
+            loop.talkWords = flags.compactMap { $0.first == "w" ? Int($0.dropFirst()) : nil }.first
+            var words: [(at: Double, word: String)] = []
             try await Task.sleep(nanoseconds: 4_000_000_000)
             board.began = Date()
             print("== \(name) \(c.model) \(c.effort)")
@@ -80,6 +103,7 @@ struct LiveFollow {
                 for w in s.split(separator: " ") {
                     try await Task.sleep(nanoseconds: 380_000_000)
                     so += (so.isEmpty ? "" : " ") + w
+                    words.append((Date().timeIntervalSince(board.began), String(w)))
                     loop.hear(so)
                 }
                 print(String(format: "%@ %6.1f %@", board.name, Date().timeIntervalSince(board.began), s))
@@ -91,6 +115,17 @@ struct LiveFollow {
             let outcome = await run.value
             limit.cancel()
             let over = Date().timeIntervalSince(board.began)
+            // From a word said to its label on the board.
+            let lags = board.log.filter { $0.1.hasPrefix("+ text: ") }.compactMap { t, s -> Double? in
+                let stems = s.dropFirst(8).split(separator: " ").flatMap { w in [String(w.prefix(3)), String(w.dropFirst().prefix(3))] }.filter { $0.count == 3 }
+                return words.first { w in w.at < t && stems.contains { w.word.contains($0) } }.map { t - $0.at }
+            }.sorted()
+            if !lags.isEmpty { print(String(format: "%@ LAG from word to label: median %.1f s, longest %.1f s, %d labels", board.name, lags[lags.count / 2], lags.last!, lags.count)) }
+            if let rows = timed?.rows.filter({ $0.calls > 0 }), !rows.isEmpty {
+                let calls = rows.map(\.calls).reduce(0, +), n = Double(rows.count)
+                print(String(format: "%@ BRAIN %d replies with steps (%d without): first step after %.1f s, all after %.1f s, %.1f steps each, %.0f ms a step, %d tokens a step", board.name, rows.count, timed!.rows.count - rows.count,
+                             rows.map(\.first).reduce(0, +) / n, rows.map(\.all).reduce(0, +) / n, Double(calls) / n, rows.map { $0.all - $0.first }.reduce(0, +) / Double(max(1, calls - rows.count)) * 1000, rows.map(\.out).reduce(0, +) / max(1, calls)))
+            }
             print(String(format: "%@ RESULT %@: talk %.0f s, over after %.1f s more, %d shapes, hands busy %.0f s (%.0f%%), %d actions, %d looks, outcome %@", board.name, c.model, ended, over - ended, board.shapes.count, board.busy, board.busy / over * 100, board.acts, board.captures, "\(outcome)"))
             #expect(board.asked.isEmpty)
             #expect(board.shapes.count >= 5)

@@ -15,6 +15,8 @@ public protocol ScreenProvider: AnyObject {
     func waitForScreen(since start: Date, minimum: Double) async -> Bool?
     /// The same, giving up after `idle` seconds with no change.
     func waitForScreen(since start: Date, minimum: Double, idle: Double) async -> Bool?
+    /// `quiet`: how long the screen has to be still after a change.
+    func waitForScreen(since start: Date, minimum: Double, idle: Double, quiet: Double) async -> Bool?
     /// A model-requested wait: returns as soon as the screen has been still
     /// for a moment (a page finished loading), at most `maximum` seconds.
     /// Returns false when the provider cannot watch (it then waits it all).
@@ -29,6 +31,9 @@ public extension ScreenProvider {
 
     func waitForScreen(since start: Date, minimum: Double, idle: Double) async -> Bool? {
         await waitForScreen(since: start, minimum: minimum)
+    }
+    func waitForScreen(since start: Date, minimum: Double, idle: Double, quiet: Double) async -> Bool? {
+        await waitForScreen(since: start, minimum: minimum, idle: idle)
     }
 
     func waitUntilQuiet(maximum: Double) async -> Bool {
@@ -288,6 +293,8 @@ public final class AgentLoop {
     /// brain is ahead of the hands: it writes the next steps while these are done.
     public private(set) var following = false
     private var talk = TalkFeed()
+    /// For checks: how many new words go on at once.
+    var talkWords: Int?
     /// Steps the brain wrote that the hands have not finished.
     private var inHand: (batch: Batch, worker: Task<Void, Never>, told: Int)?
     /// The screen changed since the brain last saw it, and for how many blocks.
@@ -528,7 +535,7 @@ public final class AgentLoop {
         putOff = nil; wordsGiven = 0; newestSaid = ""
         workTurns = 0; reviewedBeforeEnd = false; heldFinal = nil
         lastInput = ""; sameInputCount = 0
-        following = false; pendingRules = false; rulesJustGiven = false; talk = TalkFeed(); inHand = nil; unseen = false; blind = 0
+        following = false; pendingRules = false; rulesJustGiven = false; talk = TalkFeed(); if let talkWords { talk.enough = talkWords }; inHand = nil; unseen = false; blind = 0
         stopRequested = false
         isPaused = pauseOnStart
         pauseOnStart = false
@@ -727,7 +734,9 @@ public final class AgentLoop {
             }
             // The brain asked to look, or something went differently.
             if finished, next.toolResults.contains(where: \.isError) || working?.batch.halt != nil || Self.hasPicture(next.toolResults) { break }
-            if finished, unseen, Date().timeIntervalSince(still) > 0.7 {
+            // (Not while they are talking: the look comes with the next words, and
+            // they do not wait for an answer about it.)
+            if finished, unseen, Date().timeIntervalSince(still) > 0.7, Date().timeIntervalSince(talkAt) > 1 {
                 next.userText.append(FollowTalk.quiet)
                 break
             }
@@ -1666,9 +1675,9 @@ public final class AgentLoop {
             return .text(call, "OK")
         default: break
         }
-        // Along with a talk the hands do not linger: the brain looks later.
-        let changed = await screen.waitForScreen(since: started, minimum: following ? min(options.settleDelay, 0.08) : options.settleDelay,
-                                                 idle: following ? 0.2 : ScreenSettling.idle(after: action))
+        let brief = ScreenSettling.brief(after: action)
+        let changed = following ? await screen.waitForScreen(since: started, minimum: min(options.settleDelay, brief.quiet), idle: brief.idle, quiet: brief.quiet)
+            : await screen.waitForScreen(since: started, minimum: options.settleDelay, idle: ScreenSettling.idle(after: action))
         switch action {
         // The app a click brought forward (along with a talk not one the user
         // went to at that very moment).
@@ -1676,7 +1685,7 @@ public final class AgentLoop {
             if !following || landsIn?.bundleID == nil || landsIn?.bundleID == delegate?.riskContext().frontmostBundleID { noteWorkApp() }
         default: break
         }
-        if case .type(let text) = action, await delegate?.typingMissed(text) == true {
+        if case .type(let text) = action, !following, await delegate?.typingMissed(text) == true {
             missedTyping += 1
             return .text(call, missedTyping == 1 ? Self.typingMissedText : Self.typingMissedAgainText)
         }

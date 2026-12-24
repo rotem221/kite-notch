@@ -23,6 +23,21 @@ public enum ScreenSettling {
         return actionAt
     }
 
+    /// Along with a talk the hands do not linger: the brain looks every few
+    /// blocks, not after each step. What opens something (a click, Return, a
+    /// shortcut) still gets a moment, so that the next step does not come before it.
+    public static func brief(after action: ComputerAction) -> (quiet: Double, idle: Double) {
+        switch action {
+        case .type: return (0.05, 0.08)
+        case .drag, .scroll: return (0.06, 0.12)
+        case .key(let combo, _, _):
+            let name = combo.canonicalName?.lowercased() ?? ""
+            let opens = !combo.modifiers.isEmpty && !(combo.modifiers == .command && ["a", "c"].contains(name)) || ["return", "enter", "space", "tab"].contains(name)
+            return opens ? (0.1, 0.18) : (0.05, 0.08)
+        default: return (0.1, 0.18)
+        }
+    }
+
     /// How long to wait for a change that may never come. Keys that mostly
     /// change nothing (copy, select all, escape, arrows) get less.
     public static func idle(after action: ComputerAction) -> Double {

@@ -333,6 +333,7 @@ final class AppModel: AgentDelegate {
 
     private func followTalk(_ on: Bool) {
         following = on
+        realInput.quick = on
         VoiceLog.write(on ? "following the talk" : "no longer following the talk")
         guard on, let loop else {
             // What was said until now is not said again to a next run. The
@@ -2828,19 +2829,22 @@ final class AppModel: AgentDelegate {
         panel?.avoid(point)
         bubble?.avoid(point)
         if global != nil { cards.avoid(point) } // never click through a bubble
-        var delay = following ? 0 : settings.previewDelay
+        // The cursor shows where it acts: only its way there takes time.
+        // (Without the live picture nothing says when the screen is ready.)
+        var delay = following || settings.showAgentCursor && settings.liveScreen ? 0 : settings.previewDelay
+        let glide = following ? 0.12 : 0.18
         if settings.showAgentCursor {
             if let global {
-                overlayModel.moveCursor(to: global, from: cursorHome, label: Self.cursorLabel(action.summary))
+                overlayModel.moveCursor(to: global, from: cursorHome, label: Self.cursorLabel(action.summary), quick: following)
                 lastActionPoint = global
-                delay = max(delay, 0.18) // let the (quick) glide land before acting
+                delay = max(delay, glide) // let the (quick) glide land before acting
             } else if Self.isKeyboard(action) {
                 // The cursor goes to where the keys land (the address bar, the
                 // field), so the user always sees where Kite works.
                 let spot = WindowLookup.focusedPoint() ?? (overlayModel.cursorVisible ? nil : WindowLookup.windowInUse().map({ CGPoint(x: $0.midX, y: $0.midY) }))
                 if let spot, !overlayModel.cursorVisible || (overlayModel.agentCursor.map { hypot($0.x - spot.x, $0.y - spot.y) > 40 } ?? true) {
                     overlayModel.moveCursor(to: spot, from: cursorHome, label: Self.cursorLabel(action.summary))
-                    delay = max(delay, 0.18)
+                    delay = max(delay, glide)
                 } else {
                     overlayModel.setCursorLabel(Self.cursorLabel(action.summary))
                 }
@@ -2980,7 +2984,7 @@ final class AppModel: AgentDelegate {
     /// (where the caret can be read), as if Kite were writing.
     private func followWriting(chars: Int) {
         writingTask?.cancel()
-        let total = Double(chars) * (chars <= 200 ? InputController.charDelay(count: chars) : 0.0006) + 0.35
+        let total = Double(chars) * (chars <= 200 ? InputController.charDelay(count: chars, quick: following) : 0.0006) + 0.35
         writingTask = Task { [weak self] in
             guard let self else { return }
             let end = Date().addingTimeInterval(total)

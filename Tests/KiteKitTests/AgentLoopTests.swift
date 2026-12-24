@@ -209,7 +209,9 @@ struct AgentLoopTests {
     @Test(arguments: [true, false]) func aLongWaitEndsWhenTheUserSpeaks(_ spokenRequest: Bool) async {
         let (loop, session, _, _, _) = makeLoop([toolTurn(call("wait", ["duration": 60], id: "w")), endTurn("ok"), endTurn("=")]) // "=": the look-back after an addition
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 300_000_000)
+            // (Once the wait is on: a busy computer may begin late.)
+            while session.inputs.isEmpty { try? await Task.sleep(nanoseconds: 10_000_000) }
+            try? await Task.sleep(nanoseconds: 200_000_000)
             if spokenRequest { loop.note("open the calendar instead") } else { loop.interject("open the calendar instead") }
         }
         let began = Date()

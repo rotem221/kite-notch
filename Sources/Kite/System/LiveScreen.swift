@@ -191,7 +191,7 @@ final class LiveScreen {
         while true {
             let last = box.lastChange(in: region)
             if let done = ScreenSettling.settled(now: Date(), start: start, lastChange: last, quiet: quiet, idle: idle, maximum: maximum) { return done }
-            try? await Task.sleep(nanoseconds: 40_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(min(0.04, quiet / 4) * 1e9))
             if Task.isCancelled { return last > start }
         }
     }
