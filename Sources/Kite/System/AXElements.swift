@@ -52,6 +52,38 @@ final class AXElementReader: ElementProvider {
         }.value
     }
 
+    func selection() async -> TextSelection? {
+        guard AXIsProcessTrusted(), let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
+        let pid = front.processIdentifier
+        return await Task.detached(priority: .userInitiated) {
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 0.25)
+            return Self.attr(app, kAXFocusedUIElementAttribute).flatMap(axElement).flatMap(Self.selection)
+        }.value
+    }
+
+    /// What is selected in the element that has the keyboard (or, in a web
+    /// page, in the page). Never from a password field.
+    nonisolated static func selection(_ e: AXUIElement) -> TextSelection? {
+        AXUIElementSetMessagingTimeout(e, 0.25)
+        guard string(e, kAXSubroleAttribute) != "AXSecureTextField", string(e, kAXRoleAttribute) != "AXSecureTextField" else { return nil }
+        let field = ["AXTextField", "AXTextArea", "AXComboBox"].contains(string(e, kAXRoleAttribute) ?? "")
+        var text = attr(e, kAXSelectedTextAttribute) as? String
+        // In a web page this is what is marked anywhere in the page: not in
+        // the field, when the field itself says that nothing is.
+        if text == nil || (text == "" && !field), let range = attr(e, "AXSelectedTextMarkerRange") {
+            var v: CFTypeRef?
+            if AXUIElementCopyParameterizedAttributeValue(e, "AXStringForTextMarkerRange" as CFString, range, &v) == .success { text = v as? String }
+        }
+        // Only dots: a password marked in a page.
+        guard let marked = text, marked.contains(where: { $0 != "•" }) else { return nil }
+        func settable(_ name: String) -> Bool {
+            var yes: DarwinBoolean = false
+            return AXUIElementIsAttributeSettable(e, name as CFString, &yes) == .success && yes.boolValue
+        }
+        return TextSelection(text, editable: field && (settable(kAXValueAttribute) || settable(kAXSelectedTextAttribute)))
+    }
+
     // MARK: Reading (off the main thread)
 
     nonisolated static let roles: [String: String] = [
@@ -115,6 +147,7 @@ final class AXElementReader: ElementProvider {
         let title = window.flatMap { string($0, kAXTitleAttribute) }
         var url: String?
         let focused = (attr(app, kAXFocusedUIElementAttribute)).flatMap(axElement)
+
 
         func visit(_ e: AXUIElement, depth: Int, clip: CGRect?) {
             guard visited < 4000, depth < 60, Date() < deadline else { return }

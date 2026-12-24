@@ -5,10 +5,12 @@ import Foundation
 public enum TextModel {
     /// - Parameters:
     ///   - webTools: let it search and read the web itself.
+    ///   - images: pictures that go with the question.
+    ///   - keepReady: start a process for the next such question right away.
     ///   - timeout: the longest the answer may take, in seconds.
     @MainActor
     public static func complete(
-        config: ProviderConfig, system: String, prompt: String, webTools: Bool = false, timeout: TimeInterval = 60
+        config: ProviderConfig, system: String, prompt: String, images: [ImagePayload] = [], webTools: Bool = false, keepReady: Bool = true, timeout: TimeInterval = 60
     ) async -> String? {
         switch config.kind {
         case .claudeCode where !webTools:
@@ -18,7 +20,7 @@ public enum TextModel {
             let dir = quickDirectory()
             let args = ClaudeCodeProcess.arguments(config: config, system: system)
             let proc = ClaudeCodeProcess(executable: exe, arguments: args, workingDirectory: dir)
-            guard let line = try? ClaudeCodeSession.textLine(prompt) else { return nil }
+            let line = ClaudeCodeSession.line(prompt, images: images)
             // Too long: the process is stopped, and the exchange ends with nothing.
             let killer = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
@@ -31,7 +33,7 @@ public enum TextModel {
                 reply = result["result"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
             }
             proc.stop()
-            ClaudeCodeProcess.prewarm(executable: exe, arguments: args, workingDirectory: dir)
+            if keepReady { ClaudeCodeProcess.prewarm(executable: exe, arguments: args, workingDirectory: dir) }
             return reply.flatMap { $0.isEmpty ? nil : $0 }
         case .claudeCode:
             guard let exe = ClaudeCodeProcess.findExecutable(), let environment = try? ClaudeCodeProcess.environment() else { return nil }
@@ -46,7 +48,7 @@ public enum TextModel {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             return await OneShotProcess.run(executable: exe, arguments: args, directory: dir, environment: environment, timeout: timeout)
         case .codex:
-            guard let line = try? ClaudeCodeSession.textLine(prompt) else { return nil }
+            let line = ClaudeCodeSession.line(prompt, images: images)
             let server = webTools ? CodexServer.forWeb() : .shared
             let runner = CodexRunner(config: config, system: system, web: webTools, server: server)
             let answer = Task { try await runner.exchange(line) }
@@ -57,7 +59,7 @@ public enum TextModel {
             let events = await withTaskCancellationHandler { try? await answer.value } onCancel: { answer.cancel() }
             killer.cancel()
             runner.close()
-            if webTools { server.stop() } else { prewarm(config: config, system: system) }
+            if webTools { server.stop() } else if keepReady { prewarm(config: config, system: system) }
             return events.flatMap { try? ClaudeCodeSession.parseEvents($0) }.flatMap { clean($0.text.last ?? "") }
         }
     }

@@ -2,11 +2,11 @@ import AppKit
 import KiteKit
 import SwiftUI
 
-/// The first time Kite opens: three pictures, the brain, and the permissions.
+/// The first time Kite opens: four pictures, the brain, and the permissions.
 /// One button on every screen. It comes back at the step it stopped at
 /// (macOS may reopen Kite in the middle).
 struct WelcomeView: View {
-    enum Step: Int, CaseIterable { case talk, work, approve, brain, permissions }
+    enum Step: Int, CaseIterable { case talk, work, approve, more, brain, permissions }
 
     @Bindable var model: AppModel
     var finish: () -> Void
@@ -45,6 +45,7 @@ struct WelcomeView: View {
                     page(picture: .approve, title: say("ההחלטה נשארת אצלך", "The decision stays yours"),
                          text: say("לפני שליחה, תשלום או מחיקה הוא מבקש אישור. לעצירה מיידית: Esc פעמיים.", "Before sending, paying or deleting, it asks. To stop it at once: Esc twice."),
                          note: say("הוא יכול לטעות, אז קוראים לפני שמאשרים.", "It can make mistakes, so read before you approve."))
+                case .more: MoreAbilities()
                 case .brain: chooser
                 case .permissions: permissions
                 }
@@ -95,7 +96,7 @@ struct WelcomeView: View {
     private var button: some View {
         VStack(spacing: 8) {
             switch step {
-            case .talk, .work, .approve: mainButton(say("המשך", "Continue"), action: next)
+            case .talk, .work, .approve, .more: mainButton(say("המשך", "Continue"), action: next)
             case .brain:
                 switch brain {
                 case .checking, .trying: ProgressView().controlSize(.small).frame(height: 40)
@@ -355,5 +356,44 @@ struct KeyField: View {
             Link(say("יצירת מפתח באתר של \(Brand.maker(kind))", "Make a key on \(Brand.maker(kind))’s site"), destination: BrainKey.page(kind)).font(.callout).pointerStyle(.link)
         }
         .frame(maxWidth: 380)
+    }
+}
+
+/// What else it can do: three examples, one after another. A click on a
+/// sentence shows its own.
+struct MoreAbilities: View {
+    static let shown: [Ability] = [.text, .tell, .teach]
+    @State var at = 0
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ZStack { KiteScenePlayer(kind: Self.shown[at].scene, width: WelcomePicture.size.width).id(at).transition(.opacity) }.padding(.bottom, 12)
+            Text(AppLanguage.mark + say("ועוד דברים שאפשר להגיד", "More things to say")).font(.title.weight(.bold))
+            VStack(spacing: 5) {
+                ForEach(Self.shown.indices, id: \.self) { i in
+                    let a = Self.shown[i]
+                    Button { at = i } label: {
+                        Text(AppLanguage.mark + say("״\(a.example)״", "“\(a.example)”") + (a == .text ? say(" · על טקסט מסומן", " · on selected text") : ""))
+                            .font(.title3.weight(i == at ? .semibold : .regular))
+                            .foregroundStyle(i == at ? .primary : .secondary)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text(a.line))
+                    .accessibilityAddTraits(i == at ? .isSelected : [])
+                }
+            }
+            Text(AppLanguage.mark + say("לכל הדוגמאות, בכל רגע: ״מה אתה יודע לעשות?״", "For all the examples, at any time: “What can you do?”")).font(.callout).foregroundStyle(.tertiary).padding(.top, 2)
+            Spacer(minLength: 0)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeInOut(duration: 0.35), value: at)
+        .task(id: at) {
+            guard !still else { return }
+            try? await Task.sleep(for: .seconds(Self.shown[at].scene.seconds))
+            if !Task.isCancelled { at = (at + 1) % Self.shown.count }
+        }
     }
 }

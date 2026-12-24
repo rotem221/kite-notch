@@ -77,7 +77,7 @@ final class InputController: InputDriver {
     private func checkApp(for op: InputOperation) throws {
         let point: CGPoint? = switch op {
         case .click(_, _, let p, _), .leftDown(let p), .scroll(_, _, let p, _), .drag(let p, _, _): p
-        case .typeText, .key, .holdKey: nil
+        case .typeText, .paste, .key, .holdKey: nil
         case .move, .leftUp: nil
         }
         switch op {
@@ -205,6 +205,9 @@ final class InputController: InputDriver {
         case .typeText(let text):
             try await type(text)
 
+        case .paste(let text):
+            try await paste(text)
+
         case .key(let combo, let rep):
             for _ in 0..<max(1, rep) {
                 try await press(combo)
@@ -270,6 +273,58 @@ final class InputController: InputDriver {
             try key(code, down: false, flags: flags)
         }
         for code in mods.reversed() { try key(code, down: false, flags: []) }
+    }
+
+    /// What the user had on the clipboard, while Kite borrows it.
+    private var borrowed: (items: [NSPasteboardItem], change: Int)?
+    private var giveBack: Task<Void, Never>?
+
+    private let board: NSPasteboard
+
+    init(board: NSPasteboard = .general) { self.board = board }
+
+    /// One ⌘V, and the user's clipboard is put back right after.
+    private func paste(_ text: String) async throws {
+        // Copied on the iPhone: reading it here can take seconds.
+        if borrowed == nil, !text.contains(where: \.isNewline), board.types?.contains(.init("com.apple.is-remote-clipboard")) == true { return try await type(text) }
+        borrowClipboard(for: text)
+        defer {
+            giveBack = Task { [weak self] in
+                // Slow apps (web pages) read it a moment after the key.
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                if !Task.isCancelled { self?.returnClipboard() }
+            }
+        }
+        try await press(KeyCombo(modifiers: .command, keyCode: 0x09, keyName: "v"))
+    }
+
+    func borrowClipboard(for text: String) {
+        giveBack?.cancel()
+        if borrowed == nil || borrowed?.change != board.changeCount {
+            let items = (board.pasteboardItems ?? []).map { item in
+                let copy = NSPasteboardItem()
+                for type in item.types { if let data = item.data(forType: type) { copy.setData(data, forType: type) } }
+                return copy
+            }
+            borrowed = (items, 0)
+        }
+        board.clearContents()
+        let mine = NSPasteboardItem()
+        mine.setString(text, forType: .string)
+        // Clipboard managers keep nothing marked so.
+        for mark in ["org.nspasteboard.TransientType", "org.nspasteboard.ConcealedType"] { mine.setData(Data(), forType: .init(mark)) }
+        board.writeObjects([mine])
+        borrowed?.change = board.changeCount
+    }
+
+    /// Also when Kite quits in the middle.
+    func returnClipboard() {
+        giveBack?.cancel()
+        guard let was = borrowed else { return }
+        borrowed = nil
+        guard board.changeCount == was.change else { return } // the user copied something meanwhile
+        board.clearContents()
+        if !was.items.isEmpty { board.writeObjects(was.items) }
     }
 
     private func key(_ code: UInt16, down: Bool, flags: CGEventFlags) throws {

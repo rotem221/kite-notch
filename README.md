@@ -26,6 +26,18 @@ This assistant lives in the notch, at the top of the screen. It sees what is ope
 
 <img src="docs/media/en/work.gif" width="720" alt="Kite goes through four emails and turns them into tasks">
 
+### Select text and say what to do
+
+<img src="docs/media/en/text.gif" width="720" alt="Selected text, the request “make it shorter”, and the short text takes its place">
+
+### It tells you when something happens
+
+<img src="docs/media/en/tell.gif" width="720" alt="“Tell me when the download is done”: work goes on, and a message appears when the download ends">
+
+### Show it once
+
+<img src="docs/media/en/teach.gif" width="720" alt="“Watch how I make a report”: Kite watches, and next time makes the report by itself">
+
 ### The decision stays yours
 
 <img src="docs/media/en/approve.gif" width="720" alt="Kite writes a message and waits for approval before sending it">

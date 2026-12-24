@@ -25,7 +25,7 @@ The script builds, wraps the result in `~/Applications/Kite.app`, signs it and o
 
 ### Permissions (once)
 
-The first run shows a few short screens: how it works, choosing a brain (Claude or Codex), and permissions. You can go back to them from Settings › How It Works.
+The first run shows a few short screens: how it works, choosing a brain (Claude or Codex), and permissions. The examples are always there: say "what can you do?", or open Settings › How It Works.
 
 On macOS 27.3 and later, you choose which apps Kite may click and type in. Kite asks for another app when it needs it.
 
@@ -56,9 +56,13 @@ English or Hebrew, including the direction of the screen. The first run starts i
 |---|---|
 | The kite in the notch | One click starts listening, another stops. While it works there is a stop button. A small message appears below only when needed: a question, an approval, or "For me?" |
 | A written request | ⌃⌥K opens a place to write. Press Return to send |
-| A spoken request | ⌃⌥Space, or a click on the kite. Speak freely: a task, a correction, an answer, "yes", "no" or "stop". Work begins while you are still talking, and what you add reaches the model as it works. There are no spoken answers |
+| A spoken request | ⌃⌥L turns listening on and off from any app, and so does a click on the kite. The shortcut can be changed in Settings. Speak freely: a task, a correction, an answer, "yes", "no" or "stop". Work begins while you are still talking, and what you add reaches the model as it works. There are no spoken answers |
 | Keep listening | Settings › Keep listening. The microphone stays open until the next click, and Kite acts only when you talk to it. "Kite…" at the start of a sentence always counts. Without the name it decides by the words: a clear request to the computer is carried out, a doubtful one asks "For me?", and talk with others is dropped |
 | Open when the Mac starts | Settings › Open when the Mac starts, or at the end of the first run. Off until you turn it on. macOS keeps the choice, and you can also turn it off in System Settings › General › Login Items |
+| Selected text | Select text and say "make it shorter", "fix it" or "translate to Spanish". The selected text goes to the brain with your request, and the result takes its place. Where the text can't be edited, the answer comes as a card |
+| "Tell me when…" | "Tell me when the download is done": Kite watches that window in the background, also while another window covers it, and says when it happens. Up to three things at once, for two hours unless you say otherwise and 10 hours at most. Pictures are compared on the Mac, and only one that changed goes to the brain. "Stop watching" ends it |
+| Show it how | "Watch how I make a report", do it as usual, and say "I'm done". Kite notes which app and control you clicked and what you typed, the brain turns that into steps, and next time you ask for it by name. Password fields, long numbers and blocked apps are not noted. What it learned is listed in What Kite Remembers |
+| A guide | "What can you do?" or "give me a tour" opens a window with moving examples and sentences to say. One subject works too: "a tour of selected text". "Next", "back" and "enough" work by voice, Esc closes it, and a real request closes it and is carried out. Also in Settings › How It Works |
 | Kite's cursor | A cursor of its own glides to each target before the action. After a click, a scroll or a drag, your mouse returns to where you left it |
 | Answers on the screen | Short and large: one line, or a headline with up to 3–4 points, unless you ask for detail. The model can also make cards of its own: any size, colour and place, with lists, numbered steps, tables and code. You can select and copy the text, and drag a card |
 | The style of the cards | Say "make the bubbles blue" and it keeps the colour |

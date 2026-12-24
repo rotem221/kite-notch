@@ -16,8 +16,13 @@ final class AppModel: AgentDelegate {
                 languageChanged()
             }
             saveSettings()
+            if settings.listenShortcut != oldValue.listenShortcut { shortcutsChanged() }
         }
     }
+    /// The shortcuts are registered again, and the menus show the new one.
+    @ObservationIgnored var shortcutsChanged: () -> Void = {}
+    /// While the user presses a new shortcut, the old ones do nothing.
+    var choosingShortcut = false { didSet { if choosingShortcut != oldValue { shortcutsChanged() } } }
     /// Menus and window titles, which do not redraw by themselves.
     @ObservationIgnored var languageChanged: () -> Void = {}
     var tasks: [TaskRecord] = []
@@ -52,7 +57,7 @@ final class AppModel: AgentDelegate {
     var workState: WorkState? {
         let at = plan.firstIndex { $0.status == .inProgress } ?? plan.firstIndex { $0.status == .pending }
         return WorkState.now(running: isRunning, paused: isPaused, yielding: userYielding, handsHeld: handsHeld,
-                             hearing: hearing, correcting: correcting, step: at.map { $0 + 1 } ?? 0, of: plan.count)
+                             hearing: hearing, correcting: correcting, learning: teaching, step: at.map { $0 + 1 } ?? 0, of: plan.count)
     }
 
     private func hear() {
@@ -161,9 +166,193 @@ final class AppModel: AgentDelegate {
     /// A message that arrived as the loop was ending: run it next.
     @ObservationIgnored private var queuedMessage: (shown: String, model: String)?
     @ObservationIgnored private let realInput = InputController()
+    func returnClipboard() { realInput.returnClipboard() }
     @ObservationIgnored private let dryInput = DryRunInput()
     @ObservationIgnored private let activity = ActivityMonitor()
     @ObservationIgnored private let store = JSONFileStore.applicationSupport()
+
+    // MARK: Telling later, learning by watching
+
+    /// What Kite waits for on the screen (a few words each).
+    private(set) var watching: [String] = []
+    @ObservationIgnored private var watcher: ScreenWatcher?
+    /// What Kite told the user by itself since the last request.
+    @ObservationIgnored private var news: [String] = []
+
+    private func makeWatcher() -> ScreenWatcher {
+        if let watcher { return watcher }
+        let w = ScreenWatcher()
+        w.mayLook = { [weak self] in self.map { !$0.blind && !Self.screenIsLocked } ?? false }
+        w.config = { [weak self] in self?.fastConfig() ?? ProviderConfig() }
+        w.onOutOfSight = { [weak self] watch in
+            self?.flashLine(say("\(watch.title): לא מוצג עכשיו. אמשיך כשיחזור", "\(watch.title): not shown now. I’ll go on when it is back"), seconds: 7)
+        }
+        w.onEnd = { [weak self] watch, how in self?.watchEnded(watch, how) }
+        watcher = w
+        return w
+    }
+
+    func startWatching(event: String, title: String, region: CGRect?, minutes: Double?) async -> String? {
+        let problem = await makeWatcher().start(event: event, title: title, region: region, minutes: minutes)
+        watching = watcher?.watches.map(\.title) ?? []
+        return problem
+    }
+
+    func stopWatching() -> String {
+        guard !watching.isEmpty else { return "Nothing is being watched." }
+        watcher?.stopAll()
+        watching = []
+        return "Stopped watching."
+    }
+
+    private func watchEnded(_ watch: ScreenWatch, _ how: ScreenWatcher.Ending) {
+        watching = watcher?.watches.map(\.title) ?? []
+        let text: String
+        switch how {
+        case .happened(let what): text = what.isEmpty ? say("\(watch.title): זה קרה", "\(watch.title): it happened") : what
+        case .windowClosed: text = say("\(watch.title): החלון נסגר או הוסתר, אז הפסקתי לעקוב", "\(watch.title): the window was closed or hidden, so I stopped watching")
+        case .timeUp: text = say("\(watch.title): עבר הזמן ועוד לא קרה, אז הפסקתי לעקוב", "\(watch.title): time is up and it has not happened, so I stopped watching")
+        }
+        news = Array((news + ["\(text) (the user had asked to be told: \(watch.event.prefix(300)))"]).suffix(3))
+        sounds.play(.done)
+        if !isRunning || pendingQuestion != nil { flashLine(text, seconds: 20) }
+        // A question of Kite's that waits for an answer stays on the screen.
+        Task { [weak self] in
+            while self?.pendingQuestion != nil { try? await Task.sleep(nanoseconds: 500_000_000) }
+            self?.showOnScreen(text, anchor: nil, seconds: 120)
+        }
+    }
+
+    /// The user is showing Kite how they do something.
+    var teaching = false
+    @ObservationIgnored private var teacher: Teacher?
+    /// The words it began with, until the sentence is over.
+    @ObservationIgnored private var teachingBegan: String?
+    /// The run that turns what was shown into a way to keep.
+    @ObservationIgnored private var lessonRun = false
+
+    func startTeaching(_ topic: String) -> String? {
+        if isDryRun { return "Not in a dry run." }
+        guard teacher == nil else { return "Already watching the user." }
+        let t = Teacher(topic: topic)
+        t.isPrivate = { [weak self] app in
+            guard let self else { return true }
+            return self.blind || self.settings.policy.isBlocked(RiskContext(frontmostBundleID: app?.bundleIdentifier, frontmostAppName: app?.localizedName))
+        }
+        t.picture = { [weak self] at in
+            guard let self, let image = try? await self.capturer.captureImage(CGRect(x: at.x - 210, y: at.y - 130, width: 420, height: 260)) else { return nil }
+            return try? ScreenCapturer.encode(image, quality: 0.75)
+        }
+        t.onFull = { [weak self] in self?.endTeaching() }
+        teacher = t
+        teaching = true
+        t.start()
+        sounds.play(.listen)
+        VoiceLog.write("watching how the user does something")
+        // Nothing done in a minute and a half: it was not meant.
+        Task { [weak self, weak t] in
+            try? await Task.sleep(nanoseconds: 90_000_000_000)
+            guard let self, let t, self.teacher === t, t.demo.isEmpty else { return }
+            self.endTeaching()
+        }
+        return nil
+    }
+
+    func endTeaching(keep: Bool = true, quietly: Bool = false) {
+        guard let t = teacher else { return }
+        teachingBegan = nil
+        t.stop()
+        teacher = nil
+        teaching = false
+        VoiceLog.write("the user finished showing: \(t.demo.steps.count) steps, \(t.pictures.count) pictures\(keep ? "" : " (dropped)")")
+        if quietly { return }
+        guard keep, !t.demo.isEmpty else {
+            flashLine(keep ? say("לא ראיתי פעולות, אז לא למדתי כלום", "I saw no actions, so I learned nothing") : say("ביטלתי, לא נשמר כלום", "Cancelled, nothing was kept"), seconds: 5)
+            return
+        }
+        Task { [weak self] in
+            await t.settle()
+            // Something is still being done, or a password field is open.
+            let until = Date().addingTimeInterval(180)
+            while let self, self.isRunning || self.blind, Date() < until { try? await Task.sleep(nanoseconds: 300_000_000) }
+            guard let self else { return }
+            guard !self.isRunning, !self.blind else {
+                self.flashLine(say("לא הספקתי ללמוד את מה שהראית", "I did not get to learn what you showed"), seconds: 6)
+                return
+            }
+            let topic = t.demo.topic
+            self.start(topic.isEmpty ? say("הראיתי לך איך אני עושה משהו", "I showed you how I do something") : say("הראיתי לך: \(topic)", "I showed you: \(topic)"),
+                       modelText: t.demo.lesson(pictures: t.pictures.count) + SpeechIntent.languageHint(topic.isEmpty ? say("תלמד", "Learn") : topic), lesson: t.pictures)
+        }
+    }
+
+    /// While the user shows something, all they say belongs to it.
+    private func heardWhileTeaching(_ text: String) {
+        // It began with the first words; the whole sentence was a request
+        // after all ("תראה איך אני… יכול לפנות מקום").
+        let began = teachingBegan
+        teachingBegan = nil
+        if let topic = TeachingTalk.begins(text) { teacher?.setTopic(topic); return }
+        if let began, SpeechIntent.normalized(text).hasPrefix(SpeechIntent.normalized(began)) {
+            endTeaching(keep: false, quietly: true)
+            handleUserText(text)
+            return
+        }
+        // What the user says about their privacy comes first.
+        if VoiceCommands.isStopListening(text) { handleUserText(text); return }
+        if VoiceCommands.isStopLooking(text) { endTeaching(keep: false); handleUserText(text); return }
+        switch TeachingTalk.read(text) {
+        case .done: endTeaching()
+        case .cancel: endTeaching(keep: false)
+        case .explains(let t): teacher?.said(t)
+        }
+    }
+
+    /// "תראה איך אני…": begins at once, without asking the brain.
+    private func beginsTeaching(_ text: String) -> Bool {
+        guard !isRunning, !isDryRun, let topic = TeachingTalk.begins(text), startTeaching(topic) == nil else { return false }
+        Tour.shared.close()
+        teachingBegan = text
+        if bubbleExpanded { setBubbleExpanded(false, sound: false) }
+        bubble?.resignFocus()
+        panel?.returnFocusToFrontApp()
+        return true
+    }
+
+    func saveWay(name: String, also: [String], steps: [String]) -> String {
+        if let problem = Memory.teach(&memory, name: name, also: also, steps: steps) { return problem }
+        saveMemory()
+        VoiceLog.write("memory: saved a way the user showed (\(steps.count) steps)")
+        return "Saved. It will come by itself when the user asks for it."
+    }
+
+    func recallWay(_ name: String) -> String {
+        Memory.taught(name, in: memory).map(Memory.way) ?? "No such way. Known: \(Memory.taughtNames(memory) ?? "none")"
+    }
+
+    // MARK: The guide
+
+    /// Asked for through the brain: opens when it ends.
+    @ObservationIgnored private var guideNext: GuideTalk.Request?
+
+    func showGuide(_ about: Ability?) { guideNext = about.map(GuideTalk.Request.one) ?? .all }
+
+    /// "What can you do?": the examples run on the screen.
+    func openGuide(_ about: GuideTalk.Request = .all) {
+        dismissCallout()
+        if bubbleExpanded { setBubbleExpanded(false, sound: false) }
+        Tour.shared.show(about, visibleInCapture: settings.showInScreenCapture)
+        VoiceLog.write("guide opened")
+    }
+
+    /// Asks for the guide, or moves in it. Nothing goes to the brain.
+    private func guided(_ text: String) -> Bool {
+        guard !isRunning, pendingConfirmation == nil, pendingQuestion == nil else { return false }
+        if Tour.shared.isOpen, let move = GuideTalk.move(text) { Tour.shared.move(move); return true }
+        guard let about = GuideTalk.asks(text) else { return false }
+        openGuide(about)
+        return true
+    }
 
     // MARK: Memory and learning
 
@@ -224,6 +413,7 @@ final class AppModel: AgentDelegate {
     private func learnFromRun(success: Bool) {
         guard let request = runRequest else { return }
         runRequest = nil
+        if lessonRun { lessonRun = false; return }
         let seconds = Date().timeIntervalSince(runStarted)
         // A corrected run is not a clean path to repeat.
         Memory.recordRun(&memory, request: request, steps: runSteps, seconds: seconds, success: success && !runCorrected)
@@ -364,6 +554,13 @@ final class AppModel: AgentDelegate {
     /// Typed or spoken text goes here: a new task, a follow-up, a correction,
     /// an answer, a yes/no, or "stop".
     func handleUserText(_ text: String) {
+        if teaching, !VoiceCommands.isStopListening(text) { heardWhileTeaching(text); return }
+        if guided(text) { return }
+        if VoiceCommands.isStopWatching(text), !watching.isEmpty {
+            _ = stopWatching()
+            flashLine(say("הפסקתי לעקוב", "Stopped watching"), seconds: 3)
+            return
+        }
         // "תפסיק להקשיב": the microphone goes off (the task goes on).
         if VoiceCommands.isStopListening(text) {
             if isListeningSession { holdListening() }
@@ -437,13 +634,15 @@ final class AppModel: AgentDelegate {
             releaseSpeechHold()
             return
         }
+        if beginsTeaching(text) { return }
         start(text)
     }
 
     /// `modelText` is what the model gets when it differs from what the
     /// transcript shows (a request that is still being spoken).
-    func start(_ text: String, modelText: String? = nil) {
-        if !isRunning { requestAsks = SpeechIntent.wantsAnswer(text) } else if SpeechIntent.wantsAnswer(text) { requestAsks = true }
+    func start(_ text: String, modelText: String? = nil, lesson: [ImagePayload]? = nil) {
+        if !isRunning { lessonRun = lesson != nil; guideNext = nil; Tour.shared.close() }
+        if !isRunning { requestAsks = SpeechIntent.wantsAnswer(text) || lesson != nil } else if SpeechIntent.wantsAnswer(text) { requestAsks = true }
         liveLine = nil
         doneTask?.cancel()
         doneLine = nil
@@ -465,6 +664,7 @@ final class AppModel: AgentDelegate {
         }
         guard let loop else { return }
         loop.policy = settings.policy
+        if let lesson { loop.attachments = lesson }
         updateCurrent { $0.status = .running }
         append(.init(kind: .user, text: text))
         if !isRunning { isPaused = false; loop.pauseOnStart = false }
@@ -501,6 +701,7 @@ final class AppModel: AgentDelegate {
         var message = modelText ?? (text + SpeechIntent.languageHint(text))
         if let brief = Memory.briefing(for: text, in: memory) { message += "\n\n" + brief }
         if let recap { message += "\n\n" + recap }
+        if !news.isEmpty { message += "\n\n(Since then you told the user by yourself: \(news.joined(separator: "; ")))"; news = [] }
         // Kite's own notes above are in English; the reply must still be in
         // the user's language, so that comes last.
         if !SpeechIntent.languageHint(text).isEmpty, message.count > (modelText ?? text).count + 60 {
@@ -530,7 +731,8 @@ final class AppModel: AgentDelegate {
     private func providerChoice(for request: String) -> (ProviderConfig, ImageLimits) {
         var config = settings.provider
         var limits = settings.imageLimits
-        let tier = settings.smartModel ? RequestTier.classify(request) : .standard
+        var tier = settings.smartModel ? RequestTier.classify(request) : .standard
+        if lessonRun, tier.rank < RequestTier.standard.rank { tier = .standard }
         loopTier = tier
         guard settings.smartModel else { return (config, limits) }
         let choice = tier.choice(base: config)
@@ -561,7 +763,7 @@ final class AppModel: AgentDelegate {
         let cursor = InputController.userCursor()
         let active = displays.firstIndex { $0.frame.contains(cursor) } ?? 0
         return SystemPrompt.build(
-            contextNotes: settings.contextNotes.filter(\.enabled).map(\.text) + [Memory.profile(memory)].compactMap { $0 },
+            contextNotes: settings.contextNotes.filter(\.enabled).map(\.text) + [Memory.profile(memory), Memory.taughtNames(memory)].compactMap { $0 },
             displays: displays,
             activeIndex: active
         )
@@ -683,6 +885,8 @@ final class AppModel: AgentDelegate {
         }
         queuedMessage = nil
         let anchor = lastFocus ?? lastActionPoint.map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
+        if case .completed = outcome, let about = guideNext { acted = true; openGuide(about) }
+        guideNext = nil
         switch outcome {
         case .completed(let text):
             // The final reply (say("סיימתי", "Done")) is not a step of the path.
@@ -741,6 +945,7 @@ final class AppModel: AgentDelegate {
     /// Stops immediately: cancels the request, releases keys, clears prompts.
     func stop(reason: String = say("נעצר", "Stopped")) {
         partialTimer?.cancel()
+        if teaching { endTeaching(keep: false) }
         if let v = lastVoiceStart, Date().timeIntervalSince(v.at) < 4, isRunning {
             learnAddress(v.text, profile: v.profile, addressed: false)
         }
@@ -1014,6 +1219,7 @@ final class AppModel: AgentDelegate {
 
     /// Live words in the background: shown and acted on only when they are for us.
     private func ambientPartial(_ text: String) {
+        if teaching { return }
         let wake = Addressee.afterWakeWord(text)
         if wake != nil, !engaged {
             engage()
@@ -1107,7 +1313,9 @@ final class AppModel: AgentDelegate {
         judgedInFlow = false
         judgedForOther = false
         defer { early = nil }
+        if teaching { utterance = UtteranceTracker(); spokenEntryID = nil; heardWhileTeaching(text); return }
         if saidBeforeAsked(text) { utterance = UtteranceTracker(); return }
+        if Tour.shared.isOpen, callApp == nil, GuideTalk.move(text) != nil, guided(text) { utterance = UtteranceTracker(); hearing = false; return }
         let named = Addressee.afterWakeWord(text) != nil
         let context = AddressContext(
             engaged: isEngaged,
@@ -1447,6 +1655,17 @@ final class AppModel: AgentDelegate {
         }
     }
 
+    /// The shortcut, wherever the user is: off when listening, on when not.
+    func switchListening() {
+        if !isListeningSession, WindowLookup.focusedIsSecure() {
+            // Pressed again in the field: it stays off after it too.
+            micOffForSecret.toggle()
+            flashLine(micOffForSecret ? say("שדה סיסמה · ההאזנה תופעל אחריו", "Password field · listening starts after it") : say("ההאזנה כבויה", "Listening is off"), seconds: 3)
+            return
+        }
+        toggleListeningSession()
+    }
+
     /// The white stop button: on hold, not listening at all.
     func holdListening() {
         if ambientListening { stopAmbient(muted: true) }
@@ -1500,6 +1719,7 @@ final class AppModel: AgentDelegate {
         partialTimer?.cancel()
         VoiceLog.write("final: \(VoiceLog.said(text))")
         if stoppedByVoice { stoppedByVoice = false; utterance = UtteranceTracker(); return }
+        if teaching { utterance = UtteranceTracker(); spokenEntryID = nil; heardWhileTeaching(text); return }
         let step = utterance.end(text)
         VoiceLog.write("end → \(VoiceLog.described(step))")
         switch step {
@@ -1528,6 +1748,7 @@ final class AppModel: AgentDelegate {
     /// Live words while the user talks. "Stop" acts at once; at each short
     /// pause small talk is answered, and a clear request starts working.
     private func heardPartial(_ text: String) {
+        if teaching { return }
         if !isRunning, SpeechIntent.words(text).count <= 2 { prewarmModels() }
         hear()
         lookAhead()
@@ -1581,7 +1802,7 @@ final class AppModel: AgentDelegate {
 
     /// No pause needed: the first clear words of a request start the work.
     private func actInFlow(_ text: String) {
-        guard settings.actWhileSpeaking else { return }
+        guard settings.actWhileSpeaking, !mayAskForGuide(text) else { return }
         let step = utterance.flow(text)
         guard step != .none else { return }
         VoiceLog.write("flow: \(VoiceLog.said(text)) → \(VoiceLog.described(step))")
@@ -1594,7 +1815,11 @@ final class AppModel: AgentDelegate {
         }
     }
 
+    /// "What can you do… about this error?": known only at the end.
+    private func mayAskForGuide(_ text: String) -> Bool { !isRunning && utterance.sent == nil && GuideTalk.maybe(text) }
+
     private func actOnPause(_ text: String) {
+        if mayAskForGuide(text) { return }
         let step = utterance.pause(text, minWords: settings.actWhileSpeaking ? 3 : Int.max)
         if step != .none { VoiceLog.write("pause: \(VoiceLog.said(text)) → \(VoiceLog.described(step))") }
         switch step {
@@ -1618,7 +1843,8 @@ final class AppModel: AgentDelegate {
     /// The first words of a spoken request: start now (or correct the task in progress).
     private func startSpoken(_ text: String) {
         lastInputWasVoice = true
-        if VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) || (blind && VoiceCommands.isLookAgain(text)) {
+        if beginsTeaching(text) { return }
+        if VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) || VoiceCommands.isStopWatching(text) && !watching.isEmpty || (blind && VoiceCommands.isLookAgain(text)) {
             handleUserText(text)
             return
         }
@@ -1722,7 +1948,7 @@ final class AppModel: AgentDelegate {
             if blindForSecret { blindForSecret = false; setBlind(false, reason: nil) }
             if micOffForSecret {
                 micOffForSecret = false
-                toggleListeningSession(byUser: false)
+                if !isListeningSession { toggleListeningSession(byUser: false) }
                 calledAt = nil // Opened by itself, not by the user.
             }
             VoiceLog.write("password field left")
@@ -2680,7 +2906,7 @@ final class AppModel: AgentDelegate {
     /// text inside a button, the nearest pressable parent.
     /// Kite's own windows step aside for the click, so they do not count: then
     /// the app `under` them is asked.
-    static func label(at point: CGPoint, under pid: pid_t? = nil) -> String? {
+    nonisolated static func label(at point: CGPoint, under pid: pid_t? = nil) -> String? {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.25)
         var hit: AXUIElement?

@@ -131,6 +131,8 @@ public struct AppSettings: Sendable, Codable, Equatable {
     public var notchLook: String
     /// The first-time setup was seen. Settings saved before it existed count as done.
     public var setupDone = false
+    /// Turns listening on and off, from any app.
+    public var listenShortcut = ShortcutAction.listen.original
 
     /// What a new person starts with: Claude Code on their own account, in
     /// the language of their Mac.
@@ -227,6 +229,7 @@ public struct AppSettings: Sendable, Codable, Equatable {
         smartModel = (try? c.decode(Bool.self, forKey: .smartModel)) ?? d.smartModel
         notchLook = (try? c.decode(String.self, forKey: .notchLook)) ?? d.notchLook
         setupDone = (try? c.decode(Bool.self, forKey: .setupDone)) ?? true
+        if let saved = try? c.decode(KeyShortcut.self, forKey: .listenShortcut), saved.problem() == nil { listenShortcut = saved }
     }
 
     public var imageLimits: ImageLimits {

@@ -1,12 +1,15 @@
 /// What Kite is doing right now, in a word: the only thing its bubble says
 /// while it works. Never what it thinks: the work itself shows that.
 public enum WorkState: Equatable, Sendable {
+    /// The user shows Kite how they do something.
+    case learning
     case paused, yielding, stopping, listening, correcting
     case working(step: Int, of: Int)
 
     /// The state that matters most to the user comes first.
     public static func now(running: Bool, paused: Bool = false, yielding: Bool = false, handsHeld: Bool = false,
-                           hearing: Bool = false, correcting: Bool = false, step: Int = 0, of: Int = 0) -> WorkState? {
+                           hearing: Bool = false, correcting: Bool = false, learning: Bool = false, step: Int = 0, of: Int = 0) -> WorkState? {
+        if learning { return .learning }
         guard running else { return hearing ? .listening : nil }
         if paused { return .paused }
         if handsHeld { return .stopping }
@@ -31,6 +34,7 @@ public enum WorkState: Equatable, Sendable {
 
     public var text: String {
         switch self {
+        case .learning: return say("מסתכל ולומד · בסוף: ״סיימתי״", "Watching and learning · at the end: “done”")
         case .paused: return say("מושהה · ▶︎ להמשך", "Paused · ▶︎ to continue")
         case .yielding: return say("נותן לך רגע…", "Giving you a moment…")
         case .stopping: return say("עוצר", "Stopping")

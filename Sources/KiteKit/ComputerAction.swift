@@ -229,6 +229,8 @@ public enum InputOperation: Sendable, Equatable {
     case leftUp(at: CGPoint)
     case scroll(direction: ScrollDirection, amount: Int, at: CGPoint, modifiers: Modifiers)
     case typeText(String)
+    /// All at once, over what is selected (the clipboard is given back).
+    case paste(String)
     case key(KeyCombo, repeat: Int)
     case holdKey(KeyCombo, duration: Double)
 }

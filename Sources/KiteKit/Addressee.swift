@@ -81,8 +81,9 @@ public enum Addressee {
         "תתרגם", "תתרגמי", "תרגם", "תסדר", "תסדרי", "תמלא", "תמלאי", "תצייר", "תציירי", "צייר", "תקבע", "תקבעי",
         "תזיז", "תזיזי", "תגרור", "תגררי", "תחזור", "תחזרי", "תוסיף", "תוסיפי", "הוסף", "תשנה", "תשני", "שנה",
         "תכנס", "תכנסי", "תיכנס", "תיכנסי", "היכנס", "תצא", "תצאי", "תתחיל", "תתחילי", "תמשיך", "תמשיכי", "תעשה", "תעשי",
+        "תקצר", "תקצרי", "תנסח", "תנסחי", "תענה", "תעני",
         // English
-        "open", "close", "click", "search", "type", "scroll", "show", "find", "check", "save", "copy", "paste",
+        "shorten", "rewrite", "open", "close", "click", "search", "type", "scroll", "show", "find", "check", "save", "copy", "paste",
         "delete", "send", "download", "upload", "zoom", "play", "pause", "go", "switch", "select", "fill", "read",
         "explain", "translate", "draw", "move", "drag", "calculate", "launch", "start", "continue", "undo",
         "write", "create", "add", "remove", "press", "turn", "quit", "compare", "summarize", "book", "schedule", "mark", "highlight", "rename", "print",
@@ -103,6 +104,17 @@ public enum Addressee {
     static func isRequestVerb(_ w: String) -> Bool {
         guard w.count >= 4, w.count <= 8, w.first == "ת", !notVerbs.contains(w) else { return false }
         return w.allSatisfy { ("\u{05D0}"..."\u{05EA}").contains($0) }
+    }
+
+    /// "תגיד לי כש…": telling later, when something happens on the screen.
+    /// (People ask each other too: "תגיד לי כשאתה מגיע".)
+    static func asksToBeTold(_ n: String) -> Bool {
+        let openers = ["תגיד לי כש", "תגידי לי כש", "תגיד לי ברגע ש", "תודיע לי כש", "תודיעי לי כש", "תודיע לי ברגע ש", "תעדכן אותי כש", "תעדכני אותי כש", "תעדכן אותי ברגע ש",
+                       "tell me when", "tell me once", "let me know when", "notify me when"]
+        // "תגיד לי כשתגיע": to a person. ("כשתגיע הודעה" is not.)
+        let w = n.split(separator: " ")
+        if let i = w.firstIndex(where: { $0.hasPrefix("כשת") }), i == w.count - 1 || ["הביתה", "לשם", "לפה", "לכאן", "אליי", "אלי"].contains(String(w[i + 1])) { return false }
+        return contains(n, any: openers) && !contains(n, any: ["תגיד לי כשאתה", "תגידי לי כשאת", "תודיע לי כשאתה", "תודיעי לי כשאת", "תעדכן אותי כשאתה", "תעדכני אותי כשאת", "tell me when you", "let me know when you"])
     }
 
     /// How a short correction to Kite starts ("לא, ההוא", "דווקא השני").
@@ -208,6 +220,7 @@ public enum Addressee {
             if i + 1 < stems.count, ["לי", "לנו", "את"].contains(stems[i + 1]) { s += 1 }
         }
         if contains(n, any: desireOpeners) { s += 1 }
+        if asksToBeTold(n) || (TeachingTalk.begins(text) != nil || GuideTalk.asks(text) != nil) && s < 2 { s += 2 }
         // "שתבדוק", "שתחפש לי", "שאתה תצא": you doing something, anywhere in
         // the sentence (a long request often opens with other words).
         if stems.contains(where: { $0 == "שאתה" || ($0.count >= 5 && $0.hasPrefix("שת") && isRequestVerb(String($0.dropFirst()))) }) { s += 1 }
@@ -319,7 +332,7 @@ public enum Addressee {
         if (c.engaged || c.afterTask), isGoOn(text) { return .addressed(text) }
         if c.engaged {
             if isEnd(n) { return .endConversation }
-            if VoiceCommands.isStop(text) || (c.working && VoiceCommands.isWait(text)) { return .addressed(text) }
+            if VoiceCommands.isStop(text) || VoiceCommands.isStopWatching(text) || (c.working && VoiceCommands.isWait(text)) { return .addressed(text) }
             if onlyFillers(n), !c.awaitingAnswer { return .ignore(reason: "filler") }
             if contains(n, any: otherPersonCues) { return .ignore(reason: "talking to someone else") }
             // In a conversation the bar is lower, but room talk still is not an

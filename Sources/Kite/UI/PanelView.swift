@@ -44,8 +44,8 @@ struct PanelView: View {
                 }
             }
             Spacer()
-            iconButton("mic.fill", help: say("דבר (⌃⌥רווח)", "Talk (⌃⌥Space)"), active: model.voice.isListening) { model.toggleListening() }
-            iconButton("pencil.tip.crop.circle", help: say("סמן על המסך (⌃⌥D)", "Mark the screen (⌃⌥D)"), active: model.overlayModel.drawing) {
+            iconButton("mic.fill", help: say("דבר", "Talk") + keys(.listen), active: model.voice.isListening) { model.toggleListening() }
+            iconButton("pencil.tip.crop.circle", help: say("סמן על המסך", "Mark the screen") + keys(.draw), active: model.overlayModel.drawing) {
                 model.setDrawing(!model.overlayModel.drawing)
             }
             iconButton("clock.arrow.circlepath", help: say("היסטוריית משימות", "Task history"), active: model.showHistory) { model.showHistory.toggle() }
@@ -100,7 +100,7 @@ struct PanelView: View {
                     Button(role: .destructive) {
                         model.stop(reason: say("נעצר לבקשתך", "Stopped, as you asked"))
                     } label: {
-                        Label(say("עצור  ⌥⌘.", "Stop  ⌥⌘."), systemImage: "stop.fill")
+                        Label(say("עצור", "Stop") + keys(.stop), systemImage: "stop.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -219,10 +219,10 @@ struct TranscriptView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(say("היי! אני רואה את המסך ויכול לעבוד עליו בשבילך.", "Hi! I see the screen and can work on it for you.")).font(.callout.weight(.medium))
             Group {
-                Text(say("• כתוב או אמור מה לעשות (⌃⌥רווח לדיבור)", "• Write or say what to do (⌃⌥Space to talk)"))
-                Text(say("• ⌥⌘. או Esc פעמיים עוצרים אותי מיד", "• ⌥⌘. or Esc twice stops me at once"))
+                Text(say("• כתוב או אמור מה לעשות. האזנה:", "• Write or say what to do. Listening:") + keys(.listen))
+                Text(say("• Esc פעמיים עוצר אותי מיד. גם:", "• Esc twice stops me at once. Also:") + keys(.stop))
                 Text(say("• אם תזיז את העכבר או תקליד – אשהה", "• If you move the mouse or type, I pause"))
-                Text(say("• סמן על המסך (⌃⌥D) כדי להראות לי משהו", "• Mark the screen (⌃⌥D) to show me something"))
+                Text(say("• סמן על המסך כדי להראות לי משהו:", "• Mark the screen to show me something:") + keys(.draw))
                 Text(say("• לפני פעולות רגישות אבקש אישור", "• I ask before sensitive actions"))
             }
             .font(.caption).foregroundStyle(.secondary)

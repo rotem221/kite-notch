@@ -319,6 +319,10 @@ public final class ClaudeCodeSession: EarlyModelSession {
         messageLine([["type": "text", "text": .string(text)]])
     }
 
+    static func line(_ text: String, images: [ImagePayload]) -> String {
+        messageLine(.array([["type": "text", "text": .string(text)]] + images.map { ["type": "image", "source": ["type": "base64", "media_type": .string($0.mediaType), "data": .string($0.base64)]] }))
+    }
+
     static func messageLine(_ content: JSONValue) -> String {
         let message: JSONValue = ["type": "user", "message": ["role": "user", "content": content]]
         return message.encodedString()

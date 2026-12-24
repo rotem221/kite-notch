@@ -86,6 +86,8 @@ final class FakeInput: InputDriver {
 @MainActor
 final class FakeDelegate: AgentDelegate {
     var events: [AgentEvent] = []
+    var guides: [Ability?] = []
+    func showGuide(_ about: Ability?) { guides.append(about) }
     var decisions: [ConfirmationDecision] = []
     var confirmations: [ConfirmationRequest] = []
     var answer: String? = "blue"
@@ -96,6 +98,7 @@ final class FakeDelegate: AgentDelegate {
     var onWillPerform: ((Int) -> Void)?
     var addingWords = false
     var missed: Bool?
+    var onConfirm: (() -> Void)?
     var owners: [WindowOwner] = []
 
     /// The windows from the second reading on (something jumped in front).
@@ -114,6 +117,7 @@ final class FakeDelegate: AgentDelegate {
 
     func confirm(_ request: ConfirmationRequest) async -> ConfirmationDecision {
         confirmations.append(request)
+        onConfirm?()
         return decisions.isEmpty ? .approve : decisions.removeFirst()
     }
 

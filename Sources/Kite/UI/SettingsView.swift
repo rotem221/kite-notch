@@ -108,11 +108,12 @@ private struct GeneralSettings: View {
                 }
                 LoginItemToggle()
                 Toggle(say("הקשבה רציפה", "Keep listening"), isOn: $model.settings.alwaysListen)
+                ListenShortcutRow(model: model)
                 Toggle(say("צלילים", "Sounds"), isOn: $model.settings.soundsEnabled)
             }
             Section {
                 link(say("מה Kite זוכר", "What Kite Remembers")) { page = .memory }
-                link(say("איך זה עובד", "How It Works")) { AppDelegate.shared?.showWelcome() }
+                link(say("איך זה עובד", "How It Works")) { model.openGuide() }
                 link(say("מתקדם", "Advanced")) { page = .advanced }
                 link(say("אודות", "About")) { page = .about }
             }
@@ -439,6 +440,11 @@ private struct MemorySettings: View {
     @Bindable var model: AppModel
 
     private var about: [MemoryItem] { model.memory.items.filter { $0.kind != .lesson } }
+    /// What the user showed is always listed; of the rest, the newest.
+    private var routines: [Routine] {
+        let all = model.memory.routines
+        return all.filter(\.isTaught).reversed() + all.filter { !$0.isTaught }.suffix(8).reversed()
+    }
     private var lessons: [MemoryItem] { model.memory.items.filter { $0.kind == .lesson } }
 
     var body: some View {
@@ -456,14 +462,14 @@ private struct MemorySettings: View {
 
             Section {
                 if model.memory.routines.isEmpty { empty(say("כשתבקש משהו שוב, Kite ילך בדרך שכבר עבדה.", "When you ask for something again, Kite takes the way that worked.")) }
-                ForEach(model.memory.routines.suffix(8).reversed()) { r in
-                    row(r.request, detail: say("\(r.runs == 1 ? "פעם אחת" : "\(r.runs) פעמים") · \(Int(r.seconds.rounded())) שנ׳", "\(r.runs == 1 ? "once" : "\(r.runs) times") · \(Int(r.seconds.rounded())) sec")) {
+                ForEach(routines) { r in
+                    row(r.request, detail: r.isTaught ? say("הראית לי · \(r.steps.count) צעדים", "You showed me · \(r.steps.count) steps") : say("\(r.runs == 1 ? "פעם אחת" : "\(r.runs) פעמים") · \(Int(r.seconds.rounded())) שנ׳", "\(r.runs == 1 ? "once" : "\(r.runs) times") · \(Int(r.seconds.rounded())) sec")) {
                         model.memory.routines.removeAll { $0.id == r.id }
                         model.saveMemory()
                     }
                 }
-                if model.memory.routines.count > 8 {
-                    Text(say("ועוד \(model.memory.routines.count - 8) ישנות יותר", "and \(model.memory.routines.count - 8) older ones")).font(.caption).foregroundStyle(.secondary)
+                if model.memory.routines.count > routines.count {
+                    Text(say("ועוד \(model.memory.routines.count - routines.count) ישנות יותר", "and \(model.memory.routines.count - routines.count) older ones")).font(.caption).foregroundStyle(.secondary)
                 }
             } header: { Text(say("דרכים שעבדו", "Ways that worked")) } footer: {
                 Text(say("בקשה דומה בפעם הבאה הולכת בדרך שכבר עבדה, ומהר יותר.", "A similar request next time takes the way that worked, faster.")).font(.caption).foregroundStyle(.secondary)

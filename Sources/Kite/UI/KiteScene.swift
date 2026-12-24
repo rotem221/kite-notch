@@ -23,11 +23,14 @@ struct KiteScene: View {
     static let size = CGSize(width: 640, height: 400)
 
     enum Kind: String, CaseIterable {
-        case talk, work, approve, loop, permit, permitApps
+        case talk, text, work, tell, teach, approve, loop, permit, permitApps
         /// A moment that tells the story without motion (Reduce Motion).
         var still: Double {
             switch self {
             case .talk: 5.6
+            case .text: 4.4
+            case .tell: 7.6
+            case .teach: 4.4
             case .work: 5.4
             case .approve: 4.2
             case .loop: 0
@@ -37,6 +40,9 @@ struct KiteScene: View {
         var seconds: Double {
             switch self {
             case .talk: 7
+            case .text: 9.5
+            case .tell: 9.5
+            case .teach: 12.5
             case .work: 10
             case .approve: 8
             case .loop: 6
@@ -52,6 +58,9 @@ struct KiteScene: View {
             LinearGradient(colors: [Color(hex: "#DDF5FF"), Color(hex: "#B5D8FF"), Color(hex: "#6589FF")], startPoint: .topLeading, endPoint: .bottomTrailing)
             switch kind {
             case .talk: talk
+            case .text: selected
+            case .tell: tell
+            case .teach: teach
             case .work: work
             case .approve: approve
             case .loop: loop
@@ -255,6 +264,118 @@ struct KiteScene: View {
             rows()
         }
         .frame(maxWidth: .infinity)
+    }
+
+    // Text is marked with the person's own mouse, and changes in its place.
+    private var selected: some View {
+        let long = [say("שלום לכולם, רציתי לעדכן אתכם שהמפגש", "Hi everyone, I wanted to let you know that"),
+                    say("שתכננו ליום שלישי נדחה בסוף ליום חמישי,", "the meeting we planned for Tuesday has been"),
+                    say("באותה שעה. נתראה!", "moved to Thursday, at the same time.")]
+        let short = say("המפגש נדחה ליום חמישי, באותה שעה.", "The meeting moved to Thursday, same time.")
+        let other = say("The meeting moved to Thursday, same time.", "La reunión pasa al jueves, a la misma hora.")
+        let first = 3.7, second = 7.2
+        let lines = t < first ? long : [t < second ? short : other]
+        // The mark runs along the lines, then stays on what replaced them.
+        func marked(_ i: Int) -> Double { t < first ? ease(t, 0.35 + 0.4 * Double(i), 0.75 + 0.4 * Double(i)) : 1 }
+        let hand = t < 0.35 ? CGPoint(x: 508, y: 150) : t < 1.55 ? CGPoint(x: 508 - 290 * ease((t - 0.35).truncatingRemainder(dividingBy: 0.4), 0, 0.4), y: 150 + 30 * Double(min(2, Int((t - 0.35) / 0.4)))) : CGPoint(x: 350, y: 212)
+        return ZStack(alignment: .topLeading) {
+            window(say("מכתב (הדגמה)", "Letter (demo)"), CGRect(x: 110, y: 96, width: 420, height: 166)) {
+                VStack(alignment: .trailing, spacing: 6) {
+                    ForEach(lines.indices, id: \.self) { i in
+                        Text(lines[i]).font(.system(size: 17)).foregroundStyle(ink).lineLimit(1).fixedSize()
+                            .background(alignment: .trailing) {
+                                GeometryReader { g in blue.opacity(0.28).frame(width: g.size.width * marked(i)).frame(width: g.size.width, alignment: .trailing) }
+                            }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 22).padding(.top, 14)
+                .opacity(t < first ? 1 : t < second ? ease(t, first, first + 0.3) : ease(t, second, second + 0.3))
+            }
+            island(listening: true, working: (t > 2.7 && t < first) || (t > 6.2 && t < second))
+            if t > 2.7, t < first { message(say("כותב מחדש", "Rewriting"), ease(t, 2.7, 2.95)) }
+            if t > 6.2, t < second { message(say("מתרגם", "Translating"), ease(t, 6.2, 6.45)) }
+            mouse(hand, click: 99).opacity(1 - ease(t, 2, 2.4))
+            said(say("תקצר", "Make it shorter"), from: 1.8, to: 2.2, gone: 3.4)
+            said(say("ועכשיו באנגלית", "Now in Spanish"), from: 5.2, to: 5.8, gone: 6.9)
+        }
+    }
+
+    // A download goes on behind the person's own work; Kite says when it is done.
+    private var tell: some View {
+        let done = 6.9
+        let part = min(1, 0.32 + 0.68 * max(0, t) / done)
+        let note = say("רשימת קניות: עגבניות, בזיליקום, לחם, זיתים וגבינה.", "Shopping list: tomatoes, basil, bread, olives and cheese.")
+        let typed = String(note.prefix(Int(ease(t, 3.7, 6.7) * Double(note.count))))
+        return ZStack(alignment: .topLeading) {
+            window(say("הורדות (הדגמה)", "Downloads (demo)"), CGRect(x: 246, y: 92, width: 340, height: 128)) {
+                VStack(alignment: .trailing, spacing: 9) {
+                    HStack(spacing: 8) { Text("garden-video.mov").font(.system(size: 15, weight: .medium)); Image(systemName: "film").foregroundStyle(blue) }
+                    ZStack(alignment: .trailing) {
+                        Capsule().fill(ink.opacity(0.1)).frame(height: 8)
+                        Capsule().fill(t > done ? Color(hex: "#28A745") : blue).frame(width: 296 * part, height: 8)
+                    }
+                    Text(AppLanguage.mark + (t > done ? say("ההורדה הסתיימה", "Completed") : say("\(Int(part * 980)) מתוך 980 מ״ב", "\(Int(part * 980)) of 980 MB"))).font(.system(size: 12)).opacity(0.6)
+                }
+                .foregroundStyle(ink).padding(.horizontal, 22).padding(.top, 8)
+            }
+            window(say("פתקים (הדגמה)", "Notes (demo)"), CGRect(x: 62, y: 184, width: 330, height: 138)) {
+                Text(AppLanguage.mark + typed).font(.system(size: 15)).foregroundStyle(ink).multilineTextAlignment(.trailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.horizontal, 20).padding(.top, 8)
+            }
+            .offset(y: 30 * (1 - ease(t, 3, 3.5))).opacity(ease(t, 3, 3.5))
+            island(listening: true, working: false)
+            if t > 1.9, t < 3.4 { message(say("אגיד לך", "I’ll tell you"), ease(t, 1.9, 2.2) * (1 - ease(t, 3.1, 3.4))) }
+            card(say("ההורדה הסתיימה", "The download is done"), size: 24, at: CGPoint(x: 320, y: 128), from: done + 0.35)
+            said(say("תגיד לי כשההורדה נגמרת", "Tell me when the download is done"), from: 0.2, to: 1.4, gone: 2.4)
+        }
+    }
+
+    // The person does it once with their mouse; then Kite does it with its own.
+    private var teach: some View {
+        let shown = [2.3, 3.1, 3.9], done = [9.0, 9.6, 10.2]
+        let names = [say("דוח חדש", "New report"), say("השבוע שעבר", "Last week"), say("שמירה כ-PDF", "Save as PDF")]
+        func at(_ i: Int) -> CGPoint { CGPoint(x: 452 - 132 * Double(i), y: 178) }
+        let again = t > 6.9
+        let clicks = again ? done : shown
+        let n = clicks.count { t > $0 }
+        func path(_ times: [Double], from: CGPoint) -> CGPoint {
+            var p = from
+            for (i, c) in times.enumerated() { p = mix(p, at(i), ease(t, c - 0.5, c - 0.08)) }
+            return p
+        }
+        return ZStack(alignment: .topLeading) {
+            window(say("דוחות (הדגמה)", "Reports (demo)"), CGRect(x: 104, y: 104, width: 432, height: 196)) {
+                VStack(spacing: 18) {
+                    HStack(spacing: 12) {
+                        ForEach((0..<3).reversed(), id: \.self) { i in
+                            Text(AppLanguage.mark + names[i]).font(.system(size: 13, weight: .semibold)).foregroundStyle(i < n ? .white : ink).lineLimit(1)
+                                .frame(width: 120, height: 38)
+                                .background(i < n ? blue : blue.opacity(0.12), in: .rect(cornerRadius: 10, style: .continuous))
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Text(AppLanguage.mark + say("דוח שבועי.pdf", "Weekly report.pdf")).font(.system(size: 14, weight: .medium))
+                        Image(systemName: "doc.richtext.fill").foregroundStyle(blue)
+                    }
+                    .foregroundStyle(ink).opacity(n == 3 ? 1 : 0)
+                }
+                .padding(.top, 26)
+            }
+            island(listening: true, working: t > 8.3 && t < 10.5)
+            if t > 1.7, t < 5.7 { message(say("מסתכל ולומד", "Watching and learning"), ease(t, 1.7, 2)) }
+            if t > 8.3, t < 10.5 { message(say("מכין את הדוח", "Making the report"), ease(t, 8.3, 8.6)) }
+            if again {
+                pointer(path(done, from: CGPoint(x: 330, y: 60)), clicks: done).opacity(ease(t, 8.3, 8.5) * (1 - ease(t, 10.7, 11)))
+            } else {
+                mouse(path(shown, from: CGPoint(x: 540, y: 270)), click: shown[max(0, n - 1)]).opacity(1 - ease(t, 4.7, 5))
+            }
+            card(say("למדתי איך להכין דוח", "I learned how to make a report"), size: 21, at: CGPoint(x: 320, y: 88), from: 5.7).opacity(1 - ease(t, 6.7, 6.9))
+            card(say("הדוח מוכן", "The report is ready"), size: 23, at: CGPoint(x: 320, y: 88), from: 10.8)
+            said(say("תראה איך אני מכין דוח", "Watch how I make a report"), from: 0.2, to: 1.3, gone: 1.9)
+            said(say("סיימתי", "I’m done"), from: 4.5, to: 4.8, gone: 5.6)
+            said(say("תכין את הדוח השבועי", "Make the weekly report"), from: 7.1, to: 8, gone: 8.6)
+        }
     }
 
     private var approve: some View {

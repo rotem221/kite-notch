@@ -162,12 +162,14 @@ final class ScreenCapturer: ScreenProvider {
         return ctx.makeImage()
     }
 
-    private func encode(_ image: CGImage) throws -> ImagePayload {
+    private func encode(_ image: CGImage) throws -> ImagePayload { try Self.encode(image, quality: jpegQuality) }
+
+    static func encode(_ image: CGImage, quality: Double) throws -> ImagePayload {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw CaptureError.encodeFailed
         }
-        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: jpegQuality] as CFDictionary)
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { throw CaptureError.encodeFailed }
         return ImagePayload(base64: (data as Data).base64EncodedString(), mediaType: "image/jpeg", width: image.width, height: image.height)
     }

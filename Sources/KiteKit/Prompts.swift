@@ -26,6 +26,13 @@ public enum KiteTools {
     public static let copyScreenArea = "copy_screen_area"
     public static let press = "press"
     public static let expect = "expect"
+    public static let replaceSelection = "replace_selection"
+    public static let watchScreen = "watch_screen"
+    public static let stopWatching = "stop_watching"
+    public static let watchMe = "watch_me"
+    public static let saveWay = "save_way"
+    public static let recallWay = "recall_way"
+    public static let showGuide = "show_guide"
     /// Asked for only when a conversation gets long (`ClaudeCodeSession`).
     public static let notes = "keep_notes"
 
@@ -244,6 +251,76 @@ public enum KiteTools {
             ]
         ),
         CustomToolSpec(
+            name: replaceSelection,
+            description: "Put a new text in place of the text the user has selected (the [Selected text] you were given), in one go, line breaks included. Give only the new text itself, in the language and tone of the old one unless asked otherwise.",
+            schema: [
+                "type": "object",
+                "properties": [
+                    "text": ["type": "string"],
+                    "last": ["type": "boolean", "description": "true when this is all that was asked: Kite ends the turn by itself, no reply needed"],
+                ],
+                "required": ["text"],
+            ]
+        ),
+        CustomToolSpec(
+            name: watchScreen,
+            description: "\"Tell me when...\": Kite goes on watching a place on the screen after you end, also when other windows cover it, and tells the user when it happens (a download or a render finishes, a reply comes, a price changes). It only tells; it does nothing else. The window must stay open, on the same tab or conversation.",
+            schema: [
+                "type": "object",
+                "properties": [
+                    "event": ["type": "string", "description": "What exactly to wait for and how it will look, with how it looks now (\"a new message from Dana after her last one, 'see you at 5'\")"],
+                    "title": ["type": "string", "description": "2-4 words for the user, in their language: what is watched"],
+                    "region": ["type": "array", "items": ["type": "number"], "description": "[x0, y0, x1, y1] in the latest screenshot: the place where it will show, with some room around it. Default: the whole window in front"],
+                    "minutes": ["type": "number", "description": "How long at most (default 120)"],
+                    "last": ["type": "boolean", "description": "true when nothing else was asked: Kite says \"I'll tell you\" and ends the turn by itself"],
+                ],
+                "required": ["event", "title"],
+            ]
+        ),
+        CustomToolSpec(
+            name: stopWatching,
+            description: "Stop watching the screen, when the user no longer wants to be told.",
+            schema: ["type": "object", "properties": [:]]
+        ),
+        CustomToolSpec(
+            name: watchMe,
+            description: "The user wants to show you how they do something (\"watch how I do it\"): Kite watches what they do until they say they are done, and then gives it to you to learn. Only when they offer to show you.",
+            schema: [
+                "type": "object",
+                "properties": ["topic": ["type": "string", "description": "What they are about to show, in their words, if they said"]],
+            ]
+        ),
+        CustomToolSpec(
+            name: saveWay,
+            description: "Keep a way of doing something that the user showed you or explained step by step, to follow next time. The same name again replaces it.",
+            schema: [
+                "type": "object",
+                "properties": [
+                    "name": ["type": "string", "description": "As the user would ask for it, 2-6 words"],
+                    "also": ["type": "array", "items": ["type": "string"], "description": "Up to 4 other ways to ask for it"],
+                    "steps": ["type": "array", "items": ["type": "string"], "description": "One step each, in order; what changes each time as <what it is>. Never passwords, codes, card or ID numbers"],
+                ],
+                "required": ["name", "steps"],
+            ]
+        ),
+        CustomToolSpec(
+            name: recallWay,
+            description: "Read the steps of a way the user showed you, by its name.",
+            schema: [
+                "type": "object",
+                "properties": ["name": ["type": "string"]],
+                "required": ["name"],
+            ]
+        ),
+        CustomToolSpec(
+            name: showGuide,
+            description: "Your own short guide on the user's screen, with moving examples of what you can do and what to say. For \"what can you do?\", \"how do I use you?\", \"teach me to use you\". Nothing else to write.",
+            schema: [
+                "type": "object",
+                "properties": ["about": ["type": "string", "enum": ["all", "talk", "text", "work", "tell", "teach", "approve"], "description": "all, or one: questions, selected text, whole tasks, telling when something happens, learning by watching, approvals and stopping"]],
+            ]
+        ),
+        CustomToolSpec(
             name: lookCamera,
             description: "Look through the Mac's camera: shows the user a camera window with a short countdown, then returns a photo. Use it when the user shows you something (\"תקרא מה שאני מראה לך\", a page, a note, an object) or asks you to look at them.",
             schema: [
@@ -369,7 +446,7 @@ public enum SystemPrompt {
         - Speech reaches you through speech recognition: words may be misheard (\(say("\"אימייל\" for \"ג'ימייל\"", "\"kite\" as \"kate\""))). Names and terms in another language suffer most: they come out as similar-sounding letters or words of the language spoken (\(say("\"IPL הרץ\" or \"אייטי אלרט\" for \"IT Alert\"", "\"eye tea a lert\" for \"IT Alert\""))). Say such words aloud to yourself and look for what sounds like them on the screen (subjects, folders, senders, file names); do not search for the misheard spelling, and do not ask how it is written before you have looked. Sentences may arrive while the user is still talking ("[The user is still speaking…]" repeats everything said so far), and some words may be meant for someone else in the room or dictated into another app (a chat, an AI app, a document: the words appear there on the screen, often talking about you as "he"). Work starts on the first words, while the user is still talking; when what you hear is not for you, reply "-" and do nothing.
 
         What you have
-        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, choose_menu (a menu-bar item in one step), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), annotate (marks on the screen), draw (a picture, drawn live) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
+        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, choose_menu (a menu-bar item in one step), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), replace_selection (a new version of the text the user selected), watch_screen (tell them later, when something happens on the screen), watch_me / save_way / recall_way (learn how they do something by watching them), annotate (marks on the screen), draw (a picture, drawn live) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
         - The internet: you can find out anything you do not know yourself.
         - Memory: a "[Kite memory]" block may come with a request, with lessons and paths that worked before. Keep what you learn (a fix, a correction, a preference, a fact about the user) with remember, quietly.
         - Skills you already have: any app or site, drawing, formatting text, filling forms, moving windows and files, comparing and booking up to the payment point, research, long jobs over many items.
@@ -454,7 +531,7 @@ public enum VoiceCommands {
     /// A short utterance (up to 3 words) that contains a stop word.
     /// "תפסיק להקשיב" / "תפסיק להסתכל" are not a stop of the task.
     public static func isStop(_ text: String) -> Bool {
-        if isStopListening(text) || isStopLooking(text) { return false }
+        if isStopListening(text) || isStopLooking(text) || isStopWatching(text) { return false }
         let w = words(text)
         return !w.isEmpty && w.count <= 3 && w.contains(where: stopWords.contains)
     }
@@ -474,6 +551,12 @@ public enum VoiceCommands {
     public static func isStopLooking(_ text: String) -> Bool {
         says(text, any: ["להסתכל", "אל תסתכל", "אל תסתכלי", "לראות את המסך", "תעצום עיניים", "stop looking", "don't look", "dont look"])
             && !says(text, any: ["תתחיל להסתכל", "תמשיך להסתכל", "אפשר להסתכל", "start looking"])
+    }
+
+    /// "תפסיק לעקוב", "לא צריך להגיד לי": no more waiting for something on the screen.
+    public static func isStopWatching(_ text: String) -> Bool {
+        let w = words(text)
+        return w.count <= 6 && says(text, any: ["תפסיק לעקוב", "תפסיקי לעקוב", "אל תעקוב", "תפסיק לחכות", "תפסיקי לחכות", "stop watching", "stop waiting"])
     }
 
     /// "אפשר להסתכל", "תסתכל", "תמשיך": looking again.
@@ -507,7 +590,7 @@ public enum VoiceCommands {
     static let notHolding: Set<String> = ["תשכח", "תשכחי", "תדאג", "תדאגי", "forget", "worry"]
 
     public static func holdsHands(_ text: String) -> Hold? {
-        if isStopListening(text) || isStopLooking(text) { return nil }
+        if isStopListening(text) || isStopLooking(text) || isStopWatching(text) { return nil }
         if isStop(text) { return .strong }
         if isWait(text) { return .soft }
         let w = Array(words(text).suffix(3))

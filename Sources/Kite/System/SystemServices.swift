@@ -63,16 +63,42 @@ final class ActivityMonitor {
 final class HotKeyCenter {
     static let shared = HotKeyCenter()
     private var handlers: [UInt32: () -> Void] = [:]
-    private var refs: [EventHotKeyRef] = []
+    private var refs: [UInt32: EventHotKeyRef] = [:]
     private var installed = false
 
-    func register(id: UInt32, keyCode: Int, modifiers: Int, handler: @escaping () -> Void) {
+    /// False when macOS refused it.
+    @discardableResult
+    func register(id: UInt32, _ shortcut: KeyShortcut, handler: @escaping () -> Void) -> Bool {
         installIfNeeded()
-        handlers[id] = handler
+        unregister(id)
         var ref: EventHotKeyRef?
         let hkID = EventHotKeyID(signature: OSType(0x4B49_5445), id: id)
-        let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hkID, GetApplicationEventTarget(), 0, &ref)
-        if status == noErr, let ref { refs.append(ref) }
+        let status = RegisterEventHotKey(UInt32(shortcut.key), UInt32(shortcut.modifiers.carbon), hkID, GetApplicationEventTarget(), 0, &ref)
+        guard status == noErr, let ref else { return false }
+        refs[id] = ref
+        handlers[id] = handler
+        return true
+    }
+
+    private func unregister(_ id: UInt32) {
+        if let ref = refs.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
+        handlers[id] = nil
+    }
+
+    /// Lets go of all of them (before new ones, or while one is being chosen).
+    func unregisterAll() {
+        for id in Array(refs.keys) { unregister(id) }
+    }
+
+    /// Shortcuts macOS itself uses now (Spotlight, the keyboard language…).
+    static func takenByMac() -> Set<KeyShortcut> {
+        var list: Unmanaged<CFArray>?
+        guard CopySymbolicHotKeys(&list) == noErr, let all = list?.takeRetainedValue() as? [[String: Any]] else { return [] }
+        return Set(all.compactMap { entry in
+            guard entry[kHISymbolicHotKeyEnabled as String] as? Bool == true, let key = entry[kHISymbolicHotKeyCode as String] as? Int,
+                  let mods = entry[kHISymbolicHotKeyModifiers as String] as? Int, key != 0xFFFF else { return nil }
+            return KeyShortcut(key, .init(carbon: mods))
+        })
     }
 
     fileprivate func fire(_ id: UInt32) { handlers[id]?() }
@@ -91,7 +117,16 @@ final class HotKeyCenter {
         }, 1, &spec, nil, nil)
     }
 
-    enum ID: UInt32 { case stop = 1, voice, panel, draw }
+}
+
+extension KeyShortcut.Modifiers {
+    private static let pairs: [(KeyShortcut.Modifiers, Int, NSEvent.ModifierFlags)] = [
+        (.control, controlKey, .control), (.option, optionKey, .option), (.shift, shiftKey, .shift), (.command, cmdKey, .command),
+    ]
+    var carbon: Int { Self.pairs.filter { contains($0.0) }.reduce(0) { $0 | $1.1 } }
+    var flags: NSEvent.ModifierFlags { Self.pairs.filter { contains($0.0) }.reduce(into: []) { $0.insert($1.2) } }
+    init(carbon: Int) { self = Self.pairs.filter { carbon & $0.1 != 0 }.reduce(into: []) { $0.insert($1.0) } }
+    init(_ flags: NSEvent.ModifierFlags) { self = Self.pairs.filter { flags.contains($0.2) }.reduce(into: []) { $0.insert($1.0) } }
 }
 
 // MARK: - Permissions
@@ -252,3 +287,36 @@ enum FrontApp {
         return RiskContext(frontmostBundleID: app?.bundleIdentifier, frontmostAppName: app?.localizedName)
     }
 }
+
+#if KITE_TEST_HOOKS
+extension HotKeyCenter {
+    /// Registers the shortcuts, sends the event macOS sends for each (no key
+    /// is pressed), and prints what ran.
+    static func check() -> Never {
+        let center = HotKeyCenter.shared
+        var ran: [String] = []
+        func send(_ id: UInt32) {
+            var event: EventRef?
+            var hkID = EventHotKeyID(signature: OSType(0x4B49_5445), id: id)
+            CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kEventHotKeyPressed), 0, 0, &event)
+            SetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), MemoryLayout<EventHotKeyID>.size, &hkID)
+            SendEventToEventTarget(event, GetApplicationEventTarget())
+        }
+        for (i, action) in ShortcutAction.allCases.enumerated() {
+            let ok = center.register(id: UInt32(i + 1), action.original) { ran.append(action.rawValue) }
+            print(action.rawValue, action.original.title, ok ? "registered" : "refused")
+        }
+        let mac = takenByMac()
+        print("macOS uses:", mac.count, "of them ⌃⌥Space:", mac.contains(KeyShortcut(KeyShortcut.space, [.control, .option])), "a default of Kite:", ShortcutAction.allCases.filter { mac.contains($0.original) }.map(\.rawValue))
+        for i in ShortcutAction.allCases.indices { send(UInt32(i + 1)) }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        print("ran:", ran)
+        ran = []
+        center.unregisterAll()
+        send(1)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        print("after letting go:", ran)
+        exit(0)
+    }
+}
+#endif

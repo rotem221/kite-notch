@@ -54,10 +54,10 @@ struct LiveBrain {
                 if case .call = part { count += 1; first = first ?? Date().timeIntervalSince(start) }
             }
             let end = Date().timeIntervalSince(start)
-            print(String(format: "LIVE turn %d: first action %.2f s, end %.2f s, early %d of %d", turn, first ?? -1, end, count, reply.toolCalls.count))
+            print(String(format: "LIVE turn %d: first action %.2f s, end %.2f s, early %d of %d", turn, first ?? -1, end, count, reply.toolCalls.count), count == 0 ? reply.text.joined(separator: " ") : "")
             #expect(count == reply.toolCalls.count && count > 0)
             #expect((first ?? end) < end)
-            input = TurnInput(toolResults: reply.toolCalls.map { .text($0, "OK") }, userText: ["Now do the same again with the name Yossi and the city Eilat (select the old text in each field first)."])
+            input = TurnInput(toolResults: reply.toolCalls.map { .text($0, "OK") }, userText: ["Now do the same again with the name \(["Yossi", "Noa", "Avi", "Dana"][turn - 1]) and the city \(["Eilat", "Yavne", "Acre", "Haifa"][turn - 1]) (select the old text in each field first)."])
         }
     }
 }

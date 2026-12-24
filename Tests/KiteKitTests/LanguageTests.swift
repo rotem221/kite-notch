@@ -9,14 +9,14 @@ import Testing
     static func hebrew(_ s: some StringProtocol) -> Bool { s.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) } }
 
     /// Files whose Hebrew is what people say to Kite, or names it listens for.
-    static let heard: Set<String> = ["Addressee.swift", "Memory.swift", "RequestTier.swift", "RoomTalk.swift", "SpeechIntent.swift", "Utterance.swift", "Voice.swift", "Language.swift", "Prompts.swift"]
+    static let heard: Set<String> = ["Addressee.swift", "Memory.swift", "RequestTier.swift", "RoomTalk.swift", "SpeechIntent.swift", "GuideTalk.swift", "Teaching.swift", "Utterance.swift", "Voice.swift", "Language.swift", "Prompts.swift"]
     /// Lines of words Kite recognises, in files that also show texts.
     static let recognised = ["let done = [", "let refused = [", "(כיבוי|", "let starts = [", "says([", "hasPrefix(", "tag(\"he-IL\")", "\"מחק\", \"מחיקה\", \"רוקן\"", "\"K\": \"כ\"", "\"S\": \"ס\"", "\"P\": \"פ\"", "\"A\": \"א\"", #"(#"("#, "\\u{200F}", "|לשל|שלם|", "|שליח|לשלוח|", "|מחיק|למחוק|"]
 
     /// No text on the screen is in Hebrew alone, and no English text has Hebrew in it.
     @Test func everyTextIsInBothLanguages() throws {
         var missing: [String] = [], mixed: [String] = []
-        let files = FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        let files = FileManager.default.enumerator(at: Self.sources, includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" && $0.lastPathComponent != "QuietChecks.swift" } // made-up words of a check, not in the app
         #expect(files.count > 40)
         for file in files {
             let name = file.lastPathComponent

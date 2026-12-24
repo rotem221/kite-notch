@@ -10,13 +10,17 @@ enum Reel {
     static let fps = 15.0
 
     static func render(to folder: String) {
-        for scene in KiteScene.Kind.allCases {
+        // `--only text,tell`: these scenes alone.
+        let args = CommandLine.arguments
+        let only = args.firstIndex(of: "--only").flatMap { $0 + 1 < args.count ? args[$0 + 1].split(separator: ",").map(String.init) : nil }
+        for scene in KiteScene.Kind.allCases where only?.contains(scene.rawValue) ?? true {
             let dir = URL(fileURLWithPath: folder).appendingPathComponent(scene.rawValue)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             for i in 0..<Int(scene.seconds * fps) {
                 write(KiteScene(kind: scene, t: Double(i) / fps), scale: 1.5, to: dir.appendingPathComponent(String(format: "%03d.png", i)))
             }
         }
+        guard only == nil else { return }
         write(InstallerBackground(), scale: 2, to: URL(fileURLWithPath: folder).appendingPathComponent("installer.png"))
         for dark in [false, true] {
             write(ArchitecturePicture(dark: dark), scale: 2, to: URL(fileURLWithPath: folder).appendingPathComponent("architecture\(dark ? "-dark" : "").png"))

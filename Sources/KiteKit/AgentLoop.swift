@@ -123,6 +123,15 @@ public protocol AgentDelegate: AnyObject {
     /// Long-term memory. Returns what to tell the model.
     func remember(kind: MemoryItem.Kind, text: String) -> String
     func forget(_ text: String) -> String
+    /// Watches a place on the screen after the task. Nil when it began, else why not.
+    func startWatching(event: String, title: String, region: CGRect?, minutes: Double?) async -> String?
+    func stopWatching() -> String
+    /// Watches how the user does something. Nil when it began, else why not.
+    func startTeaching(_ topic: String) -> String?
+    func saveWay(name: String, also: [String], steps: [String]) -> String
+    func recallWay(_ name: String) -> String
+    /// Opens the guide when the work ends (nil: all of it).
+    func showGuide(_ about: Ability?)
 }
 
 public struct CameraError: Error, Sendable { public let message: String; public init(_ m: String) { message = m } }
@@ -145,6 +154,12 @@ public extension AgentDelegate {
     func remember(kind: MemoryItem.Kind, text: String) -> String { "Memory is not available." }
     func riskContext(at point: CGPoint?) -> RiskContext { riskContext() }
     func forget(_ text: String) -> String { "Memory is not available." }
+    func startWatching(event: String, title: String, region: CGRect?, minutes: Double?) async -> String? { "Watching is not available." }
+    func stopWatching() -> String { "Nothing is being watched." }
+    func startTeaching(_ topic: String) -> String? { "Watching the user is not available." }
+    func saveWay(name: String, also: [String], steps: [String]) -> String { "Memory is not available." }
+    func recallWay(_ name: String) -> String { "Memory is not available." }
+    func showGuide(_ about: Ability?) {}
 }
 
 public struct AgentOptions: Sendable, Equatable {
@@ -378,6 +393,7 @@ public final class AgentLoop {
         userWords.append(text)
         wordsGiven = 0; newestSaid = "" // another sentence
         pendingInterjections.append(text)
+        selectionMayBeNew = true
     }
 
     /// The request grew: from the next model call on, another model carries on
@@ -454,6 +470,9 @@ public final class AgentLoop {
     public func run(_ userMessage: String) async -> AgentOutcome {
         guard !isRunning else { interject(userMessage); return .failed("already running") }
         userWords = [userMessage]
+        toldSelection = nil; selectionMayBeNew = false; endWith = nil
+        let extra = attachments
+        attachments = []
         putOff = nil; wordsGiven = 0; newestSaid = ""
         workTurns = 0; reviewedBeforeEnd = false; heldFinal = nil
         lastInput = ""; sameInputCount = 0
@@ -478,13 +497,15 @@ public final class AgentLoop {
             guard !displays.isEmpty else { return .failed(say("לא נמצא מסך לצילום", "No display to capture")) }
             // The picture and the list of controls are read side by side.
             async let controls = readControls()
+            async let selected = readSelection()
             let shot = try await captureActive()
             displayNote = nil // the task message describes the display as it is now
-            let list = await elementsText(controls)
+            let snap = await controls
+            let list = elementsText(snap), marked = selectionText(await selected)
             var next = TurnInput(
                 toolResults: outstanding,
-                userText: [SystemPrompt.taskMessage(userMessage, geometry: geometry!)] + [list, policy.mode == .open ? SystemPrompt.openMode : nil].compactMap { $0 },
-                images: [shot]
+                userText: [SystemPrompt.taskMessage(userMessage, geometry: geometry!)] + [list, marked, policy.mode == .open ? SystemPrompt.openMode : nil].compactMap { $0 },
+                images: extra + [shot]
             )
             for _ in 0..<options.maxSteps {
                 try checkStop()
@@ -592,6 +613,14 @@ public final class AgentLoop {
                 workTurns += 1
                 let results: [ToolResult]
                 if let done { results = done } else { results = await execute(turn.toolCalls) }
+                if let words = endWith {
+                    endWith = nil
+                    if mayEnd(results) {
+                        outstanding = results
+                        if !words.isEmpty { emit(.assistantText(words)) }
+                        return .completed(words)
+                    }
+                }
                 next = TurnInput(toolResults: results)
                 if stopRequested {
                     outstanding = results
@@ -719,7 +748,7 @@ public final class AgentLoop {
             // ("mailto:dana@…" has no "://" and is no site.)
             return !["http", "https"].contains(url.scheme?.lowercased() ?? "") || url.query != nil || url.user != nil
         }
-        return [KiteTools.press, KiteTools.chooseMenu, KiteTools.quitApp, KiteTools.requestConfirmation].contains(call.name)
+        return [KiteTools.press, KiteTools.replaceSelection, KiteTools.watchMe, KiteTools.chooseMenu, KiteTools.quitApp, KiteTools.requestConfirmation].contains(call.name)
     }
 
     /// The step put off because the user said more. Chosen again by the brain,
@@ -818,6 +847,8 @@ public final class AgentLoop {
 
     /// The results, with a fresh look when the batch changed the screen.
     private func finish(_ batch: Batch) async -> [ToolResult] {
+        // Nothing left to decide: no need to look again.
+        if endWith != nil, mayEnd(batch.results) { return batch.results }
         if options.autoScreenshotAfterBatch, batch.changedScreen, !batch.endedWithImage, !stopRequested, !batch.results.isEmpty,
            let content = try? await screenContent() {
             batch.results[batch.results.count - 1].content.append(contentsOf: content)
@@ -851,6 +882,7 @@ public final class AgentLoop {
             return (result, true)
         }
         if call.name == KiteTools.expect { return (try await expect(call), false) }
+        if call.name == KiteTools.replaceSelection { return (try await replaceSelection(call), true) }
         typedCommand = nil // a menu, another app: no longer the plain command
         let result = try await runCustomTool(call)
         if call.name == KiteTools.openApp || call.name == KiteTools.openURL { noteWorkApp() }
@@ -943,7 +975,11 @@ public final class AgentLoop {
         let img = try await captureActive()
         var out: [ResultContent] = [.image(img)]
         if let note = takeDisplayNote() { out.append(.text(note)) }
-        if let t = await elementsText() { out.append(.text(t)) }
+        let snap = await readControls()
+        if let t = elementsText(snap) { out.append(.text(t)) }
+        // (What Kite itself selects as it works is no news.)
+        if selectionMayBeNew, let t = selectionText(await elements?.selection()) { out.append(.text(t)) }
+        selectionMayBeNew = false
         // Keys and typing go to this app: if it is not the one the work is
         // in (the user may be using another app), bring the right one forward first.
         if let front = delegate?.riskContext().frontmostAppName {
@@ -965,6 +1001,63 @@ public final class AgentLoop {
         lastElementFrames = snap.elements.map(\.frame)
         guard let described = ElementText.describe(snap, geometry: geo) else { return blocks.isEmpty ? nil : blocks }
         return described + blocks
+    }
+
+    /// Pictures that go with the next request, before the screen's own.
+    public var attachments: [ImagePayload] = []
+
+    /// The selected text the brain knows of: told once, not with every look.
+    private var toldSelection: TextSelection?
+    /// The user spoke while Kite works: they may have selected another text.
+    private var selectionMayBeNew = false
+
+    private func readSelection() async -> TextSelection? { await elements?.selection() }
+
+    private func selectionText(_ marked: TextSelection?) -> String? {
+        guard let marked, marked != toldSelection else { return nil }
+        let front = delegate?.riskContext()
+        if let front, policy.isBlocked(front) { return nil }
+        toldSelection = marked
+        return marked.described(app: front?.frontmostAppName ?? "the app in front")
+    }
+
+    /// Typed over by `perform`, but in one go: line breaks stay line breaks (a
+    /// Return in a chat would send), and one ⌘Z brings the old text back.
+    private var pastingOver: TextSelection?
+
+    private func replaceSelection(_ call: ToolCall) async throws -> ToolResult {
+        let text = call.input["text"]?.stringValue ?? ""
+        guard !text.isEmpty else { throw ActionFailed(message: "Give the new text.") }
+        guard let known = toldSelection else { throw ActionFailed(message: "Nothing is selected, as far as Kite can tell. Select the text on the screen first, then type.") }
+        guard known.editable, !known.cut else { throw ActionFailed(message: "Not replaced: \(known.cut ? "the selection is too long to be replaced in one go" : "this text cannot be edited where it is"). Show the result to the user instead.") }
+        guard await elements?.selection() == known else {
+            throw ActionFailed(message: "Not replaced: that text is no longer what is selected (the user or the app changed it). Look at the screen: select it again, or show the result to the user.")
+        }
+        pastingOver = known
+        defer { pastingOver = nil }
+        let result = try await perform(.type(text), call: call)
+        guard !result.isError else { return result }
+        // Web pages and heavy apps take a moment to show it.
+        let sent = Date()
+        while text != known.text, await elements?.selection() == known {
+            guard Date().timeIntervalSince(sent) < 1.5 else {
+                throw ActionFailed(message: "Sent, but the old text still seems to be there and selected. It may still arrive: take a screenshot before anything else, and if it really did not change, show the new text to the user.")
+            }
+            try await Task.sleep(nanoseconds: 100_000_000)
+            try checkStop()
+        }
+        toldSelection = nil
+        if call.input["last"]?.boolValue == true { endWith = say("סיימתי", "Done") }
+        return .text(call, "OK, replaced.")
+    }
+
+    /// Set by a step after which there is nothing left to think about: the run
+    /// ends with these words, without another round of the brain.
+    private var endWith: String?
+
+    private func mayEnd(_ results: [ToolResult]) -> Bool {
+        !results.contains(where: \.isError) && !stopRequested && !isPaused && pendingNotes.isEmpty && pendingInterjections.isEmpty
+            && delegate?.userIsSpeaking() != true && delegate?.userIsAddingWords() != true
     }
 
     /// Where Kite's own blocks are: they are not in the screenshot, so the
@@ -1189,6 +1282,7 @@ public final class AgentLoop {
         // Pressed by its name: judged by that name, also when the app does not
         // say what is under the point.
         if let pressing, context.targetLabel == nil { context.targetLabel = pressing }
+        context.pasting = pastingOver != nil
         // Another app came to the front since the model looked (the user or
         // another program switched): the click or keys would land elsewhere.
         if !actedSinceLook, let seen = frontAtLook, let now = delegate?.riskContext().frontmostBundleID,
@@ -1336,6 +1430,12 @@ public final class AgentLoop {
             throw HeldByUser()
         }
 
+        // The approval may have taken minutes, and the user goes on working.
+        if let over = pastingOver, await elements?.selection() != over {
+            emit(.actionFinished(id: call.id, success: false, message: say("הסימון השתנה", "The selection changed")))
+            throw ActionFailed(message: "Not replaced: something else is selected now. Show the new text to the user instead, or look at the screen and select the old text again.")
+        }
+
         let started = Date()
         do {
             try await input.perform(operation(for: action, geometry: geo))
@@ -1395,7 +1495,7 @@ public final class AgentLoop {
         case .scroll(let dir, let amount, let at, let mods):
             return .scroll(direction: dir, amount: amount, at: at.map(geo.landing) ?? cursor, modifiers: mods)
         case .type(let text):
-            return .typeText(text)
+            return pastingOver != nil ? .paste(text) : .typeText(text)
         case .key(let combo, _, let rep):
             return .key(combo, repeat: rep)
         case .holdKey(let combo, _, let d):
@@ -1646,6 +1746,43 @@ public final class AgentLoop {
 
         case KiteTools.forget:
             return .text(call, delegate?.forget(call.input["text"]?.stringValue ?? "") ?? "Not available.")
+
+        case KiteTools.watchScreen:
+            let event = (call.input["event"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !event.isEmpty else { return .text(call, "Say what to wait for.", isError: true) }
+            var region: CGRect?
+            if let n = call.input["region"]?.arrayValue?.compactMap(\.doubleValue), n.count == 4, let geo = geometry {
+                region = geo.globalRect(fromScreenshotRegion: CGRect(x: min(n[0], n[2]), y: min(n[1], n[3]), width: abs(n[2] - n[0]), height: abs(n[3] - n[1])))
+            }
+            emit(.actionStarted(id: call.id, summary: say("מתחיל לעקוב", "Starting to watch"), symbol: "eye", risk: .none))
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            let problem = await delegate.startWatching(event: event, title: call.input["title"]?.stringValue ?? "", region: region, minutes: call.input["minutes"]?.doubleValue)
+            emit(.actionFinished(id: call.id, success: problem == nil, message: nil))
+            if let problem { return .text(call, problem, isError: true) }
+            if call.input["last"]?.boolValue == true { endWith = say("אגיד לך", "I’ll tell you") }
+            return .text(call, "Kite is watching and will tell the user by itself. Do not wait for it: when nothing else was asked, end now with a few words (\(say("\"אגיד לך\"", "\"I'll tell you\"")).")
+
+        case KiteTools.stopWatching:
+            return .text(call, delegate?.stopWatching() ?? "Not available.")
+
+        case KiteTools.watchMe:
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            if let problem = delegate.startTeaching(call.input["topic"]?.stringValue ?? "") { return .text(call, problem, isError: true) }
+            endWith = ""
+            return .text(call, "Kite is watching the user now. Do nothing on the screen, and end this turn at once with \"-\". When they say they are done, you get what they did.")
+
+        case KiteTools.saveWay:
+            func texts(_ key: String) -> [String] { (call.input[key]?.arrayValue ?? []).compactMap(\.stringValue) }
+            return .text(call, delegate?.saveWay(name: call.input["name"]?.stringValue ?? "", also: texts("also"), steps: texts("steps")) ?? "Not available.")
+
+        case KiteTools.recallWay:
+            return .text(call, delegate?.recallWay(call.input["name"]?.stringValue ?? "") ?? "Not available.")
+
+        case KiteTools.showGuide:
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            delegate.showGuide(call.input["about"]?.stringValue.flatMap(Ability.init))
+            endWith = ""
+            return .text(call, "The guide opens now. End this turn at once with \"-\".")
 
         case KiteTools.openURL:
             let raw = call.input["url"]?.stringValue ?? ""

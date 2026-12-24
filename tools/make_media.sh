@@ -46,15 +46,15 @@ for l in he en; do
   (
     m="$here/docs/media"; [[ $l == en ]] && m="$m/en"
     r="$work/reel-$l" w="$work/pages-$l" c="$work/cards-$l"; mkdir -p "$m"
-    for k in talk work approve loop; do gif "$m/$k.gif" -framerate 15 -i "$r/$k/%03d.png" -vf "scale=720:-1:flags=lanczos,$palette" & done
+    for k in talk work approve text tell teach loop; do gif "$m/$k.gif" -framerate 15 -i "$r/$k/%03d.png" -vf "scale=720:-1:flags=lanczos,$palette" & done
     gif "$m/permission.gif" -framerate 15 -i "$r/permit/%03d.png" -filter_complex "scale=720:-1,fps=12,$small" &
     ffmpeg -v error -y -i "$w/picture-talk.png" -frames:v 1 -update 1 -vf "scale=444:277,format=rgba,alphaextract,format=gray" "$w/mask.png"
-    page $l step-1-talk talk 7 & page $l step-2-work work 9.5 & page $l step-3-approve approve 8 &
-    still $l step-4-brain & still $l step-5-permissions &
+    page $l step-1-talk talk 7 & page $l step-2-work work 9.5 & page $l step-3-approve approve 8 & page $l step-4-more text 9.5 &
+    still $l step-5-brain & still $l step-6-permissions &
     wait
-    for n in step-1-talk step-2-work step-3-approve step-4-brain step-5-permissions; do print -r -- "file '$w/$n.mkv'"; done > "$w/list.txt"
+    for n in step-1-talk step-2-work step-3-approve step-4-more step-5-brain step-6-permissions; do print -r -- "file '$w/$n.mkv'"; done > "$w/list.txt"
     gif "$m/onboarding.gif" -f concat -safe 0 -i "$w/list.txt" -filter_complex "$small" &
-    fit "$w/step-1-talk.png" "$m/screen-talk.png" 560; fit "$w/step-4-brain.png" "$m/screen-brain.png" 560; fit "$w/step-5-permissions.png" "$m/screen-permissions.png" 560
+    fit "$w/step-1-talk.png" "$m/screen-talk.png" 560; fit "$w/step-5-brain.png" "$m/screen-brain.png" 560; fit "$w/step-6-permissions.png" "$m/screen-permissions.png" 560
     fit "$w/settings-general.png" "$m/screen-settings.png" 720; fit "$w/settings-general-dark.png" "$m/screen-settings-dark.png" 720
     cp "$w/update.png" "$m/screen-update.png"; cp "$r"/architecture{,-dark}.png "$m/"
     cp "$c/3-done-list.png" "$m/card-list.png"; cp "$c/10-table.png" "$m/card-table.png"; cp "$c/5-steps.png" "$m/card-steps.png"

@@ -31,6 +31,12 @@ public struct Routine: Codable, Sendable, Identifiable, Equatable {
     public var runs = 1
     public var failures = 0
     public var lastRun = Date()
+    /// The user showed Kite this way themselves: its steps are kept as they are.
+    public var taught: Bool?
+    /// Other words the user may ask for it with.
+    public var also: [String]?
+
+    public var isTaught: Bool { taught == true }
 
     public init(request: String, steps: [String], seconds: Double) {
         self.request = request
@@ -98,9 +104,12 @@ public enum Memory {
     public static func isSensitive(_ text: String) -> Bool {
         let t = text.lowercased()
         let words = ["סיסמ", "password", "passcode", "קוד אימות", "pin", "cvv", "כרטיס אשראי", "credit card", "iban", "חשבון בנק"]
-        if words.contains(where: { t.contains($0) }) { return true }
-        // A long run of digits (card, account, ID numbers).
-        return t.range(of: #"\d[\d\s-]{8,}\d"#, options: .regularExpression) != nil
+        return words.contains(where: { t.contains($0) }) || hasLongNumber(t)
+    }
+
+    /// A long run of digits (card, account, ID numbers).
+    public static func hasLongNumber(_ t: String) -> Bool {
+        t.range(of: #"\d[\d\s-]{8,}\d"#, options: .regularExpression) != nil
     }
 
     /// Adds or refreshes a memory. A near-duplicate of the same kind is
@@ -138,9 +147,71 @@ public enum Memory {
     /// The routine for a request like this one, if Kite has done it before.
     public static func routine(for request: String, in state: MemoryState) -> Routine? {
         state.routines
-            .map { ($0, requestSimilarity($0.request, request)) }
-            .filter { $0.1 >= 0.5 && $0.0.runs > $0.0.failures }
-            .max { $0.1 < $1.1 }?.0
+            .map { ($0, likeness($0, request)) }
+            .filter { $0.1 >= 0.5 && ($0.0.isTaught || $0.0.runs > $0.0.failures) }
+            // What the user showed goes before what Kite found by itself.
+            .max { ($0.0.isTaught ? 1 : 0, $0.1) < ($1.0.isTaught ? 1 : 0, $1.1) }?.0
+    }
+
+    static func likeness(_ r: Routine, _ request: String) -> Double {
+        ([r.request] + (r.also ?? [])).map { max(requestSimilarity($0, request), r.isTaught && holds($0, in: request) ? 0.75 : 0) }.max() ?? 0
+    }
+
+    /// Every word of the name of a taught way is in the request, in any form:
+    /// "להוציא דוח השקיה" in "תוציא לי את הדוח השבועי של ההשקיה".
+    static func holds(_ name: String, in request: String) -> Bool {
+        let words = keywords(name), said = keywords(request)
+        return words.count >= 2 && words.allSatisfy { w in said.contains { sameWord(w, $0) } }
+    }
+
+    /// The same Hebrew word with other letters before it (ה, ל, ב, ת…).
+    static func sameWord(_ a: String, _ b: String) -> Bool {
+        if a == b { return true }
+        let end = zip(a.reversed(), b.reversed()).prefix { $0 == $1 }.count
+        guard end >= 3 else { return false }
+        return [a.dropLast(end), b.dropLast(end)].allSatisfy { $0.count <= 3 && $0.allSatisfy("הלבשומכתנ".contains) }
+    }
+
+    // MARK: Ways the user showed
+
+    static let maxTaughtSteps = 40
+
+    /// Keeps a way the user showed. The same one shown again takes its place.
+    /// Returns nil when it is kept, else why not.
+    public static func teach(_ state: inout MemoryState, name: String, also: [String], steps: [String]) -> String? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let steps = steps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard name.count >= 2, name.count <= 100 else { return "Give it a short name." }
+        guard !steps.isEmpty else { return "Give the steps." }
+        guard steps.count <= maxTaughtSteps, steps.allSatisfy({ $0.count <= 400 }) else { return "Too long: at most \(maxTaughtSteps) steps of 400 characters." }
+        guard !([name] + also + steps).contains(where: hasLongNumber) else { return "Not kept: it holds a long number (a card, an account, an ID). Write <what it is> instead." }
+        var r = Routine(request: name, steps: steps, seconds: 0)
+        r.taught = true
+        r.runs = 0
+        r.also = Array(also.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty && $0.count <= 100 }.prefix(6))
+        state.routines.removeAll { $0.isTaught && ($0.request == name || requestSimilarity($0.request, name) >= 0.8) }
+        state.routines.append(r)
+        return nil
+    }
+
+    public static func taught(_ name: String, in state: MemoryState) -> Routine? {
+        let all = state.routines.filter(\.isTaught)
+        return all.first { $0.request == name } ?? all.map { ($0, likeness($0, name)) }.filter { $0.1 > 0 }.max { $0.1 < $1.1 }?.0
+    }
+
+    /// Only the names, for the system prompt; the steps come when needed.
+    public static func taughtNames(_ state: MemoryState) -> String? {
+        let names = state.routines.filter(\.isTaught).sorted { $0.lastRun > $1.lastRun }.prefix(40).map { "\"\($0.request)\"" }
+        guard !names.isEmpty else { return nil }
+        return "The user showed you how they do these; when a request is one of them, follow their way (its steps come with the request, or read them with \(KiteTools.recallWay)): " + names.joined(separator: ", ")
+    }
+
+    static func numbered(_ steps: [String]) -> String {
+        steps.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
+    }
+
+    public static func way(_ r: Routine) -> String {
+        "The user showed you how they do this (\"\(r.request)\"). Their way:\n\(numbered(r.steps))\nDo it their way, in this order, in as few blocks as you can, with this request's own details in place of <...>; look at the screen as always, and adapt if it differs. What needs approval still needs it."
     }
 
     /// Learns from a finished request: success keeps the fastest working path;
@@ -162,6 +233,12 @@ public enum Memory {
             if cleaned.last != s { cleaned.append(s) }
         }
         cleaned = Array(cleaned.prefix(14))
+        // The way the user showed stays theirs: only the count changes.
+        if let i = state.routines.firstIndex(where: { $0.isTaught && likeness($0, request) >= 0.5 }) {
+            state.routines[i].lastRun = Date()
+            if success { state.routines[i].runs += 1; state.routines[i].seconds = seconds } else { state.routines[i].failures += 1 }
+            return
+        }
         if let i = state.routines.firstIndex(where: { requestSimilarity($0.request, request) >= 0.5 }) {
             state.routines[i].lastRun = Date()
             if success {
@@ -177,7 +254,7 @@ public enum Memory {
         } else if success, !cleaned.isEmpty {
             state.routines.append(Routine(request: request, steps: cleaned, seconds: seconds))
             if state.routines.count > maxRoutines {
-                state.routines.sort { $0.lastRun > $1.lastRun }
+                state.routines.sort { ($0.isTaught ? 1 : 0, $0.lastRun) > ($1.isTaught ? 1 : 0, $1.lastRun) }
                 state.routines.removeLast(state.routines.count - maxRoutines)
             }
         }
@@ -209,8 +286,10 @@ public enum Memory {
             let lines: [String] = lessons.map { "- " + $0.text }
             parts.append("Lessons from your earlier mistakes (apply them):\n" + lines.joined(separator: "\n"))
         }
-        if let r = routine(for: request, in: state) {
-            let steps = r.steps.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
+        if let r = routine(for: request, in: state), r.isTaught {
+            parts.append(way(r))
+        } else if let r = routine(for: request, in: state) {
+            let steps = numbered(r.steps)
             parts.append("You have done a request like this \(r.runs) time(s) (\"\(r.request)\"), fastest in \(Int(r.seconds.rounded())) s. The path that worked:\n\(steps)\nGo straight down this path (batch the steps, skip exploring), still checking the screen; use this request's own details (names, numbers, text), and adapt if the screen differs.")
         }
         return parts.isEmpty ? nil : "[Kite memory]\n" + parts.joined(separator: "\n\n")

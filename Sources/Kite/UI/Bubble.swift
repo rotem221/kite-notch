@@ -355,7 +355,7 @@ struct NotchView: View {
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("notch")) } action: { state.islandRect = $0 }
         .contextMenu { menuItems }
-        .help(say("לחיצה לכתיבה · לחיצה ימנית לתפריט · ⌥⌘. לעצירה", "Click to type · right-click for the menu · ⌥⌘. to stop"))
+        .help(say("לחיצה לכתיבה · לחיצה ימנית לתפריט · לעצירה:", "Click to type · right-click for the menu · to stop:") + keys(.stop))
     }
 
     private var glowMode: NotchGlow.Mode {
@@ -372,7 +372,7 @@ struct NotchView: View {
         if model.isPaused {
             circleButton("play.fill", say("המשך", "Continue"), tint: Color(hex: "#3A7BFF"), fg: .white) { model.togglePause() }
         }
-        circleButton("stop.fill", model.isPaused ? say("עצור", "Stop") : say("עצור (⌥⌘.)", "Stop (⌥⌘.)"), tint: .white, fg: .black) { model.stop(reason: say("נעצר", "Stopped")) }
+        circleButton("stop.fill", model.isPaused ? say("עצור", "Stop") : say("עצור", "Stop") + keys(.stop), tint: .white, fg: .black) { model.stop(reason: say("נעצר", "Stopped")) }
     }
 
     /// The sound meter (or a muted microphone); under the pointer, the
@@ -409,6 +409,12 @@ struct NotchView: View {
         Button(say("סמן על המסך", "Mark the Screen"), systemImage: "pencil.tip") { model.setDrawing(!model.overlayModel.drawing) }
         if model.isRunning {
             Button(model.isPaused ? say("המשך", "Continue") : say("השהה", "Pause"), systemImage: model.isPaused ? "play" : "pause") { model.togglePause() }
+        }
+        if model.teaching {
+            Button(say("סיימתי להראות", "Done Showing"), systemImage: "checkmark") { model.endTeaching() }
+        }
+        if !model.watching.isEmpty {
+            Button(say("הפסק לעקוב: \(model.watching.joined(separator: ", "))", "Stop Watching: \(model.watching.joined(separator: ", "))"), systemImage: "eye.slash") { _ = model.stopWatching() }
         }
         Divider()
         Button(say("היסטוריה ופעולות", "History and Actions"), systemImage: "sidebar.right") { model.panel?.toggle() }
@@ -450,6 +456,7 @@ struct NotchView: View {
                         switch model.workState {
                         case .working, .correcting: WorkingDots()
                         case .listening: Image(systemName: "waveform").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
+                        case .learning: Image(systemName: "eye").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
                         case .stopping: Image(systemName: "hand.raised.fill").font(.system(size: 11, weight: .semibold))
                         default: EmptyView()
                         }
@@ -462,7 +469,7 @@ struct NotchView: View {
                     }
                 }
                 .contentShape(Rectangle())
-                .onTapGesture { model.setBubbleExpanded(true, focus: true) }
+                .onTapGesture { if model.teaching { model.endTeaching() } else { model.setBubbleExpanded(true, focus: true) } }
             }
         }
         .foregroundStyle(black ? Color.white : Color.primary)

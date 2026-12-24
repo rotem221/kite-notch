@@ -78,6 +78,7 @@ enum NotchDemo {
         shot("05-step") { running($0); $0.hearing = true }
         shot("06-adjusting") { running($0); $0.correcting = true }
         shot("06b-stopping") { running($0); $0.handsHeld = true }
+        shot("06c-learning") { $0.teaching = true }
         shot("07-yielding") { running($0); $0.userYielding = true }
         shot("08-paused") { running($0); $0.isPaused = true }
         shot("09-approve") {

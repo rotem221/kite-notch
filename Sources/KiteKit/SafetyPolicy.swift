@@ -45,6 +45,8 @@ public struct RiskContext: Sendable, Equatable {
     public var frontmostAppName: String?
     /// The name of the button or link under a click (from Accessibility), if known.
     public var targetLabel: String?
+    /// The text goes in with one ⌘V: its line breaks are not Return.
+    public var pasting = false
 
     public init(frontmostBundleID: String? = nil, frontmostAppName: String? = nil, targetLabel: String? = nil) {
         self.frontmostBundleID = frontmostBundleID
@@ -184,7 +186,7 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
             if hasReturn, let id = context.frontmostBundleID, Self.terminalApps.contains(id) {
                 r.raise(.dangerous, say("הקלדה עם Enter במסוף מריצה פקודה", "Typing with Enter in Terminal runs a command"))
             }
-            if hasReturn, let id = context.frontmostBundleID, Self.chatApps.contains(id) {
+            if hasReturn, !context.pasting, let id = context.frontmostBundleID, Self.chatApps.contains(id) {
                 r.raise(.sensitive, say("הקלדה עם Enter ב־\(appName) שולחת את ההודעה", "Typing with Enter in \(appName) sends the message"))
             }
         default:

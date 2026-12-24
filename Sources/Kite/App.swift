@@ -22,6 +22,37 @@ enum Main {
             print(Updater.isOurs(URL(fileURLWithPath: CommandLine.arguments[i + 1]), team: CommandLine.arguments[i + 2]) ? "accepted" : "refused")
             exit(0)
         }
+        if let i = CommandLine.arguments.firstIndex(of: "--watch-check") {
+            let rest = Array(CommandLine.arguments[(i + 1)...])
+            ScreenWatcher.check(stride(from: 0, to: rest.count - 1, by: 2).compactMap { n in UInt32(rest[n]).map { ($0, rest[n + 1]) } })
+        }
+        if CommandLine.arguments.contains("--clipboard-check") {
+            Task { await QuietChecks.clipboard(); exit(0) }
+            RunLoop.main.run()
+        }
+        if CommandLine.arguments.contains("--teach-check") {
+            _ = NSApplication.shared
+            QuietChecks.teach()
+            exit(0)
+        }
+        if CommandLine.arguments.contains("--tour-check") {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+            Task { await QuietChecks.tour(); exit(0) }
+            NSApplication.shared.run()
+        }
+        if CommandLine.arguments.contains("--choose-check") {
+            NSApplication.shared.setActivationPolicy(.accessory)
+            Task { await QuietChecks.choose(); exit(0) }
+            NSApplication.shared.run()
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--selection-check"), CommandLine.arguments.indices.contains(i + 1) {
+            QuietChecks.selection(of: pid_t(CommandLine.arguments[i + 1]) ?? 0)
+            exit(0)
+        }
+        if CommandLine.arguments.contains("--shortcut-check") {
+            _ = NSApplication.shared
+            HotKeyCenter.check()
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--notch-demo"), CommandLine.arguments.indices.contains(i + 1) {
             _ = NSApplication.shared
             NotchDemo.render(to: CommandLine.arguments[i + 1])
@@ -84,13 +115,18 @@ enum Main {
         let moments: [(String, Updater.Phase)] = [("downloading", .downloading(0.42)), ("installing", .installing), ("failed", .failed(Updater.Problem.download.errorDescription!))]
         for (name, moment) in moments { shots.append(("update-\(name)", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: nil, notes: nil, moment: moment, later: {}, close: {})))) }
         shots.append(("update-done", NSSize(width: UpdatePromptView.width, height: 102), AnyView(UpdatePromptView(model: model, version: nil, notes: nil, updated: .init(version: "1.1.0", news: say("הדרכה ברורה להרשאות", "Clearer permissions guide")), later: {}, close: {}))))
-        shots.append(("step-6-all-given", page, welcome(.permissions)))
+        shots.append(("step-7-all-given", page, welcome(.permissions)))
+        for a in Ability.allCases {
+            let state = TourState()
+            state.at = Ability.allCases.firstIndex(of: a)!
+            shots.append(("tour-\(a)", TourView.size, AnyView(TourView(state: state, open: true))))
+        }
         shots.append(("greeting", GreetingView.size, AnyView(GreetingView(finished: true) {})))
         shots.append(("panel", NSSize(width: 380, height: 560), AnyView(PanelView(model: model).inLanguage(of: model))))
         shots.append(("kite-in-hebrew-window", NSSize(width: 120, height: 100), AnyView(KiteShape().fill(.blue).environment(\.layoutDirection, AppLanguage.current.direction))))
         for dark in [false, true] {
             for (name, size, view) in shots where !dark || name.hasPrefix("step") || name.hasPrefix("settings") {
-                Permissions.drawAllGiven = name == "step-6-all-given"
+                Permissions.drawAllGiven = name == "step-7-all-given"
                 let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
                 host.frame = NSRect(origin: .zero, size: size)
                 let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -156,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// no other program can hand Kite a task through its launch arguments.
     /// `--dry-run` shows actions without performing them for this launch only;
     /// `--task "<text>"` starts a task right away (for scripts and checks);
-    /// `--listen` starts listening right away, as if ⌃⌥Space was pressed
+    /// `--listen` starts listening right away, as if the shortcut was pressed
     /// (`--hands-free` keeps the conversation going).
     private func runLaunchTask() {
         let args = CommandLine.arguments
@@ -283,6 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         SessionFactory.dropWarm(quitting: true)
         model.stop(reason: say("יציאה", "Quit"))
+        model.returnClipboard()
         model.saveTasks()
     }
 
@@ -314,20 +351,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = mainMenu()
         let menu = NSMenu()
         menu.addItem(item(say("הצג או מזער את Kite", "Show or Minimize Kite"), "", []) { [weak self] in self?.model.pillMinimized.toggle() })
-        menu.addItem(item(say("שוחח עם Kite", "Chat with Kite"), "k", [.control, .option]) { [weak self] in self?.model.setBubbleExpanded(true, focus: true) })
+        menu.addItem(item(say("שוחח עם Kite", "Chat with Kite"), .write) { [weak self] in self?.model.setBubbleExpanded(true, focus: true) })
         menu.addItem(item(say("פאנל מלא", "Full Panel"), "", []) { [weak self] in self?.panel.toggle() })
-        menu.addItem(item(say("דבר", "Talk"), " ", [.control, .option]) { [weak self] in self?.model.toggleListening() })
-        menu.addItem(item(say("מצב סימון על המסך", "Mark the Screen"), "d", [.control, .option]) { [weak self] in
+        menu.addItem(item(say("הפעל או כבה האזנה", "Turn Listening On or Off"), .listen) { [weak self] in self?.model.switchListening() })
+        menu.addItem(item(say("מצב סימון על המסך", "Mark the Screen"), .draw) { [weak self] in
             guard let self else { return }
             self.model.setDrawing(!self.model.overlayModel.drawing)
         })
         menu.addItem(item(say("נקה סימונים", "Clear Marks"), "", []) { [weak self] in self?.model.clearMarks() })
         menu.addItem(.separator())
-        menu.addItem(item(say("עצור", "Stop"), ".", [.command, .option]) { [weak self] in self?.model.stop(reason: say("נעצר מהתפריט", "Stopped from the menu")) })
+        menu.addItem(item(say("עצור", "Stop"), .stop) { [weak self] in self?.model.stop(reason: say("נעצר מהתפריט", "Stopped from the menu")) })
         menu.addItem(item(say("משימה חדשה", "New Task"), "", []) { [weak self] in self?.model.newTask(); self?.model.setBubbleExpanded(true, focus: true) })
         menu.addItem(.separator())
         menu.addItem(item(say("הגדרות…", "Settings…"), ",", [.command]) { [weak self] in self?.showSettings() })
-        menu.addItem(item(say("איך זה עובד…", "How It Works…"), "", []) { [weak self] in self?.showWelcome() })
+        menu.addItem(item(say("איך זה עובד…", "How It Works…"), "", []) { [weak self] in self?.model.openGuide() })
         menu.addItem(item(say("צא מ-Kite", "Quit Kite"), "q", [.command]) { NSApp.terminate(nil) })
         dockMenu = menu
     }
@@ -394,6 +431,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return item
     }
 
+    private func item(_ title: String, _ shortcut: ShortcutAction, action: @escaping () -> Void) -> NSMenuItem {
+        let key = model.settings.shortcut(shortcut)
+        return item(title, key.menuKey, key.modifiers.flags, action: action)
+    }
+
     @objc private func runMenuItem(_ sender: NSMenuItem) {
         (sender.representedObject as? MenuHandler)?.action()
     }
@@ -401,20 +443,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Hot keys
 
     private func setUpHotKeys() {
+        model.shortcutsChanged = { [weak self] in
+            self?.registerHotKeys()
+            self?.buildMenus()
+        }
+        registerHotKeys()
+    }
+
+    private func registerHotKeys() {
         let hk = HotKeyCenter.shared
-        hk.register(id: HotKeyCenter.ID.stop.rawValue, keyCode: kVK_ANSI_Period, modifiers: cmdKey | optionKey) { [weak self] in
-            self?.model.stop(reason: say("נעצר (⌥⌘.)", "Stopped (⌥⌘.)"))
+        hk.unregisterAll()
+        guard !model.choosingShortcut else { return }
+        for (id, action) in ShortcutAction.allCases.enumerated() {
+            hk.register(id: UInt32(id + 1), model.settings.shortcut(action)) { [weak self] in self?.run(action) }
         }
-        hk.register(id: HotKeyCenter.ID.voice.rawValue, keyCode: kVK_Space, modifiers: controlKey | optionKey) { [weak self] in
-            self?.model.toggleListening()
-        }
-        hk.register(id: HotKeyCenter.ID.panel.rawValue, keyCode: kVK_ANSI_K, modifiers: controlKey | optionKey) { [weak self] in
-            guard let model = self?.model else { return }
-            model.setBubbleExpanded(!model.bubbleExpanded || !(self?.bubble.panel.isKeyWindow ?? false), focus: true)
-        }
-        hk.register(id: HotKeyCenter.ID.draw.rawValue, keyCode: kVK_ANSI_D, modifiers: controlKey | optionKey) { [weak self] in
-            guard let self else { return }
-            self.model.setDrawing(!self.model.overlayModel.drawing)
+    }
+
+    private func run(_ action: ShortcutAction) {
+        switch action {
+        case .listen: model.switchListening()
+        case .write: model.setBubbleExpanded(!model.bubbleExpanded || !bubble.panel.isKeyWindow, focus: true)
+        case .draw: model.setDrawing(!model.overlayModel.drawing)
+        case .stop: model.stop(reason: say("נעצר (⌥⌘.)", "Stopped (⌥⌘.)"))
         }
     }
 
