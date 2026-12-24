@@ -40,13 +40,13 @@ public enum TextModel {
             // Not in the bare mode, which has no web tools. Given a key, Claude
             // Code uses it and nothing else; without one it would look for the
             // person's own sign-in, so `environment()` never leaves it out.
-            var args = ["-p", prompt, "--output-format", "text", "--strict-mcp-config", "--setting-sources", "",
+            var args = ["-p", "--output-format", "text", "--strict-mcp-config", "--setting-sources", "",
                         "--disable-slash-commands", "--no-session-persistence", "--system-prompt", system, "--model", config.model]
             args += ["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"]
             if !config.effort.isEmpty { args += ["--effort", config.effort] }
             let dir = JSONFileStore.applicationSupport().directory.appendingPathComponent("side", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            return await OneShotProcess.run(executable: exe, arguments: args, directory: dir, environment: environment, timeout: timeout)
+            return await OneShotProcess.run(executable: exe, arguments: args, input: prompt, directory: dir, environment: environment, timeout: timeout)
         case .codex:
             let line = ClaudeCodeSession.line(prompt, images: images)
             let server = webTools ? CodexServer.forWeb() : .shared
@@ -90,10 +90,17 @@ extension TextModel {
 }
 
 public enum OneShotProcess {
-    public nonisolated static func run(executable: URL, arguments: [String], directory: URL, environment: [String: String], timeout: TimeInterval) async -> String? {
+    public nonisolated static func run(executable: URL, arguments: [String], input: String? = nil, directory: URL, environment: [String: String], timeout: TimeInterval) async -> String? {
         let p = Process()
         p.executableURL = executable
-        p.arguments = arguments
+        let (flags, told) = PrivatePrompt.hidden(arguments, in: directory)
+        let asked = input.flatMap { PrivatePrompt.write($0, in: directory) }
+        defer { PrivatePrompt.drop(told); PrivatePrompt.drop(asked) }
+        p.arguments = flags
+        if input != nil {
+            guard let asked, let read = try? FileHandle(forReadingFrom: asked) else { return nil }
+            p.standardInput = read
+        }
         p.currentDirectoryURL = directory
         p.environment = environment
         let out = Pipe()

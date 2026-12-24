@@ -898,7 +898,8 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
         if size == nil || size! > 512 * 1024 { FileManager.default.createFile(atPath: stderrURL.path, contents: nil) }
         let process = Process()
         process.executableURL = executable
-        process.arguments = arguments
+        let (flags, told) = PrivatePrompt.hidden(arguments, in: workingDirectory)
+        process.arguments = flags
         process.currentDirectoryURL = workingDirectory
         process.environment = env
         let stdinPipe = Pipe()
@@ -914,8 +915,10 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
         // that says nothing would hold up the answers of all the others.)
         let reader = stdoutPipe.fileHandleForReading
         let pending = LineBuffer()
+        let unread = Once()
         reader.readabilityHandler = { handle in
             let chunk = handle.availableData
+            if told != nil, unread.take() { PrivatePrompt.drop(told) }   // it speaks, or is gone: it has read it
             if chunk.isEmpty {
                 handle.readabilityHandler = nil
                 if let rest = pending.flush() { continuation.yield(rest) }
@@ -924,7 +927,7 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
             }
             for line in pending.append(chunk) { continuation.yield(line) }
         }
-        try process.run()
+        do { try process.run() } catch { PrivatePrompt.drop(told); throw error }
         return (ClaudeProcessBox(process: process, stdin: stdinPipe.fileHandleForWriting), stream)
     }
 
