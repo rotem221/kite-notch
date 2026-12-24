@@ -11,7 +11,7 @@
   /* Titles arrive word by word. */
   h2 .w{animation:word linear both;animation-timeline:view();animation-range:entry calc(var(--i)*7%) entry calc(130% + var(--i)*26%)}@keyframes word{from{opacity:0;transform:translateY(.75em) rotate(5deg)}}
   .lit .w{animation:lit linear both;animation-timeline:view();animation-range:entry calc(60% + var(--i)*7%) entry calc(130% + var(--i)*7%)}@keyframes lit{from{opacity:.22}}
-  .head p,.brains p,.source .lead,.code,.links,details{animation:up linear both;animation-timeline:view();animation-range:entry 0% entry 130%}@keyframes up{from{opacity:0;translate:0 46px}}
+  .head p,.more .film,.more li,.more>.lead,.brains p,.source .lead,.code,.links,details{animation:up linear both;animation-timeline:view();animation-range:entry 0% entry 130%}@keyframes up{from{opacity:0;translate:0 46px}}
   .four li,.source dl div,.tail li{animation:up linear both;animation-timeline:view();animation-range:entry calc(var(--n,0)*14%) entry calc(100% + var(--n,0)*22%)}
   li:nth-child(2),dl div:nth-child(2){--n:1}li:nth-child(3),dl div:nth-child(3){--n:2}li:nth-child(4),dl div:nth-child(4){--n:3}
   /* The dark and the blue parts open up to the edges. */

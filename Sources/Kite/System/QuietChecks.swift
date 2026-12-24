@@ -182,6 +182,26 @@ enum QuietChecks {
         check("no window is left", !NSApp.windows.contains { $0.isVisible && $0 is NSPanel })
     }
 
+    /// `--tour-film DIR`: the whole guide as it plays by itself, frame by frame.
+    static func tourFilm(to folder: String) async {
+        let model = AppModel(), tour = Tour.shared, fps = 15.0
+        model.settings.language = CommandLine.arguments.contains("--english") ? .english : .hebrew
+        tour.behind = true
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        model.openGuide()
+        let began = Date(), length = Ability.allCases.reduce(1.2) { $0 + $1.scene.seconds + 0.3 }
+        var n = 0
+        while Date().timeIntervalSince(began) < length {
+            if let view = tour.testWindow?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.cacheDisplay(in: view.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent(String(format: "%04d.png", n)))
+            }
+            n += 1
+            let wait = Double(n) / fps - Date().timeIntervalSince(began)
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) } else { n = Int(Date().timeIntervalSince(began) * fps) }
+        }
+    }
+
     /// `--teach-check`: made-up keys, noted as in a demonstration. No name of
     /// an app of the user's is printed.
     static func teach() {

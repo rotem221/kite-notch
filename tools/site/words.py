@@ -1,6 +1,6 @@
 """The words of the other pages: terms of use, privacy and accessibility."""
 
-updated = dict(en="Last updated: December 23, 2026", he="עודכן לאחרונה: 23 בדצמבר 2026")
+updated = dict(en="Last updated: December 24, 2026", he="עודכן לאחרונה: 24 בדצמבר 2026")
 
 docs = dict(en=dict(
 terms=dict(title="Terms of use", lead="Kite is free, it runs on your Mac, and it works with an API key of your own. This is what that means for you.", body="""
@@ -47,6 +47,9 @@ privacy=dict(title="Privacy", lead="Kite has no server and no accounts, and the 
 <h2>What the app sends, and to whom</h2>
 <ul>
 <li><b>To the brain you chose (Claude or Codex):</b> during a task, your request, pictures of the screen, the text and buttons on it, and what Kite remembers that matters for the task. Anything visible on the screen can be in the picture. It goes with your own API key, under the terms and privacy policy of Anthropic or OpenAI.</li>
+<li><b>Text you selected:</b> when you ask for something while text is selected, that text goes with the request.</li>
+<li><b>“Tell me when…”:</b> Kite looks at the window you asked about every couple of seconds, also while another window covers it, and compares the pictures on your Mac. A picture that changed goes to the brain. This ends when it happens, when you say “stop watching”, or after the time you gave (two hours if you gave none, and 10 hours at most).</li>
+<li><b>“Watch how I do it”:</b> from that moment until you say you are done, Kite notes the apps and controls you click and what you type, with small pictures where a control has no name, and sends them to the brain to learn the steps. It leaves out password fields, long numbers and the apps it never looks at. Do not show it anything secret.</li>
 <li><b>What those companies keep:</b> as their sites said in December 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">deletes what comes through an API key within 30 days</a>, and keeps it longer if it broke their rules. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">keeps its logs up to 30 days</a>. Neither trains its models on it unless you agree. Their computers may be in another country.</li>
 <li><b>Claude Code and Codex</b> are programs of those companies, and may also send them reports of their own, such as errors.</li>
 <li><b>While Kite listens:</b> the text of sentences it hears goes to that brain too, to tell whether they were meant for Kite. That can include other people in the room. Kite listens only after you turn it on.</li>
@@ -87,7 +90,7 @@ accessibility=dict(title="Accessibility", lead="This site should work for everyo
 <h2>The accessibility settings</h2>
 <p>The round button at the bottom left of every page opens them: text size, high contrast, shades of gray, highlighted links, a readable font, text spacing, no motion, a large pointer and a reading guide. Your choice is kept in your browser for the next visit.</p>
 <h2>What we checked</h2>
-<p>On December 23, 2026 we checked every page in both languages in Chrome, at the width of a computer and of a phone: names of controls, headings, color contrast, size of touch targets, keyboard use, enlarged text and reduced motion.</p>
+<p>On December 24, 2026 we checked every page in both languages in Chrome, at the width of a computer and of a phone: names of controls, headings, color contrast, size of touch targets, keyboard use, enlarged text and reduced motion.</p>
 <h2>Known limits</h2>
 <ul>
 <li>The site has not been fully tested with a screen reader, or by people with disabilities.</li>
@@ -143,6 +146,9 @@ privacy=dict(title="פרטיות", lead="ל־Kite אין שרת ואין חשב�
 <h2>מה האפליקציה שולחת, ולמי</h2>
 <ul>
 <li><b>למוח שבחרת (Claude או Codex):</b> בזמן משימה נשלחים הבקשה, תמונות של המסך, הטקסט והכפתורים שעליו, ומה ש־Kite זוכר ונוגע למשימה. כל מה שרואים על המסך יכול להיכלל בתמונה. זה עובר עם מפתח ה־API שלך, לפי התנאים ומדיניות הפרטיות של Anthropic או OpenAI.</li>
+<li><b>טקסט שסימנת:</b> כשמבקשים משהו בזמן שטקסט מסומן, הטקסט הזה נשלח עם הבקשה.</li>
+<li><b>״תגיד לי כש…״:</b> ‏Kite מסתכל על החלון שביקשת כל כמה שניות, גם כשחלון אחר מכסה אותו, ומשווה את התמונות במק. תמונה שהשתנתה נשלחת למוח. זה נגמר כשהדבר קורה, כשאומרים ״תפסיק לעקוב״, או אחרי הזמן שנקבע (שעתיים אם לא נקבע, ועד 10 שעות).</li>
+<li><b>״תראה איך אני עושה את זה״:</b> מהרגע הזה ועד שאומרים שסיימו, Kite רושם על אילו אפליקציות וכפתורים לחצו ומה הוקלד, עם תמונות קטנות כשלכפתור אין שם, ושולח את זה למוח כדי ללמוד את הצעדים. שדות סיסמה, מספרים ארוכים ואפליקציות שהוא אף פעם לא מסתכל בהן נשארים בחוץ. לא להראות לו שום דבר סודי.</li>
 <li><b>מה החברות האלה שומרות:</b> לפי האתרים שלהן בדצמבר 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">מוחקת תוך 30 יום את מה שמגיע דרך מפתח API</a>, ושומרת לזמן ארוך יותר אם הופרו הכללים שלה. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">שומרת את היומנים שלה עד 30 יום</a>. שתיהן לא מאמנות על זה מודלים בלי הסכמה שלך. המחשבים שלהן יכולים להיות במדינה אחרת.</li>
 <li><b>‏Claude Code ו־Codex</b> הן תוכנות של החברות האלה, וייתכן שהן שולחות אליהן גם דיווחים משלהן, למשל על תקלות.</li>
 <li><b>כש־Kite מקשיב:</b> גם הטקסט של משפטים שהוא שומע נשלח למוח, כדי להבין אם פנו אליו. אלה יכולים להיות גם דברים שאנשים אחרים בחדר אומרים. Kite מקשיב רק אחרי שמדליקים אותו.</li>
@@ -183,7 +189,7 @@ accessibility=dict(title="הצהרת נגישות", lead="האתר הזה צרי
 <h2>הגדרות הנגישות</h2>
 <p>הכפתור העגול משמאל למטה, בכל דף, פותח אותן: גודל טקסט, ניגודיות גבוהה, גווני אפור, הדגשת קישורים, גופן קריא, ריווח טקסט, עצירת תנועה, סמן גדול וסרגל קריאה. הבחירה נשמרת בדפדפן לביקור הבא.</p>
 <h2>מה בדקנו</h2>
-<p>ב־23 בדצמבר 2026 בדקנו את כל הדפים בשתי השפות ב־Chrome, ברוחב של מחשב ושל טלפון: שמות של כפתורים, כותרות, ניגודיות צבעים, גודל אזורי מגע, שימוש במקלדת, טקסט מוגדל והפחתת תנועה.</p>
+<p>ב־24 בדצמבר 2026 בדקנו את כל הדפים בשתי השפות ב־Chrome, ברוחב של מחשב ושל טלפון: שמות של כפתורים, כותרות, ניגודיות צבעים, גודל אזורי מגע, שימוש במקלדת, טקסט מוגדל והפחתת תנועה.</p>
 <h2>מגבלות ידועות</h2>
 <ul>
 <li>האתר לא נבדק באופן מלא עם קורא מסך, וגם לא בידי אנשים עם מוגבלות.</li>

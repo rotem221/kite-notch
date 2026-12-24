@@ -35,6 +35,11 @@ enum Main {
             QuietChecks.teach()
             exit(0)
         }
+        if let i = CommandLine.arguments.firstIndex(of: "--tour-film"), CommandLine.arguments.indices.contains(i + 1) {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+            Task { await QuietChecks.tourFilm(to: CommandLine.arguments[i + 1]); exit(0) }
+            NSApplication.shared.run()
+        }
         if CommandLine.arguments.contains("--tour-check") {
             NSApplication.shared.setActivationPolicy(.prohibited)
             Task { await QuietChecks.tour(); exit(0) }

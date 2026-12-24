@@ -24,6 +24,32 @@
   pause.addEventListener('click', () => { wanted = !wanted; sync(); });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }, { threshold: .2 }).observe($('#stage'));
 
+  // The three sentences further down, each with its own short film.
+  {
+    const films = $$('.more video'), items = $$('.more li'), hold = $('#more-pause');
+    let at = 0, on = !still.matches, near = false;
+    const play = () => {
+      films.forEach((v, i) => { if (i === at && on && near && !$('#film').open) v.play().catch(() => {}); else v.pause(); });
+      hold.classList.toggle('off', !on);
+      hold.setAttribute('aria-label', on ? hold.dataset.pause : hold.dataset.play);
+    };
+    const turn = i => {
+      at = i;
+      films.forEach((v, j) => { v.classList.toggle('on', j === i); if (j === i || j === (i + 1) % films.length) v.preload = 'auto'; });
+      items.forEach((l, j) => { l.classList.toggle('on', j === i); $('button', l).setAttribute('aria-pressed', j === i); l.style.setProperty('--p', on ? 0 : 1); });
+      if (films[i].readyState) films[i].currentTime = 0;
+      play();
+    };
+    items.forEach((l, i) => l.addEventListener('click', () => { on = true; turn(i); }));
+    films.forEach((v, i) => {
+      v.addEventListener('ended', () => i === at && turn((i + 1) % films.length));
+      v.addEventListener('timeupdate', () => { if (v.duration) items[i].style.setProperty('--p', v.currentTime / v.duration); });
+    });
+    hold.addEventListener('click', () => { on = !on; play(); });
+    still.addEventListener?.('change', () => { on = !still.matches; play(); });
+    new IntersectionObserver(([e]) => { near = e.isIntersecting; play(); }, { threshold: .35 }).observe($('#more-film'));
+  }
+
   const film = $('#film'), full = $('video', film);
   $('#watch').addEventListener('click', () => { film.showModal(); sync(); full.currentTime = 0; full.play().catch(() => {}); });
   $('#close').addEventListener('click', () => film.close());
@@ -54,7 +80,7 @@
     home = phone ? { x: w * (rtl ? .30 : .70), y: top - 74 } : { x: Math.min(w - k * .75, Math.max(title.r + k * .55, w / 2 + s.w * .44)), y: Math.min(top - k * .5, title.b + k * .45) };
     long = innerWidth > 980 && !still.matches;
     document.documentElement.classList.toggle('flying', long);
-    const [board, pin, night, how, tie, halves, brains, source, faq, end] = ['.board', '.pin', '.night', '.how', '.tail', '.split', '.brains', '.source', '.faq', '.end'].map(q => box($(q)));
+    const [board, more, night, how, tie, halves, brains, source, faq, end] = ['.board', '.more', '.night', '.how', '.tail', '.split', '.brains', '.source', '.faq', '.end'].map(q => box($(q)));
     // The colour of the string follows what is behind it.
     ink.setAttribute('y2', main.offsetHeight);
     const at = y => `${y / main.offsetHeight * 100}%`, dark = '#101c35', stops = [[0, dark], [night.y, dark], [night.y, '#9fbcff'], [night.b, '#9fbcff'], [night.b, dark], [source.y, dark], [source.y, '#fff'], [source.b, '#fff'], [source.b, dark], [main.offsetHeight, dark]];
@@ -64,7 +90,7 @@
     const R = w - (m + little) / 2, L = (m - little) / 2, t = land.offsetWidth / size.k, spot = box(land);
     const stop = { x: spot.x + spot.w / 2 + size.k * t * knot.x, y: spot.y + spot.h / 2 + size.k * t * knot.y };
     // Always downwards: along one side, then a long swing to the other in the gap between two parts.
-    const points = [[start.x, start.y], [R, box($('.stage')).y + 330], [R, hero.offsetHeight - 340], [L, board.y + 180], [L, pin.b - 60], [R, night.y + 330], [R, night.b - 230], [L, how.y + 120], [L, halves.b - 60], [R, brains.y + 90], [R, source.b - 270], [L, faq.y + 90], [L, faq.b - 150], [stop.x, stop.y]];
+    const points = [[start.x, start.y], [R, box($('.stage')).y + 330], [R, hero.offsetHeight - 340], [L, board.y + 180], [L, more.b - 60], [R, night.y + 330], [R, night.b - 230], [L, how.y + 120], [L, halves.b - 60], [R, brains.y + 90], [R, source.b - 270], [L, faq.y + 90], [L, faq.b - 150], [stop.x, stop.y]];
     trail = [];
     for (let i = 0; i < points.length - 1; i++) {
       const [ax, ay] = points[i], [bx, by] = points[i + 1], h = (by - ay) * .4, c = i ? [ax, ay + h] : [ax + (R - ax) * .55 + 20, ay - 70], n = Math.max(6, Math.round(Math.hypot(bx - ax, by - ay) / 26));

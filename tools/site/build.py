@@ -44,13 +44,19 @@ en = dict(
     card_table="A card with a table of orders over $500", card_list="A card that sums up sorted emails", card_steps="A card with three steps for adding a printer",
     say_table="Which orders are over $500?", say_list="Sort my email", say_steps="How do I add a printer?",
     ask_q="Send the message to Dana?", approve="Approve", deny="Deny", or_say="or say “yes” / “no”", ask_yes="Sent to Dana", ask_no="OK, I didn’t send it",
+    more_h="Three more things to say",
+    more=[("Make it shorter", "Select some text first. The new version takes its place. Fixing and translating work the same way."),
+          ("Tell me when the download is done", "Go on with your work. Kite keeps an eye on that window and tells you when it happens."),
+          ("Watch how I make a report", "Do it once while Kite watches, then say “I’m done”. Next time, just ask for it.")],
+    more_films=["Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated.", "Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done.", "Someone shows how they make a report with three clicks. Then Kite makes the next one by itself."],
+    more_p="Not sure what to ask? Say “What can you do?” and Kite plays a short guide on your screen.",
     safe_h="It asks first",
     safe_p="Before it sends, pays or deletes, Kite stops and waits for you. Answer with a click or out loud. How often it asks is up to you, in Settings.",
     safe=[("Stop it any time", "Press Esc twice, click the stop button, or say “stop”."), ("Its own pointer", "You always see where Kite is and what it is about to click."),
           ("Passwords are yours", "Kite is not meant to type them, and it stays out of password managers."), ("It can be wrong", "It is an AI. Read before you approve.")],
     how_h="One loop, until it is done", how_p="The brain thinks and the app acts. The brain never touches your Mac: it suggests a step, and Kite checks whether that step is allowed.",
     steps=[("Sees", "A picture of the screen, and the buttons on it."), ("Decides", "The brain picks one next step."), ("Acts", "Kite clicks and types."), ("Checks", "Did it work? If not, it tries another way.")],
-    leaves_h="What leaves your Mac", leaves_p="During a task, your request and pictures of the screen go to the brain you chose. While Kite listens, sentences it hears go there too, to tell whether they were meant for Kite. <a href=\"privacy.html\">The full list</a>",
+    leaves_h="What leaves your Mac", leaves_p="During a task, your request, any text you selected and pictures of the screen go to the brain you chose. So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, sentences it hears go there too, to tell whether they were meant for Kite. <a href=\"privacy.html\">The full list</a>",
     stays_h="What stays on it", stays_p="Your history, what Kite remembers, your settings and the activity log. There is no Kite server and no Kite account.",
     brain_h="Works with your Anthropic API key", brain_p="Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? It works the same way with a key from OpenAI.",
     keys=[("Make a key", "On <a href=\"https://platform.claude.com/settings/keys\">Anthropic’s site</a> or <a href=\"https://platform.openai.com/api-keys\">OpenAI’s</a>. Set a spending limit there too."), ("Paste it into Kite", "It is kept in your Mac’s Keychain, and goes only to the company that gave it."), ("Pay for what you use", "Directly to them. Nothing to Kite.")],
@@ -92,13 +98,19 @@ he = dict(
     card_table="כרטיס עם טבלה של הזמנות מעל 500 שקל", card_list="כרטיס שמסכם מיון מיילים", card_steps="כרטיס עם שלושה צעדים לחיבור מדפסת",
     say_table="אילו הזמנות מעל 500 ₪?", say_list="תמיין לי את המיילים", say_steps="איך מחברים מדפסת?",
     ask_q="לשלוח את ההודעה לדנה?", approve="אשר", deny="דחה", or_say="או אמור ״כן״ / ״לא״", ask_yes="ההודעה לדנה נשלחה", ask_no="בסדר, לא שלחתי",
+    more_h="עוד שלושה דברים שאפשר להגיד",
+    more=[("תקצר", "קודם מסמנים טקסט. הנוסח החדש נכנס במקומו, וכך גם תיקון ותרגום."),
+          ("תגיד לי כשההורדה נגמרת", "ממשיכים לעבוד. ‏Kite שם עין על החלון הזה ומודיע כשזה קורה."),
+          ("תראה איך אני מכין דוח", "עושים את זה פעם אחת מול Kite ואומרים ״סיימתי״. בפעם הבאה רק מבקשים.")],
+    more_films=["טקסט מסומן, מישהו אומר ״תקצר״, ונוסח קצר נכנס במקומו. אחר כך הוא מתורגם.", "מישהו מבקש לדעת מתי ההורדה נגמרת, כותב בינתיים רשימת קניות, וכרטיס מודיע שההורדה הסתיימה.", "מישהו מראה איך הוא מכין דוח בשלוש לחיצות. אחר כך Kite מכין את הבא בעצמו."],
+    more_p="לא יודעים מה לבקש? אומרים ״מה אתה יודע לעשות?״, ו־Kite מריץ על המסך הדרכה קצרה.",
     safe_h="קודם הוא שואל",
     safe_p="לפני שליחה, תשלום או מחיקה, Kite עוצר ומחכה. עונים בלחיצה או בקול. כמה פעמים הוא ישאל, זה נקבע בהגדרות.",
     safe=[("עוצרים בכל רגע", "‏Esc פעמיים, כפתור העצירה, או פשוט להגיד ״עצור״."), ("סמן משלו", "תמיד רואים איפה Kite נמצא ועל מה הוא עומד ללחוץ."),
           ("הסיסמאות שלך", "‏Kite לא אמור להקליד אותן, והוא לא נכנס למנהלי סיסמאות."), ("הוא יכול לטעות", "זו בינה מלאכותית. כדאי לקרוא לפני שמאשרים.")],
     how_h="לולאה אחת, עד שזה גמור", how_p="המוח חושב, האפליקציה פועלת. המוח לא נוגע במק: הוא מציע צעד, ו־Kite בודק אם הצעד מותר.",
     steps=[("רואה", "תמונה של המסך, והכפתורים שעליו."), ("מחליט", "המוח בוחר צעד אחד."), ("פועל", "‏Kite לוחץ ומקליד."), ("בודק", "זה הצליח? אם לא, הוא מנסה דרך אחרת.")],
-    leaves_h="מה יוצא מהמק", leaves_p="בזמן משימה, הבקשה ותמונות של המסך נשלחות למוח שבחרת. כש־Kite מקשיב, גם משפטים שהוא שומע נשלחים לשם, כדי להבין אם פנו אליו. <a href=\"privacy.html\">הרשימה המלאה</a>",
+    leaves_h="מה יוצא מהמק", leaves_p="בזמן משימה, הבקשה, הטקסט שסימנת ותמונות של המסך נשלחים למוח שבחרת. כך גם תמונות של חלון שביקשת לעקוב אחריו, ומה שעושים בזמן שמראים ל־Kite משהו. כש־Kite מקשיב, גם משפטים שהוא שומע נשלחים לשם, כדי להבין אם פנו אליו. <a href=\"privacy.html\">הרשימה המלאה</a>",
     stays_h="מה נשאר בו", stays_p="ההיסטוריה, מה ש־Kite זוכר, ההגדרות ויומן הפעילות. אין שרת של Kite ואין חשבון של Kite.",
     brain_h="עובד עם מפתח API של Anthropic", brain_p="‏Kite חושב עם Claude, דרך מפתח API שיוצרים אצל Anthropic. מעדיפים Codex? זה עובד אותו דבר, עם מפתח של OpenAI.",
     keys=[("יוצרים מפתח", "ב<a href=\"https://platform.claude.com/settings/keys\">אתר של Anthropic</a> או ב<a href=\"https://platform.openai.com/api-keys\">אתר של OpenAI</a>. כדאי לקבוע שם גם מגבלת הוצאה."), ("מדביקים ב־Kite", "הוא נשמר ב־Keychain של המק, ונשלח רק לחברה שנתנה אותו."), ("משלמים לפי שימוש", "ישירות להם. ל־Kite לא משלמים כלום.")],
@@ -143,6 +155,9 @@ def build(w):
     v["share"] = f'<meta property="og:image" content="{address}media/{w["lang"]}/share.jpg">\n'
     v["videos"] = "\n".join(f'        <video muted playsinline preload="{"auto" if i == 0 else "none"}" poster="{media}{c}.jpg" src="{media}{c}.mp4" aria-label="{html.escape(w["chapters"][i][1])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(chapters))
     v["tabs"] = "\n".join(f'      <button{" class=on aria-current=true" if i == 0 else ""}><span>{t}</span></button>' for i, (t, _) in enumerate(w["chapters"]))
+    v["more_videos"] = "\n".join(f'      <video muted playsinline preload="none" poster="{media}{c}.jpg" src="{media}{c}.mp4" width="1280" height="800" aria-label="{html.escape(w["more_films"][i])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(["text", "tell", "teach"]))
+    quote = "״{}״" if w["lang"] == "he" else "“{}”"
+    v["more"] = "\n".join(f'      <li{" class=on" if i == 0 else ""}><h3><button aria-pressed="{"true" if i == 0 else "false"}">{quote.format(a)}</button></h3><p>{b}</p></li>' for i, (a, b) in enumerate(w["more"]))
     v["safe"] = "\n".join(f"    <li><b>{a}</b> {b}</li>" for a, b in w["safe"])
     v["steps"] = "\n".join(f"      <li><h3>{a}</h3><p>{b}</p></li>" for a, b in w["steps"])
     v["keys"] = "\n".join(f"      <li><b>{a}.</b> {b}</li>" for a, b in w["keys"])
