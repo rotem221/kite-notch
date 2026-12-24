@@ -100,7 +100,7 @@ The core (`KiteKit`) does not depend on a screen or a keyboard, so it can be tes
 
 ## Privacy and safety
 
-- **What leaves the Mac:** during a task, your request and screenshots go to the brain you chose (Claude or Codex). While Kite listens, sentences it heard go there too, to tell whether they were meant for Kite. When something has to be looked up online, the brain searches for it itself.
+- **What leaves the Mac:** during a task, your request, any text you selected and screenshots go to the brain you chose (Claude or Codex). So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, sentences it heard go there too, to tell whether they were meant for Kite. When something has to be looked up online, the brain searches for it itself.
 - **What stays on the Mac:** history, memory, settings and the activity log.
 - **Stop at once:** Esc twice, the stop button, or say "stop".
 - **Passwords:** Kite is not meant to type them. Type them yourself.

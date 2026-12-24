@@ -113,7 +113,7 @@ private struct GeneralSettings: View {
             }
             Section {
                 link(say("מה Kite זוכר", "What Kite Remembers")) { page = .memory }
-                link(say("איך זה עובד", "How It Works")) { model.openGuide() }
+                link(say("איך זה עובד", "How It Works")) { model.openGuideFromMenu() }
                 link(say("מתקדם", "Advanced")) { page = .advanced }
                 link(say("אודות", "About")) { page = .about }
             }

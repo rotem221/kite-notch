@@ -470,7 +470,7 @@ public final class AgentLoop {
     public func run(_ userMessage: String) async -> AgentOutcome {
         guard !isRunning else { interject(userMessage); return .failed("already running") }
         userWords = [userMessage]
-        toldSelection = nil; selectionMayBeNew = false; endWith = nil
+        toldSelection = nil; selectionMayBeNew = false; endWith = nil; handedOver = false; endedWithStep = false
         let extra = attachments
         attachments = []
         putOff = nil; wordsGiven = 0; newestSaid = ""
@@ -511,6 +511,7 @@ public final class AgentLoop {
                 try checkStop()
                 emit(.phase(.thinking))
                 next.userText += drainInterjections()
+                if let marked = await newSelection() { next.userText.append(marked) }
                 outstanding = next.toolResults
                 if let b = nextBrain { nextBrain = nil; session.use(model: b.model, effort: b.effort) }
                 let (turn, done) = try await think(next, request: userMessage)
@@ -561,7 +562,7 @@ public final class AgentLoop {
                     if !corrections.isEmpty {
                         flushFinal()
                         let shot = try await captureActive()
-                        next = TurnInput(userText: corrections + [takeDisplayNote(), await elementsText()].compactMap { $0 }, images: [shot])
+                        next = TurnInput(userText: corrections + [takeDisplayNote(), await elementsText(), await newSelection()].compactMap { $0 }, images: [shot])
                         continue
                     }
                     // "@x1,y1,x2,y2" first: where on the screen the answer is
@@ -583,7 +584,7 @@ public final class AgentLoop {
                     // end the work that came before it.
                     let silent = ["", "-", "—", "–", "…"].contains(endText)
                     let asked = userWords.map { "- \($0.prefix(1500))" }.joined(separator: "\n")
-                    if silent, !reviewedBeforeEnd, workTurns > 0 {
+                    if silent, !handedOver, !reviewedBeforeEnd, workTurns > 0 {
                         reviewedBeforeEnd = true
                         next = TurnInput(userText: ["[Kite]: You replied that there is nothing for you, in the middle of a task. The user's words in this run:\n\(asked)\nWords that were not for you, or the user working in another app meanwhile, do not end the task: leave them and carry on with what is left (open the app you worked in again if it is not in front). If everything asked of you is done, or none of it was for you, reply only \"-\"."], images: [])
                         continue
@@ -617,6 +618,7 @@ public final class AgentLoop {
                     endWith = nil
                     if mayEnd(results) {
                         outstanding = results
+                        endedWithStep = true
                         if !words.isEmpty { emit(.assistantText(words)) }
                         return .completed(words)
                     }
@@ -760,7 +762,7 @@ public final class AgentLoop {
     private var newestSaid = ""
 
     private func stillFits(_ call: ToolCall) -> Bool {
-        guard let old = putOff, old.name == call.name, ["left_click", "double_click", KiteTools.openURL].contains(call.name) else { return false }
+        guard let old = putOff, old.name == call.name, ["left_click", "double_click", KiteTools.press, KiteTools.openURL].contains(call.name) else { return false }
         let since = SpeechIntent.words(newestSaid).dropFirst(wordsGiven).joined(separator: " ")
         guard !VoiceCommands.mayTurn(since) else { return false }
         if old.input == call.input { return true }
@@ -922,9 +924,14 @@ public final class AgentLoop {
         guard let geo = geometry else { throw ActionRefused(message: "Take a screenshot first.") }
         let name = call.input["name"]?.stringValue ?? "", near = place(call), display = geo.display.frame
         guard elements != nil, !name.isEmpty else { throw ActionFailed(message: "Give the name of a control.") }
+        // A page too large to read in one go may hold another one of that
+        // name: such a reading counts once a second one says the same.
+        var partial = 0
         let (found, last) = try await watch(for: 3) { snap -> UIElement? in
-            if case .one(let e) = NamedTarget.find(name, in: snap, on: display, near: near) { return e }
-            return nil
+            guard case .one(let e) = NamedTarget.find(name, in: snap, on: display, near: near) else { partial = 0; return nil }
+            if snap.complete || near != nil { return e }
+            partial += 1
+            return partial > 1 ? e : nil
         }
         guard let found else {
             switch last.map({ NamedTarget.find(name, in: $0, on: display, near: near) }) ?? .none {
@@ -949,7 +956,14 @@ public final class AgentLoop {
         guard let geo = geometry, elements != nil else { return .text(call, "Take a screenshot first.", isError: true) }
         let text = call.input["text"]?.stringValue ?? "", near = place(call), gone = call.input["gone"]?.boolValue ?? false
         let seconds = min(20, max(0, call.input["seconds"]?.doubleValue ?? 3))
-        let (seen, _) = try await watch(for: seconds) { NamedTarget.shows(text, in: $0, on: geo.display.frame, near: near) != gone ? true : nil }
+        var partial = 0
+        let (seen, _) = try await watch(for: gone ? max(seconds, 1) : seconds) { snap -> Bool? in
+            guard NamedTarget.shows(text, in: snap, on: geo.display.frame, near: near) != gone else { partial = 0; return nil }
+            // Not seen in a part of the page is not gone yet.
+            if !gone || snap.complete { return true }
+            partial += 1
+            return partial > 1 ? true : nil
+        }
         guard seen == true else { throw ActionFailed(message: "\"\(text)\" \(gone ? "still shows" : "does not show") on the screen. The rest was not carried out: look at what is there.") }
         return .text(call, "OK")
     }
@@ -978,8 +992,7 @@ public final class AgentLoop {
         let snap = await readControls()
         if let t = elementsText(snap) { out.append(.text(t)) }
         // (What Kite itself selects as it works is no news.)
-        if selectionMayBeNew, let t = selectionText(await elements?.selection()) { out.append(.text(t)) }
-        selectionMayBeNew = false
+        if let t = await newSelection() { out.append(.text(t)) }
         // Keys and typing go to this app: if it is not the one the work is
         // in (the user may be using another app), bring the right one forward first.
         if let front = delegate?.riskContext().frontmostAppName {
@@ -1013,6 +1026,13 @@ public final class AgentLoop {
 
     private func readSelection() async -> TextSelection? { await elements?.selection() }
 
+    /// What the user selected as they said more.
+    private func newSelection() async -> String? {
+        guard selectionMayBeNew else { return nil }
+        selectionMayBeNew = false
+        return selectionText(await elements?.selection())
+    }
+
     private func selectionText(_ marked: TextSelection?) -> String? {
         guard let marked, marked != toldSelection else { return nil }
         let front = delegate?.riskContext()
@@ -1037,6 +1057,7 @@ public final class AgentLoop {
         defer { pastingOver = nil }
         let result = try await perform(.type(text), call: call)
         guard !result.isError else { return result }
+        noteWorkApp()
         // Web pages and heavy apps take a moment to show it.
         let sent = Date()
         while text != known.text, await elements?.selection() == known {
@@ -1054,6 +1075,10 @@ public final class AgentLoop {
     /// Set by a step after which there is nothing left to think about: the run
     /// ends with these words, without another round of the brain.
     private var endWith: String?
+    /// The user shows something now, or the guide opens: silence is the end.
+    private var handedOver = false
+    /// The last run ended with the step itself ("Done"): no answer to read.
+    public private(set) var endedWithStep = false
 
     private func mayEnd(_ results: [ToolResult]) -> Bool {
         !results.contains(where: \.isError) && !stopRequested && !isPaused && pendingNotes.isEmpty && pendingInterjections.isEmpty
@@ -1281,7 +1306,8 @@ public final class AgentLoop {
         var context = delegate?.riskContext(at: clickPoint) ?? RiskContext()
         // Pressed by its name: judged by that name, also when the app does not
         // say what is under the point.
-        if let pressing, context.targetLabel == nil { context.targetLabel = pressing }
+        let labelSeen = context.targetLabel
+        if let pressing, labelSeen == nil || labelSeen.flatMap(SafetyPolicy.commitReason) == nil && SafetyPolicy.commitReason(pressing) != nil { context.targetLabel = pressing }
         context.pasting = pastingOver != nil
         // Another app came to the front since the model looked (the user or
         // another program switched): the click or keys would land elsewhere.
@@ -1320,7 +1346,8 @@ public final class AgentLoop {
         actedSinceLook = true
         switch action {
         case .key, .type, .holdKey:
-            if let work = workApp, let frontID = context.frontmostBundleID, frontID != work.id, !Self.systemUI.contains(frontID) {
+            // (Selected text is where the user is: that is the place now.)
+            if pastingOver == nil, let work = workApp, let frontID = context.frontmostBundleID, frontID != work.id, !Self.systemUI.contains(frontID) {
                 let front = context.frontmostAppName ?? frontID
                 emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
                 emit(.actionFinished(id: call.id, success: false, message: say("\(front) בחזית", "\(front) is in front")))
@@ -1403,7 +1430,7 @@ public final class AgentLoop {
                 emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
                 throw ActionRefused(message: "Approved, but not sent: \(after.frontmostAppName ?? "a protected app") is in front now, and Kite never acts in it. If it asks the user for something, tell them and wait.")
             }
-            if (after.targetLabel ?? pressing) != labelAsked, [after.targetLabel, labelAsked].contains(where: { $0.flatMap(SafetyPolicy.commitReason) != nil }) {
+            if after.targetLabel != labelSeen, (after.targetLabel ?? pressing) != labelAsked, [after.targetLabel, labelAsked].contains(where: { $0.flatMap(SafetyPolicy.commitReason) != nil }) {
                 waitingApproval = (step, context.frontmostBundleID, Date())
                 emit(.actionFinished(id: call.id, success: false, message: say("המסך השתנה", "The screen changed")))
                 throw ActionFailed(message: "Approved, but not clicked: what is under that place changed while the user was answering. Take a screenshot, find the button they approved, and click it.")
@@ -1769,6 +1796,7 @@ public final class AgentLoop {
             guard let delegate else { return .text(call, "Not available.", isError: true) }
             if let problem = delegate.startTeaching(call.input["topic"]?.stringValue ?? "") { return .text(call, problem, isError: true) }
             endWith = ""
+            handedOver = true
             return .text(call, "Kite is watching the user now. Do nothing on the screen, and end this turn at once with \"-\". When they say they are done, you get what they did.")
 
         case KiteTools.saveWay:
@@ -1782,6 +1810,7 @@ public final class AgentLoop {
             guard let delegate else { return .text(call, "Not available.", isError: true) }
             delegate.showGuide(call.input["about"]?.stringValue.flatMap(Ability.init))
             endWith = ""
+            handedOver = true
             return .text(call, "The guide opens now. End this turn at once with \"-\".")
 
         case KiteTools.openURL:

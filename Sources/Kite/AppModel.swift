@@ -240,7 +240,9 @@ final class AppModel: AgentDelegate {
             return self.blind || self.settings.policy.isBlocked(RiskContext(frontmostBundleID: app?.bundleIdentifier, frontmostAppName: app?.localizedName))
         }
         t.picture = { [weak self] at in
-            guard let self, let image = try? await self.capturer.captureImage(CGRect(x: at.x - 210, y: at.y - 130, width: 420, height: 260)) else { return nil }
+            guard let self else { return nil }
+            let capturer = self.capturer, place = CGRect(x: at.x - 210, y: at.y - 130, width: 420, height: 260)
+            guard let image = try? await ScreenWatcher.answered({ try await capturer.captureImage(place) }) else { return nil }
             return try? ScreenCapturer.encode(image, quality: 0.75)
         }
         t.onFull = { [weak self] in self?.endTeaching() }
@@ -336,6 +338,13 @@ final class AppModel: AgentDelegate {
     @ObservationIgnored private var guideNext: GuideTalk.Request?
 
     func showGuide(_ about: Ability?) { guideNext = about.map(GuideTalk.Request.one) ?? .all }
+
+    /// From a menu. While Kite works it would lie where Kite clicks: it waits.
+    func openGuideFromMenu() {
+        guard isRunning else { return openGuide() }
+        guideNext = .all
+        flashLine(say("ההדרכה תיפתח כשאסיים", "The guide opens when I finish"), seconds: 4)
+    }
 
     /// "What can you do?": the examples run on the screen.
     func openGuide(_ about: GuideTalk.Request = .all) {
@@ -886,6 +895,7 @@ final class AppModel: AgentDelegate {
         queuedMessage = nil
         let anchor = lastFocus ?? lastActionPoint.map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
         if case .completed = outcome, let about = guideNext { acted = true; openGuide(about) }
+        if teaching { acted = true } // the user shows something now
         guideNext = nil
         switch outcome {
         case .completed(let text):
@@ -904,7 +914,10 @@ final class AppModel: AgentDelegate {
             }
             lastForKite = nil
             if !text.isEmpty || acted { sounds.play(.done) }
-            if loop?.shownCards == true, !cards.isEmpty, !text.isEmpty {
+            if loop?.endedWithStep == true, !text.isEmpty {
+                // "Done", "I'll tell you": a word in the pill, whatever was asked.
+                flashDone(Self.firstLine(text))
+            } else if loop?.shownCards == true, !cards.isEmpty, !text.isEmpty {
                 // The model laid out (or moved) its own blocks: they stay as they
                 // are, and its last words come apart, briefly, on the screen.
                 if !Self.isJustStatus(text) { replyBriefly(Self.firstLine(Self.speakable(text))) } else { flashDone(Self.firstLine(text)) }
@@ -1720,6 +1733,7 @@ final class AppModel: AgentDelegate {
         VoiceLog.write("final: \(VoiceLog.said(text))")
         if stoppedByVoice { stoppedByVoice = false; utterance = UtteranceTracker(); return }
         if teaching { utterance = UtteranceTracker(); spokenEntryID = nil; heardWhileTeaching(text); return }
+        if Tour.shared.isOpen, utterance.sent == nil, GuideTalk.move(text) != nil, guided(text) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
         let step = utterance.end(text)
         VoiceLog.write("end → \(VoiceLog.described(step))")
         switch step {
@@ -1816,7 +1830,7 @@ final class AppModel: AgentDelegate {
     }
 
     /// "What can you do… about this error?": known only at the end.
-    private func mayAskForGuide(_ text: String) -> Bool { !isRunning && utterance.sent == nil && GuideTalk.maybe(text) }
+    private func mayAskForGuide(_ text: String) -> Bool { !isRunning && utterance.sent == nil && (GuideTalk.maybe(text) || Tour.shared.isOpen && GuideTalk.move(text) != nil) }
 
     private func actOnPause(_ text: String) {
         if mayAskForGuide(text) { return }
@@ -1928,6 +1942,7 @@ final class AppModel: AgentDelegate {
         (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true
     }
     private var blindForSecret = false
+    private var toldOfSecret = false
 
     func watchPasswordFields() {
         secureTimer?.invalidate()
@@ -1938,7 +1953,11 @@ final class AppModel: AgentDelegate {
 
     private func checkPasswordField() {
         let secure = WindowLookup.focusedIsSecure()
+        if !secure { toldOfSecret = false }
         if secure, !blindForSecret {
+            // Told not to look anyway: said once, not over and over.
+            if toldOfSecret, blind, !isListeningSession { return }
+            toldOfSecret = true
             blindForSecret = !blind
             if blindForSecret { setBlind(true, reason: nil) }
             if isListeningSession { micOffForSecret = true; holdListening() }

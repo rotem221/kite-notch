@@ -210,6 +210,12 @@ final class InputController: InputDriver {
 
         case .key(let combo, let rep):
             for _ in 0..<max(1, rep) {
+                // Its own ⌘V is for what the user has on the clipboard, not for
+                // the text Kite has just pasted.
+                if borrowed != nil, combo.modifiers.contains(.command), combo.keyCode == 0x09 {
+                    try await sleep(0.4)
+                    returnClipboard()
+                }
                 try await press(combo)
                 try await sleep(0.03)
             }

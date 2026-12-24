@@ -369,7 +369,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(item(say("משימה חדשה", "New Task"), "", []) { [weak self] in self?.model.newTask(); self?.model.setBubbleExpanded(true, focus: true) })
         menu.addItem(.separator())
         menu.addItem(item(say("הגדרות…", "Settings…"), ",", [.command]) { [weak self] in self?.showSettings() })
-        menu.addItem(item(say("איך זה עובד…", "How It Works…"), "", []) { [weak self] in self?.model.openGuide() })
+        menu.addItem(item(say("איך זה עובד…", "How It Works…"), "", []) { [weak self] in self?.model.openGuideFromMenu() })
         menu.addItem(item(say("צא מ-Kite", "Quit Kite"), "q", [.command]) { NSApp.terminate(nil) })
         dockMenu = menu
     }
@@ -477,6 +477,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var welcomeWindow: NSWindow?
 
+    /// Closed: its examples stop playing and nothing in it goes on.
+    @objc private func welcomeClosed(_ note: Notification) {
+        guard let window = note.object as? NSWindow else { return }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: window)
+        if welcomeWindow === window { welcomeWindow = nil }
+        DispatchQueue.main.async { window.contentViewController = nil }
+    }
+
     func showWelcome(at step: WelcomeView.Step? = nil) {
         welcomeWindow?.close()
         let view = WelcomeView(model: model, finish: { [weak self] in
@@ -496,6 +504,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         welcomeWindow = window
+        NotificationCenter.default.addObserver(self, selector: #selector(welcomeClosed), name: NSWindow.willCloseNotification, object: window)
         model.refreshPermissions()
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)

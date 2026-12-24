@@ -47,7 +47,7 @@ struct LiveNewTools {
 
     /// Wordings the local recognition leaves to the brain, and near ones that are work.
     @Test(.enabled(if: only.contains("guide")), arguments: [
-        ("אני חדש פה, תסביר לי מה בכלל אפשר לעשות עם העוזר הזה", true), ("לא הבנתי איך עובדים איתך, אפשר להראות לי?", true), ("I just installed you, walk me through what you do", true),
+        ("אני חדש פה, תסביר לי מה בכלל אפשר לעשות עם העוזר הזה", true), ("לא הבנתי איך עובדים איתך, אפשר להראות לי?", true), ("I just installed you, walk me through what you do", true), ("תפתח את ההדרכה שלך", true), ("תן לי דוגמאות למה שאתה יודע", true),
         ("תסביר לי איך עושים תרשים באקסל", false), ("מה אפשר לעשות בתל אביב בשבת?", false), ("how do I use pivot tables?", false),
     ])
     func theGuideIsOpenedByTheBrain(_ ask: String, _ wanted: Bool) async throws {
@@ -100,6 +100,33 @@ struct LiveNewTools {
             case ("no", .notYet), ("yes", .happened), ("gone", .outOfSight): break
             default: Issue.record("case \(i): \(a)")
             }
+        }
+    }
+
+    /// The question about the very first picture: already over, or still to come?
+    @Test(.enabled(if: only.contains("first"))) func theFirstPicture() async throws {
+        let fast: ProviderConfig = { var c = ProcessInfo.processInfo.environment["KITE_LIVE_KIND"] == "codex" ? ProviderConfig.codexDefault : ProviderConfig(kind: .claudeCode); c.model = c.quickModel; c.effort = "low"; return c }()
+        let download = "The download of garden-video.mov is complete (now: 961 of 980 MB, 4 seconds left)", mail = "A new message from Dana arrives in the inbox (now the newest is from Noa, 9:12)"
+        let cases: [(String, ImagePayload, Bool)] = [
+            (download, Self.page(["Downloads", "garden-video.mov   980 MB   Show in Finder"], w: 800, h: 300), true),
+            (download, Self.page(["Downloads", "garden-video.mov   972 MB of 980 MB, 2 seconds left"], w: 800, h: 300, bar: 0.99), false),
+            (mail, Self.page(["Inbox", "Noa   9:12   Seeds for the spring", "Dana   Yesterday   Watering cans"], w: 800, h: 300), false),
+            ("The export is finished (now: exporting, 90%)", Self.page(["Export", "Export failed: the disk is full"], w: 800, h: 300), true),
+            ("Someone replies in the chat (now the last message is the user's own: see you)", Self.page(["Garden club", "Dana: great", "You: see you"], w: 800, h: 300), false),
+        ]
+        let asked = cases.map { c in
+            Task { @MainActor in
+                let watch = ScreenWatch(id: 1, event: c.0, title: "", region: nil, minutes: nil), t = Date()
+                let reply = await TextModel.complete(config: fast, system: ScreenWatch.system, prompt: watch.firstPrompt(language: .hebrew), images: [c.1], keepReady: false, timeout: 40)
+                return (ScreenWatch.parse(reply), Date().timeIntervalSince(t))
+            }
+        }
+        for (i, task) in asked.enumerated() {
+            let (a, s) = await task.value
+            var yes = false
+            if case .happened = a { yes = true }
+            print("FIRST", i, cases[i].2, a, String(format: "%.1fs", s))
+            #expect(yes == cases[i].2, "case \(i): \(a)")
         }
     }
 

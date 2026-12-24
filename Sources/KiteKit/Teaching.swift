@@ -97,10 +97,26 @@ public struct Demonstration: Sendable, Equatable {
 
     // MARK: For the brain
 
+    /// A card number typed into four boxes: the steps that hold its parts.
+    private var numberInParts: Set<Int> {
+        var out: Set<Int> = [], run: [Int] = [], digits = 0
+        func close() { if digits >= 12, run.count > 1 { out.formUnion(run) }; run = []; digits = 0 }
+        for (i, s) in steps.enumerated() {
+            switch s.act {
+            case .typed(let t) where !t.isEmpty && t.allSatisfy({ $0.isNumber || $0 == " " }): run.append(i); digits += t.filter(\.isNumber).count
+            case .keys, .click: continue
+            default: close()
+            }
+        }
+        close()
+        return out
+    }
+
     public var described: String {
         var lines: [String] = []
         var app: String?, window: String?
-        for s in steps {
+        let secret = numberInParts
+        for (i, s) in steps.enumerated() {
             if let a = s.app, a != app || (s.window != nil && s.window != window) {
                 app = a
                 window = s.window
@@ -116,8 +132,8 @@ public struct Demonstration: Sendable, Equatable {
             case .drag: "dragged from" + place
             case .scroll(let d): "scrolled \(d)"
             case .keys(let k, let n): "pressed \(k)" + (n > 1 ? " \(n) times" : "")
-            case .typed(let t): Memory.hasLongNumber(t) ? "typed a long number (not shown)" : "typed \"\(t)\""
-            case .said(let t): "said: \"\(t.prefix(400))\""
+            case .typed(let t): secret.contains(i) || Memory.hasPersonalNumber(t) ? "typed a long number (not shown)" : "typed \"\(t)\""
+            case .said(let t): "said: \"\(Memory.withoutNumbers(t).prefix(400))\""
             case .hidden: "(did something private that Kite did not watch, such as a password)"
             }
             if let what { lines.append("- " + what) }
@@ -165,7 +181,11 @@ public enum TeachingTalk: Sendable, Equatable {
             if ["עושה", "עושה את זה", "עושה את זה עכשיו", "עושה זה", "do it", "do this", "to do it", "to do this", "it", "this"].contains(topic) { topic = "" }
             // "תראה איך אני נראה היום": to a person. "תראה איך אני יכול לפנות
             // מקום": a question, for Kite to do.
-            if let first = topic.split(separator: " ").first, notShown.contains(String(first)) { return nil }
+            let rest = topic.split(separator: " ").map(String.init)
+            if let first = rest.first, notShown.contains(first) { return nil }
+            // "תלמד איך אני כותב ותענה לו בסגנון שלי", "learn how I write from
+            // my mails": there is more to it, so the brain decides.
+            if rest.contains(where: { $0.count > 3 && $0.hasPrefix("ות") || ["and", "then", "ואז", "מתוך", "לפי", "from"].contains($0) }) { return nil }
             return topic
         }
         return nil

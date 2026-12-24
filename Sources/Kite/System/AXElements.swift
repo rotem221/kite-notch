@@ -140,7 +140,7 @@ final class AXElementReader: ElementProvider {
         AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
 
         var elements: [UIElement] = []
-        var visited = 0
+        var visited = 0, complete = true
         let deadline = Date().addingTimeInterval(0.6)
         let window = (attr(app, kAXFocusedWindowAttribute)).flatMap(axElement)
         let windowFrame = window.flatMap(frame)
@@ -150,7 +150,8 @@ final class AXElementReader: ElementProvider {
 
 
         func visit(_ e: AXUIElement, depth: Int, clip: CGRect?) {
-            guard visited < 4000, depth < 60, Date() < deadline else { return }
+            guard visited < 4000, Date() < deadline else { complete = false; return }
+            guard depth < 60 else { return }
             visited += 1
             let role = string(e, kAXRoleAttribute) ?? ""
             let subrole = string(e, kAXSubroleAttribute) ?? ""
@@ -201,12 +202,13 @@ final class AXElementReader: ElementProvider {
             if role == "AXWindow" { continue } // other windows: not the focus
             visit(child, depth: 0, clip: nil)
         }
+        let all = complete
         // The Dock: open any app by name.
         if let dockPID {
             let dock = AXUIElementCreateApplication(dockPID)
             AXUIElementSetMessagingTimeout(dock, 0.2)
             for list in children(dock) { visit(list, depth: 0, clip: nil) }
         }
-        return UISnapshot(app: appName, window: title, url: url, elements: elements)
+        return UISnapshot(app: appName, window: title, url: url, elements: elements, complete: all)
     }
 }

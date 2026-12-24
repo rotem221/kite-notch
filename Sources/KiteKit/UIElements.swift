@@ -82,8 +82,11 @@ public struct UISnapshot: Sendable, Equatable {
     public var window: String?
     public var url: String?
     public var elements: [UIElement]
+    /// False: the page was too large to read all of it in time.
+    public var complete = true
 
-    public init(app: String, window: String?, url: String? = nil, elements: [UIElement]) {
+    public init(app: String, window: String?, url: String? = nil, elements: [UIElement], complete: Bool = true) {
+        self.complete = complete
         self.app = app
         self.window = window
         self.url = url

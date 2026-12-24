@@ -64,6 +64,15 @@ final class ScreenWatcher {
         var place = first
         var looks = 0, asks = 0, misses = 0, toldGone = false
         let began = Date()
+        if mayLook?() != false, let config = config?() {
+            let reply = await TextModel.complete(config: config, system: ScreenWatch.system, prompt: watch.firstPrompt(language: AppLanguage.current),
+                                                 images: [before], keepReady: false, timeout: 20)
+            guard !Task.isCancelled else { return }
+            if case .happened(let what) = ScreenWatch.parse(reply) {
+                VoiceLog.write("watched event had already happened")
+                return end(watch, .happened(what))
+            }
+        }
         while !Task.isCancelled {
             // Every two seconds; after ten quiet minutes, every four.
             let slow = Date().timeIntervalSince(began) > 600
@@ -139,7 +148,7 @@ final class ScreenWatcher {
 
     /// macOS sometimes never answers a request for a picture: after a few
     /// seconds it counts as failed, and nothing waits for it.
-    private static func answered<T>(_ work: @escaping () async throws -> T) async throws -> T {
+    static func answered<T>(_ work: @escaping () async throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
             var waiting: CheckedContinuation<T, Error>? = continuation
             let limit = Task {

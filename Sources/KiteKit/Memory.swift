@@ -112,6 +112,19 @@ public enum Memory {
         t.range(of: #"\d[\d\s-]{8,}\d"#, options: .regularExpression) != nil
     }
 
+    /// Digits that may be an ID, a phone or an account: eight and more in a
+    /// row, also with spaces or dashes between them. A date is not one.
+    private static let personalNumber = #"(?<!\d)(?!\d{4}-\d\d-\d\d(?!\d)|\d\d?[ -]\d\d?[ -]\d{4}(?!\d))\d(?:[ -]?\d){7,}"#
+
+    public static func hasPersonalNumber(_ t: String) -> Bool {
+        let bare = t.replacingOccurrences(of: #"(?<!\d)(\d{4}-\d\d?-\d\d?|\d\d?-\d\d?-\d{4})(?!\d)"#, with: "", options: .regularExpression)
+        return hasLongNumber(bare) || bare.range(of: personalNumber, options: .regularExpression) != nil
+    }
+
+    public static func withoutNumbers(_ t: String) -> String {
+        t.replacingOccurrences(of: personalNumber, with: "<number>", options: .regularExpression)
+    }
+
     /// Adds or refreshes a memory. A near-duplicate of the same kind is
     /// replaced by the newer wording. Returns false when it was refused.
     @discardableResult
@@ -184,7 +197,7 @@ public enum Memory {
         guard name.count >= 2, name.count <= 100 else { return "Give it a short name." }
         guard !steps.isEmpty else { return "Give the steps." }
         guard steps.count <= maxTaughtSteps, steps.allSatisfy({ $0.count <= 400 }) else { return "Too long: at most \(maxTaughtSteps) steps of 400 characters." }
-        guard !([name] + also + steps).contains(where: hasLongNumber) else { return "Not kept: it holds a long number (a card, an account, an ID). Write <what it is> instead." }
+        guard !([name] + also + steps).contains(where: hasPersonalNumber) else { return "Not kept: it holds a long number (a card, an account, an ID). Write <what it is> instead." }
         var r = Routine(request: name, steps: steps, seconds: 0)
         r.taught = true
         r.runs = 0

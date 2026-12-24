@@ -19,14 +19,16 @@ public enum GuideTalk {
     public enum Request: Equatable, Sendable { case all, one(Ability) }
     public enum Move: Equatable, Sendable { case next, back, again, close }
 
+    /// ("תן לי דוגמאות" and "open the guide" are not here: they may be about
+    /// the answer or the page the user has. The brain can tell, and opens it.)
     static let openers = [
         "מה אתה יודע לעשות", "מה את יודעת לעשות", "מה אתה יכול לעשות", "מה את יכולה לעשות", "מה קייט יודע לעשות", "מה kite יודע לעשות", "מה קייט יכול לעשות",
         "מה אפשר לבקש ממך", "מה אני יכול לבקש ממך", "מה אני יכולה לבקש ממך", "מה אפשר לעשות איתך", "מה אפשר לעשות עם קייט", "מה היכולות שלך",
         "איך משתמשים בך", "איך להשתמש בך", "איך עובדים איתך", "איך לעבוד איתך", "איך משתמשים בקייט", "איך להשתמש בקייט",
-        "תן לי הדרכה", "תני לי הדרכה", "תעשה לי הדרכה", "תראה לי הדרכה", "תתחיל הדרכה", "תתחיל את ההדרכה", "תפתח את ההדרכה", "תריץ את ההדרכה", "רוצה הדרכה", "אפשר הדרכה", "תדריך אותי",
-        "תראה לי מה אתה יודע", "תראה לי דוגמאות", "תן לי דוגמאות", "תלמד אותי להשתמש בך",
+        "תן לי הדרכה", "תני לי הדרכה", "תעשה לי הדרכה", "תראה לי הדרכה", "תתחיל הדרכה", "תתחיל את ההדרכה", "תריץ את ההדרכה", "רוצה הדרכה", "אפשר הדרכה", "תדריך אותי",
+        "תראה לי מה אתה יודע", "תלמד אותי להשתמש בך",
         "what can you do", "what are you able to do", "what can i ask you", "what can kite do", "show me what you can do", "how do i use you", "how to use you", "how do i use kite", "how to use kite",
-        "give me a tour", "take the tour", "start the tour", "open the guide", "start the guide", "show me the guide", "show me examples", "give me examples", "teach me to use you", "teach me how to use you",
+        "give me a tour", "teach me to use you", "teach me how to use you",
     ]
     static let around: Set<String> = [
         "את", "לי", "לנו", "אני", "אתה", "בבקשה", "קצת", "קצרה", "קצר", "עכשיו", "שלך", "שלי", "עליך", "בך", "איתך", "על", "של", "עם", "איך", "להשתמש", "כאן", "פה", "בכלל", "הכל", "הכול", "לעשות", "אפשר", "דוגמאות", "דוגמה",

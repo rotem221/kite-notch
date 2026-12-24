@@ -171,8 +171,9 @@ struct WelcomeView: View {
     private func connect() async {
         let asked = kind, before = brain
         brain = .trying
-        problem = await BrainKey.take(pasted, for: asked)
+        let answer = await BrainKey.take(pasted, for: asked)
         guard asked == kind else { return }
+        problem = answer
         guard problem == nil else { brain = before; return }
         pasted = ""
         model.brainKeyChanged()

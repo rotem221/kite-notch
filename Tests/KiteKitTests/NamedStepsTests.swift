@@ -6,10 +6,13 @@ import Testing
 @MainActor final class ListedControls: ElementProvider {
     /// What the screen shows at each reading; the last one stays.
     var readings: [[UIElement]]
+    /// So many first readings were cut short.
+    var partial = 0
     init(_ r: [[UIElement]]) { readings = r }
     func snapshot() async -> UISnapshot? {
         let now = readings.count > 1 ? readings.removeFirst() : readings[0]
-        return UISnapshot(app: "TextEdit", window: "Letter", elements: now)
+        partial -= 1
+        return UISnapshot(app: "TextEdit", window: "Letter", elements: now, complete: partial < 0)
     }
 }
 
@@ -81,6 +84,31 @@ import Testing
         #expect(d.confirmations.count == 1 && denied.ops.isEmpty)
         let (sent, e, _, _) = await run([[Self.control("Send", 300, 100)]], press("Send"))
         #expect(e.confirmations.count == 1 && sent.ops.count == 1)
+    }
+
+    @Test func aPictureOnAButtonDoesNotHideWhatItDoes() async {
+        let at = CGPoint(x: 300, y: 100)
+        let (denied, d, _, _) = await run([[Self.control("Send", 300, 100)]], press("Send")) { d, _ in d.labels = [at: "paperplane"]; d.decisions = [.deny(reason: nil)] }
+        #expect(d.confirmations.count == 1 && denied.ops.isEmpty)
+        let (sent, e, _, _) = await run([[Self.control("Send", 300, 100)]], press("Send")) { d, _ in d.labels = [at: "paperplane"] }
+        #expect(e.confirmations.count == 1 && sent.ops.count == 1)
+        // Something else came to lie there while the user answered.
+        let (moved, _, _, _) = await run([[Self.control("Send", 300, 100)]], press("Send")) { d, _ in d.labels = [at: "paperplane"]; d.onConfirm = { [weak d] in d?.labels = [at: "Delete"] } }
+        #expect(moved.ops.isEmpty)
+    }
+
+    @Test func aPageReadInPartIsNotTrustedAtOnce() async {
+        // The first reading (after the look itself) stops before "Loading".
+        let some = [Self.control("Format", 300, 100)], all = some + [Self.control("Loading", 500, 300, role: "text")]
+        let gone = call("expect", ["text": "Loading", "gone": true, "seconds": 0.4], toolset: nil)
+        let (early, _, s, _) = await run([some, some, all], gone, call("left_click", ["coordinate": [100, 50]])) { _, loop in (loop.elements as? ListedControls)?.partial = 2 }
+        #expect(early.ops.isEmpty && answers(s).contains("still shows"))
+        let (went, _, _, _) = await run([all, some], gone, call("left_click", ["coordinate": [100, 50]]))
+        #expect(went.ops.count == 1)
+        // The second "Edit" comes only when the whole page is read.
+        let one = [Self.control("Edit", 300, 100)], two = one + [Self.control("Edit", 300, 300)]
+        let (none, _, t, _) = await run([one, one, two], press("Edit")) { _, loop in (loop.elements as? ListedControls)?.partial = 2 }
+        #expect(none.ops.isEmpty && answers(t).contains("2 controls are named"))
     }
 
     @Test func aStepThatDidNotWorkStopsTheBlock() async {

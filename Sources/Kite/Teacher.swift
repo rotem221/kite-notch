@@ -54,7 +54,14 @@ final class Teacher {
     }
 
     /// The names of the last controls may still be on their way.
-    func settle() async { for t in naming { await t.value } }
+    /// One that does not come (macOS did not answer) is left out.
+    func settle() async {
+        let names = naming
+        var here = false
+        Task { for t in names { await t.value }; here = true }
+        let limit = Date().addingTimeInterval(3)
+        while !here, Date() < limit { try? await Task.sleep(for: .milliseconds(30)) }
+    }
 
     func said(_ text: String) { demo.add(.said(text)) }
 
