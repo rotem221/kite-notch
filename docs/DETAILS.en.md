@@ -122,7 +122,7 @@ What is new comes in pairs, a line in Hebrew and the same line in English, and e
 
 - macOS blocks typing into password fields, on purpose: you type passwords yourself. Kite asks you to.
 - Kite works on your real computer and not in a virtual machine. Anthropic's documentation recommends an isolated environment for computer use. That is why the approvals, the blocks, the pause and the stop exist. Start with simulation, or with approval for every action.
-- Most screenshots stay in the conversation. After 40 pictures the old ones are replaced with text. Very long tasks still use a lot of tokens.
+- Screenshots stay in the conversation. With Claude, after about 50 pictures the brain writes down what it still needs and Kite goes on in a new, short conversation, in the middle of the task. Very long tasks still use a lot of tokens.
 - With Codex every tool was tested, but not yet a whole task on a real screen. Real English speech has not been tested yet either.
 
 ## Where things are

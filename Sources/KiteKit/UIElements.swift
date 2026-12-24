@@ -105,6 +105,9 @@ public protocol ElementProvider: AnyObject {
 public enum ElementText {
     /// The list the model gets next to each full screenshot, in screenshot
     /// pixels, so it can target controls by name instead of guessing.
+    /// How the list begins.
+    static let opening = "Screen elements (Accessibility)."
+
     public static func describe(_ s: UISnapshot, geometry geo: ScreenshotGeometry, limit: Int = 140) -> String? {
         var seen = Set<String>()
         var lines: [String] = []
@@ -128,7 +131,7 @@ public enum ElementText {
             if lines.count >= limit { break }
         }
         guard !lines.isEmpty else { return nil }
-        var head = "Screen elements (Accessibility). Front app: \(s.app)"
+        var head = "\(opening) Front app: \(s.app)"
         if let w = s.window, !w.isEmpty { head += ", window \"\(w)\"" }
         if let u = s.url, !u.isEmpty { head += ", page \(u)" }
         head += ". Centre (x,y) in screenshot pixels; prefer these over estimating from the image:"

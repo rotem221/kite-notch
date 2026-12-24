@@ -26,6 +26,8 @@ public enum KiteTools {
     public static let copyScreenArea = "copy_screen_area"
     public static let press = "press"
     public static let expect = "expect"
+    /// Asked for only when a conversation gets long (`ClaudeCodeSession`).
+    public static let notes = "keep_notes"
 
     public static let all: [CustomToolSpec] = [
         CustomToolSpec(

@@ -12,10 +12,23 @@ public protocol ClaudeCodeRunner: AnyObject {
     func carryOn(from soFar: @escaping () -> String?)
     /// The next answers come from this model; the conversation stays.
     func use(model: String, effort: String)
+    /// A new conversation will be needed soon: have it ready.
+    func getReadyToRenew()
+    /// The next line begins a new conversation, told what was said so far.
+    /// False when this brain takes care of a long conversation by itself.
+    func renew() -> Bool
+    /// Its conversation keeps every picture, and has to be renewed.
+    var keepsPictures: Bool { get }
 }
 
 extension ClaudeCodeRunner {
     public func use(model: String, effort: String) {}
+
+    public func getReadyToRenew() {}
+
+    public func renew() -> Bool { false }
+
+    public var keepsPictures: Bool { false }
 
     public func carryOn(from soFar: @escaping () -> String?) {}
 
@@ -62,11 +75,55 @@ public final class ClaudeCodeSession: EarlyModelSession {
     private func remember(_ who: String, _ text: String) {
         guard !text.isEmpty else { return }
         spoken.append("\(who): \(text.prefix(4000))")
-        // The task itself (the first words) always stays.
-        while spoken.count > 2, spoken.reduce(0, { $0 + $1.count }) > 24_000 { spoken.remove(at: 1) }
+        // The task itself (the first words) always stays. What was done goes
+        // before what the user said and the brain's own notes.
+        while spoken.count > 2, spoken.reduce(0, { $0 + $1.count }) > 24_000 {
+            let kept = spoken.dropFirst().dropLast()
+            spoken.remove(at: kept.firstIndex { !$0.hasPrefix("User:") && !$0.hasPrefix(Self.noteMark) } ?? 1)
+        }
     }
     var soFar: String? {
-        spoken.isEmpty ? nil : "(The connection to you was restarted, so here is the conversation so far. What it says was done is done: do not do it again.)\n" + spoken.joined(separator: "\n")
+        spoken.isEmpty ? nil : "(The connection to you was restarted, so here is the conversation so far, without its pictures. What it says was done is done: do not do it again.)\n" + spoken.joined(separator: "\n")
+    }
+
+    // MARK: A long conversation
+
+    // Claude Code keeps at most 100 pictures in a conversation. Past that it
+    // takes out old ones, and each time the whole conversation (hundreds of
+    // thousands of tokens) is read again: 10 to 12 seconds, about every 15
+    // rounds. So Kite goes on in a new one before that: the brain first
+    // writes down, inside an ordinary reply, what it still needs.
+
+    /// From this many pictures the brain is asked for its notes.
+    static let notesFrom = 50
+    /// From here a new conversation begins also without notes.
+    static let renewFrom = 80
+    /// Pictures in the conversation as it is now.
+    private var held = 0
+    private var hasNotes = false
+    /// Told (with the number of pictures) when a new conversation begins.
+    public static var onRenew: ((Int) -> Void)?
+
+    private static let noteMark = "Your notes:"
+    static let noteRequest = """
+    [Kite]: This conversation is getting long. Soon you go on without its earlier pictures and results, with only the words said and your notes. Make the first call of your next block {"tool": "\(KiteTools.notes)", "text": "..."}: what is already done (each item), what is left, and every name, number, text and place you read earlier and still need, with what you learned about how this app behaves. Never passwords, codes or card numbers. Then carry on with the work in the same block, as usual. If nothing is left to do, just reply as usual.
+    """
+
+    private func renewIfLong(_ input: TurnInput) {
+        // The new conversation has to see the screen.
+        let looks = !input.images.isEmpty || input.toolResults.contains { r in
+            !["zoom", KiteTools.lookCamera].contains(names[r.toolUseID] ?? "") && r.content.contains { if case .image = $0 { return true } else { return false } }
+        }
+        guard looks, hasNotes || held >= Self.renewFrom, runner.renew() else { return }
+        Self.onRenew?(held)
+        held = 0
+        hasNotes = false
+    }
+
+    private func pictures(in input: TurnInput) -> Int {
+        input.images.count + input.toolResults.reduce(0) { n, r in
+            n + r.content.filter { if case .image = $0 { return true } else { return false } }.count
+        }
     }
 
     /// The same message with the conversation so far in front of it.
@@ -105,15 +162,29 @@ public final class ClaudeCodeSession: EarlyModelSession {
     }
 
     private func send(_ input: TurnInput, tell: ((EarlyPart) -> Void)?) async throws -> ModelTurn {
-        let asked = input.userText.joined(separator: "\n")
+        var input = input
+        // (The list of controls is about a screen that has changed since.)
+        let asked = input.userText.filter { !$0.hasPrefix(ElementText.opening) }.joined(separator: "\n")
         let results = input.toolResults.map { r in
             (names[r.toolUseID] ?? "") + ": " + r.content.compactMap { if case .text(let t) = $0 { return String(t.prefix(300)) } else { return nil } }.joined(separator: " ")
         }.joined(separator: "\n")
+        renewIfLong(input)
+        let wantsNotes = held + pictures(in: input) >= Self.notesFrom && !hasNotes && runner.keepsPictures
+        if wantsNotes {
+            runner.getReadyToRenew()
+            input.userText.append(Self.noteRequest)
+        }
         do {
             let turn = try await exchange(input, tell: tell)
             remember("Results", results)
             remember("User", asked)
-            let calls = turn.toolCalls.map { "\($0.name) \($0.input.encodedString().prefix(200))" }.joined(separator: "; ")
+            for note in turn.toolCalls where wantsNotes && note.name == KiteTools.notes {
+                guard let text = note.input["text"]?.stringValue, !text.isEmpty else { continue }
+                spoken.removeAll { $0.hasPrefix(Self.noteMark) }
+                remember(String(Self.noteMark.dropLast()), text)
+                hasNotes = true
+            }
+            let calls = turn.toolCalls.filter { $0.name != KiteTools.notes }.map { "\($0.name) \($0.input.encodedString().prefix(200))" }.joined(separator: "; ")
             remember("You", turn.text.joined(separator: "\n") + (calls.isEmpty ? "" : " [did: \(calls)]"))
             return turn
         } catch {
@@ -126,9 +197,8 @@ public final class ClaudeCodeSession: EarlyModelSession {
 
     private func exchange(_ input: TurnInput, tell: ((EarlyPart) -> Void)?) async throws -> ModelTurn {
         var line = try userLine(input)
-        imageCount += input.images.count + input.toolResults.reduce(0) { n, r in
-            n + r.content.filter { if case .image = $0 { return true } else { return false } }.count
-        }
+        imageCount += pictures(in: input)
+        held += pictures(in: input)
         var usage = Usage()
         // Calls already passed on: they may have been carried out, so they
         // stay in the turn whatever happens to the rest of the reply.
@@ -521,6 +591,22 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
         }
     }
 
+    public var keepsPictures: Bool { true }
+
+    public func getReadyToRenew() {
+        Self.prewarm(executable: executable, arguments: arguments, workingDirectory: workingDirectory)
+    }
+
+    public func renew() -> Bool {
+        stop()
+        resumable = false
+        renewed = true
+        sessionID = UUID().uuidString.lowercased()
+        return true
+    }
+    /// A new conversation that did not answer yet.
+    private var renewed = false
+
     static func switched(_ arguments: [String], model: String, effort: String) -> [String] {
         var out = arguments
         for (flag, value) in [("--model", model), ("--effort", effort)] where !value.isEmpty {
@@ -581,10 +667,12 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
         var resumed = box?.process.isRunning != true
         while true {
             do {
-                return try await exchangeOnce(first) { event in
+                let events = try await exchangeOnce(first) { event in
                     if event["type"]?.stringValue == "stream_event" { answering = true }
                     onEvent(event)
                 }
+                renewed = false
+                return events
             } catch is CancellationError {
                 throw CancellationError()
             } catch let e as BrainStuck {
@@ -593,6 +681,10 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
                 throw ProviderError.silent(minutes: max(1, Int((e.limit / 60).rounded(.up))))
             } catch where resumable && box == nil && !answering && !resumed {
                 resumed = true
+            } catch where renewed && box == nil && !answering {
+                // The new conversation did not start: once more, in another.
+                renewed = false
+                sessionID = UUID().uuidString.lowercased()
             } catch where resumable && box == nil && !answering {
                 // The resumed session could not start: a fresh one, told what
                 // was said so far. (Not once it was answering: its actions may

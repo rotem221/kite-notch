@@ -59,6 +59,13 @@ Follow-up messages reuse the same conversation (context is kept). Results
 that never reached the model (after a stop or a network error) are sent at
 the start of the next request, so the history always stays valid.
 
+A long conversation with Claude Code is renewed (`ClaudeCodeSession`): Claude
+Code keeps at most 100 pictures, and each time it takes old ones out the whole
+conversation is read again (10 to 12 s). From 50 pictures the brain is asked to
+put its notes (`keep_notes`) in front of its next actions; the next message
+with a picture of the screen then starts a new process, told the words said so
+far and the notes. Without notes this happens at 80. Codex is left as it is.
+
 ## Coordinates and multiple displays
 
 * Global space = Quartz points, origin at the main display's top-left (what

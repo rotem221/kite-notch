@@ -101,6 +101,50 @@ struct LiveRound {
         runner.inner.stop()
     }
 
+    /// Amounts that show only in the first picture, copied one by one while
+    /// the conversation passes the point where it is renewed. KITE_COPY=1.
+    @Test func whatWasReadEarlyIsStillKnown() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard env["KITE_COPY"] == "1" else { return }
+        let names = ["tomato", "cucumber", "carrot", "pepper", "onion", "potato", "lettuce", "radish", "beet", "leek", "corn", "pumpkin", "garlic", "celery", "fennel", "turnip"]
+        let amounts = names.map { _ in String(Int.random(in: 1000...9999)) }
+        func page(_ title: String, _ lines: [String]) -> ImagePayload {
+            let w = 1920, h = 1246
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            NSColor.white.setFill(); NSRect(x: 0, y: 0, width: w, height: h).fill()
+            for (i, l) in ([title] + lines).enumerated() {
+                (l as NSString).draw(at: NSPoint(x: 200, y: h - 100 - i * 62), withAttributes: [.font: NSFont.systemFont(ofSize: 30), .foregroundColor: NSColor.black])
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            return ImagePayload(base64: rep.representation(using: .jpeg, properties: [.compressionFactor: 0.8])!.base64EncodedString(), mediaType: "image/jpeg", width: w, height: h)
+        }
+        let display = DisplayInfo(id: 1, name: "Main", frame: CGRect(x: 0, y: 0, width: 1440, height: 935), scaleFactor: 2, isMain: true)
+        let system = SystemPrompt.build(contextNotes: [], displays: [display], activeIndex: 0) + ClaudeCodeSession.protocolPrompt(customTools: KiteTools.all)
+        var c = ProviderConfig(kind: .claudeCode); c.model = "claude-opus-5-6"; c.effort = "medium"
+        let runner = Stopwatch(ClaudeCodeProcess(executable: try #require(ClaudeCodeProcess.findExecutable()), arguments: ClaudeCodeProcess.arguments(config: c, system: system), workingDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("kite-live-round")))
+        let s = ClaudeCodeSession(config: c, customTools: KiteTools.all, runner: runner)
+        func form(_ i: Int) -> ImagePayload { i < names.count ? page("Stock form", ["", "Item: \(names[i])", "", "Amount: [ the field has the focus ]", "", "Type the amount and press Return. The next item then shows by itself.", "(The list is closed and cannot be opened again.)"]) : page("Stock form", ["", "All items are saved. Nothing is left to do."]) }
+        var typed: [String] = []
+        var input = TurnInput(userText: ["בתמונה הזאת יש רשימה עם כמויות. היא תיסגר מיד. תעתיק את כל הכמויות לטופס Stock form שייפתח אחריה, פריט אחרי פריט."], images: [page("List of amounts", zip(names, amounts).map { "\($0): \($1)" })])
+        for round in 1...40 {
+            let turn = try await s.send(input) { _ in }
+            print("COPY round \(round)", String(format: "%.1f s", runner.last.result), "calls", turn.toolCalls.map(\.name).joined(separator: ","), "in \(turn.usage?.inputTokens ?? 0) cached \(turn.usage?.cacheReadTokens ?? 0)")
+            for n in turn.toolCalls where n.name == KiteTools.notes { print("NOTES", n.input["text"]?.stringValue ?? "") }
+            guard !turn.toolCalls.isEmpty else { break }
+            // One amount for each look: the form moves on only then.
+            if let t = turn.toolCalls.first(where: { $0.name == "type" })?.input["text"]?.stringValue { typed.append(t.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            var results = turn.toolCalls.map { ToolResult(toolUseID: $0.id, toolset: $0.toolset, content: [.text("OK")]) }
+            // Several pictures a round, as in a real task with zooms.
+            results[results.count - 1].content += (0..<5).map { _ in .image(form(typed.count)) } + [.text("The form now shows the next item. (One item is entered for each look.)")]
+            input = TurnInput(toolResults: results)
+        }
+        runner.inner.stop()
+        print("COPY right \(zip(typed, amounts).filter { $0 == $1 }.count) of \(names.count), typed \(typed.count)")
+        #expect(typed == amounts)
+    }
+
     struct Times { var message = -1.0, thinking = -1.0, text = -1.0, call = -1.0, stop = -1.0, result = -1.0 }
 
     /// Passes everything on, and notes when each part of a reply came.
@@ -109,6 +153,9 @@ struct LiveRound {
         var last = Times(), total = 0.0, rounds = 0, replies: [String] = []
         init(_ inner: ClaudeCodeProcess) { self.inner = inner }
         func use(model: String, effort: String) { inner.use(model: model, effort: effort) }
+        var keepsPictures: Bool { inner.keepsPictures }
+        func getReadyToRenew() { inner.getReadyToRenew() }
+        func renew() -> Bool { print("RENEW before round", rounds + 1); return inner.renew() }
         func carryOn(from soFar: @escaping () -> String?) { inner.carryOn(from: soFar) }
         func exchange(_ line: String) async throws -> [JSONValue] { try await exchange(line) { _ in } }
         func exchange(_ line: String, onEvent: @escaping (JSONValue) -> Void) async throws -> [JSONValue] {

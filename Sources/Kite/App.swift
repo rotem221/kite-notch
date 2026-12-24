@@ -143,6 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Updater.shared.watch { [weak self] release in if let self { UpdatePrompt.shared.offer(release, model: self.model) } }
         if !model.settings.setupDone { showWelcome(at: WelcomeView.Step(rawValue: UserDefaults.standard.integer(forKey: WelcomeView.savedStep))) } else if case let missing = Permissions.Kind.allCases.filter({ $0.state != .granted }), !missing.isEmpty { model.tellMissing(missing) } else { Greeting.shared.showOnce(after: 2) }
         model.watchPasswordFields()
+        ClaudeCodeSession.onRenew = { VoiceLog.write("new conversation with the brain after \($0) pictures") }
         ClaudeCodeProcess.onLaunch = { warm in VoiceLog.write(warm ? "model process: ready (started ahead)" : "model process: started now") }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.model.startPrewarming() }
         #if KITE_TEST_HOOKS

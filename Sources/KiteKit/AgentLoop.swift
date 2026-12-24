@@ -1409,6 +1409,9 @@ public final class AgentLoop {
 
     func runCustomTool(_ call: ToolCall) async throws -> ToolResult {
         switch call.name {
+        case KiteTools.notes:
+            return .text(call, "Kept.")
+
         case KiteTools.updatePlan:
             let steps = (call.input["steps"]?.arrayValue ?? []).enumerated().map { i, s in
                 PlanStep(
