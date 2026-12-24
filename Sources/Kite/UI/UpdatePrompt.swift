@@ -149,26 +149,23 @@ struct UpdatePromptView: View {
                 Group { if case .downloading(let part) = phase { DownloadBar(part: part) } else { InstallingBar() } }
                     .frame(maxWidth: .infinity).frame(height: 24)
             } else if updated != nil {
-                Button(action: close) { Text(say("מעולה", "Great")).frame(maxWidth: .infinity) }.frame(height: 24)
+                Button(action: close) { Text(say("מעולה", "Great")) }.buttonStyle(SolidButton(wide: true)).frame(height: 24)
             } else if problem != nil {
-                Button(action: close) { Text(say("סגירה", "Close")).frame(maxWidth: .infinity) }.frame(height: 24)
+                Button(action: close) { Text(say("סגירה", "Close")) }.buttonStyle(SolidButton(wide: true)).frame(height: 24)
             } else {
                 HStack(spacing: 8) {
                     Button { if let r = updater.available { Task { await updater.install(r, busy: { model.isRunning }) { WelcomeView.reopen() } } } } label: {
-                        // (Drawn here: macOS turns a prominent button gray in a window without the keyboard.)
-                        Text(say("עדכון עכשיו", "Update Now")).fontWeight(.medium).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 24)
-                            .background(Color(hex: "#2F6BFF"), in: .rect(cornerRadius: 7, style: .continuous))
+                        Text(say("עדכון עכשיו", "Update Now"))
                     }
-                    .buttonStyle(.plain)
-                    Button(action: later) { Text(say("מחר", "Later")).frame(width: 48) }
+                    .buttonStyle(SolidButton(fill: SolidButton.blue, wide: true))
+                    Button(action: later) { Text(say("מחר", "Later")) }.buttonStyle(SolidButton())
                 }
                 .frame(height: 24)
             }
         }
         .padding(12)
         .frame(width: Self.width)
-        .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12)) }
+        .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { resized($0) }
         .environment(\.layoutDirection, AppLanguage.current.direction)

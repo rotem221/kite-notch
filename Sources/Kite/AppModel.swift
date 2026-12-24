@@ -2926,7 +2926,14 @@ final class AppModel: AgentDelegate {
     /// Kite's own windows step aside for the click, so they do not count: then
     /// the app `under` them is asked.
     nonisolated static func label(at point: CGPoint, under pid: pid_t? = nil) -> String? {
-        let system = AXUIElementCreateSystemWide()
+        // Off the main thread only the app under is asked: the whole screen may
+        // answer with Kite's own drawing there, and Kite's windows may only be
+        // read on the main thread (it would crash).
+        let system: AXUIElement
+        if Thread.isMainThread { system = AXUIElementCreateSystemWide() } else {
+            guard let pid, pid != ProcessInfo.processInfo.processIdentifier else { return nil }
+            system = AXUIElementCreateApplication(pid)
+        }
         AXUIElementSetMessagingTimeout(system, 0.25)
         var hit: AXUIElement?
         guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &hit) == .success, var e = hit else { return nil }

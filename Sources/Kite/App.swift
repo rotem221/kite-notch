@@ -63,6 +63,11 @@ enum Main {
             NotchDemo.render(to: CommandLine.arguments[i + 1])
             exit(0)
         }
+        if let i = CommandLine.arguments.firstIndex(of: "--ui-check"), CommandLine.arguments.indices.contains(i + 1) {
+            let app = NSApplication.shared
+            Task { await UICheck.run(to: CommandLine.arguments[i + 1]); fflush(stdout); exit(0) }
+            app.run()
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--cards-demo"), CommandLine.arguments.indices.contains(i + 1) {
             _ = NSApplication.shared
             CardsDemo.render(to: CommandLine.arguments[i + 1])
@@ -356,7 +361,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = mainMenu()
         let menu = NSMenu()
         menu.addItem(item(say("הצג או מזער את Kite", "Show or Minimize Kite"), "", []) { [weak self] in self?.model.pillMinimized.toggle() })
-        menu.addItem(item(say("שוחח עם Kite", "Chat with Kite"), .write) { [weak self] in self?.model.setBubbleExpanded(true, focus: true) })
+        menu.addItem(item(say("כתוב ל-Kite", "Write to Kite"), .write) { [weak self] in self?.model.setBubbleExpanded(true, focus: true) })
         menu.addItem(item(say("פאנל מלא", "Full Panel"), "", []) { [weak self] in self?.panel.toggle() })
         menu.addItem(item(say("הפעל או כבה האזנה", "Turn Listening On or Off"), .listen) { [weak self] in self?.model.switchListening() })
         menu.addItem(item(say("מצב סימון על המסך", "Mark the Screen"), .draw) { [weak self] in

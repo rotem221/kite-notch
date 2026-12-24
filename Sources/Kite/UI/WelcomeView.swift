@@ -35,7 +35,7 @@ struct WelcomeView: View {
                 switch step {
                 case .talk:
                     page(picture: .talk, title: say("לוחצים על העפיפון ומדברים", "Click the kite and talk"),
-                         text: say("Kite יושב למעלה, באמצע המסך. לחיצה מתחילה הקשבה, ועוד לחיצה מפסיקה.", "Kite sits at the top, in the middle of the screen. One click starts listening, another stops."),
+                         text: say("Kite יושב למעלה, באמצע המסך. לחיצה מתחילה הקשבה, ועוד לחיצה מפסיקה. אפשר גם לכתוב לו:", "Kite sits at the top, in the middle of the screen. One click starts listening, another stops. You can also write to it:") + keys(.write),
                          note: say("כשההקשבה פועלת, מה שנאמר נשלח למוח של Kite כדי להבין אם פונים אליו.", "While it listens, what is said goes to Kite’s brain, to tell whether you mean Kite."))
                 case .work:
                     page(picture: .work, title: say("Kite עובד מול העיניים", "Kite works in front of you"),

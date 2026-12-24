@@ -98,7 +98,7 @@ struct PermissionGuideView: View {
 
     /// macOS lets an app be added by hand only to these two lists.
     private static func canDrag(_ kind: Permissions.Kind) -> Bool { kind == .screen || kind == .control }
-    static func height(_ kind: Permissions.Kind) -> CGFloat { canDrag(kind) ? 424 : 170 }
+    static func height(_ kind: Permissions.Kind) -> CGFloat { canDrag(kind) ? 424 : 142 }
 
     /// From 27.3 the control list has no switches: macOS asks which apps.
     private static var choosesApps: Bool { if #available(macOS 27.3, *) { true } else { false } }
@@ -119,7 +119,7 @@ struct PermissionGuideView: View {
             HStack {
                 Text(done ? AppLanguage.mark + say("אושר", "Allowed") : kind.title).font(.headline)
                 Spacer()
-                Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.tertiary) }
+                Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary).roomToHit() }
                     .buttonStyle(.plain).help(say("סגירה", "Close")).accessibilityLabel(say("סגירה", "Close"))
             }
             if done {

@@ -48,6 +48,8 @@ private final class FirstClickHost<V: View>: NSHostingView<V> {
 final class NotchState {
     var notch = NotchSize(width: 185, height: 32, real: true)
     var hover = false
+    /// The pointer rests on the island: the place to write shows itself.
+    var near = false
     /// Where the island and the message are, in the window (top-left origin):
     /// only there does the window take the mouse.
     var islandRect: CGRect = .zero
@@ -55,6 +57,7 @@ final class NotchState {
     /// The rectangle outlives its message: without one, no click is taken there.
     var hasMessage = false { didSet { if hasMessage != oldValue { messageChanged?() } } }
     var message: CGRect { hasMessage ? messageRect : .zero }
+    @ObservationIgnored weak var window: NSWindow?
     @ObservationIgnored var messageChanged: (() -> Void)?
     /// The window has the keyboard (the user is typing to Kite).
     var isKey = false
@@ -82,6 +85,7 @@ final class BubbleController {
     /// Until then Kite is acting under the island: clicks go through it, also
     /// while its own pointer passes over (which would make it take clicks again).
     private var asideUntil = Date.distantPast
+    private var nearTask: Task<Void, Never>?
     private var screenObserver: Any?
 
     init(model: AppModel) {
@@ -95,6 +99,7 @@ final class BubbleController {
         host.sizingOptions = []
         panel.contentView = host
         model.bubble = self
+        state.window = panel
         state.messageChanged = { [weak self] in self?.track() }
         place()
         screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -150,8 +155,22 @@ final class BubbleController {
         let onIsland = state.islandRect.insetBy(dx: -4, dy: -4).contains(local)
         let onMessage = state.hasMessage && state.message.insetBy(dx: -2, dy: -2).contains(local)
         if state.hover != onIsland { withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { state.hover = onIsland } }
+        // (From the island down to its message there is a gap to cross.)
+        rest(on: onIsland || state.near && state.islandRect.union(state.message).insetBy(dx: -8, dy: -8).contains(local))
         let take = onIsland || onMessage
         if panel.ignoresMouseEvents == take { panel.ignoresMouseEvents = !take }
+    }
+
+    /// Resting on the island, and not only passing on the way to a menu.
+    private func rest(on: Bool) {
+        guard on != state.near else { nearTask?.cancel(); nearTask = nil; return }
+        guard nearTask == nil else { return }
+        nearTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(on ? 0.35 : 0.25))
+            guard !Task.isCancelled, let self else { return }
+            self.state.near = on
+            self.nearTask = nil
+        }
     }
 
     func show(restoring: Bool = true) {
@@ -355,7 +374,8 @@ struct NotchView: View {
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("notch")) } action: { state.islandRect = $0 }
         .contextMenu { menuItems }
-        .help(say("לחיצה לכתיבה · לחיצה ימנית לתפריט · לעצירה:", "Click to type · right-click for the menu · to stop:") + keys(.stop))
+        // (Otherwise the place to write shows there, and the words would cover it.)
+        .help(model.isRunning ? say("לחיצה לכתיבה · לחיצה ימנית לתפריט · לעצירה:", "Click to write · right-click for the menu · to stop:") + keys(.stop) : "")
     }
 
     private var glowMode: NotchGlow.Mode {
@@ -388,6 +408,7 @@ struct NotchView: View {
             }
             .buttonStyle(.plain)
             .help(listening ? say("הפסק להקשיב (המיקרופון נסגר)", "Stop listening (the microphone closes)") : say("התחל להקשיב", "Start Listening"))
+            .accessibilityLabel(listening ? say("הפסק להקשיב", "Stop Listening") : say("התחל להקשיב", "Start Listening"))
             .transition(.scale(scale: 0.6).combined(with: .opacity))
         } else if listening {
             ListeningLight(active: true, engaged: heardLive)
@@ -398,7 +419,7 @@ struct NotchView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Color.muted)
                 .frame(width: 22, height: 22)
-                .help(say("מושתק", "Muted"))
+                .help(say("מושתק", "Muted")).accessibilityLabel(say("מושתק", "Muted"))
         }
     }
 
@@ -442,14 +463,31 @@ struct NotchView: View {
 
     /// Only when there is something to say: the user just turned the microphone
     /// on, Kite works, answers or asks, or the user opened it to type.
-    private var showsMessage: Bool { !collapsed && !model.pillMinimized && (showsLive || messageText != nil) }
+    private var showsMessage: Bool { !collapsed && !model.pillMinimized && (showsLive || messageText != nil || offersWriting) }
 
-    private var messageKey: String { showsLive ? "live" : (messageText ?? "") }
+    private var messageKey: String { showsLive || offersWriting ? "live" : (messageText ?? "") }
+
+    /// Nothing else to show, and the pointer rests on the island: where to
+    /// write, and the keys that open it from anywhere.
+    private var offersWriting: Bool { state.near && !showsLive && messageText == nil && !model.isRunning }
 
     private var message: some View {
         VStack(alignment: .leading, spacing: 10) {
             if showsLive {
                 live
+            } else if offersWriting {
+                Button { model.setBubbleExpanded(true, focus: true) } label: {
+                    HStack(spacing: 8) {
+                        Text(hint).font(.system(size: 13, weight: .medium))
+                        Spacer(minLength: 0)
+                        Text(model.settings.shortcut(.write).title).font(.system(size: 11, weight: .medium))
+                    }
+                    .foregroundStyle(.secondary)
+                    .frame(width: 250)
+                    .padding(10).contentShape(.rect).padding(-10)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(say("כתוב ל-Kite", "Write to Kite"))
             } else if let text = messageText {
                 AtMost(width: 320) {
                     HStack(alignment: .center, spacing: 8) {
@@ -519,11 +557,10 @@ struct NotchView: View {
                     Text(say("בשבילי?", "For me?")).font(.system(size: 11)).foregroundStyle(.secondary)
                     Text(say("״\(maybe)״", "“\(maybe)”").rtlLines).font(.system(size: 13, weight: .medium)).lineLimit(3)
                     HStack(spacing: 8) {
-                        Button(say("כן, בצע", "Yes, Do It")) { model.resolveMaybe(maybe) }
-                            .buttonStyle(.borderedProminent).controlSize(.small)
-                        Button(say("לא", "No")) { model.resolveMaybe(nil) }.controlSize(.small)
-                        Spacer()
-                        Text(say("או אמור ״כן״", "or say “yes”")).font(.system(size: 10)).foregroundStyle(.tertiary)
+                        Button(say("כן, בצע", "Yes, Do It")) { model.resolveMaybe(maybe) }.buttonStyle(SolidButton(fill: SolidButton.blue))
+                        Button(say("לא", "No")) { model.resolveMaybe(nil) }.buttonStyle(SolidButton())
+                        Spacer(minLength: 0)
+                        Text(say("או אמור ״כן״", "or say “yes”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
                     }
                 }
             } else if model.pendingQuestion != nil {
@@ -541,13 +578,35 @@ struct NotchView: View {
         .frame(width: model.bubbleExpanded && !model.isRunning && model.pendingQuestion == nil && model.pendingConfirmation == nil ? 250 : 300, alignment: .leading)
     }
 
+    private var hint: String {
+        model.pendingQuestion != nil ? say("התשובה שלך…", "Your answer…") : (model.isRunning ? say("תיקון או הוראה…", "A correction or instruction…") : say("לכתוב ל־Kite…", "Write to Kite…"))
+    }
+
+    /// After what was already written, and not over it (macOS marks it all).
+    private func takeCursor() {
+        Task {
+            inputFocused = true
+            guard !model.draft.isEmpty else { return }
+            for _ in 0..<25 {
+                try? await Task.sleep(for: .milliseconds(20))
+                guard let text = state.window?.firstResponder as? NSTextView, text.selectedRange().length > 0 else { continue }
+                return text.moveToEndOfDocument(nil)
+            }
+        }
+    }
+
     private var inputRow: some View {
         HStack(spacing: 8) {
-            TextField(model.pendingQuestion != nil ? say("התשובה שלך…", "Your answer…") : (model.isRunning ? say("תיקון או הוראה…", "A correction or instruction…") : say("לכתוב ל־Kite…", "Write to Kite…")), text: $model.draft, axis: .vertical)
+            TextField(hint, text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain)
+                .typedByLanguage()
+                .accessibilityLabel(hint)
                 .font(.system(size: 13, weight: .medium))
                 .lineLimit(1...3)
                 .focused($inputFocused)
+                // Opened to write: the box is only being made when it is asked
+                // to take the cursor, so it takes it once it is there.
+                .onAppear { if model.bubbleExpanded { takeCursor() } }
                 .onSubmit { model.submitDraft() }
                 .onExitCommand { model.setBubbleExpanded(false) }
             if !model.draft.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -556,6 +615,7 @@ struct NotchView: View {
                         .frame(width: 22, height: 22).background(Color(hex: "#3A7BFF"), in: .circle)
                 }
                 .buttonStyle(.plain)
+                .help(say("שליחה", "Send")).accessibilityLabel(say("שליחה", "Send"))
                 .transition(.scale.combined(with: .opacity))
             }
         }
@@ -856,22 +916,27 @@ private struct CompactConfirmation: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(request.title, systemImage: "hand.raised.fill")
+            Label { Text(request.title) } icon: {
+                Image(systemName: "hand.raised.fill").foregroundStyle(request.risk == .dangerous ? .red : .orange)
+            }
                 .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(request.risk == .dangerous ? .red : .orange)
                 .lineLimit(9) // a whole command, as it will run
-            if let reason = request.reasons.first {
-                Text(reason.rtlLines).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+            // Why, and where: whoever approves here sees no other window.
+            let why = ([request.detail] + request.reasons).filter { !$0.isEmpty }
+            if !why.isEmpty {
+                Text(why.joined(separator: "\n").rtlLines).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
                 Button(say("אשר", "Approve")) { model.resolveConfirmation(.approve) }
-                    .buttonStyle(.borderedProminent).controlSize(.small)
+                    .buttonStyle(SolidButton(fill: request.risk == .dangerous ? SolidButton.red : SolidButton.blue))
                     .keyboardShortcut(.return, modifiers: [.command, .shift])
                 Button(say("דחה", "Deny")) { model.resolveConfirmation(.deny(reason: nil)) }
-                    .controlSize(.small)
-                Spacer()
-                Text(say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”")).font(.system(size: 10)).foregroundStyle(.tertiary)
+                    .buttonStyle(SolidButton())
+                Spacer(minLength: 0)
+                Text(say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
+            .padding(.top, 2)
         }
     }
 }

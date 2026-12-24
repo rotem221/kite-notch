@@ -443,7 +443,7 @@ struct OverlayView: View {
                         .overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .help(say("הסר את הסימון", "Remove this mark"))
+                .help(say("הסר את הסימון", "Remove this mark")).accessibilityLabel(say("הסר את הסימון", "Remove this mark"))
                 .position(x: x.midX - displayFrame.minX, y: x.midY - displayFrame.minY)
                 .transition(.opacity)
             }
@@ -807,7 +807,7 @@ private struct ActionPulse: View {
     }
 }
 
-private struct DrawToolbar: View {
+struct DrawToolbar: View {
     @Bindable var model: OverlayModel
 
     var body: some View {
@@ -821,19 +821,21 @@ private struct DrawToolbar: View {
                 } label: {
                     Image(systemName: tool.symbol)
                         .frame(width: 28, height: 28)
-                        .background(model.tool == tool ? Color.accentColor.opacity(0.25) : .clear, in: .rect(cornerRadius: 6))
+                        .background(model.tool == tool ? Color.accentColor.opacity(0.25) : .clear, in: .circle)
+                        .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
-                .help(tool.title)
+                .help(tool.title).accessibilityLabel(tool.title)
+                .accessibilityAddTraits(model.tool == tool ? .isSelected : [])
             }
             Divider().frame(height: 20)
-            Button(say("נקה", "Clear")) { model.userMarks = [] }
+            Button(say("נקה", "Clear")) { model.userMarks = [] }.buttonStyle(SolidButton()).disabled(model.userMarks.isEmpty)
             Button(say("סיום", "Done")) { NotificationCenter.default.post(name: .kiteEndDrawing, object: nil) }
+                .buttonStyle(SolidButton(fill: SolidButton.blue))
                 .keyboardShortcut(.defaultAction)
         }
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .background(.regularMaterial, in: .capsule)
-        .floatingShadow()
+        .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 8)
+        .glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -845,6 +847,7 @@ private struct TextNoteField: View {
     var body: some View {
         TextField(say("כתוב הערה…", "Write a note…"), text: $text)
             .textFieldStyle(.roundedBorder)
+            .typedByLanguage()
             .frame(width: 220)
             .focused($focused)
             .onAppear { focused = true }

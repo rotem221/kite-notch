@@ -18,7 +18,7 @@ public enum Ability: String, CaseIterable, Sendable {
 
     public var line: String {
         switch self {
-        case .talk: say("לוחצים על העפיפון ומדברים. התשובה מופיעה על המסך.", "Click the kite and talk. The answer comes up on the screen.")
+        case .talk: say("לוחצים על העפיפון ומדברים, או כותבים:", "Click the kite and talk, or write:") + " \u{2066}\(AppSettings().shortcut(.write).title)\u{2069}"
         case .text: say("הטקסט החדש נכנס במקום הישן. אפשר גם לתקן, לסכם או לתרגם.", "The new text replaces the old one. It can also fix, sum up or translate.")
         case .work: say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor.")
         case .tell: say("ממשיכים לעבוד, והוא שם לב במקומך.", "Go on working while it keeps an eye on things.")

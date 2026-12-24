@@ -72,10 +72,12 @@ struct PanelView: View {
             Image(systemName: symbol)
                 .frame(width: 26, height: 26)
                 .foregroundStyle(active ? Color.accentColor : .primary)
-                .background(active ? Color.accentColor.opacity(0.18) : .clear, in: .rect(cornerRadius: 6))
+                .background(active ? Color.accentColor.opacity(0.18) : .clear, in: .circle)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(help).accessibilityLabel(help)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private var permissionBanner: some View {
@@ -101,24 +103,23 @@ struct PanelView: View {
                         model.stop(reason: say("נעצר לבקשתך", "Stopped, as you asked"))
                     } label: {
                         Label(say("עצור", "Stop") + keys(.stop), systemImage: "stop.fill")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
-                    .controlSize(.large)
+                    .buttonStyle(SolidButton(fill: SolidButton.red, wide: true))
                     Button {
                         model.togglePause()
                     } label: {
                         Image(systemName: model.phase == .paused ? "play.fill" : "pause.fill")
                     }
-                    .controlSize(.large)
+                    .buttonStyle(SolidButton())
                     .help(model.phase == .paused ? say("המשך", "Continue") : say("השהה", "Pause"))
+                    .accessibilityLabel(model.phase == .paused ? say("המשך", "Continue") : say("השהה", "Pause"))
                 }
             }
             HStack(spacing: 6) {
                 TextField(placeholder, text: $model.draft, axis: .vertical)
                     .textFieldStyle(.plain)
-                    .multilineTextAlignment(.leading)
+                    .typedByLanguage()
+                    .accessibilityLabel(placeholder)
                     .lineLimit(1...4)
                     .onSubmit { model.submitDraft() }
                     .padding(.horizontal, 10).padding(.vertical, 7)
@@ -126,9 +127,10 @@ struct PanelView: View {
                 Button {
                     model.submitDraft()
                 } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.title2)
+                    Image(systemName: "arrow.up.circle.fill").font(.title2).frame(width: 24, height: 24).contentShape(.circle)
                 }
                 .buttonStyle(.plain)
+                .help(say("שליחה", "Send")).accessibilityLabel(say("שליחה", "Send"))
                 .disabled(model.draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 .keyboardShortcut(.return, modifiers: .command)
             }
@@ -220,7 +222,7 @@ struct TranscriptView: View {
             Text(say("היי! אני רואה את המסך ויכול לעבוד עליו בשבילך.", "Hi! I see the screen and can work on it for you.")).font(.callout.weight(.medium))
             Group {
                 Text(say("• כתוב או אמור מה לעשות. האזנה:", "• Write or say what to do. Listening:") + keys(.listen))
-                Text(say("• Esc פעמיים עוצר אותי מיד. גם:", "• Esc twice stops me at once. Also:") + keys(.stop))
+                Text(AppLanguage.mark + say("• Esc פעמיים עוצר אותי מיד. גם:", "• Esc twice stops me at once. Also:") + keys(.stop))
                 Text(say("• אם תזיז את העכבר או תקליד – אשהה", "• If you move the mouse or type, I pause"))
                 Text(say("• סמן על המסך כדי להראות לי משהו:", "• Mark the screen to show me something:") + keys(.draw))
                 Text(say("• לפני פעולות רגישות אבקש אישור", "• I ask before sensitive actions"))
@@ -299,9 +301,10 @@ struct ConfirmationCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(request.risk == .dangerous ? say("פעולה מסוכנת – לאשר?", "A dangerous action. Approve?") : say("לאשר את הפעולה?", "Approve this action?"), systemImage: "hand.raised.fill")
+            Label { Text(request.risk == .dangerous ? say("פעולה מסוכנת – לאשר?", "A dangerous action. Approve?") : say("לאשר את הפעולה?", "Approve this action?")) } icon: {
+                Image(systemName: "hand.raised.fill").foregroundStyle(request.risk == .dangerous ? .red : .orange)
+            }
                 .font(.callout.weight(.semibold))
-                .foregroundStyle(request.risk == .dangerous ? .red : .orange)
             Text(request.title).font(.callout)
             if !request.detail.isEmpty { Text(request.detail).font(.caption).foregroundStyle(.secondary) }
             ForEach(request.reasons, id: \.self) { r in
@@ -309,12 +312,13 @@ struct ConfirmationCard: View {
             }
             HStack {
                 Button(say("אשר", "Approve")) { model.resolveConfirmation(.approve) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(SolidButton(fill: request.risk == .dangerous ? SolidButton.red : SolidButton.blue))
                     .keyboardShortcut(.return, modifiers: [.command, .shift])
                 Button(say("דחה", "Deny")) { model.resolveConfirmation(.deny(reason: nil)) }
+                    .buttonStyle(SolidButton())
                     .keyboardShortcut(.escape, modifiers: [])
                 Spacer()
-                Text(request.source == .model ? say("בקשת העוזר", "Kite asks") : say("כלל בטיחות", "Safety rule")).font(.caption2).foregroundStyle(.tertiary)
+                Text(request.source == .model ? say("בקשת העוזר", "Kite asks") : say("כלל בטיחות", "Safety rule")).font(.caption2).foregroundStyle(.secondary)
             }
         }
         .padding(12)

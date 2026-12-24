@@ -229,8 +229,11 @@ import Testing
         let (loop, _, input, d) = make([toolTurn(call("left_click", ["coordinate": [100, 50]])), endTurn("ok")])
         d.onWill = { loop.pause() }
         let t = Task { await loop.run("x") }
-        try? await Task.sleep(nanoseconds: 300_000_000)
-        #expect(loop.isPaused && input.ops.isEmpty)
+        // (Until it is paused, however busy the Mac is.)
+        for _ in 0..<500 where !loop.isPaused { try? await Task.sleep(nanoseconds: 10_000_000) }
+        #expect(loop.isPaused)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        #expect(input.ops.isEmpty)
         loop.stop(); _ = await t.value
     }
 

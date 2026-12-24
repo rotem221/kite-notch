@@ -55,7 +55,7 @@ English or Hebrew, including the direction of the screen. The first run starts i
 | What | How |
 |---|---|
 | The kite in the notch | One click starts listening, another stops. While it works there is a stop button. A small message appears below only when needed: a question, an approval, or "For me?" |
-| A written request | ⌃⌥K opens a place to write. Press Return to send |
+| A written request | Rest the pointer on the notch and click the line that shows, or press ⌃⌥K from any app. Press Return to send |
 | A spoken request | ⌃⌥L turns listening on and off from any app, and so does a click on the kite. The shortcut can be changed in Settings. Speak freely: a task, a correction, an answer, "yes", "no" or "stop". Work begins while you are still talking, and what you add reaches the model as it works. There are no spoken answers |
 | Keep listening | Settings › Keep listening. The microphone stays open until the next click, and Kite acts only when you talk to it. "Kite…" at the start of a sentence always counts. Without the name it decides by the words: a clear request to the computer is carried out, a doubtful one asks "For me?", and talk with others is dropped |
 | Open when the Mac starts | Settings › Open when the Mac starts, or at the end of the first run. Off until you turn it on. macOS keeps the choice, and you can also turn it off in System Settings › General › Login Items |

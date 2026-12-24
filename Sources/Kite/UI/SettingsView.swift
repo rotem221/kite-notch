@@ -21,7 +21,10 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             if page != .general {
                 HStack {
-                    Button { page = .general } label: { Label(say("חזרה", "Back"), systemImage: "chevron.backward") }.buttonStyle(.plain)
+                    Button { page = .general } label: { Image(systemName: "chevron.backward").fontWeight(.semibold).frame(width: 18, height: 20) }
+                        .buttonStyle(.glass).buttonBorderShape(.circle)
+                        .help(say("חזרה", "Back")).accessibilityLabel(say("חזרה", "Back"))
+                        .keyboardShortcut("[", modifiers: .command)
                     Spacer()
                 }
                 .overlay { Text(title).fontWeight(.semibold) }
@@ -34,6 +37,8 @@ struct SettingsView: View {
             case .about: AboutView()
             }
         }
+        // One surface: the row of "Back" and the page under it.
+        .scrollContentBackground(.hidden)
         .frame(width: Self.size.width, height: Self.size.height)
         .environment(\.layoutDirection, AppLanguage.current.direction)
     }
@@ -129,7 +134,8 @@ private struct GeneralSettings: View {
                 Spacer()
                 Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            .contentShape(Rectangle())
+            // The whole row, not only the line of its words.
+            .padding(.vertical, 9).contentShape(.rect).padding(.vertical, -9)
         }
         .buttonStyle(.plain)
     }
@@ -347,8 +353,8 @@ private struct AppList: View {
                 Image(nsImage: Self.icon(id)).resizable().frame(width: 18, height: 18)
                 Text(Self.name(id))
                 Spacer()
-                Button { ids.removeAll { $0 == id } } label: { Image(systemName: "minus.circle") }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).help(say("הסר", "Remove"))
+                Button { ids.removeAll { $0 == id } } label: { Image(systemName: "minus.circle").roomToHit() }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help(say("הסר", "Remove")).accessibilityLabel(say("הסר", "Remove") + " " + Self.name(id))
             }
         }
         Menu(say("הוסף אפליקציה", "Add App")) {
@@ -407,14 +413,15 @@ private struct NotesSection: View {
         Section {
             ForEach($model.settings.contextNotes) { $note in
                 HStack {
-                    Toggle("", isOn: $note.enabled).labelsHidden()
-                    TextField("", text: $note.text)
-                    Button { model.settings.contextNotes.removeAll { $0.id == note.id } } label: { Image(systemName: "trash") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help(say("מחק", "Delete"))
+                    Toggle(note.text, isOn: $note.enabled).labelsHidden()
+                    TextField(say("מה לזכור", "What to remember"), text: $note.text).labelsHidden().typedByLanguage()
+                    Button { model.settings.contextNotes.removeAll { $0.id == note.id } } label: { Image(systemName: "trash").roomToHit() }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help(say("מחק", "Delete")).accessibilityLabel(say("מחק", "Delete") + ": " + note.text)
                 }
             }
             HStack {
-                TextField(say("למשל: הדפדפן המועדף שלי הוא Safari", "For example: my preferred browser is Safari"), text: $draft)
+                TextField(say("מה לזכור", "What to remember"), text: $draft, prompt: Text(say("למשל: הדפדפן המועדף שלי הוא Safari", "For example: my preferred browser is Safari")))
+                    .labelsHidden().typedByLanguage()
                     .onSubmit(add)
                 Button(say("הוסף", "Add"), action: add).disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -507,8 +514,8 @@ private struct MemorySettings: View {
                 if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
-            Button(action: delete) { Image(systemName: "trash") }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help(say("מחק", "Delete"))
+            Button(action: delete) { Image(systemName: "trash").roomToHit() }
+                .buttonStyle(.plain).foregroundStyle(.secondary).help(say("מחק", "Delete")).accessibilityLabel(say("מחק", "Delete") + ": " + text)
         }
     }
 
