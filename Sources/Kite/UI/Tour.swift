@@ -67,6 +67,7 @@ final class Tour {
     #if KITE_TEST_HOOKS
     /// Checks keep the window clear as air. (Under the wallpaper macOS would stop its motion.)
     var behind = false
+    var pointer = false
     var testWindow: NSWindow? { panel }
     var testPage: Ability { state.page }
     #endif
@@ -169,7 +170,12 @@ struct TourView: View {
         .overlay { RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(.white.opacity(0.7)) }
         .overlay(alignment: .topLeading) { closeButton.padding(10) }
         .floatingShadow()
-        .onHover { hovering = $0 }
+        .onHover {
+            #if KITE_TEST_HOOKS
+            if Tour.shared.behind { Tour.shared.pointer = $0; return }
+            #endif
+            hovering = $0
+        }
         // It comes down from the notch, where Kite lives, and goes back there.
         .scaleEffect(visible || still ? 1 : 0.86, anchor: .top)
         .offset(y: visible || still ? 0 : -40)

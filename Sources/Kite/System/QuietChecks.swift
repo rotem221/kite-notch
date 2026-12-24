@@ -197,15 +197,22 @@ enum QuietChecks {
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         model.openGuide()
         let began = Date(), length = Ability.allCases.reduce(1.2) { $0 + $1.scene.seconds + 0.3 }
-        var n = 0
+        var n = 0, line = ""
         while Date().timeIntervalSince(began) < length {
+            let next = "\(tour.testPage) seen:\(tour.testWindow?.occlusionState.contains(.visible) == true)"
+            if next != line { print(String(format: "%.1f", Date().timeIntervalSince(began)), next); fflush(stdout); line = next }
             if let view = tour.testWindow?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
                 view.cacheDisplay(in: view.bounds, to: rep)
-                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent(String(format: "%04d.png", n)))
+                let file = URL(fileURLWithPath: folder).appendingPathComponent(String(format: "%04d.png", n))
+                if let picture = rep.cgImage {
+                    DispatchQueue.global().async { try? NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:])?.write(to: file) }
+                }
             }
             n += 1
             let wait = Double(n) / fps - Date().timeIntervalSince(began)
-            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) } else { n = Int(Date().timeIntervalSince(began) * fps) }
+            // Always a pause, so the guide has time to draw itself.
+            if wait <= 0 { n = Int(Date().timeIntervalSince(began) * fps) + 1 }
+            try? await Task.sleep(for: .seconds(max(wait, 0.03)))
         }
     }
 
