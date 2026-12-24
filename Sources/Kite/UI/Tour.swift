@@ -48,7 +48,7 @@ final class Tour {
         panel.contentView = host
         self.panel = panel
         #if KITE_TEST_HOOKS
-        if behind { panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 10); panel.ignoresMouseEvents = true }
+        if behind { panel.alphaValue = 0.001; panel.ignoresMouseEvents = true }
         #endif
         panel.orderFrontRegardless()
         // One Esc is enough here, whichever app has the keyboard.
@@ -65,7 +65,7 @@ final class Tour {
     }
 
     #if KITE_TEST_HOOKS
-    /// Checks keep the window under the wallpaper.
+    /// Checks keep the window clear as air. (Under the wallpaper macOS would stop its motion.)
     var behind = false
     var testWindow: NSWindow? { panel }
     var testPage: Ability { state.page }
@@ -201,12 +201,8 @@ struct TourView: View {
     /// The next example comes by itself, unless the pointer rests on the window.
     private func play() async {
         guard !still, state.pages.count > 1, !state.isLast else { return }
-        var left = state.page.scene.seconds + 0.2
-        while left > 0 {
-            try? await Task.sleep(for: .seconds(0.1))
-            if Task.isCancelled { return }
-            left -= 0.1
-        }
+        try? await Task.sleep(for: .seconds(state.page.scene.seconds - 0.1))
+        if Task.isCancelled { return }
         while hovering { try? await Task.sleep(for: .seconds(0.3)); if Task.isCancelled { return } }
         state.go(1)
     }

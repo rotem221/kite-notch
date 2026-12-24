@@ -140,7 +140,7 @@ enum QuietChecks {
     }
 
     /// `--tour-check`: the guide, asked for and moved in by words, in a window
-    /// under the wallpaper. Nothing is sent and nothing is seen.
+    /// too clear to be seen. Nothing is sent and nothing is seen.
     static func tour() async {
         func check(_ name: String, _ ok: Bool) { print(ok ? "ok  " : "FAIL", name) }
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
@@ -167,6 +167,13 @@ enum QuietChecks {
         check("stays until the example ends", tour.testPage == .talk)
         await wait(2)
         check("goes on by itself", tour.testPage == .text)
+        func look() -> Data? {
+            guard let view = tour.testWindow?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            return rep.tiffRepresentation
+        }
+        let one = look(); await wait(0.5); let two = look()
+        check("and goes on moving", one != nil && one != two)
         check("the keyboard stays with the app in front", NSWorkspace.shared.frontmostApplication?.processIdentifier == front && tour.testWindow?.isKeyWindow == false)
         var use = rusage(); getrusage(RUSAGE_SELF, &use)
         let before = Double(use.ru_utime.tv_sec + use.ru_stime.tv_sec) + Double(use.ru_utime.tv_usec + use.ru_stime.tv_usec) / 1e6
@@ -184,7 +191,7 @@ enum QuietChecks {
 
     /// `--tour-film DIR`: the whole guide as it plays by itself, frame by frame.
     static func tourFilm(to folder: String) async {
-        let model = AppModel(), tour = Tour.shared, fps = 15.0
+        let model = AppModel(), tour = Tour.shared, fps = 10.0
         model.settings.language = CommandLine.arguments.contains("--english") ? .english : .hebrew
         tour.behind = true
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
