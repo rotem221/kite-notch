@@ -24,6 +24,8 @@ public enum KiteTools {
     public static let chooseMenu = "choose_menu"
     public static let lookCamera = "look_camera"
     public static let copyScreenArea = "copy_screen_area"
+    public static let press = "press"
+    public static let expect = "expect"
 
     public static let all: [CustomToolSpec] = [
         CustomToolSpec(
@@ -213,6 +215,33 @@ public enum KiteTools {
             ]
         ),
         CustomToolSpec(
+            name: press,
+            description: "Click a control by its name instead of a coordinate, for one that is NOT on the screen yet because a step before it opens it (a button in a dialog, a field in a form, an item in a menu or list that opens). Kite finds it by Accessibility at that moment, waiting up to 3 seconds for it. The name is the whole label as it will appear. Not found, or several with that name: nothing is clicked, the rest of the block is not carried out, and you get a look at the screen.",
+            schema: [
+                "type": "object",
+                "properties": [
+                    "name": ["type": "string", "description": "The whole label, in the app's language: \"Save\", \"שמור\""],
+                    "near": ["type": "array", "items": ["type": "number"], "description": "[x, y] in the latest screenshot: the one nearest to it, when several have this name"],
+                    "count": ["type": "integer", "description": "2 for a double click"],
+                ],
+                "required": ["name"],
+            ]
+        ),
+        CustomToolSpec(
+            name: expect,
+            description: "Check inside a block that a step worked: go on as soon as this text shows on the screen (a label, a value, a window title). If it does not show in time, the rest of the block is not carried out and you get a look at the screen. Takes no time when the text is there, unlike a screenshot.",
+            schema: [
+                "type": "object",
+                "properties": [
+                    "text": ["type": "string"],
+                    "gone": ["type": "boolean", "description": "true: go on once it no longer shows"],
+                    "near": ["type": "array", "items": ["type": "number"], "description": "[x, y] in the latest screenshot: only on this line of the screen (the row of an item)"],
+                    "seconds": ["type": "number", "description": "How long to wait for it, 3 if left out"],
+                ],
+                "required": ["text"],
+            ]
+        ),
+        CustomToolSpec(
             name: lookCamera,
             description: "Look through the Mac's camera: shows the user a camera window with a short countdown, then returns a photo. Use it when the user shows you something (\"תקרא מה שאני מראה לך\", a page, a note, an object) or asks you to look at them.",
             schema: [
@@ -310,6 +339,9 @@ public enum SystemPrompt {
     nonisolated(unsafe) public static var stepNotes = false
     /// Kite waits by itself; the brain adds waits only for what loads.
     nonisolated(unsafe) public static var sparseWaits = true
+    /// Steps by name (press, expect): fewer looks at the screen on the way.
+    nonisolated(unsafe) public static var namedSteps = true
+    static let blocks = "Every reply of yours costs the user about two seconds, an action inside a block almost nothing. So write in one block all the steps you can already foresee, also through what a step will open: press takes a control by its name once it appears, and expect checks that a step worked before the next one runs. End a block where you truly have to see something to decide. To wait for something that loads or opens, use expect with a text it will show and as many seconds as it may take, and go on in the same block; wait only when you know no such text. After one item has worked, all the others go in one block, each with its own expect; if one of them goes differently, the block stops there and you see it."
     static let noNotes = "- Kite itself shows the user whether it is listening, working, correcting or stopping. So your reply starts with the action itself: not one word before or between actions, in any language. Not what you do, look for or wait for, not that something did not open, not what you try next. Words together with actions only when you answer something the user just said to you (they are shown in large type). Something else they must know in the middle of the work: \(KiteTools.showCard)."
     /// Told to the brain with each request while approvals are off, so that
     /// it ends by itself when the user turns them on again.
@@ -331,7 +363,7 @@ public enum SystemPrompt {
         \(displayLines)
         - Coordinates are pixels in the latest full screenshot of the active display (origin top-left), also after a zoom. list_displays / switch_display reach other displays.
         - Most screenshots come with "Screen elements": the front app's controls with names and exact centres. They are more precise than estimating from the image.
-        - Kite waits by itself until the screen settles after each action.\(sparseWaits ? " So put no wait after a click, a key, typing or switching apps: the next action already finds the screen ready. Use wait only for something that really loads (a page, an upload, a file opening), once, and look after it. Press escape only to close something that is open or to leave a field, once. The same thing on several items: do the first one and look; once you have seen that the way works, send all the others in one block and look at them at the end." : "") The user may keep working beside you; Kite holds your next action while their hands are on the mouse or keyboard, and the app in front can change under you, so act on what the latest screenshot shows.
+        - Kite waits by itself until the screen settles after each action.\(sparseWaits ? " So put no wait after a click, a key, typing or switching apps: the next action already finds the screen ready. Use wait only for something that really loads (a page, an upload, a file opening), once, and look after it. Press escape only to close something that is open or to leave a field, once. The same thing on several items: do the first one and look; once you have seen that the way works, send all the others in one block and look at them at the end." : "")\(namedSteps ? " " + blocks : "") The user may keep working beside you; Kite holds your next action while their hands are on the mouse or keyboard, and the app in front can change under you, so act on what the latest screenshot shows.
         - Speech reaches you through speech recognition: words may be misheard (\(say("\"אימייל\" for \"ג'ימייל\"", "\"kite\" as \"kate\""))). Names and terms in another language suffer most: they come out as similar-sounding letters or words of the language spoken (\(say("\"IPL הרץ\" or \"אייטי אלרט\" for \"IT Alert\"", "\"eye tea a lert\" for \"IT Alert\""))). Say such words aloud to yourself and look for what sounds like them on the screen (subjects, folders, senders, file names); do not search for the misheard spelling, and do not ask how it is written before you have looked. Sentences may arrive while the user is still talking ("[The user is still speaking…]" repeats everything said so far), and some words may be meant for someone else in the room or dictated into another app (a chat, an AI app, a document: the words appear there on the screen, often talking about you as "he"). Work starts on the first words, while the user is still talking; when what you hear is not for you, reply "-" and do nothing.
 
         What you have

@@ -719,7 +719,7 @@ public final class AgentLoop {
             // ("mailto:dana@…" has no "://" and is no site.)
             return !["http", "https"].contains(url.scheme?.lowercased() ?? "") || url.query != nil || url.user != nil
         }
-        return [KiteTools.chooseMenu, KiteTools.quitApp, KiteTools.requestConfirmation].contains(call.name)
+        return [KiteTools.press, KiteTools.chooseMenu, KiteTools.quitApp, KiteTools.requestConfirmation].contains(call.name)
     }
 
     /// The step put off because the user said more. Chosen again by the brain,
@@ -799,6 +799,8 @@ public final class AgentLoop {
         } catch {
             batch.results.append(.text(call, "Error: \(error.localizedDescription)", isError: true))
             batch.halt = Self.haltText
+            // Something is not as foreseen: the brain gets to see what.
+            if [KiteTools.press, KiteTools.expect].contains(call.name) { batch.changedScreen = true; batch.endedWithImage = false }
         }
     }
 
@@ -844,10 +846,80 @@ public final class AgentLoop {
             let result = try await perform(action, call: call)
             return (result, action.isInput)
         }
+        if call.name == KiteTools.press {
+            let result = try await press(call)
+            return (result, true)
+        }
+        if call.name == KiteTools.expect { return (try await expect(call), false) }
         typedCommand = nil // a menu, another app: no longer the plain command
         let result = try await runCustomTool(call)
         if call.name == KiteTools.openApp || call.name == KiteTools.openURL { noteWorkApp() }
         return (result, false)
+    }
+
+    // MARK: Steps by name
+
+    /// Reads the controls until `done` says so, or the time is up.
+    private func watch<T>(for seconds: Double, _ done: (UISnapshot) -> T?) async throws -> (T?, UISnapshot?) {
+        let end = Date().addingTimeInterval(seconds)
+        var last: UISnapshot?
+        while true {
+            if let snap = await readControls() {
+                last = snap
+                if let found = done(snap) { return (found, snap) }
+            }
+            try checkStop()
+            if isPaused { throw HeldByUser() }
+            // What the user says meanwhile comes first.
+            guard end.timeIntervalSinceNow > 0, pendingInterjections.isEmpty else { return (nil, last) }
+            try await Task.sleep(nanoseconds: 120_000_000)
+        }
+    }
+
+    /// The name of the control being pressed by `press`.
+    private var pressing: String?
+
+    private func place(_ call: ToolCall) -> CGPoint? {
+        guard let geo = geometry, let n = call.input["near"]?.arrayValue?.compactMap(\.doubleValue), n.count == 2 else { return nil }
+        return geo.toGlobal(CGPoint(x: n[0], y: n[1]))
+    }
+
+    /// Finds the control by its name now and clicks it, through the same
+    /// checks as any click (safety, approvals, the app in front).
+    private func press(_ call: ToolCall) async throws -> ToolResult {
+        guard let geo = geometry else { throw ActionRefused(message: "Take a screenshot first.") }
+        let name = call.input["name"]?.stringValue ?? "", near = place(call), display = geo.display.frame
+        guard elements != nil, !name.isEmpty else { throw ActionFailed(message: "Give the name of a control.") }
+        let (found, last) = try await watch(for: 3) { snap -> UIElement? in
+            if case .one(let e) = NamedTarget.find(name, in: snap, on: display, near: near) { return e }
+            return nil
+        }
+        guard let found else {
+            switch last.map({ NamedTarget.find(name, in: $0, on: display, near: near) }) ?? .none {
+            case .several(let all):
+                let places = all.prefix(6).map { e -> String in let p = geo.toScreenshot(e.center); return "(\(Int(p.x)),\(Int(p.y)))" }
+                throw ActionFailed(message: "Not clicked: \(all.count) controls are named \"\(name)\", at \(places.joined(separator: " ")). Say which with near.")
+            case .disabled: throw ActionFailed(message: "Not clicked: \"\(name)\" is there but disabled.")
+            default: throw ActionFailed(message: "Not clicked: nothing named \"\(name)\" appeared on the screen.")
+            }
+        }
+        // Another app's window may lie over it.
+        if let owner = delegate?.windowOwners().first(where: { $0.frame.contains(found.center) })?.bundleID,
+           let front = delegate?.riskContext().frontmostBundleID, owner != front, !Self.systemUI.contains(owner) {
+            throw ActionFailed(message: "Not clicked: a window of another app covers \"\(name)\".")
+        }
+        pressing = found.label
+        defer { pressing = nil }
+        return try await perform(.click(button: .left, count: call.input["count"]?.intValue == 2 ? 2 : 1, at: geo.toScreenshot(found.center), modifiers: []), call: call)
+    }
+
+    private func expect(_ call: ToolCall) async throws -> ToolResult {
+        guard let geo = geometry, elements != nil else { return .text(call, "Take a screenshot first.", isError: true) }
+        let text = call.input["text"]?.stringValue ?? "", near = place(call), gone = call.input["gone"]?.boolValue ?? false
+        let seconds = min(20, max(0, call.input["seconds"]?.doubleValue ?? 3))
+        let (seen, _) = try await watch(for: seconds) { NamedTarget.shows(text, in: $0, on: geo.display.frame, near: near) != gone ? true : nil }
+        guard seen == true else { throw ActionFailed(message: "\"\(text)\" \(gone ? "still shows" : "does not show") on the screen. The rest was not carried out: look at what is there.") }
+        return .text(call, "OK")
     }
 
     // MARK: Computer actions
@@ -1114,6 +1186,9 @@ public final class AgentLoop {
         default: break
         }
         var context = delegate?.riskContext(at: clickPoint) ?? RiskContext()
+        // Pressed by its name: judged by that name, also when the app does not
+        // say what is under the point.
+        if let pressing, context.targetLabel == nil { context.targetLabel = pressing }
         // Another app came to the front since the model looked (the user or
         // another program switched): the click or keys would land elsewhere.
         if !actedSinceLook, let seen = frontAtLook, let now = delegate?.riskContext().frontmostBundleID,
@@ -1234,7 +1309,7 @@ public final class AgentLoop {
                 emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
                 throw ActionRefused(message: "Approved, but not sent: \(after.frontmostAppName ?? "a protected app") is in front now, and Kite never acts in it. If it asks the user for something, tell them and wait.")
             }
-            if after.targetLabel != labelAsked, [after.targetLabel, labelAsked].contains(where: { $0.flatMap(SafetyPolicy.commitReason) != nil }) {
+            if (after.targetLabel ?? pressing) != labelAsked, [after.targetLabel, labelAsked].contains(where: { $0.flatMap(SafetyPolicy.commitReason) != nil }) {
                 waitingApproval = (step, context.frontmostBundleID, Date())
                 emit(.actionFinished(id: call.id, success: false, message: say("המסך השתנה", "The screen changed")))
                 throw ActionFailed(message: "Approved, but not clicked: what is under that place changed while the user was answering. Take a screenshot, find the button they approved, and click it.")
