@@ -313,8 +313,19 @@ public final class AgentLoop {
         talkAt = Date()
         if on, workApp == nil { noteWorkApp() }
         if on { reviewedBeforeEnd = true }
+        if !on, !talk.unheard.isEmpty { talkLeft = talk.unheard }
         emit(.following(on))
+        if !on { talk = TalkFeed() }
     }
+    /// Said before the talk ended, and not heard by the brain yet.
+    private var talkLeft: String?
+    /// What the brain heard of the sentence being said now: the rest of it is
+    /// no longer part of a talk that ends here.
+    public var heardOfSentence: String { talk.heardNow }
+    /// Stop was asked for; the run is on its way out.
+    public var isStopping: Bool { stopRequested }
+    /// Steps along with a talk that went wrong after the brain had gone on.
+    private var talkTrouble: String?
     /// The left button is held by the agent (between left_mouse_down and up).
     private var strokeHeld = false
     private var progressNudges = 0
@@ -511,7 +522,8 @@ public final class AgentLoop {
 
     // MARK: Run
 
-    public func run(_ userMessage: String) async -> AgentOutcome {
+    /// `said`: the user's own words, when Kite's notes come with them.
+    public func run(_ userMessage: String, said: String? = nil) async -> AgentOutcome {
         guard !isRunning else { interject(userMessage); return .failed("already running") }
         isRunning = true
         defer {
@@ -519,7 +531,7 @@ public final class AgentLoop {
             input.releaseAll()
             emit(.phase(.idle))
         }
-        let outcome = await work(userMessage)
+        let outcome = await work(userMessage, said: said ?? userMessage)
         // The hands let go before it is said to be over.
         await inHand?.worker.value
         inHand = nil
@@ -527,7 +539,7 @@ public final class AgentLoop {
         return outcome
     }
 
-    private func work(_ userMessage: String) async -> AgentOutcome {
+    private func work(_ userMessage: String, said: String) async -> AgentOutcome {
         userWords = [userMessage]
         toldSelection = nil; selectionMayBeNew = false; endWith = nil; handedOver = false; endedWithStep = false
         let extra = attachments
@@ -535,7 +547,7 @@ public final class AgentLoop {
         putOff = nil; wordsGiven = 0; newestSaid = ""
         workTurns = 0; reviewedBeforeEnd = false; heldFinal = nil
         lastInput = ""; sameInputCount = 0
-        following = false; pendingRules = false; rulesJustGiven = false; talk = TalkFeed(); if let talkWords { talk.enough = talkWords }; inHand = nil; unseen = false; blind = 0
+        following = false; pendingRules = false; rulesJustGiven = false; talk = TalkFeed(); if let talkWords { talk.enough = talkWords }; inHand = nil; unseen = false; blind = 0; talkLeft = nil; talkTrouble = nil
         stopRequested = false
         isPaused = pauseOnStart
         pauseOnStart = false
@@ -545,7 +557,7 @@ public final class AgentLoop {
         waitingApproval = nil
         typedCommand = nil
         missedTyping = 0
-        beginFollowing(userMessage)
+        beginFollowing(said)
         do {
             // Screens come and go between requests: the list is read anew.
             _ = try await refreshDisplays()
@@ -569,6 +581,7 @@ public final class AgentLoop {
                 try checkStop()
                 emit(.phase(.thinking))
                 next.userText += drainInterjections()
+                if let words = talkLeft { talkLeft = nil; next.userText.append(FollowTalk.left(words)) }
                 if pendingRules, following { pendingRules = false; rulesJustGiven = true; next.userText.append("[Kite]: " + FollowTalk.how) }
                 if let marked = await newSelection() { next.userText.append(marked) }
                 outstanding = next.toolResults
@@ -728,6 +741,13 @@ public final class AgentLoop {
                 next.userText.append(FollowTalk.silent)
                 break
             }
+            // Something written to it, or said to it alone: the steps in hand
+            // were from before that. They end here, and then it hears it.
+            if !finished, !pendingInterjections.isEmpty {
+                if working?.batch.halt == nil { working?.batch.halt = Self.correctionText }
+                try await Task.sleep(nanoseconds: 40_000_000)
+                continue
+            }
             if mayGo {
                 if !pendingNotes.isEmpty || !pendingInterjections.isEmpty { break }
                 if let words = talk.take() { next.userText.append(FollowTalk.heard(words, in: elsewhere)); break }
@@ -742,6 +762,7 @@ public final class AgentLoop {
             }
             try await Task.sleep(nanoseconds: 40_000_000)
         }
+        if let t = talkTrouble { talkTrouble = nil; next.userText.insert("[Kite]: Of the steps before, not done: " + t, at: 0) }
         if working?.batch.isDone != false {
             if let batch = working?.batch {
                 let late = batch.results.dropFirst(working?.told ?? 0)
@@ -866,6 +887,10 @@ public final class AgentLoop {
                 // Only what the hands do in the app may go on without a look.
                 if !turn.toolCalls.allSatisfy(Self.handsOnly) { await worker.value }
                 await inHand?.worker.value // never more than one block ahead
+                if let old = inHand {
+                    let wrong = old.batch.results.dropFirst(old.told).filter(\.isError).prefix(2).map { r in r.content.compactMap { if case .text(let t) = $0 { t } else { nil } }.joined(separator: " ") }
+                    if !wrong.isEmpty { talkTrouble = wrong.joined(separator: " / ") }
+                }
                 let done = batch.results
                 inHand = (batch, worker, done.count)
                 blind += 1
@@ -1525,6 +1550,11 @@ public final class AgentLoop {
             if following, actedSinceLook || blind > 0, let work = workApp, let id = now.bundleID, id != work.id, !Self.systemUI.contains(id) {
                 return notSent(action, call, now.name, "Not sent: \(now.name) is there now, not \(work.name): the user went to another app. If they left the subject, leave them alone (reply only \"-\") until they are back. If they go on with it, bring \(work.name) forward (open_app) and look first.")
             }
+            // The place may still show the work, but they are at another app
+            // beside it: a click would take them out of it.
+            if following, actedSinceLook || blind > 0, let there = elsewhere {
+                return notSent(action, call, there, "Not sent: the user is in \(there) now. If they left the subject, leave them alone (reply only \"-\") until they are back. If they go on with it, bring \(workApp?.name ?? "the app") forward (open_app) and look first.")
+            }
             landsIn = now
         case .key, .type, .holdKey:
             if let clicked = clickedOwner, let id = clicked.bundleID, let front = context.frontmostBundleID,
@@ -1561,6 +1591,8 @@ public final class AgentLoop {
         // (Scrolling and keys repeat on purpose; clicks and typing do not.)
         var repeatable = true
         switch action { case .click, .type: repeatable = false; default: break }
+        // (A tool's button, a drag, the same button, a drag: each is new work.)
+        switch action { case .drag, .key: lastInput = ""; sameInputCount = 0; default: break }
         if !repeatable {
             let sig = action.summary
             sameInputCount = sig == lastInput ? sameInputCount + 1 : 1

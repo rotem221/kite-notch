@@ -46,7 +46,7 @@ for l in he en; do
   (
     m="$here/docs/media"; [[ $l == en ]] && m="$m/en"
     r="$work/reel-$l" w="$work/pages-$l" c="$work/cards-$l"; mkdir -p "$m"
-    for k in talk work approve text tell teach loop; do gif "$m/$k.gif" -framerate 15 -i "$r/$k/%03d.png" -vf "scale=720:-1:flags=lanczos,$palette" & done
+    for k in talk work approve text tell teach follow loop; do gif "$m/$k.gif" -framerate 15 -i "$r/$k/%03d.png" -vf "scale=720:-1:flags=lanczos,$palette" & done
     gif "$m/permission.gif" -framerate 15 -i "$r/permit/%03d.png" -filter_complex "scale=720:-1,fps=12,$small" &
     ffmpeg -v error -y -i "$w/picture-talk.png" -frames:v 1 -update 1 -vf "scale=444:277,format=rgba,alphaextract,format=gray" "$w/mask.png"
     page $l step-1-talk talk 7 & page $l step-2-work work 9.5 & page $l step-3-approve approve 8 & page $l step-4-more text 9.5 &

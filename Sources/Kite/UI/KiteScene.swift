@@ -23,7 +23,7 @@ struct KiteScene: View {
     static let size = CGSize(width: 640, height: 400)
 
     enum Kind: String, CaseIterable {
-        case talk, text, work, tell, teach, approve, loop, permit, permitApps
+        case talk, text, work, tell, teach, follow, approve, loop, permit, permitApps
         /// A moment that tells the story without motion (Reduce Motion).
         var still: Double {
             switch self {
@@ -31,6 +31,7 @@ struct KiteScene: View {
             case .text: 4.4
             case .tell: 7.6
             case .teach: 4.4
+            case .follow: 10.8
             case .work: 5.4
             case .approve: 4.2
             case .loop: 0
@@ -43,6 +44,7 @@ struct KiteScene: View {
             case .text: 9.5
             case .tell: 9.5
             case .teach: 12.5
+            case .follow: 12.5
             case .work: 10
             case .approve: 8
             case .loop: 6
@@ -61,6 +63,7 @@ struct KiteScene: View {
             case .text: selected
             case .tell: tell
             case .teach: teach
+            case .follow: follow
             case .work: work
             case .approve: approve
             case .loop: loop
@@ -378,6 +381,57 @@ struct KiteScene: View {
         }
     }
 
+    // The person explains to someone else, and Kite draws it on the board meanwhile.
+    private var follow: some View {
+        let sun = CGPoint(x: 462, y: 152), cloud = CGPoint(x: 214, y: 142), sea = CGPoint(x: 400, y: 262)
+        // What the hand is at: from, to, and where it goes meanwhile.
+        let steps: [(a: Double, b: Double, p: CGPoint, r: CGSize)] = [
+            (3.4, 4.1, sun, CGSize(width: 26, height: 26)), (4.7, 5.5, sea, CGSize(width: 120, height: 5)), (6.5, 7.2, CGPoint(x: 330, y: 206), CGSize(width: 14, height: 26)),
+            (7.7, 8.6, cloud, CGSize(width: 44, height: 20)), (9.6, 10.4, CGPoint(x: 214, y: 196), CGSize(width: 30, height: 18)),
+        ]
+        func drawn(_ i: Int) -> Double { ease(t, steps[i].a, steps[i].b) }
+        var tip = CGPoint(x: 330, y: 60)
+        for s in steps {
+            if t >= s.b { tip = CGPoint(x: s.p.x + s.r.width, y: s.p.y); continue }
+            let there = CGPoint(x: s.p.x + s.r.width, y: s.p.y)
+            if t < s.a { tip = mix(tip, there, ease(t, s.a - 0.45, s.a)) } else {
+                let k = ease(t, s.a, s.b) * 2 * .pi
+                tip = CGPoint(x: s.p.x + s.r.width * cos(k), y: s.p.y + s.r.height * sin(k))
+            }
+            break
+        }
+        let pen = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+        func label(_ text: String, _ p: CGPoint, _ from: Double) -> some View {
+            Text(AppLanguage.mark + text).font(.system(size: 14, weight: .semibold)).foregroundStyle(ink).fixedSize().opacity(ease(t, from, from + 0.25)).position(p)
+        }
+        return ZStack(alignment: .topLeading) {
+            window(say("לוח ציור (הדגמה)", "Whiteboard (demo)"), CGRect(x: 92, y: 90, width: 456, height: 230)) { Color.clear }
+            Circle().fill(Color(hex: "#FFC83D").opacity(0.35 * ease(t, 4, 4.3))).frame(width: 52, height: 52).position(sun)
+            Circle().trim(from: 0, to: drawn(0)).stroke(Color(hex: "#F2A100"), style: pen).scaleEffect(x: Self.side).frame(width: 52, height: 52).position(sun)
+            label(say("שמש", "Sun"), CGPoint(x: sun.x, y: sun.y + 42), 4.15)
+            SceneWaves().trim(from: 0, to: drawn(1)).stroke(blue, style: pen).frame(width: 240, height: 12).position(sea)
+            label(say("ים", "Sea"), CGPoint(x: sea.x, y: sea.y + 22), 5.55)
+            ForEach(0..<3, id: \.self) { i in
+                SceneArrow().trim(from: 0, to: ease(t, 6.5 + 0.2 * Double(i), 6.8 + 0.2 * Double(i))).stroke(Color(hex: "#6E93FF"), style: pen).frame(width: 12, height: 38).position(x: 372 - 28 * Double(i), y: 220 - 8 * Double(i))
+            }
+            label(say("אדים", "Vapor"), CGPoint(x: 344, y: 170), 7.25)
+            SceneCloud().fill(Color(hex: "#DCE8FF").opacity(ease(t, 8.4, 8.7))).frame(width: 96, height: 50).position(cloud)
+            SceneCloud().trim(from: 0, to: drawn(3)).stroke(ink.opacity(0.75), style: pen).frame(width: 96, height: 50).position(cloud)
+            label(say("ענן", "Cloud"), CGPoint(x: cloud.x, y: cloud.y + 4), 8.65)
+            ForEach(0..<4, id: \.self) { i in
+                Capsule().fill(blue).frame(width: 4, height: 17 * ease(t, 9.6 + 0.18 * Double(i), 9.8 + 0.18 * Double(i))).position(x: 244 - 20 * Double(i), y: 192 + 9 * Double(i % 2))
+            }
+            label(say("גשם", "Rain"), CGPoint(x: cloud.x, y: 230), 10.45)
+            island(listening: true, working: t > 2.1 && t < 11.4)
+            if t > 2.1, t < 11.4 { message(say("מקשיב ומבצע", "Listening and working"), ease(t, 2.1, 2.4)) }
+            if t > 2.6 { pointer(tip).opacity(ease(t, 2.6, 2.9) * (1 - ease(t, 11.2, 11.5))) }
+            said(say("קייט, תצייר את מה שאני מסביר", "Kite, draw while I explain"), from: 0.2, to: 1.4, gone: 1.9)
+            said(say("אז השמש מחממת את הים", "So the sun warms the sea"), from: 2.6, to: 4.2, gone: 5.2)
+            said(say("והמים עולים והופכים לענן", "The water rises and makes a cloud"), from: 5.7, to: 7.4, gone: 8.5)
+            said(say("ואז יורד גשם", "And then it rains"), from: 9, to: 9.9, gone: 11.2)
+        }
+    }
+
     private var approve: some View {
         let send = CGPoint(x: 178, y: 296)
         let yes = CGPoint(x: 393, y: 112)
@@ -521,6 +575,35 @@ struct KiteScene: View {
             .overlay { KiteShape().fill(Color(hex: "#101C35")).frame(width: side * 0.62, height: side * 0.52) }
             .frame(width: side, height: side)
             .shadow(color: Color(hex: "#101C35").opacity(0.22), radius: side * 0.06, y: side * 0.03)
+    }
+}
+
+private nonisolated struct SceneWaves: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path(); p.move(to: CGPoint(x: r.maxX, y: r.midY))
+        for i in 1...60 { let k = Double(i) / 60; p.addLine(to: CGPoint(x: r.maxX - r.width * k, y: r.midY + r.height / 2 * sin(k * 5 * 2 * .pi))) }
+        return p
+    }
+}
+
+private nonisolated struct SceneArrow: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.midX, y: r.maxY)); p.addLine(to: CGPoint(x: r.midX, y: r.minY)); p.addLine(to: CGPoint(x: r.minX, y: r.minY + 8))
+        p.move(to: CGPoint(x: r.midX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY + 8))
+        return p
+    }
+}
+
+private nonisolated struct SceneCloud: Shape {
+    func path(in r: CGRect) -> Path {
+        func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
+        var p = Path(); p.move(to: at(0.18, 1)); p.addLine(to: at(0.82, 1))
+        p.addCurve(to: at(0.8, 0.42), control1: at(1.05, 1), control2: at(1.05, 0.42))
+        p.addCurve(to: at(0.36, 0.3), control1: at(0.78, -0.12), control2: at(0.42, -0.12))
+        p.addCurve(to: at(0.18, 1), control1: at(0.02, 0.18), control2: at(-0.12, 1))
+        p.closeSubpath()
+        return p
     }
 }
 

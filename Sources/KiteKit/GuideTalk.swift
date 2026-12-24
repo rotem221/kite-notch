@@ -9,6 +9,7 @@ extension Ability {
         case .work: ["לעבוד", "משימות", "עבודות", "tasks", "jobs", "work"]
         case .tell: ["לעקוב", "להודיע", "עדכונים", "כשמשהו", "קורה", "watching", "notify", "alerts"]
         case .teach: ["ללמד", "ללמוד", "להראות", "teach", "learn", "demonstrate"]
+        case .follow: ["להסביר", "לצייר", "במקביל", "בזמן", "תוך", "כדי", "שמדברים", "explain", "explaining", "draw", "drawing", "while", "talking"]
         case .approve: ["אישור", "אישורים", "לאשר", "לעצור", "בטיחות", "approve", "approval", "approvals", "stop", "safety"]
         }
     }

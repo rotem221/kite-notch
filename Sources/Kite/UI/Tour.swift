@@ -10,6 +10,7 @@ extension Ability {
         case .work: .work
         case .tell: .tell
         case .teach: .teach
+        case .follow: .follow
         case .approve: .approve
         }
     }

@@ -100,8 +100,9 @@ import Testing
         await until { brain.inputs.count == 2 }
         l.heard("השמש מחממת את הים")
         _ = await run.value
-        #expect(brain.inputs[2].userText.joined().contains("boom") || brain.inputs[2].toolResults.contains { $0.isError })
-        #expect(!brain.inputs[2].images.isEmpty)
+        // (At once, or right after a block that was already being written.)
+        let told = brain.inputs.dropFirst(2).filter { $0.userText.joined().contains("boom") || $0.toolResults.contains { $0.isError } }
+        #expect(!told.isEmpty && told.contains { !$0.images.isEmpty })
     }
 
     @Test func stoppingEndsItAtOnce() async {
@@ -188,5 +189,96 @@ import Testing
         #expect(brain.inputs.contains { $0.userText.contains(FollowTalk.quiet) })
         l.stop()
         _ = await run.value
+    }
+
+    // MARK: What a review before 1.0.0 found
+
+    private func drag(_ x: Double) -> ToolCall { call("left_click_drag", ["start_coordinate": [.number(x), 80], "coordinate": [.number(x + 30), 120]]) }
+    private func told(_ b: Brain) -> String { b.inputs.map { ($0.userText + $0.toolResults.flatMap(\.content).compactMap { if case .text(let t) = $0 { t } else { nil } }).joined(separator: "\n") }.joined(separator: "\n") }
+
+    /// Kite's notes tell what was asked before: that is no new wish to be followed.
+    @Test func anEarlierTalkInTheNotesBeginsNothing() async {
+        let brain = Brain([endTurn("פתחתי")]), l = make(brain, FakeDelegate())
+        var before = ShortTermMemory()
+        before.begin("תפתח לוח ותצייר תוך כדי שאני מדבר")
+        before.end(.done, lastStep: nil, reply: "סיימתי")
+        let outcome = await l.run("תפתח את המייל\n\n" + (before.recap() ?? ""), said: "תפתח את המייל")
+        #expect(outcome == .completed("פתחתי") && !l.following)
+    }
+
+    /// "Kite, I'm done, now send it": what comes after belongs to no talk.
+    @Test func whatFollowsTheEndIsNotLost() {
+        var f = TalkFeed()
+        f.hear("קייט סיימתי עכשיו תשלח")
+        _ = f.take(at: Date().addingTimeInterval(1))
+        f.hear("קייט סיימתי עכשיו תשלח את זה לדנה")
+        #expect(FollowTalk.rest(of: "קייט סיימתי עכשיו תשלח את זה לדנה", after: f.heardNow) == "את זה לדנה")
+        f.end("קייט סיימתי עכשיו תשלח את זה לדנה")
+        #expect(f.unheard == "את זה לדנה")
+    }
+
+    @Test func aFinishedSentenceTheBrainMissedIsTold() async {
+        final class Slow: EarlyModelSession {
+            var n = 0, inputs: [TurnInput] = [], imageCount = 0, meanwhile: () -> Void = {}
+            func send(_ input: TurnInput) async throws -> ModelTurn { try await send(input) { _ in } }
+            func send(_ input: TurnInput, early: @escaping (EarlyPart) -> Void) async throws -> ModelTurn {
+                n += 1; inputs.append(input)
+                let c = [1: true, 2: false][n].map { call(KiteTools.followTalk, ["on": .bool($0)], toolset: nil) }
+                if n == 2 { meanwhile() }
+                if let c { early(.call(c)) }
+                return c.map { toolTurn($0) } ?? endTurn("סיימתי")
+            }
+        }
+        let brain = Slow(), l = make(brain, FakeDelegate())
+        brain.meanwhile = { l.heard("עכשיו תשלח את זה לדנה") }
+        _ = await l.run("תראה להם")
+        #expect(brain.inputs.contains { $0.userText.contains { $0.contains("לדנה") } })
+    }
+
+    @Test(arguments: ["כעת די קר בחוץ", "כעת זה מספיק טוב", "קיץ די חם", "kate had enough"]) func aSentenceThatOnlySoundsLikeStopGoesOn(_ t: String) { #expect(!FollowTalk.isStop(t)) }
+    @Test(arguments: ["קייט די", "קייט תעצור בבקשה", "ואז הגשם יורד על ההרים קייט תעצור", "Kite, stop now"]) func stopByNameIsHeardAnywhere(_ t: String) { #expect(FollowTalk.isStop(t)) }
+
+    /// A correction in writing: the steps written before it do not go on, and
+    /// what the brain does about it is done.
+    @Test func aCorrectionEndsTheStepsInHand() async {
+        let brain = Brain([toolTurn(follow()), toolTurn(click(10), click(20), click(30), click(40), click(50), click(60)), toolTurn(drag(300)), ModelTurn(text: ["-"], stopReason: .endTurn)])
+        let input = FakeInput(), l = make(brain, FakeDelegate(), input)
+        input.onPerform = { _ in if input.ops.count == 1 { l.interject("לא, אל תיגע בזה") } }
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count >= 4 }
+        // (The step under way when it came ends; then only what the brain did about it.)
+        #expect(input.ops.count <= 3 && told(brain).contains("אל תיגע בזה"), "\(input.ops.count)")
+        #expect(input.ops.contains { "\($0)".contains("drag") }, "\(input.ops)")
+        l.stop(); _ = await run.value
+    }
+
+    /// The work still shows beside the chat they went to: no click takes them out of it.
+    @Test func aClickDoesNotPullThemBack() async {
+        let brain = Brain([toolTurn(follow()), toolTurn(click(10), click(20))]), delegate = FakeDelegate(), input = FakeInput(), l = make(brain, delegate, input)
+        delegate.context = RiskContext(frontmostBundleID: "a.board", frontmostAppName: "Board")
+        delegate.owners = [WindowOwner(frame: CGRect(x: 0, y: 0, width: 2000, height: 2000), bundleID: "a.board", name: "Board")]
+        input.onPerform = { _ in delegate.context = RiskContext(frontmostBundleID: "b.chat", frontmostAppName: "Chat") }
+        let run = Task { await l.run("תראה להם") }
+        await until { told(brain).contains("the user is in Chat now") }
+        #expect(input.ops.count == 1 && told(brain).contains("the user is in Chat now"))
+        l.stop(); _ = await run.value
+    }
+
+    @Test func oneToolsButtonMayBePressedAgainAndAgain() async {
+        let brain = Brain([toolTurn(follow()), toolTurn(click(10), drag(50), click(10), drag(100), click(10), drag(150))]), input = FakeInput(), l = make(brain, FakeDelegate(), input)
+        let run = Task { await l.run("תראה להם") }
+        await until { input.ops.count == 6 }
+        #expect(input.ops.count == 6)
+        l.stop(); _ = await run.value
+    }
+
+    /// A step refused after the next block was already written is still told.
+    @Test func aLateRefusalIsTold() async {
+        let brain = Brain([toolTurn(follow()), toolTurn(click(10), click(10), click(10)), toolTurn(click(200))]), input = FakeInput(), l = make(brain, FakeDelegate(), input)
+        input.onPerform = { _ in if input.ops.count == 1 { l.heard("השמש מחממת את הים") } }
+        let run = Task { await l.run("תראה להם") }
+        await until { told(brain).contains("third time") }
+        #expect(told(brain).contains("third time"))
+        l.stop(); _ = await run.value
     }
 }

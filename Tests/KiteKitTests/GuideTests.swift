@@ -26,4 +26,9 @@ import Testing
     @Test func everyAbilityHasWordsInBothLanguages() {
         for a in Ability.allCases { #expect(!a.title.isEmpty && !a.line.isEmpty && !a.example.isEmpty && GuideTalk.asks("תן לי הדרכה על \(a.words.first { $0.first! >= "א" }!)") == .one(a)) }
     }
+
+    /// The guide's own sentence begins the work along with the talk.
+    @Test func theExampleOfTheTalkIsUnderstood() {
+        #expect(FollowTalk.asks("תצייר את מה שאני מסביר") && FollowTalk.asks("Draw while I explain"))
+    }
 }

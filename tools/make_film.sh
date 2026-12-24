@@ -15,7 +15,7 @@ for l in en he; do for c in ask work approve draw boards; do
   x=(); [[ $l == en ]] && x=(--english)
   mkdir -p "$work/$l" "$work/data-$l-$c"
   KITE_DATA="$work/data-$l-$c" KITE_VOICE_LOG="$work/$l-$c.log" "$bin" --film "$work/day.jpg" "$here/tools/media/cat.json" "$work/$l" --only $c $x > /dev/null 2>&1 &
-done; for c in text tell teach; do
+done; for c in follow text tell teach; do
   x=(); [[ $l == en ]] && x=(--english)
   mkdir -p "$work/data-$l-$c"
   KITE_DATA="$work/data-$l-$c" KITE_VOICE_LOG="$work/$l-$c.log" "$bin" --reel "$work/$l" --only $c --smooth $x > /dev/null 2>&1 &
@@ -31,9 +31,9 @@ for l in en he; do (
     ffmpeg -v error -y -framerate 30 -i "$w/$c/%04d.jpg" -vf "$rgb" -c:v libx264 -preset medium -crf 22 $colour "$m/$c.mp4" &
     ffmpeg -v error -y -i "$w/$c/$(printf %04d $still[$c]).jpg" -vf scale=1344:-1 -q:v 4 "$m/$c.jpg"
   done
-  # The three sentences further down the page.
-  still=(text 100 tell 225 teach 108)
-  for c in text tell teach; do
+  # The four sentences further down the page.
+  still=(follow 324 text 100 tell 225 teach 108)
+  for c in follow text tell teach; do
     ffmpeg -v error -y -framerate 30 -i "$w/$c/%03d.png" -vf "$rgb" -c:v libx264 -preset medium -crf 20 $colour "$m/$c.mp4" &
     ffmpeg -v error -y -i "$w/$c/$(printf %03d $still[$c]).png" -q:v 3 "$m/$c.jpg"
   done; wait

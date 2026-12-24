@@ -44,11 +44,12 @@ en = dict(
     card_table="A card with a table of orders over $500", card_list="A card that sums up sorted emails", card_steps="A card with three steps for adding a printer",
     say_table="Which orders are over $500?", say_list="Sort my email", say_steps="How do I add a printer?",
     ask_q="Send the message to Dana?", approve="Approve", deny="Deny", or_say="or say “yes” / “no”", ask_yes="Sent to Dana", ask_no="OK, I didn’t send it",
-    more_h="Three more things to say",
-    more=[("Make it shorter", "Select some text first. The new version takes its place. Fixing and translating work the same way."),
+    more_h="Four more things to say",
+    more=[("Draw while I explain", "Talk to your class, your viewers or a friend. Kite works in the open app while you speak, and leaves side talk out."),
+        ("Make it shorter", "Select some text first. The new version takes its place. Fixing and translating work the same way."),
           ("Tell me when the download is done", "Go on with your work. Kite keeps an eye on that window and tells you when it happens."),
           ("Watch how I make a report", "Do it once while Kite watches, then say “I’m done”. Next time, just ask for it.")],
-    more_films=["Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated.", "Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done.", "Someone shows how they make a report with three clicks. Then Kite makes the next one by itself."],
+    more_films=["Someone explains how rain is made, and Kite draws the sun, the sea and a cloud on a whiteboard while they speak.", "Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated.", "Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done.", "Someone shows how they make a report with three clicks. Then Kite makes the next one by itself."],
     more_p="Not sure what to ask? Say “What can you do?” and Kite plays a short guide on your screen.",
     safe_h="It asks first",
     safe_p="Before it sends, pays or deletes, Kite stops and waits for you. Answer with a click or out loud. How often it asks is up to you, in Settings.",
@@ -98,11 +99,12 @@ he = dict(
     card_table="כרטיס עם טבלה של הזמנות מעל 500 שקל", card_list="כרטיס שמסכם מיון מיילים", card_steps="כרטיס עם שלושה צעדים לחיבור מדפסת",
     say_table="אילו הזמנות מעל 500 ₪?", say_list="תמיין לי את המיילים", say_steps="איך מחברים מדפסת?",
     ask_q="לשלוח את ההודעה לדנה?", approve="אשר", deny="דחה", or_say="או אמור ״כן״ / ״לא״", ask_yes="ההודעה לדנה נשלחה", ask_no="בסדר, לא שלחתי",
-    more_h="עוד שלושה דברים שאפשר להגיד",
-    more=[("תקצר", "קודם מסמנים טקסט. הנוסח החדש נכנס במקומו, וכך גם תיקון ותרגום."),
+    more_h="עוד ארבעה דברים שאפשר להגיד",
+    more=[("תצייר את מה שאני מסביר", "מדברים לכיתה, לצופים או לחבר. ‏Kite עובד באפליקציה הפתוחה תוך כדי הדיבור, ומשאיר שיחות צד בחוץ."),
+        ("תקצר", "קודם מסמנים טקסט. הנוסח החדש נכנס במקומו, וכך גם תיקון ותרגום."),
           ("תגיד לי כשההורדה נגמרת", "ממשיכים לעבוד. ‏Kite שם עין על החלון הזה ומודיע כשזה קורה."),
           ("תראה איך אני מכין דוח", "עושים את זה פעם אחת מול Kite ואומרים ״סיימתי״. בפעם הבאה רק מבקשים.")],
-    more_films=["טקסט מסומן, מישהו אומר ״תקצר״, ונוסח קצר נכנס במקומו. אחר כך הוא מתורגם.", "מישהו מבקש לדעת מתי ההורדה נגמרת, כותב בינתיים רשימת קניות, וכרטיס מודיע שההורדה הסתיימה.", "מישהו מראה איך הוא מכין דוח בשלוש לחיצות. אחר כך Kite מכין את הבא בעצמו."],
+    more_films=["מישהו מסביר איך נוצר גשם, ו־Kite מצייר על לוח שמש, ים וענן תוך כדי ההסבר.", "טקסט מסומן, מישהו אומר ״תקצר״, ונוסח קצר נכנס במקומו. אחר כך הוא מתורגם.", "מישהו מבקש לדעת מתי ההורדה נגמרת, כותב בינתיים רשימת קניות, וכרטיס מודיע שההורדה הסתיימה.", "מישהו מראה איך הוא מכין דוח בשלוש לחיצות. אחר כך Kite מכין את הבא בעצמו."],
     more_p="לא יודעים מה לבקש? אומרים ״מה אתה יודע לעשות?״, ו־Kite מריץ על המסך הדרכה קצרה.",
     safe_h="קודם הוא שואל",
     safe_p="לפני שליחה, תשלום או מחיקה, Kite עוצר ומחכה. עונים בלחיצה או בקול. כמה פעמים הוא ישאל, זה נקבע בהגדרות.",
@@ -155,7 +157,7 @@ def build(w):
     v["share"] = f'<meta property="og:image" content="{address}media/{w["lang"]}/share.jpg">\n'
     v["videos"] = "\n".join(f'        <video muted playsinline preload="{"auto" if i == 0 else "none"}" poster="{media}{c}.jpg" src="{media}{c}.mp4" aria-label="{html.escape(w["chapters"][i][1])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(chapters))
     v["tabs"] = "\n".join(f'      <button{" class=on aria-current=true" if i == 0 else ""}><span>{t}</span></button>' for i, (t, _) in enumerate(w["chapters"]))
-    v["more_videos"] = "\n".join(f'      <video muted playsinline preload="none" poster="{media}{c}.jpg" src="{media}{c}.mp4" width="1280" height="800" aria-label="{html.escape(w["more_films"][i])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(["text", "tell", "teach"]))
+    v["more_videos"] = "\n".join(f'      <video muted playsinline preload="none" poster="{media}{c}.jpg" src="{media}{c}.mp4" width="1280" height="800" aria-label="{html.escape(w["more_films"][i])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(["follow", "text", "tell", "teach"]))
     quote = "״{}״" if w["lang"] == "he" else "“{}”"
     v["more"] = "\n".join(f'      <li{" class=on" if i == 0 else ""}><h3><button aria-pressed="{"true" if i == 0 else "false"}">{quote.format(a)}</button></h3><p>{b}</p></li>' for i, (a, b) in enumerate(w["more"]))
     v["safe"] = "\n".join(f"    <li><b>{a}</b> {b}</li>" for a, b in w["safe"])

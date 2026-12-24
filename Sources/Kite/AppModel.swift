@@ -336,10 +336,11 @@ final class AppModel: AgentDelegate {
         realInput.quick = on
         VoiceLog.write(on ? "following the talk" : "no longer following the talk")
         guard on, let loop else {
-            // What was said until now is not said again to a next run. The
-            // sentence under way was part of the talk: only its rest counts.
+            // What was said until now is not said again to a next run. What
+            // the brain heard of the sentence under way was part of the talk:
+            // only its rest counts.
             runBegan = Date()
-            talkEnded = voice.isListening ? voice.partial : ""
+            talkEnded = voice.isListening ? (self.loop?.heardOfSentence ?? "") : ""
             utterance = UtteranceTracker()
             hearing = false
             releaseSpeechHold()
@@ -372,12 +373,15 @@ final class AppModel: AgentDelegate {
     /// True: these words belong to the talk. A stop said to Kite, an answer it
     /// waits for and what the user says about their privacy do not.
     private func partOfTalk(_ text: String, whole: Bool) -> Bool {
-        guard following, let loop, loop.isRunning, pendingConfirmation == nil, pendingQuestion == nil else { return false }
+        guard following, let loop, loop.isRunning, pendingQuestion == nil else { return false }
         if FollowTalk.isStop(text) {
             // Hands still at the first word; it is over once it was only that.
             if whole { stop() } else { holdForWords(text) }
             return true
         }
+        // An approval is answered by name or by hand: a "yes" among people is
+        // an answer to them.
+        if pendingConfirmation != nil, Addressee.afterWakeWord(text) != nil { return false }
         if speechHold != nil { releaseSpeechHold() }
         if whole, VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) { return false }
         if whole {
@@ -799,7 +803,7 @@ final class AppModel: AgentDelegate {
         runTask = Task { [weak self] in
             async let live: Void? = self?.startLive()
             _ = await live
-            let outcome = await loop.run(message)
+            let outcome = await loop.run(message, said: text)
             // (A new task may have begun while this one was still stopping.)
             guard self?.runNumber == mine else { return }
             self?.finish(outcome)
@@ -2474,11 +2478,11 @@ final class AppModel: AgentDelegate {
     func ask(_ question: String) async -> String? {
         // They are talking to someone: a question waits for a quiet moment.
         var waited = 0.0
-        while waited < 20, isRunning, room.withOthers(), !voice.partial.trimmingCharacters(in: .whitespaces).isEmpty {
+        while waited < 20, isRunning, loop?.isStopping != true, room.withOthers(), !voice.partial.trimmingCharacters(in: .whitespaces).isEmpty {
             try? await Task.sleep(nanoseconds: 300_000_000)
             waited += 0.3
         }
-        guard isRunning else { return nil }
+        guard isRunning, loop?.isStopping != true else { return nil }
         pendingQuestion = question
         // The question itself goes on the screen, like any answer; the notch only waits.
         showOnScreen("❓ " + question, anchor: nil, seconds: 600)

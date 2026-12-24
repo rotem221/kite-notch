@@ -38,6 +38,10 @@ This assistant lives in the notch, at the top of the screen. It sees what is ope
 
 <img src="docs/media/en/teach.gif" width="720" alt="“Watch how I make a report”: Kite watches, and next time makes the report by itself">
 
+### It works while you talk
+
+<img src="docs/media/en/follow.gif" width="720" alt="“Draw while I explain”: someone explains how rain is made, and Kite draws it while they speak">
+
 ### The decision stays yours
 
 <img src="docs/media/en/approve.gif" width="720" alt="Kite writes a message and waits for approval before sending it">

@@ -24,7 +24,7 @@
   pause.addEventListener('click', () => { wanted = !wanted; sync(); });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }, { threshold: .2 }).observe($('#stage'));
 
-  // The three sentences further down, each with its own short film.
+  // The four sentences further down, each with its own short film.
   {
     const films = $$('.more video'), items = $$('.more li'), hold = $('#more-pause');
     let at = 0, on = !still.matches, near = false;

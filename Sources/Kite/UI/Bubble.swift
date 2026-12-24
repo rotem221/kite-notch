@@ -935,7 +935,7 @@ private struct CompactConfirmation: View {
                 Button(say("דחה", "Deny")) { model.resolveConfirmation(.deny(reason: nil)) }
                     .buttonStyle(SolidButton())
                 Spacer(minLength: 0)
-                Text(say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                Text(model.following ? say("או אמור ״קייט, כן״", "or say “Kite, yes”") : say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
             .padding(.top, 2)
         }

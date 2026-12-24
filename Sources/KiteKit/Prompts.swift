@@ -326,7 +326,7 @@ public enum KiteTools {
             description: "Your own short guide on the user's screen, with moving examples of what you can do and what to say. For \"what can you do?\", \"how do I use you?\", \"teach me to use you\". Nothing else to write.",
             schema: [
                 "type": "object",
-                "properties": ["about": ["type": "string", "enum": ["all", "talk", "text", "work", "tell", "teach", "approve"], "description": "all, or one: questions, selected text, whole tasks, telling when something happens, learning by watching, approvals and stopping"]],
+                "properties": ["about": ["type": "string", "enum": ["all", "talk", "text", "work", "tell", "teach", "follow", "approve"], "description": "all, or one: questions, selected text, whole tasks, telling when something happens, learning by watching, working along while the user talks to others, approvals and stopping"]],
             ]
         ),
         CustomToolSpec(
