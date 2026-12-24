@@ -226,4 +226,6 @@ public enum AgentEvent: Sendable, Equatable {
     case focusRegion(CGRect)
     /// The brain is out of reach and keeps trying; nil: it answers again.
     case brainTrouble(BrainTrouble?)
+    /// Works along with what the user says to others, or no longer.
+    case following(Bool)
 }

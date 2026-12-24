@@ -174,21 +174,27 @@ struct AgentLoopTests {
         return (input, session)
     }
 
+    private func search(_ q: String, _ id: String) -> ToolCall { ToolCall(id: id, name: KiteTools.openURL, toolset: nil, input: ["url": .string("https://example.com/search?q=\(q)")]) }
+    private func putOff(_ s: FakeSession, _ turn: Int) -> Bool { s.inputs[turn].toolResults[0].content.first == .text(AgentLoop.moreSaidText) }
+
     @Test func aStepChosenAgainIsNotPutOffAgain() async {
-        let (input, session) = await sameStepTwice(call("left_click", ["coordinate": [10, 10]], id: "a"), call("left_click", ["coordinate": [14, 11]], id: "b"), then: "ותמיין לפי תאריך")
-        #expect(input.ops.count == 1)
-        #expect(session.inputs[1].toolResults[0].content == [.text(AgentLoop.moreSaidText)])
-        #expect(session.inputs[2].toolResults[0].content.first != .text(AgentLoop.moreSaidText))
+        let (_, session) = await sameStepTwice(search("trips", "a"), search("trips", "b"), then: "ותמיין לפי תאריך")
+        #expect(putOff(session, 1) && !putOff(session, 2))
     }
 
-    @Test func unlessTheNewWordsMayTurnItAround() async {
-        let (input, _) = await sameStepTwice(call("left_click", ["coordinate": [10, 10]], id: "a"), call("left_click", ["coordinate": [10, 10]], id: "b"), then: "לא את השנייה")
-        #expect(input.ops.isEmpty)
+    /// A click is seen at once and easily put right: it does not wait for the
+    /// end of the sentence, unless the new words may turn it around.
+    @Test func aClickGoesOnUnlessTheNewWordsMayTurnItAround() async {
+        let click = { (id: String) in call("left_click", ["coordinate": [10, 10]], id: id) }
+        let (on, _) = await sameStepTwice(click("a"), click("b"), then: "ותמיין לפי תאריך")
+        #expect(on.ops.count == 2)
+        let (turned, session) = await sameStepTwice(click("a"), click("b"), then: "לא את השנייה")
+        #expect(turned.ops.count == 1 && putOff(session, 2))
     }
 
     @Test func anotherStepOrTypingIsStillPutOff() async {
-        let (one, _) = await sameStepTwice(call("left_click", ["coordinate": [10, 10]], id: "a"), call("left_click", ["coordinate": [90, 90]], id: "b"), then: "ותמיין לפי תאריך")
-        #expect(one.ops.isEmpty)
+        let (_, session) = await sameStepTwice(search("trips", "a"), search("pictures", "b"), then: "ותמיין לפי תאריך")
+        #expect(putOff(session, 1) && putOff(session, 2))
         let (two, _) = await sameStepTwice(call("type", ["text": "x"], id: "a"), call("type", ["text": "x"], id: "b"), then: "ותמיין לפי תאריך")
         #expect(two.ops.isEmpty)
     }

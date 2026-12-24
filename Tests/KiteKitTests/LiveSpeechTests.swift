@@ -27,7 +27,7 @@ import Testing
         let session = FakeSession([
             ModelTurn(toolCalls: [
                 ToolCall(id: "a", name: "left_click", toolset: "computer", input: ["coordinate": [10, 10]]),
-                ToolCall(id: "b", name: "left_click", toolset: "computer", input: ["coordinate": [20, 20]]),
+                ToolCall(id: "b", name: "type", toolset: "computer", input: ["text": "x"]),
             ], stopReason: .toolUse),
             ModelTurn(text: ["done"]),
         ])

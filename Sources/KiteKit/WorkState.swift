@@ -3,6 +3,8 @@
 public enum WorkState: Equatable, Sendable {
     /// The user shows Kite how they do something.
     case learning
+    /// Works along with what the user says to others.
+    case following
     case paused, yielding, stopping, listening, correcting
     /// The brain is out of reach, and Kite keeps trying.
     case trouble(BrainTrouble)
@@ -10,14 +12,15 @@ public enum WorkState: Equatable, Sendable {
 
     /// The state that matters most to the user comes first.
     public static func now(running: Bool, paused: Bool = false, yielding: Bool = false, handsHeld: Bool = false,
-                           hearing: Bool = false, correcting: Bool = false, learning: Bool = false, trouble: BrainTrouble? = nil, step: Int = 0, of: Int = 0) -> WorkState? {
+                           hearing: Bool = false, correcting: Bool = false, learning: Bool = false, following: Bool = false, trouble: BrainTrouble? = nil, step: Int = 0, of: Int = 0) -> WorkState? {
         if learning { return .learning }
         guard running else { return hearing ? .listening : nil }
         if paused { return .paused }
         if handsHeld { return .stopping }
         if yielding { return .yielding }
-        if hearing { return .listening }
+        if hearing, !following { return .listening }
         if let trouble { return .trouble(trouble) }
+        if following { return .following }
         if correcting { return .correcting }
         return .working(step: step, of: of)
     }
@@ -38,6 +41,7 @@ public enum WorkState: Equatable, Sendable {
     public var text: String {
         switch self {
         case .learning: return say("מסתכל ולומד · בסוף: ״סיימתי״", "Watching and learning · at the end: “done”")
+        case .following: return say("מקשיב ומבצע · בסוף: ״קייט, סיימתי״", "Listening and working · at the end: “Kite, I'm done”")
         case .paused: return say("מושהה · ▶︎ להמשך", "Paused · ▶︎ to continue")
         case .yielding: return say("נותן לך רגע…", "Giving you a moment…")
         case .stopping: return say("עוצר", "Stopping")

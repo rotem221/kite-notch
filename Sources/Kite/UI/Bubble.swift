@@ -494,6 +494,7 @@ struct NotchView: View {
                         switch model.workState {
                         case .working, .correcting, .trouble: WorkingDots()
                         case .listening: Image(systemName: "waveform").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
+                        case .following: Image(systemName: "waveform").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
                         case .learning: Image(systemName: "eye").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
                         case .stopping: Image(systemName: "hand.raised.fill").font(.system(size: 11, weight: .semibold))
                         default: EmptyView()

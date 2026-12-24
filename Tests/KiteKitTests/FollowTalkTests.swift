@@ -1,0 +1,132 @@
+import Foundation
+import Testing
+@testable import KiteKit
+
+/// Working along with what the user says to others, while they say it.
+@MainActor @Suite struct FollowTalkTests {
+    /// A brain that writes its steps early, as the real one does.
+    final class Brain: EarlyModelSession {
+        var turns: [ModelTurn], inputs: [TurnInput] = [], imageCount = 0
+        var onSend: ((Int) -> Void)?
+        init(_ turns: [ModelTurn]) { self.turns = turns }
+        func send(_ input: TurnInput) async throws -> ModelTurn { try await send(input) { _ in } }
+        func send(_ input: TurnInput, early: @escaping (EarlyPart) -> Void) async throws -> ModelTurn {
+            inputs.append(input)
+            onSend?(inputs.count)
+            let turn = turns.isEmpty ? ModelTurn(text: ["-"], stopReason: .endTurn) : turns.removeFirst()
+            for c in turn.toolCalls { early(.call(c)) }
+            return turn
+        }
+        var heard: [String] { inputs.map { $0.userText.filter { $0.hasPrefix("[Heard]") }.joined(separator: "|") } }
+    }
+    private func follow(_ on: Bool = true) -> ToolCall { call(KiteTools.followTalk, ["on": .bool(on)], toolset: nil) }
+    private func click(_ x: Double) -> ToolCall { call("left_click", ["coordinate": [.number(x), 50]]) }
+    private func make(_ brain: ModelSession, _ delegate: FakeDelegate, _ input: FakeInput = FakeInput()) -> AgentLoop {
+        AgentLoop(session: brain, screen: FakeScreen(), input: input, delegate: delegate, policy: SafetyPolicy(), options: AgentOptions(settleDelay: 0))
+    }
+    private func until(_ ok: () -> Bool) async { for _ in 0..<200 where !ok() { try? await Task.sleep(nanoseconds: 20_000_000) } }
+
+    @Test func newWordsGoOnBeforeTheSentenceEnds() {
+        var f = TalkFeed()
+        let t = Date()
+        f.hear("השמש מחממת את", at: t)
+        #expect(f.take(at: t) == nil)
+        f.hear("השמש מחממת את הים והמים עולים למעלה אל", at: t)
+        #expect(f.take(at: t) == "השמש מחממת את הים והמים עולים למעלה")
+        f.hear("השמש מחממת את הים והמים עולים למעלה אל השמיים", at: t)
+        #expect(f.take(at: t) == nil)
+        #expect(f.take(at: t.addingTimeInterval(1)) == "אל השמיים")
+        f.end("השמש מחממת את הים והמים עולים למעלה אל השמיים", at: t)
+        #expect(f.take(at: t.addingTimeInterval(1)) == nil)
+        // The next sentence is new from its first word.
+        f.end("יורד גשם", at: t)
+        #expect(f.take(at: t) == "יורד גשם")
+    }
+
+    @Test func theTalkGoesOnFromTheMiddleOfTheSentenceThatAsked() {
+        var f = TalkFeed()
+        let t = Date()
+        f.goOn("תצייר מה שאני אומר אז הנה הבית", known: "תצייר מה שאני אומר", at: t)
+        #expect(f.take(at: t.addingTimeInterval(1)) == "אז הנה הבית")
+    }
+
+    @Test(arguments: [
+        ("תפתח לוח ציור ותצייר תוך כדי שאני מדבר", true), ("תמחיש את זה בזמן שאני מסביר לצופים", true), ("תרשום נקודות במקביל לזה שאני מדבר", true),
+        ("draw what I say while I'm talking", true), ("take notes as I speak", true),
+        ("תצייר לי בית", false), ("תפתח את המייל בזמן שהקובץ יורד", false), ("open it while the file loads", false), ("תכתוב לדנה שאני מדבר איתה מחר", false),
+    ]) func askedInPlainWords(_ text: String, _ yes: Bool) { #expect(FollowTalk.asks(text) == yes) }
+
+    @Test(arguments: [("עצור", true), ("קייט תעצור", true), ("די מגניב", false), ("ואז האוטו עצור ליד הבית", false), ("רגע אני שותה מים", false), ("stop", true)])
+    func onlyAPlainStopStops(_ text: String, _ yes: Bool) { #expect(FollowTalk.isStop(text) == yes) }
+
+    @Test func wordsReachTheBrainWhileTheHandsStillWork() async {
+        let brain = Brain([toolTurn(follow()), toolTurn(click(10), click(20), click(30)), toolTurn(click(40)), toolTurn(follow(false)), endTurn("סיימתי")])
+        let delegate = FakeDelegate(), input = FakeInput(), l = make(brain, delegate, input)
+        var given = 0
+        // The second piece is said while the first of three steps is carried out.
+        input.onPerform = { _ in given += 1; if given == 1 { l.heard("והגשם יורד על ההרים") } }
+        var doneWhenAsked = 0
+        brain.onSend = { n in if n == 4 { doneWhenAsked = input.ops.count } }
+        let slow = Task { await l.run("תראה להם על הלוח") }
+        await until { l.following && brain.inputs.count == 2 }
+        l.heard("השמש מחממת את הים")
+        await until { brain.inputs.count >= 4 }
+        l.heard("קייט סיימתי")
+        #expect(await slow.value == .completed("סיימתי"))
+        #expect(brain.heard.contains { $0.contains("והגשם יורד") })
+        #expect(input.ops.count == 4)
+        #expect(!l.following)
+        #expect(delegate.events.filter { $0 == .following(true) }.count == 1 && delegate.events.contains(.following(false)))
+        _ = doneWhenAsked
+    }
+
+    @Test func nothingIsAskedInTheMiddleOfATalk() async {
+        let brain = Brain([toolTurn(follow()), toolTurn(call(KiteTools.askUser, ["question": "באיזו אפליקציה?"], toolset: nil)), toolTurn(follow(false)), endTurn("סיימתי")])
+        let delegate = FakeDelegate(), l = make(brain, delegate)
+        delegate.answer = "ASKED"
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count == 2 }
+        l.heard("אז בואו נדבר על בתים")
+        _ = await run.value
+        let results = brain.inputs.flatMap(\.toolResults).flatMap(\.content).compactMap { if case .text(let t) = $0 { t } else { nil } }
+        #expect(!results.contains { $0.contains("ASKED") } && results.contains { $0.contains("Not asked") })
+    }
+
+    @Test func aStepThatFailsIsToldAndWhatFollowsItIsNotDone() async {
+        let brain = Brain([toolTurn(follow()), toolTurn(click(10), click(20)), toolTurn(click(30)), toolTurn(follow(false)), endTurn("סיימתי")])
+        let delegate = FakeDelegate(), input = FakeInput(), l = make(brain, delegate, input)
+        input.failNext = true
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count == 2 }
+        l.heard("השמש מחממת את הים")
+        _ = await run.value
+        #expect(brain.inputs[2].userText.joined().contains("boom") || brain.inputs[2].toolResults.contains { $0.isError })
+        #expect(!brain.inputs[2].images.isEmpty)
+    }
+
+    @Test func stoppingEndsItAtOnce() async {
+        let brain = Brain([toolTurn(follow())])
+        let delegate = FakeDelegate(), l = make(brain, delegate)
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count == 2 }
+        l.stop()
+        #expect(await run.value == .stopped)
+        #expect(!l.isRunning && !l.following)
+    }
+
+    @Test func aClickGoesOnWhileTheUserAddsWordsUnlessTheyTurnItAround() async {
+        for (more, done) in [("תפתח את המסמך הראשון ותראה לי אותו", 1), ("תפתח את המסמך הראשון לא בעצם את השני", 0)] {
+            let brain = FakeSession([toolTurn(click(10)), endTurn("סיימתי"), endTurn("=")])
+            let input = FakeInput(), delegate = FakeDelegate(), l = make(brain, delegate, input)
+            delegate.addingWords = true
+            brain.onSend = { _ in if brain.inputs.count == 1 { l.note(SpeechIntent.stillSpeaking(more), said: more) } }
+            _ = await l.run("תפתח את המסמך הראשון")
+            #expect(input.ops.count == done, "\(more)")
+        }
+    }
+
+    @Test func theNotchSaysIt() {
+        #expect(WorkState.now(running: true, hearing: true, following: true) == .following)
+        #expect(WorkState.now(running: true, paused: true, following: true) == .paused)
+    }
+}

@@ -57,7 +57,7 @@ final class AppModel: AgentDelegate {
     var workState: WorkState? {
         let at = plan.firstIndex { $0.status == .inProgress } ?? plan.firstIndex { $0.status == .pending }
         return WorkState.now(running: isRunning, paused: isPaused, yielding: userYielding, handsHeld: handsHeld,
-                             hearing: hearing, correcting: correcting, learning: teaching, trouble: brainTrouble, step: at.map { $0 + 1 } ?? 0, of: plan.count)
+                             hearing: hearing, correcting: correcting, learning: teaching, following: following, trouble: brainTrouble, step: at.map { $0 + 1 } ?? 0, of: plan.count)
     }
 
     /// The brain cannot be reached right now and tries again by itself.
@@ -321,6 +321,53 @@ final class AppModel: AgentDelegate {
         if bubbleExpanded { setBubbleExpanded(false, sound: false) }
         bubble?.resignFocus()
         panel?.returnFocusToFrontApp()
+        return true
+    }
+
+    // MARK: Working along with a talk
+
+    /// Kite works along with what the user says to others: all of it goes to
+    /// the brain while it is said, and nothing interrupts them.
+    private(set) var following = false
+    @ObservationIgnored private var runBegan = Date.distantPast
+
+    private func followTalk(_ on: Bool) {
+        following = on
+        VoiceLog.write(on ? "following the talk" : "no longer following the talk")
+        guard on, let loop else { return }
+        if settings.smartModel, loopTier != .standard {
+            // The request may have looked small ("open a board") or weighty; a
+            // talk takes the strong brain, thinking little: it has to keep up.
+            loopTier = .standard
+            let strong = RequestTier.standard.choice(base: settings.provider)
+            loop.use(model: strong.model, effort: strong.effort)
+        }
+        if !isListeningSession { flashLine(say("ההאזנה כבויה · \(settings.shortcut(.listen).title) מפעיל", "Listening is off · \(settings.shortcut(.listen).title) turns it on"), seconds: 8) }
+        else if !ambientListening { conversationActive = true } // not only until the first pause
+        // What was said to others since they asked was not heard yet.
+        for line in room.lines where line.at > runBegan && line.side != .kite { loop.heard(line.text) }
+        // The sentence that asked for it goes on into the talk itself.
+        let now = voice.partial
+        if voice.isListening, !SpeechIntent.words(now).isEmpty { loop.hear(now, after: utterance.sent ?? "") }
+        utterance = UtteranceTracker()
+        spokenEntryID = nil
+        partialTimer?.cancel()
+        earlyTimer?.cancel()
+        early = nil
+        pendingMaybe = nil
+        releaseSpeechHold()
+    }
+
+    /// True: these words belong to the talk. A stop said to Kite, an answer it
+    /// waits for and what the user says about their privacy do not.
+    private func partOfTalk(_ text: String, whole: Bool) -> Bool {
+        guard following, let loop, loop.isRunning, pendingConfirmation == nil, pendingQuestion == nil else { return false }
+        if FollowTalk.isStop(text) {
+            if whole { stop() }
+            return true
+        }
+        if whole, VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) { return false }
+        if whole { loop.heard(text) } else { loop.hear(text) }
         return true
     }
 
@@ -679,7 +726,7 @@ final class AppModel: AgentDelegate {
         if let lesson { loop.attachments = lesson }
         updateCurrent { $0.status = .running }
         append(.init(kind: .user, text: text))
-        if !isRunning { isPaused = false; loop.pauseOnStart = false }
+        if !isRunning { isPaused = false; loop.pauseOnStart = false; runBegan = Date(); following = false }
         isRunning = true
         lastFocus = nil
         lastActionPoint = nil
@@ -1235,7 +1282,7 @@ final class AppModel: AgentDelegate {
 
     /// Live words in the background: shown and acted on only when they are for us.
     private func ambientPartial(_ text: String) {
-        if teaching { return }
+        if teaching || partOfTalk(text, whole: false) { return }
         let wake = Addressee.afterWakeWord(text)
         if wake != nil, !engaged {
             engage()
@@ -1330,6 +1377,7 @@ final class AppModel: AgentDelegate {
         judgedForOther = false
         defer { early = nil }
         if teaching { utterance = UtteranceTracker(); spokenEntryID = nil; heardWhileTeaching(text); return }
+        if partOfTalk(text, whole: true) { utterance = UtteranceTracker(); hearing = false; return }
         if saidBeforeAsked(text) { utterance = UtteranceTracker(); return }
         if Tour.shared.isOpen, callApp == nil, GuideTalk.move(text) != nil, guided(text) { utterance = UtteranceTracker(); hearing = false; return }
         let named = Addressee.afterWakeWord(text) != nil
@@ -1464,6 +1512,8 @@ final class AppModel: AgentDelegate {
         Task { [weak self] in
             let answer = await asked.value
             guard let self else { return }
+            // In the middle of a talk with others nothing is asked.
+            let askIfUnsure = askIfUnsure && !self.room.withOthers()
             // A question that came up meanwhile was not what this "yes" answered.
             if self.pendingConfirmation != nil, self.confirmationShown != shown, VoiceCommands.confirmation(text) == true { return }
             self.room.add(text, side: answer == .kite ? .kite : answer == .other ? .others : .unclear)
@@ -1536,7 +1586,7 @@ final class AppModel: AgentDelegate {
         Task { [weak self] in
             let answer = await asked.value
             guard let self, self.judgedInFlow, self.voice.isListening else { return }
-            if answer == .other, !self.utteranceCleared { self.judgedForOther = true; self.hearing = false }
+            if answer == .other, !self.utteranceCleared { self.judgedForOther = true; self.releaseSpeechHold() }
             guard answer == .kite else { return }
             VoiceLog.write("cleared while speaking")
             self.utteranceCleared = true
@@ -1736,6 +1786,7 @@ final class AppModel: AgentDelegate {
         VoiceLog.write("final: \(VoiceLog.said(text))")
         if stoppedByVoice { stoppedByVoice = false; utterance = UtteranceTracker(); return }
         if teaching { utterance = UtteranceTracker(); spokenEntryID = nil; heardWhileTeaching(text); return }
+        if partOfTalk(text, whole: true) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
         if Tour.shared.isOpen, utterance.sent == nil, GuideTalk.move(text) != nil, guided(text) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
         let step = utterance.end(text)
         VoiceLog.write("end → \(VoiceLog.described(step))")
@@ -1765,7 +1816,7 @@ final class AppModel: AgentDelegate {
     /// Live words while the user talks. "Stop" acts at once; at each short
     /// pause small talk is answered, and a clear request starts working.
     private func heardPartial(_ text: String) {
-        if teaching { return }
+        if teaching || partOfTalk(text, whole: false) { return }
         if !isRunning, SpeechIntent.words(text).count <= 2 { prewarmModels() }
         hear()
         lookAhead()
@@ -2279,6 +2330,7 @@ final class AppModel: AgentDelegate {
         case .brainTrouble(let trouble):
             if brainTrouble != trouble { VoiceLog.write("brain out of reach: \(trouble.map { "\($0)" } ?? "answers again")") }
             brainTrouble = trouble
+        case .following(let on): followTalk(on)
         case .phase(let p):
             phase = p
             brainTrouble = nil
@@ -2297,7 +2349,7 @@ final class AppModel: AgentDelegate {
                 append(.init(kind: .thinking, text: t))
             }
             // (While the user still talks it is not an answer yet.)
-            if replyDue, isRunning, shown, !hearing, SpeechIntent.words(t).count >= 4 {
+            if replyDue, isRunning, shown, !hearing, !following, SpeechIntent.words(t).count >= 4 {
                 // Its answer to what the user just said: on the screen, as an answer.
                 replyDue = false
                 showOnScreen(Self.cardText(t), anchor: nil)
@@ -2387,6 +2439,13 @@ final class AppModel: AgentDelegate {
     private var replyDue = false
 
     func ask(_ question: String) async -> String? {
+        // They are talking to someone: a question waits for a quiet moment.
+        var waited = 0.0
+        while waited < 20, isRunning, room.withOthers(), !voice.partial.trimmingCharacters(in: .whitespaces).isEmpty {
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            waited += 0.3
+        }
+        guard isRunning else { return nil }
         pendingQuestion = question
         // The question itself goes on the screen, like any answer; the notch only waits.
         showOnScreen("❓ " + question, anchor: nil, seconds: 600)
@@ -2737,7 +2796,7 @@ final class AppModel: AgentDelegate {
         panel?.avoid(point)
         bubble?.avoid(point)
         if global != nil { cards.avoid(point) } // never click through a bubble
-        var delay = settings.previewDelay
+        var delay = following ? 0 : settings.previewDelay
         if settings.showAgentCursor {
             if let global {
                 overlayModel.moveCursor(to: global, from: cursorHome, label: Self.cursorLabel(action.summary))
