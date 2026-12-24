@@ -692,6 +692,7 @@ public final class AgentLoop {
                     if batch.results.isEmpty { await self.waitWhilePaused() }
                     if !self.stopRequested, batch.halt == nil { self.emit(.phase(.acting)) }
                     await self.step(call, in: batch)
+                case .trouble: break // (told at once, below)
                 case .drawing(let call):
                     guard batch.halt == nil, !self.stopRequested, !self.isPaused else { continue }
                     self.emit(.phase(.acting))
@@ -712,6 +713,7 @@ public final class AgentLoop {
         do {
             let turn = try await withTaskCancellationHandler {
                 try await session.send(input) { part in
+                    if case .trouble(let trouble) = part { self.emit(.brainTrouble(trouble)); return }
                     if case .call(let call) = part { started.append(call) }
                     pipe.yield(part)
                 }

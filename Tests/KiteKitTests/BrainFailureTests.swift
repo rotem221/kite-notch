@@ -65,6 +65,30 @@ private let result = #"echo '{"type":"result","subtype":"success","result":"ok"}
         #expect(second == nil || starts.contains("--resume \(id)"), "answered without the conversation: \(starts)")
     }
 
+    /// Without a network Claude Code tries again for minutes: the person is told.
+    @Test func aBrainOutOfReachIsSaid() async throws {
+        func retry(_ n: Int, _ status: String) -> String { #"echo '{"type":"system","subtype":"api_retry","attempt":\#(n),"max_retries":10,"error_status":\#(status)}'"# }
+        let (exe, dir) = try fake("""
+        IFS= read -r l
+        \(retry(1, "null")); \(retry(2, "null")); \(retry(3, "529"))
+        echo '{"type":"stream_event","event":{"type":"message_start"}}'
+        \(result)
+        """)
+        let p = quick(exe, dir)
+        defer { p.stop() }
+        let session = ClaudeCodeSession(config: .codexDefault, customTools: [], runner: p, brand: "Claude")
+        var told: [EarlyPart] = []
+        _ = try await session.send(TurnInput(userText: ["x"])) { told.append($0) }
+        #expect(told == [.trouble(.offline), .trouble(.busy), .trouble(nil)])
+        #expect(WorkState.now(running: true, trouble: .offline) == .trouble(.offline))
+        #expect(WorkState.now(running: true, paused: true, trouble: .offline) == .paused)
+    }
+
+    @Test func aModelTheAccountLacksIsSaidPlainly() {
+        guard case .plain(let words) = ClaudeCodeSession.problem("There's an issue with the selected model (x). It may not exist or you may not have access to it.") else { Issue.record("not plain"); return }
+        #expect(!words.contains("selected model"))
+    }
+
     private func codexSession(_ s: CodexServer) -> ClaudeCodeSession {
         ClaudeCodeSession(config: .codexDefault, customTools: [], runner: CodexRunner(config: .codexDefault, system: "S", server: s), brand: "Codex")
     }

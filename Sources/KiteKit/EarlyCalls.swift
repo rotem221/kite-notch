@@ -7,6 +7,20 @@ public enum EarlyPart: Sendable, Equatable {
     case call(ToolCall)
     /// A drawing still being written: what there is of it so far.
     case drawing(ToolCall)
+    /// The brain cannot be reached and tries again by itself (for minutes);
+    /// nil: it answers again.
+    case trouble(BrainTrouble?)
+}
+
+public enum BrainTrouble: Sendable, Equatable {
+    case offline, busy
+
+    /// What Claude Code tells before it tries again. The first time is left
+    /// out: most of them are over in a second.
+    static func read(_ event: JSONValue) -> BrainTrouble? {
+        guard event["type"]?.stringValue == "system", event["subtype"]?.stringValue == "api_retry", (event["attempt"]?.intValue ?? 0) >= 2 else { return nil }
+        return event["error_status"]?.intValue == nil ? .offline : .busy
+    }
 }
 
 /// A model whose actions can start while it is still writing the reply.

@@ -4,17 +4,20 @@ public enum WorkState: Equatable, Sendable {
     /// The user shows Kite how they do something.
     case learning
     case paused, yielding, stopping, listening, correcting
+    /// The brain is out of reach, and Kite keeps trying.
+    case trouble(BrainTrouble)
     case working(step: Int, of: Int)
 
     /// The state that matters most to the user comes first.
     public static func now(running: Bool, paused: Bool = false, yielding: Bool = false, handsHeld: Bool = false,
-                           hearing: Bool = false, correcting: Bool = false, learning: Bool = false, step: Int = 0, of: Int = 0) -> WorkState? {
+                           hearing: Bool = false, correcting: Bool = false, learning: Bool = false, trouble: BrainTrouble? = nil, step: Int = 0, of: Int = 0) -> WorkState? {
         if learning { return .learning }
         guard running else { return hearing ? .listening : nil }
         if paused { return .paused }
         if handsHeld { return .stopping }
         if yielding { return .yielding }
         if hearing { return .listening }
+        if let trouble { return .trouble(trouble) }
         if correcting { return .correcting }
         return .working(step: step, of: of)
     }
@@ -40,6 +43,8 @@ public enum WorkState: Equatable, Sendable {
         case .stopping: return say("עוצר", "Stopping")
         case .listening: return say("מקשיב", "Listening")
         case .correcting: return say("מתקן", "Correcting")
+        case .trouble(.offline): return say("אין חיבור למוח · מנסה שוב", "No connection to the brain · trying again")
+        case .trouble(.busy): return say("המוח עמוס · מנסה שוב", "The brain is busy · trying again")
         case .working(let step, let of):
             return say("עובד", "Working") + (of > 1 && step > 0 ? " · \(step)/\(of)" : "")
         }

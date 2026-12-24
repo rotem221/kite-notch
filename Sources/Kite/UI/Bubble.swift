@@ -492,7 +492,7 @@ struct NotchView: View {
                 AtMost(width: 320) {
                     HStack(alignment: .center, spacing: 8) {
                         switch model.workState {
-                        case .working, .correcting: WorkingDots()
+                        case .working, .correcting, .trouble: WorkingDots()
                         case .listening: Image(systemName: "waveform").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
                         case .learning: Image(systemName: "eye").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex: "#5B95FF"))
                         case .stopping: Image(systemName: "hand.raised.fill").font(.system(size: 11, weight: .semibold))

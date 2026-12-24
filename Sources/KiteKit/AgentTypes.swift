@@ -224,4 +224,6 @@ public enum AgentEvent: Sendable, Equatable {
     /// The model zoomed into this region (global points): usually where the
     /// answer or result is, so the app can show its reply next to it.
     case focusRegion(CGRect)
+    /// The brain is out of reach and keeps trying; nil: it answers again.
+    case brainTrouble(BrainTrouble?)
 }

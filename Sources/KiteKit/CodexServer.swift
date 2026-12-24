@@ -354,7 +354,7 @@ public final class CodexRunner: ClaudeCodeRunner {
         var told: [JSONValue] = []
         var usage: JSONValue = [:]
         var failure: ProviderError?
-        var done = false
+        var done = false, retries = 0
         func piece(_ event: JSONValue) { onEvent(["type": "stream_event", "event": event]) }
         piece(["type": "message_start"])
         await withTaskCancellationHandler {
@@ -363,6 +363,8 @@ public final class CodexRunner: ClaudeCodeRunner {
                 let p = event["params"], item = p?["item"]
                 switch event["method"]?.stringValue {
                 case "item/started":
+                    if retries > 1 { piece(["type": "message_start"]) }
+                    retries = 0
                     switch item?["type"]?.stringValue {
                     case "agentMessage": piece(["type": "content_block_start", "content_block": ["type": "text"]])
                     case "commandExecution", "fileChange", "mcpToolCall", "collabAgentToolCall", "imageGeneration":
@@ -384,6 +386,8 @@ public final class CodexRunner: ClaudeCodeRunner {
                     // The answer is written again from its start: what was
                     // already carried out must not run a second time.
                     piece(["type": "message_start"])
+                    retries += 1
+                    onEvent(["type": "system", "subtype": "api_retry", "attempt": .number(Double(retries))])
                 case "turn/completed":
                     done = true
                     if p?["turn"]?["status"]?.stringValue == "failed" { failure = Self.explained(p?["turn"]?["error"]) }

@@ -208,14 +208,16 @@ public final class ClaudeCodeSession: EarlyModelSession {
             let events: [JSONValue]
             if let tell {
                 var stream = CallStream()
-                var messages = 0, blocks = 0
+                var messages = 0, blocks = 0, troubled = false
                 events = try await runner.exchange(line) { [weak self] event in
+                    if let trouble = BrainTrouble.read(event) { troubled = true; tell(.trouble(trouble)); return }
                     guard let self, event["type"]?.stringValue == "stream_event", let e = event["event"] else { return }
                     switch e["type"]?.stringValue {
                     case "message_start":
                         // Written again from the start (a retry inside Claude
                         // Code): nothing of it may run a second time.
                         messages += 1
+                        if troubled { troubled = false; tell(.trouble(nil)) }
                         if messages > 1 { stream.stop() }
                     case "content_block_start" where e["content_block"]?["type"]?.stringValue == "text":
                         blocks += 1
@@ -377,6 +379,9 @@ public final class ClaudeCodeSession: EarlyModelSession {
             return .plain(say("צריך גרסה חדשה יותר של Claude Code. בטרמינל: claude update", "Kite needs a newer Claude Code. In Terminal: claude update"))
         }
         if has("credit balance") { return BrainKey.empty(.claudeCode) }
+        if has("selected model", "model_not_found") {
+            return .plain(say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מתקדם › מוח.", "This model is not available in your account. Choose another in Settings › Advanced › Brain."))
+        }
         if m.contains("context") { return .badResponse(explained(message)) }
         if has("limit") && has("hit your", "reached", "usage limit", "resets") {
             let when = message.range(of: #"resets [^·|\n]{1,40}"#, options: .regularExpression).map { String(message[$0].dropFirst(7)).trimmingCharacters(in: .whitespaces) }

@@ -57,8 +57,11 @@ final class AppModel: AgentDelegate {
     var workState: WorkState? {
         let at = plan.firstIndex { $0.status == .inProgress } ?? plan.firstIndex { $0.status == .pending }
         return WorkState.now(running: isRunning, paused: isPaused, yielding: userYielding, handsHeld: handsHeld,
-                             hearing: hearing, correcting: correcting, learning: teaching, step: at.map { $0 + 1 } ?? 0, of: plan.count)
+                             hearing: hearing, correcting: correcting, learning: teaching, trouble: brainTrouble, step: at.map { $0 + 1 } ?? 0, of: plan.count)
     }
+
+    /// The brain cannot be reached right now and tries again by itself.
+    private var brainTrouble: BrainTrouble?
 
     private func hear() {
         hearing = true
@@ -2273,8 +2276,12 @@ final class AppModel: AgentDelegate {
 
     func agentEvent(_ event: AgentEvent) {
         switch event {
+        case .brainTrouble(let trouble):
+            if brainTrouble != trouble { VoiceLog.write("brain out of reach: \(trouble.map { "\($0)" } ?? "answers again")") }
+            brainTrouble = trouble
         case .phase(let p):
             phase = p
+            brainTrouble = nil
             if p == .thinking { VoiceLog.write("brain asked") }
         case .assistantText(let raw):
             // The "@x1,y1,x2,y2" place of the answer is for Kite, not for reading.
