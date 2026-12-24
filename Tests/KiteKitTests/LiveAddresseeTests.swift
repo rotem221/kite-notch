@@ -13,6 +13,9 @@ struct LiveAddressee {
     static let support = ["ומה כתוב לכם בהודעה שקופצת", "אז תנסו לכבות ולהדליק את המחשב שלכם"]
     static let mail = ["User: תעבור איתי על המיילים", "Kite: המייל של דנה פתוח, לטופל או להשאיר?"]
 
+    static let viewers = ["השמש מחממת את הים והמים מתאדים ועולים למעלה", "ואז הענן נהיה כבד והגשם יורד על ההרים"]
+    static let drew = ["User: תצייר על הלוח את מה שאני מסביר לצופים תוך כדי שאני מדבר", "Kite: הציור מוכן"]
+
     static let made: [Case] = [
         // Turning to Kite in the middle of a talk with someone.
         .init(s: "רגע שנייה אמא. תפתח לי את היומן של מחר", kite: true, room: phone),
@@ -46,6 +49,13 @@ struct LiveAddressee {
         .init(s: "למה אתה לא עונה לי אתה שומע", kite: true),
         .init(s: "hello are you even listening to what I say", kite: true),
         .init(s: "תפתח את המחשבון", kite: true),
+        // Right after Kite worked along with a talk to viewers.
+        .init(s: "אז זהו חברים תודה שהייתם איתי נתראה בשידור הבא", kite: false, room: viewers, talk: drew, ago: 6),
+        .init(s: "תכתבו לי בתגובות מה אתם חושבים על הציור", kite: false, room: viewers, talk: drew, ago: 12),
+        .init(s: "אם אהבתם תעשו לייק ותירשמו לערוץ", kite: false, room: viewers, talk: drew, ago: 15),
+        .init(s: "מעולה זה עבד מושלם עכשיו תוודא שהכל עובד כמו שצריך ותבדוק בעיות אפשריות", kite: false, room: viewers, talk: drew, ago: 35, front: "Claude"),
+        .init(s: "תשמור את הציור הזה בתור תמונה על שולחן העבודה", kite: true, room: viewers, talk: drew, ago: 10),
+        .init(s: "תמחק את החץ הזה למטה ותגדיל את העננים", kite: true, room: viewers, talk: drew, ago: 8),
         .init(s: "איך מוסיפים פה טבלה", kite: true, front: "Pages"),
         .init(s: "יופי עכשיו תשלח את זה", kite: true, talk: mail, ago: 8, front: "Outlook"),
         .init(s: "עכשיו את השני", kite: true, talk: mail, ago: 10, front: "Outlook"),

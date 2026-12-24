@@ -129,4 +129,39 @@ import Testing
         #expect(WorkState.now(running: true, hearing: true, following: true) == .following)
         #expect(WorkState.now(running: true, paused: true, following: true) == .paused)
     }
+
+    @Test func theSentenceThatEndedTheTalkIsNoNewRequest() {
+        #expect(FollowTalk.rest(of: "קייט סיימתי", after: "קייט סיימתי") == "")
+        #expect(FollowTalk.rest(of: "אז זהו קייט סיימתי עכשיו תשמור את זה", after: "אז זהו קייט סיימתי") == "עכשיו תשמור את זה")
+        #expect(FollowTalk.rest(of: "תפתח מייל", after: "אז זהו קייט סיימתי") == "תפתח מייל")
+    }
+
+    /// The user went to another app while steps were written ahead: it gets
+    /// neither the clicks nor the keys, and the brain is told.
+    @Test func anotherAppTheUserWentToIsLeftAlone() async {
+        let chrome = RiskContext(frontmostBundleID: "com.google.Chrome", frontmostAppName: "Chrome"), chat = RiskContext(frontmostBundleID: "com.anthropic.claudefordesktop", frontmostAppName: "Claude")
+        let all = CGRect(x: 0, y: 0, width: 2000, height: 2000)
+        let brain = Brain([toolTurn(follow()), toolTurn(click(10)), toolTurn(click(20), call("type", ["text": "x"])), ModelTurn(text: ["-"], stopReason: .endTurn), toolTurn(follow(false)), endTurn("סיימתי")])
+        let delegate = FakeDelegate(), input = FakeInput(), l = make(brain, delegate, input)
+        delegate.context = chrome
+        delegate.owners = [WindowOwner(frame: all, bundleID: "com.google.Chrome", name: "Chrome")]
+        // They go to another app during the first click.
+        input.onPerform = { _ in
+            delegate.context = chat
+            delegate.owners = [WindowOwner(frame: all, bundleID: "com.anthropic.claudefordesktop", name: "Claude")]
+        }
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count == 2 }
+        l.heard("השמש מחממת את הים")
+        await until { input.ops.count == 1 }
+        l.heard("תבדוק בבקשה את הקוד")
+        await until { brain.inputs.count >= 4 }
+        l.heard("קייט סיימתי")
+        await until { !l.isRunning }
+        l.stop()
+        _ = await run.value
+        #expect(input.ops.count == 1)
+        #expect(brain.heard.contains { $0.contains("they are in another app now: Claude") })
+        #expect(brain.inputs.contains { ($0.userText + $0.toolResults.flatMap(\.content).compactMap { if case .text(let t) = $0 { t } else { nil } }).joined().contains("the user went to another app") })
+    }
 }

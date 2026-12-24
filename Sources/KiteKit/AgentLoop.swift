@@ -304,6 +304,7 @@ public final class AgentLoop {
         guard isRunning, following != on else { return }
         following = on
         talkAt = Date()
+        if on, workApp == nil { noteWorkApp() }
         if on { reviewedBeforeEnd = true }
         emit(.following(on))
     }
@@ -722,7 +723,7 @@ public final class AgentLoop {
             }
             if mayGo {
                 if !pendingNotes.isEmpty || !pendingInterjections.isEmpty { break }
-                if let words = talk.take() { next.userText.append(FollowTalk.heard(words)); break }
+                if let words = talk.take() { next.userText.append(FollowTalk.heard(words, in: elsewhere)); break }
             }
             // The brain asked to look, or something went differently.
             if finished, next.toolResults.contains(where: \.isError) || working?.batch.halt != nil || Self.hasPicture(next.toolResults) { break }
@@ -749,6 +750,12 @@ public final class AgentLoop {
         }
         return next
     }
+    /// The app the user went to, away from the one the work is in.
+    private var elsewhere: String? {
+        guard let work = workApp, let now = delegate?.riskContext(), let id = now.frontmostBundleID, id != work.id, !Self.systemUI.contains(id) else { return nil }
+        return now.frontmostAppName ?? id
+    }
+
     /// How many blocks may be written without a look at the screen.
     static let blindBlocks = 2
 
@@ -1504,6 +1511,11 @@ public final class AgentLoop {
                let was = seen.bundleID, let isNow = now.bundleID, was != isNow {
                 return notSent(action, call, now.name, "Not sent: a window of \(now.name) now covers the place you meant in \(seen.name) (the user or another program brought it up). Bring \(seen.name) forward (open_app) and look before you click or type. If it happens again, tell the user in one sentence.")
             }
+            // Along with a talk steps are written ahead: the user may have gone
+            // to another app since, and it must not get them.
+            if following, actedSinceLook || blind > 0, let work = workApp, let id = now.bundleID, id != work.id, !Self.systemUI.contains(id) {
+                return notSent(action, call, now.name, "Not sent: \(now.name) is there now, not \(work.name): the user went to another app. If they left the subject, leave them alone (reply only \"-\") until they are back. If they go on with it, bring \(work.name) forward (open_app) and look first.")
+            }
             landsIn = now
         case .key, .type, .holdKey:
             if let clicked = clickedOwner, let id = clicked.bundleID, let front = context.frontmostBundleID,
@@ -1658,7 +1670,10 @@ public final class AgentLoop {
         let changed = await screen.waitForScreen(since: started, minimum: following ? min(options.settleDelay, 0.08) : options.settleDelay,
                                                  idle: following ? 0.2 : ScreenSettling.idle(after: action))
         switch action {
-        case .click, .drag: noteWorkApp() // the app a click brought forward
+        // The app a click brought forward (along with a talk not one the user
+        // went to at that very moment).
+        case .click, .drag:
+            if !following || landsIn?.bundleID == nil || landsIn?.bundleID == delegate?.riskContext().frontmostBundleID { noteWorkApp() }
         default: break
         }
         if case .type(let text) = action, await delegate?.typingMissed(text) == true {

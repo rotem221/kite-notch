@@ -14,6 +14,8 @@ import Foundation
     var tool = "Selection", selected: Int?, editing: Int?
     var acts = 0, busy = 0.0, asked: [String] = [], said: [String] = [], captures = 0
     var began = Date(), name = ""
+    /// The user went to a chat with an AI, over the board.
+    var away = false
     /// (seconds from the beginning, what came on the board)
     var log: [(Double, String)] = []
     func note(_ s: String) { let t = Date().timeIntervalSince(began); log.append((t, s)); print(String(format: "%@ %6.1f      %@", name, t, s)) }
@@ -23,6 +25,7 @@ import Foundation
     func perform(_ op: InputOperation) async throws {
         let t = Date()
         acts += 1
+        if away { note("INTO THE OTHER APP: \(op)"); return }
         // The cursor's way and the press; keys have no way to go.
         let keys = switch op { case .key, .typeText, .paste: true; default: false }
         try? await Task.sleep(nanoseconds: keys ? 60_000_000 : 250_000_000)
@@ -89,7 +92,7 @@ import Foundation
         UISnapshot(app: "Google Chrome", window: "Drawing board", elements: Self.tools.enumerated().map { i, t in UIElement(role: "radio button", label: "\(t.name) — \(t.key.uppercased())", frame: tab(i), value: tool == t.name ? "1" : "0", focused: false) })
     }
 
-    func image() -> NSBitmapImageRep {
+    func image(chat: Bool = false) -> NSBitmapImageRep {
         let w = 1800, h = 1130
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
@@ -101,7 +104,8 @@ import Foundation
             (tool == t.name ? NSColor.systemPurple.withAlphaComponent(0.3) : NSColor(white: 0.94, alpha: 1)).setFill(); f(tab(i)).fill()
             (t.key.uppercased() as NSString).draw(at: p(CGPoint(x: tab(i).minX + 12, y: tab(i).maxY - 8)), withAttributes: [.font: NSFont.systemFont(ofSize: 16)])
         }
-        for s in shapes {
+        if chat { NSColor(white: 0.97, alpha: 1).setFill(); NSRect(x: 0, y: 0, width: w, height: h).fill(); ("Claude — how can I help you today?" as NSString).draw(at: NSPoint(x: 700, y: 600), withAttributes: [.font: NSFont.systemFont(ofSize: 30)]) }
+        for s in chat ? [] : shapes {
             NSColor.black.setStroke()
             let path = NSBezierPath(); path.lineWidth = 3
             switch s.kind {
@@ -128,13 +132,13 @@ import Foundation
         NSGraphicsContext.restoreGraphicsState()
         return rep
     }
-    private func draw() -> ImagePayload { ImagePayload(base64: image().representation(using: .jpeg, properties: [.compressionFactor: 0.7])!.base64EncodedString(), mediaType: "image/jpeg", width: 1800, height: 1130) }
+    private func draw() -> ImagePayload { ImagePayload(base64: image(chat: away).representation(using: .jpeg, properties: [.compressionFactor: 0.7])!.base64EncodedString(), mediaType: "image/jpeg", width: 1800, height: 1130) }
 
     var cursor = CGPoint(x: 900, y: 800)
     func cursorLocation() -> CGPoint { cursor }
     func releaseAll() {}
     func openURL(_ url: URL, app: String?) async -> String? { try? await Task.sleep(nanoseconds: 1_000_000_000); return nil }
-    func openApp(named name: String) async -> String? { nil }
+    func openApp(named name: String) async -> String? { if away { note("PULLED THE USER OUT to \(name)"); away = false }; return nil }
 
     func agentEvent(_ e: AgentEvent) {
         switch e {
@@ -148,7 +152,7 @@ import Foundation
     func showCard(_ card: ScreenCard) { note("CARD: \(card.text.prefix(60))") }
     func showAnnotations(_ a: [Annotation], clearPrevious: Bool, seconds: Double) {}
     func willPerform(_ a: ComputerAction, at g: CGPoint?, display: DisplayInfo) async {}
-    func riskContext() -> RiskContext { RiskContext(frontmostBundleID: "com.google.Chrome", frontmostAppName: "Google Chrome") }
+    func riskContext() -> RiskContext { away ? RiskContext(frontmostBundleID: "com.anthropic.claudefordesktop", frontmostAppName: "Claude") : RiskContext(frontmostBundleID: "com.google.Chrome", frontmostAppName: "Google Chrome") }
     func userMarks() -> [Annotation] { [] }
-    func windowOwners() -> [WindowOwner] { [WindowOwner(frame: Self.display.frame, bundleID: "com.google.Chrome", name: "Google Chrome")] }
+    func windowOwners() -> [WindowOwner] { [away ? WindowOwner(frame: Self.display.frame, bundleID: "com.anthropic.claudefordesktop", name: "Claude") : WindowOwner(frame: Self.display.frame, bundleID: "com.google.Chrome", name: "Google Chrome")] }
 }

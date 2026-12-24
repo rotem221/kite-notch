@@ -334,7 +334,17 @@ final class AppModel: AgentDelegate {
     private func followTalk(_ on: Bool) {
         following = on
         VoiceLog.write(on ? "following the talk" : "no longer following the talk")
-        guard on, let loop else { return }
+        guard on, let loop else {
+            // What was said until now is not said again to a next run. The
+            // sentence under way was part of the talk: only its rest counts.
+            runBegan = Date()
+            talkEnded = voice.isListening ? voice.partial : ""
+            utterance = UtteranceTracker()
+            hearing = false
+            releaseSpeechHold()
+            return
+        }
+        talkEnded = ""
         if settings.smartModel, loopTier != .standard {
             // The request may have looked small ("open a board") or weighty; a
             // talk takes the strong brain, thinking little: it has to keep up.
@@ -363,12 +373,29 @@ final class AppModel: AgentDelegate {
     private func partOfTalk(_ text: String, whole: Bool) -> Bool {
         guard following, let loop, loop.isRunning, pendingConfirmation == nil, pendingQuestion == nil else { return false }
         if FollowTalk.isStop(text) {
-            if whole { stop() }
+            // Hands still at the first word; it is over once it was only that.
+            if whole { stop() } else { holdForWords(text) }
             return true
         }
+        if speechHold != nil { releaseSpeechHold() }
         if whole, VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) { return false }
-        if whole { loop.heard(text) } else { loop.hear(text) }
+        if whole {
+            loop.heard(text)
+            // Said to others: when the work is over, words that go on from it
+            // are read as part of that talk, not as requests.
+            if Addressee.afterWakeWord(text) == nil { room.add(text, side: .others) }
+        } else { loop.hear(text) }
         return true
+    }
+
+    /// The part of the sentence being said that the talk already had, when it ended.
+    @ObservationIgnored private var talkEnded = ""
+    /// Without the words that belonged to the talk; nil when nothing is left.
+    private func afterTalk(_ text: String, whole: Bool) -> String? {
+        guard !talkEnded.isEmpty else { return text }
+        let rest = FollowTalk.rest(of: text, after: talkEnded)
+        if whole { talkEnded = "" }
+        return rest.isEmpty ? nil : rest
     }
 
     func saveWay(name: String, also: [String], steps: [String]) -> String {
@@ -1281,7 +1308,8 @@ final class AppModel: AgentDelegate {
     }
 
     /// Live words in the background: shown and acted on only when they are for us.
-    private func ambientPartial(_ text: String) {
+    private func ambientPartial(_ said: String) {
+        guard let text = afterTalk(said, whole: false) else { return }
         if teaching || partOfTalk(text, whole: false) { return }
         let wake = Addressee.afterWakeWord(text)
         if wake != nil, !engaged {
@@ -1368,7 +1396,8 @@ final class AppModel: AgentDelegate {
     #endif
 
     /// One utterance heard in the background: is it for us?
-    private func ambientUtterance(_ text: String) {
+    private func ambientUtterance(_ said: String) {
+        guard let text = afterTalk(said, whole: true) else { return }
         partialTimer?.cancel()
         earlyTimer?.cancel()
         let cleared = utteranceCleared
@@ -1781,7 +1810,8 @@ final class AppModel: AgentDelegate {
     /// The utterance ended. Whatever was not handled during it goes through
     /// the same routing as typed text (task, follow-up, correction, answer,
     /// yes/no, stop).
-    private func heard(_ text: String) {
+    private func heard(_ said: String) {
+        guard let text = ambientListening ? said : afterTalk(said, whole: true) else { return }
         partialTimer?.cancel()
         VoiceLog.write("final: \(VoiceLog.said(text))")
         if stoppedByVoice { stoppedByVoice = false; utterance = UtteranceTracker(); return }
@@ -1815,7 +1845,9 @@ final class AppModel: AgentDelegate {
 
     /// Live words while the user talks. "Stop" acts at once; at each short
     /// pause small talk is answered, and a clear request starts working.
-    private func heardPartial(_ text: String) {
+    private func heardPartial(_ said: String) {
+        // (In the background the words were already told apart.)
+        guard let text = ambientListening ? said : afterTalk(said, whole: false) else { return }
         if teaching || partOfTalk(text, whole: false) { return }
         if !isRunning, SpeechIntent.words(text).count <= 2 { prewarmModels() }
         hear()
@@ -2777,7 +2809,7 @@ final class AppModel: AgentDelegate {
     }
 
     func userIsAddingWords() -> Bool {
-        spokenEntryID != nil && !sideUtterance && voice.isListening && utterance.hasUnsent(voice.partial)
+        spokenEntryID != nil && !sideUtterance && voice.isListening && utterance.hasUnsent(afterTalk(voice.partial, whole: false) ?? "")
     }
 
     func strokeMoved(to global: CGPoint) {

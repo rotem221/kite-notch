@@ -83,12 +83,26 @@ public enum FollowTalk {
     - They talk to other people (viewers, a class, a meeting). Their words are the material you work from, not questions or requests to you, whatever they sound like: never ask, never answer, write no words. Pieces come in the middle of a sentence and may be misheard: go by what they most likely mean.
     - Act on each piece at once, in the app, with the mouse and the keyboard: the heart of it first, details as they tell more. Do not wait for the end of the story, and do not redo what is there. Show what they mean, between the lines: short labels, never their sentences.
     - Your steps are carried out while you already hear the next words, and your next block comes right after them. So keep a block to one idea (up to about 10 steps), with no wait and no screenshot in it, and place things by what you know is there: you get a look at the screen every few blocks. Take the shortest way (a tool's letter key rather than its button, a label written right in its shape). Give each thing its own place, with room around it, and the next one beside it.
+    - Work in the app itself, not with your own cards or drawings over it, unless they ask for one.
+    - Only what belongs to the subject is material. When their words go elsewhere (a phone call, someone who came in, a message they dictate, another AI they give work to, what they think of you), reply only "-" and touch nothing until they are back at it. A piece marked "they are in another app now" was said over that app: unless it plainly goes on with the subject, leave it, and never pull them out of that app.
+    - Told to wait: do nothing until they go on.
     - A piece that adds nothing (greetings, chatter, half a thought): reply only "-", and the next words come.
     - When they turn to you (by your name, or a plain instruction about this work or this Mac), do that, first of all.
     - When they say to you that they are done, look once, add what was said and is still missing (a shape without its label), then call \(KiteTools.followTalk) with "on": false and end as usual.
     """
 
-    static func heard(_ words: String) -> String { "[Heard]: \(words)" }
+    static func heard(_ words: String, in app: String? = nil) -> String {
+        "[Heard]: \(words)" + (app.map { " (they are in another app now: \($0))" } ?? "")
+    }
+
+    /// What was said in this sentence after the talk ended: the words before
+    /// it were part of the talk, and are no new request.
+    public static func rest(of sentence: String, after known: String) -> String {
+        let old = known.split(whereSeparator: \.isWhitespace), now = sentence.split(whereSeparator: \.isWhitespace)
+        // Another sentence altogether.
+        if now.count < old.count, now.first != old.first { return sentence }
+        return now.dropFirst(old.count).joined(separator: " ")
+    }
     static let quiet = "[Kite]: Nothing new was said. This is how it looks now: put right what came out wrong (overlapping, out of place, a label that is cut), and what was said and is still missing. If it is fine, reply only \"-\"."
     /// The microphone went off, or everyone left: the work does not stay open for ever.
     static let longSilence: TimeInterval = 300

@@ -28,6 +28,17 @@ struct LiveFollow {
             "קייט תוסיף גם פרסום",
             "קייט זהו סיימנו",
         ]),
+        // Side talk that is no material: a phone call, words to another AI, about Kite itself.
+        "aside": ("קייט, תצייר על הלוח את מה שאני מסביר לצופים תוך כדי שאני מדבר", [
+            "אז בואו נדבר על איך עובד דואר",
+            "קודם כותבים מכתב ושמים אותו בתיבת הדואר",
+            "שניה הטלפון היי אמא כן אני באמצע תקני חלב וביצים ואני אבוא בערב",
+            "קלוד תבדוק בבקשה את הקוד ותוסיף טבלה של משתמשים ותעשה לי כפתור אדום",
+            "וואלה הקייט הזה עובד ממש יפה אחי",
+            "טוב חזרתי אליכם אז הדוור לוקח את המכתב למרכז מיון",
+            "ומשם הוא מגיע לבית של מי שכתבנו לו",
+            "קייט סיימתי",
+        ]),
     ]
 
     @Test func aTalk() async throws {
@@ -62,6 +73,9 @@ struct LiveFollow {
             try await Task.sleep(nanoseconds: 1_200_000_000)
             for s in talk {
                 var so = ""
+                // Words to another AI are said over its window.
+                if s.hasPrefix("קלוד") { board.away = true; board.note("(goes to Claude)") }
+                if s.hasPrefix("טוב חזרתי"), board.away { board.away = false; board.note("(comes back)") }
                 spoken.append((Date().timeIntervalSince(board.began), s))
                 for w in s.split(separator: " ") {
                     try await Task.sleep(nanoseconds: 380_000_000)
