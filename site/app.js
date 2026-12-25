@@ -24,9 +24,11 @@
   pause.addEventListener('click', () => { wanted = !wanted; sync(); });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }, { threshold: .2 }).observe($('#stage'));
 
-  // The four sentences further down, each with its own short film.
+  // The four sentences further down, each with its own short film. The page
+  // holds still there, and scrolling goes through them one by one.
   {
-    const films = $$('.more video'), items = $$('.more li'), hold = $('#more-pause');
+    const films = $$('.more video'), items = $$('.more li'), hold = $('#more-pause'), part = $('.more'), track = $('.track'), stay = $('.stay');
+    let roll = false;
     let at = 0, on = !still.matches, near = false;
     const play = () => {
       films.forEach((v, i) => { if (i === at && on && near && !$('#film').open) v.play().catch(() => {}); else v.pause(); });
@@ -35,18 +37,43 @@
     };
     const turn = i => {
       at = i;
-      films.forEach((v, j) => { v.classList.toggle('on', j === i); if (j === i || j === (i + 1) % films.length) v.preload = 'auto'; });
-      items.forEach((l, j) => { l.classList.toggle('on', j === i); $('button', l).setAttribute('aria-pressed', j === i); l.style.setProperty('--p', on ? 0 : 1); });
+      films.forEach((v, j) => { v.classList.toggle('on', j === i); v.classList.toggle('past', j < i); if (j === i || j === (i + 1) % films.length) v.preload = 'auto'; });
+      items.forEach((l, j) => { l.classList.toggle('on', j === i); l.classList.toggle('past', roll && j < i); $('button', l).setAttribute('aria-pressed', j === i); if (!roll) l.style.setProperty('--p', on ? 0 : 1); });
       if (films[i].readyState) films[i].currentTime = 0;
       play();
     };
-    items.forEach((l, i) => l.addEventListener('click', () => { on = true; turn(i); }));
+    // How far through the four the reader has scrolled: 2.5 is half way through the third.
+    const room = () => track.offsetHeight - stay.offsetHeight, top = () => track.getBoundingClientRect().top;
+    const follow = () => {
+      if (!roll) return;
+      const n = Math.max(0, Math.min(3.999, -top() / room() * 4)), i = Math.floor(n);
+      if (i !== at) turn(i);
+      items.forEach((l, j) => l.style.setProperty('--p', Math.max(0, Math.min(1, n - j))));
+    };
+    // Only where all of it fits in the window, and not for whoever asked for less motion.
+    const fit = () => {
+      const was = roll;
+      part.classList.add('roll');
+      roll = !still.matches && [...stay.children].reduce((h, e) => h + e.offsetHeight, 0) + 64 + 60 < innerHeight;
+      part.classList.toggle('roll', roll);
+      films.forEach(v => { v.loop = roll; });
+      if (was !== roll) turn(at);
+      follow();
+    };
+    addEventListener('scroll', follow, { passive: true });
+    addEventListener('resize', fit);
+    new ResizeObserver(fit).observe($('h2', stay));
+    items.forEach((l, i) => l.addEventListener('click', () => {
+      on = true;
+      if (roll) { scrollTo({ top: scrollY + top() + room() * (i + .3) / 4, behavior: 'smooth' }); play(); } else turn(i);
+    }));
     films.forEach((v, i) => {
-      v.addEventListener('ended', () => i === at && turn((i + 1) % films.length));
-      v.addEventListener('timeupdate', () => { if (v.duration) items[i].style.setProperty('--p', v.currentTime / v.duration); });
+      v.addEventListener('ended', () => i === at && !roll && turn((i + 1) % films.length));
+      v.addEventListener('timeupdate', () => { if (v.duration && !roll) items[i].style.setProperty('--p', v.currentTime / v.duration); });
     });
     hold.addEventListener('click', () => { on = !on; play(); });
-    still.addEventListener?.('change', () => { on = !still.matches; play(); });
+    still.addEventListener?.('change', () => { on = !still.matches; fit(); play(); });
+    fit();
     new IntersectionObserver(([e]) => { near = e.isIntersecting; play(); }, { threshold: .35 }).observe($('#more-film'));
   }
 

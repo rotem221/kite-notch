@@ -159,7 +159,7 @@ def build(w):
     v["tabs"] = "\n".join(f'      <button{" class=on aria-current=true" if i == 0 else ""}><span>{t}</span></button>' for i, (t, _) in enumerate(w["chapters"]))
     v["more_videos"] = "\n".join(f'      <video muted playsinline preload="none" poster="{media}{c}.jpg" src="{media}{c}.mp4" width="1280" height="800" aria-label="{html.escape(w["more_films"][i])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(["follow", "text", "tell", "teach"]))
     quote = "״{}״" if w["lang"] == "he" else "“{}”"
-    v["more"] = "\n".join(f'      <li{" class=on" if i == 0 else ""}><h3><button aria-pressed="{"true" if i == 0 else "false"}">{quote.format(a)}</button></h3><p>{b}</p></li>' for i, (a, b) in enumerate(w["more"]))
+    v["more"] = "\n".join(f'      <li{" class=on" if i == 0 else ""}><h3><button aria-pressed="{"true" if i == 0 else "false"}">{quote.format(a)}</button></h3><p><span>{b}</span></p></li>' for i, (a, b) in enumerate(w["more"]))
     v["safe"] = "\n".join(f"    <li><b>{a}</b> {b}</li>" for a, b in w["safe"])
     v["steps"] = "\n".join(f"      <li><h3>{a}</h3><p>{b}</p></li>" for a, b in w["steps"])
     v["keys"] = "\n".join(f"      <li><b>{a}.</b> {b}</li>" for a, b in w["keys"])
