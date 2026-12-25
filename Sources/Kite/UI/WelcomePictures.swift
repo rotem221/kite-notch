@@ -57,7 +57,7 @@ struct WelcomePicture: View {
                 Brand.icon(kind).resizable().scaledToFit().frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Brand.name(kind)).font(.system(size: 17, weight: .semibold))
-                    Text(say("מפתח API", "API key")).font(.system(size: 12)).opacity(0.65)
+                    Text(kind == .codex ? say("מנוי או מפתח", "Plan or key") : say("מפתח API", "API key")).font(.system(size: 12)).opacity(0.65)
                 }
                 Spacer(minLength: 0)
             }

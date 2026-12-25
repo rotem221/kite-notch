@@ -11,9 +11,9 @@ public protocol CodexWire: AnyObject {
     func stop()
 }
 
-/// Codex, installed on this Mac, working on the person's own API key from
-/// OpenAI (`BrainKey`), in a folder of its own: their own Codex and its
-/// sign-in stay as they are. One process serves every conversation (Codex
+/// Codex, installed on this Mac, working on the person's own ChatGPT plan
+/// (`ChatGPTPlan`) or API key from OpenAI (`BrainKey`), in a folder of its
+/// own: their own Codex and its sign-in stay as they are. One process serves every conversation (Codex
 /// calls them threads).
 ///
 /// Codex gets none of its own tools here: no commands, files, web, plugins or
@@ -22,7 +22,7 @@ public protocol CodexWire: AnyObject {
 /// Threads are not saved to disk, so no screenshot stays behind.
 @MainActor
 public final class CodexServer {
-    public static let shared = CodexServer(spawn: { try CodexProcess() }, key: { BrainKey.read(.codex) })
+    public static let shared = CodexServer(start: { try CodexProcess(token: $0) }, key: { BrainKey.read(.codex) }, plan: .shared)
 
     /// Stands for the quicker of the account's models, wherever a model name goes.
     public nonisolated static let quickModel = "quick"
@@ -38,20 +38,36 @@ public final class CodexServer {
     static let turnedOff = [
         "shell_tool", "unified_exec", "code_mode_host", "view_image", "image_generation", "apps", "plugins", "remote_plugin",
         "hooks", "goals", "memories", "sleep_tool", "multi_agent", "multi_agent_v2", "tool_suggest", "skill_search",
-        "browser_use", "browser_use_external", "in_app_browser", "computer_use", "workspace_dependencies", "shell_snapshot",
+        "browser_use", "browser_use_external", "in_app_browser", "computer_use", "workspace_dependencies", "shell_snapshot", "tool_search",
     ]
     /// (Its web search runs in the "code mode" host, so research gets that one.)
-    static func arguments(web: Bool = false) -> [String] {
+    static func arguments(web: Bool = false, plan: Bool = false) -> [String] {
         // The key stays in memory: Codex writes it to no file.
         ["app-server", "-c", "cli_auth_credentials_store=\"ephemeral\""] + turnedOff.filter { !(web && $0 == "code_mode_host") }.flatMap { ["-c", "features.\($0)=false"] }
+            + (plan ? planProvider(BrainKey.standIn.map { $0 + "/v1" } ?? ChatGPTPlan.api, web: web) : [])
+    }
+
+    /// As OpenAI asks for: the token comes in the environment of this process only.
+    /// (Of a provider it does not know, Codex has to be told that it can search.)
+    private static func planProvider(_ address: String, web: Bool) -> [String] {
+        let name = "openai_chatgpt_plan"
+        return ["-c", "model_provider=\"\(name)\""]
+            + [("name", "\"ChatGPT plan\""), ("base_url", "\"\(address)\""), ("env_key", "\"ACCESS_TOKEN\""), ("wire_api", "\"responses\""),
+               ("requires_openai_auth", "false"), ("supports_websockets", "false"),
+               ("supports_standalone_web_search", "\(web)"), ("request_max_retries", "2")].flatMap { ["-c", "model_providers.\(name).\($0)=\($1)"] }
     }
 
     /// A process of its own for one piece of web research: it reads pages
     /// and answers, and never gets near the conversation that acts.
-    static func forWeb() -> CodexServer { CodexServer(spawn: { try CodexProcess(web: true) }, key: { BrainKey.read(.codex) }) }
+    static func forWeb() -> CodexServer { CodexServer(start: { try CodexProcess(web: true, token: $0) }, key: { BrainKey.read(.codex) }, plan: .shared) }
 
-    private let spawn: () throws -> CodexWire
+    /// (Given the token of the plan, when it works on one.)
+    private let spawn: (String?) throws -> CodexWire
     private let key: () -> String?
+    private let plan: ChatGPTPlan?
+    /// The token the running process has.
+    private var token: String?
+    private var starting = false
     private var wire: CodexWire?
     private var ready: Task<Void, Error>?
     private var nextID = 0
@@ -62,21 +78,48 @@ public final class CodexServer {
     /// Counts starts: a thread lives only as long as the process it began in.
     private(set) var generation = 0
 
-    public init(spawn: @escaping () throws -> CodexWire, key: @escaping () -> String?) {
-        self.spawn = spawn
+    init(start: @escaping (String?) throws -> CodexWire, key: @escaping () -> String?, plan: ChatGPTPlan?) {
+        spawn = start
         self.key = key
+        self.plan = plan
     }
+
+    public convenience init(spawn: @escaping () throws -> CodexWire, key: @escaping () -> String?) {
+        self.init(start: { _ in try spawn() }, key: key, plan: nil)
+    }
+
+    /// The plan, when that is what it works on.
+    private var used: ChatGPTPlan? { plan.flatMap { $0.isWanted ? $0 : nil } }
+    var onPlan: Bool { used != nil }
 
     // MARK: The process
 
     private func start() async throws {
-        if let ready, wire?.isRunning == true { return try await ready.value }
+        if let ready, starting || wire?.isRunning == true { return try await ready.value }
         closed()
-        guard let key = key() else { throw BrainKey.missing(.codex) }
-        let wire = try spawn()
-        self.wire = wire
+        let plan = used, key = plan == nil ? key() : nil
+        guard plan != nil || key != nil else { throw BrainKey.missing(.codex) }
         generation += 1
+        starting = true
         let mine = generation
+        let hello = Task {
+            do { try await self.hello(mine, key: key, plan: plan) } catch {
+                // One failed start is not forever: the next request starts again.
+                if self.generation == mine { self.closed() }
+                throw error
+            }
+        }
+        ready = hello
+        try await hello.value
+    }
+
+    private func hello(_ mine: Int, key: String?, plan: ChatGPTPlan?) async throws {
+        let token = try await plan?.token()
+        guard generation == mine else { throw Self.stopped }
+        let wire = try spawn(token)
+        self.wire = wire
+        self.token = token
+        starting = false
         Task { [weak self] in
             for await line in wire.lines {
                 guard let self, self.generation == mine else { return }
@@ -85,28 +128,52 @@ public final class CodexServer {
             if let self, self.generation == mine { self.closed() }
         }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
-        let hello = Task {
-            _ = try await self.ask("initialize", ["clientInfo": ["name": "kite", "title": "Kite", "version": .string(version)],
-                                                  "capabilities": ["experimentalApi": true]])
-            try self.tell(["method": "initialized", "params": [:]])
-            _ = try await self.ask("account/login/start", ["type": "apiKey", "apiKey": .string(key)])
-            let config = try await self.ask("config/read", ["includeLayers": false])
-            self.connected = (config["config"]?["mcp_servers"]?.objectValue ?? [:]).keys.sorted()
+        _ = try await ask("initialize", ["clientInfo": ["name": .string(plan == nil ? "kite" : ChatGPTPlan.appName), "title": "Kite", "version": .string(version)],
+                                         "capabilities": ["experimentalApi": true]])
+        try tell(["method": "initialized", "params": [:]])
+        if let key { _ = try await ask("account/login/start", ["type": "apiKey", "apiKey": .string(key)]) }
+        let config = try await ask("config/read", ["includeLayers": false])
+        connected = (config["config"]?["mcp_servers"]?.objectValue ?? [:]).keys.sorted()
+        if plan != nil { Task { [weak self] in await self?.keepFresh(mine) } }
+    }
+
+    // MARK: The token of the plan, which lasts an hour
+
+    private var isIdle: Bool { listeners.isEmpty && waiting.isEmpty && !starting }
+
+    /// Codex takes a token only when it starts: with a new one it starts
+    /// again, between answers and never in the middle of one.
+    func freshen(margin: TimeInterval = 600) async throws {
+        guard let plan = used, wire?.isRunning == true, isIdle, plan.endsWithin(margin) else { return }
+        let mine = generation, new = try await plan.token(margin: margin)
+        if new != token, generation == mine, isIdle { closed() }
+    }
+
+    /// Ahead of time, while nothing runs, so that nobody waits for it.
+    private func keepFresh(_ mine: Int) async {
+        while generation == mine, let plan = used {
+            try? await Task.sleep(for: .seconds(max(60, plan.left - 900)))
+            guard generation == mine, isIdle else { continue }
+            let roles = warm.keys
+            try? await freshen(margin: 900)
+            if generation != mine { roles.forEach(prewarm); return }
         }
-        ready = hello
-        do { try await hello.value } catch {
-            // One failed start is not forever: the next request starts again.
-            if generation == mine { closed() }
-            throw error
-        }
+    }
+
+    /// OpenAI refused the token: the next start gets another.
+    func tokenRefused() {
+        if let token { plan?.expire(token) }
+        closed()
     }
 
     /// Codex exited or was stopped: whoever waits hears about it.
     private func closed() {
         // The threads it had are gone with it.
-        if wire != nil { generation += 1 }
+        if wire != nil || starting { generation += 1 }
         wire?.stop()
         wire = nil
+        token = nil
+        starting = false
         ready = nil
         warm = [:]
         let asked = waiting, heard = listeners
@@ -180,9 +247,9 @@ public final class CodexServer {
             .first { FileManager.default.isExecutableFile(atPath: $0) }.map { URL(fileURLWithPath: $0) }
     }
 
-    /// Is Codex here, with a key? (Whether the key works, the first question tells.)
+    /// Is Codex here, with a plan or a key? (Whether it works, the first question tells.)
     public func status() async -> BrainStatus {
-        guard key() != nil else { return .noKey }
+        guard used?.isOn ?? (key() != nil) else { return .noKey }
         do {
             _ = try await request("account/read", [:])
             return .ready
@@ -195,10 +262,18 @@ public final class CodexServer {
     public func models() async -> [Model] {
         if let known, known.generation == generation, !known.models.isEmpty { return known.models }
         guard let list = try? await request("model/list", [:]) else { return [] }
-        let models: [Model] = (list["data"]?.arrayValue ?? []).compactMap { m in
+        var models: [Model] = (list["data"]?.arrayValue ?? []).compactMap { m in
             guard let id = m["id"]?.stringValue, m["hidden"]?.boolValue != true,
                   m["inputModalities"]?.arrayValue?.contains("image") ?? true else { return nil }
             return Model(id: id, name: m["displayName"]?.stringValue ?? id, isDefault: m["isDefault"]?.boolValue == true)
+        }
+        // Codex lists what it knows how to talk to; OpenAI, what this plan has.
+        if let used, var own = await used.models(), !own.isEmpty {
+            let both = own.filter { o in models.contains { $0.id == o.id } }
+            if !both.isEmpty { own = both }
+            let usual = models.first(where: \.isDefault)?.id
+            own[own.firstIndex { $0.id == usual } ?? 0].isDefault = true
+            models = own
         }
         known = (generation, models)
         return models
@@ -206,7 +281,8 @@ public final class CodexServer {
 
     /// The name to send: nil means the default of Codex.
     func resolve(_ model: String) async -> String? {
-        guard model == Self.quickModel else { return model.isEmpty ? nil : model }
+        if model.isEmpty { return onPlan ? await models().first(where: \.isDefault)?.id : nil }
+        guard model == Self.quickModel else { return model }
         // Measured: half the wait of the default model, and it still acts when asked to.
         return await models().first { $0.id.contains("terra") }?.id
     }
@@ -313,8 +389,20 @@ public final class CodexRunner: ClaudeCodeRunner {
     public func exchange(_ line: String) async throws -> [JSONValue] { try await exchange(line) { _ in } }
 
     public func exchange(_ line: String, onEvent: @escaping (JSONValue) -> Void) async throws -> [JSONValue] {
+        do { return try await attempt(line, onEvent: onEvent) } catch is TokenRefused {
+            // Before its time, and before a word was said: once more, with a new one.
+            server.tokenRefused()
+            do { return try await attempt(line, onEvent: onEvent) } catch is TokenRefused { throw ChatGPTPlan.notAccepted }
+        }
+    }
+
+    private struct TokenRefused: Error {}
+
+    private func attempt(_ line: String, onEvent: @escaping (JSONValue) -> Void) async throws -> [JSONValue] {
         await ending?.value
+        ending = nil
         try Task.checkCancellation()
+        try await server.freshen()
         if thread?.generation != server.generation { thread = nil }
         let thread: CodexServer.Thread
         var line = line
@@ -354,7 +442,8 @@ public final class CodexRunner: ClaudeCodeRunner {
         var told: [JSONValue] = []
         var usage: JSONValue = [:]
         var failure: ProviderError?
-        var done = false, retries = 0
+        var done = false, refused = false, retries = 0
+        let onPlan = server.onPlan
         func piece(_ event: JSONValue) { onEvent(["type": "stream_event", "event": event]) }
         piece(["type": "message_start"])
         await withTaskCancellationHandler {
@@ -381,7 +470,11 @@ public final class CodexRunner: ClaudeCodeRunner {
                              "output_tokens": u?["outputTokens"] ?? 0, "cache_read_input_tokens": .number(Double(cached))]
                 case "error" where Self.badKey(p?["error"]):
                     // Codex would try the same key for most of a minute.
-                    failure = BrainKey.refused(.codex)
+                    failure = Self.explained(p?["error"], onPlan: onPlan)
+                    refused = onPlan
+                case "error" where onPlan && Self.planProblem(p?["error"]).map { $0 != ChatGPTPlan.busy || retries > 2 } == true:
+                    // None of it gets better by asking again and again.
+                    failure = Self.planProblem(p?["error"])
                 case "error" where p?["willRetry"]?.boolValue == true:
                     // The answer is written again from its start: what was
                     // already carried out must not run a second time.
@@ -390,7 +483,10 @@ public final class CodexRunner: ClaudeCodeRunner {
                     onEvent(["type": "system", "subtype": "api_retry", "attempt": .number(Double(retries))])
                 case "turn/completed":
                     done = true
-                    if p?["turn"]?["status"]?.stringValue == "failed" { failure = Self.explained(p?["turn"]?["error"]) }
+                    if p?["turn"]?["status"]?.stringValue == "failed" {
+                        failure = Self.explained(p?["turn"]?["error"], onPlan: onPlan)
+                        refused = onPlan && Self.badKey(p?["turn"]?["error"])
+                    }
                 case "refused": failure = .badResponse(event["message"]?.stringValue ?? "Codex")
                 case "closed":
                     failure = .plain(say("Codex נעצר באמצע. אפשר לבקש שוב.", "Codex stopped in the middle. You can ask again."))
@@ -409,6 +505,7 @@ public final class CodexRunner: ClaudeCodeRunner {
         }
         if Task.isCancelled { throw CancellationError() }
         if heard.stuck { throw ProviderError.silent(minutes: max(1, Int((limit / 60).rounded(.up)))) }
+        if refused, told.isEmpty { throw TokenRefused() }
         if let failure { throw failure }
         var message: [String: JSONValue] = ["content": .array(told)]
         if let model = thread.model { message["model"] = .string(model) }
@@ -432,10 +529,28 @@ public final class CodexRunner: ClaudeCodeRunner {
         return (info?.objectValue ?? [:]).values.contains { $0["httpStatusCode"]?.intValue == 401 }
     }
 
+    private static func status(_ error: JSONValue?) -> Int? {
+        (error?["codexErrorInfo"]?.objectValue ?? [:]).values.lazy.compactMap { $0["httpStatusCode"]?.intValue }.first
+    }
+
+    /// What OpenAI says about using a plan. (Codex passes on the number of the
+    /// answer and its words, not the name of the trouble.)
+    static func planProblem(_ error: JSONValue?) -> ProviderError? {
+        let all = [error?["message"], error?["additionalDetails"]].compactMap { $0?.stringValue?.lowercased() }.joined(separator: " ")
+        if ["usage limit", "usage_limit"].contains(where: all.contains) || ["usageLimitExceeded", "sessionBudgetExceeded"].contains(error?["codexErrorInfo"]?.stringValue) { return ChatGPTPlan.limitReached }
+        return switch status(error) {
+        case 429: ChatGPTPlan.limitReached
+        case 403: ChatGPTPlan.notEligible
+        case 503: ChatGPTPlan.busy
+        default: nil
+        }
+    }
+
     /// What went wrong, for the person.
-    static func explained(_ error: JSONValue?) -> ProviderError {
+    static func explained(_ error: JSONValue?, onPlan: Bool = false) -> ProviderError {
         let message = error?["message"]?.stringValue ?? say("שגיאה", "error")
-        if badKey(error) { return BrainKey.refused(.codex) }
+        if onPlan, let problem = planProblem(error) { return problem }
+        if badKey(error) { return onPlan ? ChatGPTPlan.notAccepted : BrainKey.refused(.codex) }
         if ["exceeded your current quota", "insufficient_quota"].contains(where: message.contains) { return BrainKey.empty(.codex) }
         switch error?["codexErrorInfo"]?.stringValue {
         case "usageLimitExceeded", "sessionBudgetExceeded": return BrainKey.empty(.codex)
@@ -452,17 +567,18 @@ final class CodexProcess: CodexWire {
     private let box: ClaudeProcessBox
     let lines: AsyncStream<String>
 
-    init(web: Bool = false) throws {
+    init(web: Bool = false, token: String? = nil) throws {
         guard let executable = CodexServer.findExecutable() else {
             throw ProviderError.plain(say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Codex is not on this Mac. Install it, or choose another brain, in Settings › Advanced › Brain."))
         }
         let folder = JSONFileStore.applicationSupport().directory.appendingPathComponent("codex", isDirectory: true)
         // Nothing of the person's own Codex, or of a Claude Code session Kite was started from.
-        var own = ProcessInfo.processInfo.environment.filter { v in !["CODEX_", "OPENAI_", "CLAUDE", "ANTHROPIC_"].contains(where: v.key.hasPrefix) }
+        var own = ProcessInfo.processInfo.environment.filter { v in !["CODEX_", "OPENAI_", "CLAUDE", "ANTHROPIC_", "ACCESS_TOKEN"].contains(where: v.key.hasPrefix) }
         let home = JSONFileStore.applicationSupport().directory.appendingPathComponent("codex-home", isDirectory: true)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         own["CODEX_HOME"] = home.path
-        (box, lines) = try ClaudeCodeProcess.spawn(executable: executable, arguments: CodexServer.arguments(web: web) + (BrainKey.standIn.map { ["-c", "openai_base_url=\"\($0)/v1\""] } ?? []), workingDirectory: folder, environment: ClaudeCodeProcess.withPath(own), log: "codex-stderr.log")
+        own["ACCESS_TOKEN"] = token
+        (box, lines) = try ClaudeCodeProcess.spawn(executable: executable, arguments: CodexServer.arguments(web: web, plan: token != nil) + (BrainKey.standIn.map { ["-c", "openai_base_url=\"\($0)/v1\""] } ?? []), workingDirectory: folder, environment: ClaudeCodeProcess.withPath(own), log: "codex-stderr.log")
     }
 
     var isRunning: Bool { box.process.isRunning }

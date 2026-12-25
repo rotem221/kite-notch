@@ -1,6 +1,6 @@
 import Foundation
 
-/// Is the brain (Claude Code or Codex) on this Mac, and is there a key for it?
+/// Is the brain (Claude Code or Codex) on this Mac, and is there a key (or a ChatGPT plan) for it?
 public enum BrainStatus: Sendable, Equatable {
     case missing
     case noKey
@@ -41,7 +41,7 @@ public enum BrainStatus: Sendable, Equatable {
     @MainActor
     public static func check(_ kind: ProviderKind) async -> BrainStatus {
         guard isInstalled(kind) else { return .missing }
-        guard BrainKey.read(kind) != nil else { return .noKey }
-        return kind == .codex ? await CodexServer.shared.status() : .ready
+        if kind == .codex { return await CodexServer.shared.status() }
+        return BrainKey.read(kind) != nil ? .ready : .noKey
     }
 }

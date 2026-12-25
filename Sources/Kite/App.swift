@@ -115,9 +115,21 @@ enum Main {
         func welcome(_ step: WelcomeView.Step, _ brain: WelcomeView.Brain = .ready) -> AnyView {
             AnyView(WelcomeView(model: model, finish: {}, step: step, brain: brain))
         }
+        // Codex: with a ChatGPT plan, and with a key.
+        let codexModel = AppModel()
+        codexModel.settings = model.settings
+        codexModel.settings.provider = .codexDefault
+        func codex(_ brain: WelcomeView.Brain, on: Bool? = nil, byKey: Bool = false) -> AnyView {
+            AnyView(WelcomeView(model: codexModel, finish: {}, step: .brain, brain: brain, plan: on.map(ChatGPTPlan.drawn) ?? .shared, byKey: byKey))
+        }
         var shots: [Shot] = WelcomeView.Step.allCases.map { ("step-\($0.rawValue + 1)-\($0)", page, welcome($0)) }
         shots += [("brain-missing", page, welcome(.brain, .missing)), ("brain-noKey", page, welcome(.brain, .noKey)),
                   ("brain-waiting", page, welcome(.brain, .waiting)), ("brain-failed", page, welcome(.brain, .failed))]
+        shots += [("brain-plan", page, codex(.noKey)), ("brain-plan-key", page, codex(.noKey, byKey: true)), ("brain-plan-browser", page, codex(.signingIn)),
+                  ("brain-plan-ready", page, codex(.ready, on: true)), ("brain-plan-failed", page, codex(.failed, on: true))]
+        for (name, plan) in [("none", ChatGPTPlan.shared), ("on", .drawn(on: true)), ("ended", .drawn(on: false))] {
+            shots.append(("settings-plan-\(name)", SettingsView.size, AnyView(SettingsView(model: codexModel, page: .advanced, plan: plan))))
+        }
         shots += WelcomePicture.Kind.allCases.map { ("picture-\($0)", NSSize(width: 444, height: 277), AnyView(WelcomePicture(kind: $0))) }
         shots += Permissions.Kind.allCases.map { ("guide-\($0)", NSSize(width: 320, height: PermissionGuideView.height($0)), AnyView(PermissionGuideView(kind: $0, done: false, close: {}))) }
         shots += SettingsView.Page.allCases.map { ("settings-\($0)", SettingsView.size, AnyView(SettingsView(model: model, page: $0))) }

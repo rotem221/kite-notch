@@ -65,4 +65,65 @@ struct FakeAPITests {
             try await onlyTheKeyWasUsed()
         }
     }
+
+    // MARK: On a ChatGPT plan
+
+    /// A plan that is signed in, with this token, without any sign-in.
+    private func plan(_ token: String) -> ChatGPTPlan {
+        var r = ChatGPTPlan.Record()
+        (r.client, r.access, r.refresh, r.ends, r.wanted) = ("oaiapp_made_up", token, "refresh", Date().addingTimeInterval(3600), true)
+        let kept = String(decoding: try! JSONEncoder().encode(r), as: UTF8.self)
+        // Models are asked of the pretend server; the sign-in itself is not there.
+        struct NoSignIn: HTTPTransport {
+            func send(_ r: URLRequest) async throws -> (Data, HTTPURLResponse) {
+                if r.url?.host() == "127.0.0.1" { return try await URLSessionTransport().send(r) }
+                throw URLError(.notConnectedToInternet)
+            }
+        }
+        return ChatGPTPlan(web: NoSignIn(), load: { kept }, save: { _ in true })
+    }
+
+    private func server(_ token: String, web: Bool = false) -> CodexServer {
+        BrainKey.standIn = ProcessInfo.processInfo.environment["KITE_FAKE_API"]
+        // (A key is there too: it must not be used.)
+        return CodexServer(start: { try CodexProcess(web: web, token: $0) }, key: { "sk-ant-another" }, plan: plan(token))
+    }
+
+    /// The real Codex keeps to what OpenAI allows on a plan.
+    @Test func aConversationOnThePlan() async throws {
+        let s = server("chatgpt-plan-made-up")
+        defer { s.stop(); BrainKey.standIn = nil }
+        #expect(await s.status() == .ready)
+        #expect(await s.models().map(\.id) == ["gpt-6.2-sol", "gpt-6.1-terra"])
+        let session = ClaudeCodeSession(config: .codexDefault, customTools: [], runner: CodexRunner(config: .codexDefault, system: "KITE-SYSTEM", server: s), brand: "Codex")
+        let first = said(try await session.send(TurnInput(userText: ["Hello"], images: [ImagePayload(base64: picture, mediaType: "image/png", width: 1, height: 1)])))
+        print("FAKE plan \(first)")
+        #expect(first.contains("pictures=1") && first.contains("system=True") && first.contains("model=gpt-6.2-sol"))
+        session.use(model: CodexServer.quickModel, effort: "low")
+        let second = said(try await session.send(TurnInput(userText: ["More"])))
+        #expect(second.contains("terra") && second.contains("turns=3"), "\(second)")
+        let w = server("chatgpt-plan-made-up", web: true)
+        defer { w.stop() }
+        let reader = CodexRunner(config: .codexDefault, system: "S", web: true, server: w)
+        let read = try await reader.exchange(ClaudeCodeSession.line("Q", images: []))
+        #expect(JSONValue.array(read).encodedString().contains("web search") && !first.contains("web search") && !second.contains("web search"))
+        let (log, _) = try await URLSession.shared.data(from: URL(string: BrainKey.standIn! + "/log")!)
+        let text = String(decoding: log, as: UTF8.self)
+        #expect(text.contains("PLAN as Kite") && !text.contains("NOT FOR A PLAN") && !text.contains("ANOTHER"), "\(text)")
+    }
+
+    @Test(arguments: ["-limit", "-late", "-not-eligible", "-unavailable"])
+    func whatAPlanRefusesIsTold(_ which: String) async throws {
+        let words = which == "-not-eligible" ? ChatGPTPlan.notEligible : which == "-unavailable" ? ChatGPTPlan.busy : ChatGPTPlan.limitReached
+        let s = server("chatgpt-plan-made-up" + which)
+        defer { s.stop(); BrainKey.standIn = nil }
+        let session = ClaudeCodeSession(config: .codexDefault, customTools: [], runner: CodexRunner(config: .codexDefault, system: "S", server: s), brand: "Codex")
+        let start = Date()
+        do {
+            _ = try await session.send(TurnInput(userText: ["Hello"]))
+            Issue.record("answered")
+        } catch { #expect(error as? ProviderError == words, "\(which): \(error)") }
+        print("FAKE plan\(which) \(String(format: "%.1f", Date().timeIntervalSince(start)))s")
+        #expect(Date().timeIntervalSince(start) < 15)
+    }
 }

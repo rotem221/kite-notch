@@ -289,6 +289,10 @@ struct EntryRow: View {
                 .font(.caption)
                 .foregroundStyle(.red)
                 .textSelection(.enabled)
+            if ChatGPTPlan.isLimit(entry.text) {
+                Button(say("ניהול השימוש ב-ChatGPT", "Manage usage in ChatGPT")) { NSWorkspace.shared.open(ChatGPTPlan.usagePage) }
+                    .controlSize(.small).buttonStyle(.borderedProminent)
+            }
         }
     }
 }

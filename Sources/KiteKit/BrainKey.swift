@@ -41,6 +41,10 @@ public enum BrainKey {
         }
     }
 
+    /// Another secret in the same place (the sign-in with ChatGPT).
+    nonisolated static func kept(_ name: String) -> String? { lock.withLock { state.store.read(name) } }
+    nonisolated static func keep(_ secret: String?, _ name: String) -> Bool { lock.withLock { state.store.write(secret, name) } }
+
     /// Enough to tell two keys apart, and no more.
     public nonisolated static func hint(_ key: String) -> String { "••••" + key.suffix(4) }
 
@@ -121,7 +125,8 @@ public enum BrainKey {
 /// developer gives a key of theirs in the environment.
 struct DeveloperKeys: KeyStore {
     func read(_ name: String) -> String? {
-        ProcessInfo.processInfo.environment[name == ProviderKind.codex.rawValue ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY"].flatMap { $0.isEmpty ? nil : $0 }
+        guard let kind = ProviderKind(rawValue: name) else { return nil }
+        return ProcessInfo.processInfo.environment[kind == .codex ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY"].flatMap { $0.isEmpty ? nil : $0 }
     }
     func write(_ key: String?, _ name: String) -> Bool { false }
 }
@@ -157,7 +162,7 @@ struct Keychain: KeyStore {
         guard status == errSecItemNotFound else { return status == errSecSuccess }
         var new = item(name)
         new[kSecValueData] = Data(key.utf8)
-        new[kSecAttrLabel] = "Kite: \(name == ProviderKind.codex.rawValue ? "OpenAI" : "Anthropic") API key"
+        new[kSecAttrLabel] = name == ChatGPTPlan.name ? "Kite: ChatGPT sign-in" : "Kite: \(name == ProviderKind.codex.rawValue ? "OpenAI" : "Anthropic") API key"
         new[kSecAttrSynchronizable] = false
         return SecItemAdd(new as CFDictionary, nil) == errSecSuccess
     }

@@ -19,8 +19,12 @@ struct WelcomeView: View {
     /// The key as it is pasted, until it is kept in the Keychain.
     @State private var pasted = ""
     @State private var problem: String?
+    var plan = ChatGPTPlan.shared
+    @State private var signIn = PlanSignIn()
+    /// Codex with a key, and not with a ChatGPT plan.
+    @State var byKey = false
 
-    enum Brain: Equatable { case checking, missing, waiting, noKey, trying, ready, failed }
+    enum Brain: Equatable { case checking, missing, waiting, noKey, signingIn, trying, ready, failed }
 
     static let savedStep = "SetupStep"
     static let size = CGSize(width: 500, height: 590)
@@ -102,7 +106,9 @@ struct WelcomeView: View {
                 case .checking, .trying: ProgressView().controlSize(.small).frame(height: 40)
                 case .missing: mainButton(say("התקנה", "Install"), action: install)
                 case .waiting: mainButton(say("לפתוח שוב", "Open Again"), action: install)
+                case .noKey where offersPlan: mainButton(say("המשך עם ChatGPT", "Continue with ChatGPT"), action: signInWithPlan)
                 case .noKey: mainButton(say("חיבור", "Connect")) { Task { await connect() } }.disabled(pasted.isEmpty)
+                case .signingIn: mainButton(say("לפתוח שוב", "Open Again"), action: signInWithPlan)
                 case .failed: mainButton(pasted.isEmpty ? say("לנסות שוב", "Try Again") : say("חיבור", "Connect")) { Task { if pasted.isEmpty { await check() } else { await connect() } } }
                 case .ready: mainButton(say("המשך", "Continue"), action: next)
                 }
@@ -129,6 +135,7 @@ struct WelcomeView: View {
     }
 
     private func next() {
+        signIn.cancel()
         guard let after = Step(rawValue: step.rawValue + 1) else { finish(); return }
         step = after
     }
@@ -136,27 +143,57 @@ struct WelcomeView: View {
     // MARK: The brain
 
     private var kind: ProviderKind { model.settings.provider.kind }
+    private var offersPlan: Bool { kind == .codex && !byKey }
+    private var onPlan: Bool { kind == .codex && plan.isWanted }
 
     private var chooser: some View {
         let name = Brand.name(kind), maker = Brand.maker(kind), program = kind == .codex ? "Codex" : "Claude Code"
         let (title, text): (String, String) = switch brain {
         case .checking: (say("בוחרים מוח", "Choose a brain"), say("עוד רגע.", "One moment."))
-        case .missing: (say("\(name) עוד לא מותקן", "\(name) is not installed yet"), say("ייפתח חלון מסוף שמתקין את \(program) מהאתר של \(maker). אחר כך מוסיפים מפתח.", "A Terminal window installs \(program) from \(maker)’s site. Then you add a key."))
+        case .missing: (say("\(name) עוד לא מותקן", "\(name) is not installed yet"), kind == .codex
+            ? say("ייפתח חלון מסוף שמתקין את Codex מהאתר של OpenAI. אחר כך מתחברים.", "A Terminal window installs Codex from OpenAI’s site. Then you sign in.")
+            : say("ייפתח חלון מסוף שמתקין את \(program) מהאתר של \(maker). אחר כך מוסיפים מפתח.", "A Terminal window installs \(program) from \(maker)’s site. Then you add a key."))
         case .waiting: (say("ממתין להתקנה", "Waiting for the installation"), say("כשהיא תסתיים, המסך הזה ימשיך לבד.", "When it is done, this window goes on by itself."))
+        case .noKey where offersPlan: (say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kite עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kite itself is free."))
+        case .signingIn: (say("ממשיכים בדפדפן", "Go on in the browser"), say("אחרי האישור בדף של OpenAI, המסך הזה ימשיך לבד.", "After you approve on OpenAI’s page, this window goes on by itself."))
         case .noKey: (say("מדביקים מפתח API", "Paste an API key"), say("יוצרים אותו באתר של \(maker), ומשלמים ישירות להם לפי שימוש.", "You make it on \(maker)’s site, and pay them directly for what you use."))
         case .trying: (say("בודק ש-\(name) עונה", "Checking that \(name) answers"), say("עוד רגע.", "One moment."))
+        case .ready where onPlan: (say("Kite משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan"), PlanRow.meaning)
+        case .failed where onPlan: (say("\(name) לא עונה", "\(name) does not answer"), say("ההתחברות תקינה, אבל לא הגיעה תשובה. אולי הגעת למגבלת השימוש במנוי.", "The sign-in is fine, but no answer came. You may have reached your plan’s limit."))
         case .ready: (say("\(name) מחובר", "\(name) is connected"), say("המפתח שמור ב-Keychain של המק. השימוש מחויב בחשבון שלך ב-\(maker).", "The key is kept in your Mac’s Keychain. Use is billed to your \(maker) account."))
         case .failed: (say("\(name) לא עונה", "\(name) does not answer"), say("המפתח תקין, אבל לא הגיעה תשובה. אולי אין קרדיט בחשבון ב-\(maker).", "The key is fine, but no answer came. The \(maker) account may have no credit."))
         }
-        let asks = brain == .noKey || brain == .failed
+        let asks = brain == .noKey && !offersPlan || brain == .failed && !onPlan
         return VStack(spacing: 0) {
-            page(picture: .brain, title: title, text: text, note: asks ? nil : say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."))
+            page(picture: .brain, title: title, text: text, note: asks ? nil : brain == .noKey || brain == .signingIn
+                ? say("Kite הוא פרויקט עצמאי, ולא מוצר של OpenAI. השימוש במנוי לפי התנאים שלה.", "Kite is independent, not an OpenAI product. OpenAI’s terms apply.")
+                : say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."))
             if asks { KeyField(kind: kind, pasted: $pasted, problem: problem).padding(.bottom, 14) }
+            if brain == .noKey, offersPlan, let told = signIn.problem { Text(AppLanguage.mark + told).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center).padding(.bottom, 10) }
+            Group {
+                if brain == .noKey, kind == .codex {
+                    Button(offersPlan ? say("או עם מפתח API", "Or with an API key") : say("או עם מנוי ChatGPT", "Or with your ChatGPT plan")) { byKey.toggle(); problem = nil }.buttonStyle(.link)
+                } else if onPlan, brain == .ready || brain == .failed {
+                    Link(say("ניהול השימוש ב-ChatGPT", "Manage usage in ChatGPT"), destination: ChatGPTPlan.usagePage)
+                }
+            }
+            .font(.callout).pointerStyle(.link).padding(.bottom, 14)
+        }
+    }
+
+    private func signInWithPlan() {
+        brain = .signingIn
+        signIn.begin(plan) {
+            PlanRow.wasTold()
+            model.brainKeyChanged()
+            Task { await check() }
         }
     }
 
     private func choose(_ kind: ProviderKind) {
         guard kind != self.kind else { return }
+        signIn.cancel()
+        byKey = false
         model.settings.provider = ProviderConfig.defaults(for: kind)
         pasted = ""
         problem = nil
@@ -192,6 +229,8 @@ struct WelcomeView: View {
             if step == .brain, brain == .waiting {
                 if BrainStatus.isInstalled(kind) { await check() }
             }
+            // (It ended without a sign-in: why is told under the button's page.)
+            if step == .brain, brain == .signingIn, !signIn.waiting, signIn.problem != nil { brain = .noKey }
             if step == .permissions { model.refreshPermissions(); tick += 1 }
         }
     }

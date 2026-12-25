@@ -12,7 +12,10 @@ struct SettingsView: View {
     @Bindable var model: AppModel
     @State private var page: Page
 
-    init(model: AppModel, page: Page = .general) {
+    private let plan: ChatGPTPlan
+
+    init(model: AppModel, page: Page = .general, plan: ChatGPTPlan = .shared) {
+        self.plan = plan
         self.model = model
         _page = State(initialValue: page)
     }
@@ -33,7 +36,7 @@ struct SettingsView: View {
             switch page {
             case .general: GeneralSettings(model: model, page: $page)
             case .memory: MemorySettings(model: model)
-            case .advanced: AdvancedSettings(model: model)
+            case .advanced: AdvancedSettings(model: model, plan: plan)
             case .about: AboutView()
             }
         }
@@ -186,10 +189,11 @@ private struct UpdateRow: View {
 
 private struct AdvancedSettings: View {
     @Bindable var model: AppModel
+    let plan: ChatGPTPlan
 
     var body: some View {
         Form {
-            ModelSection(model: model)
+            ModelSection(model: model, plan: plan)
             SafetySections(model: model)
             PermissionSection(model: model)
         }
@@ -201,6 +205,7 @@ private struct ModelSection: View {
     @Bindable var model: AppModel
     @State private var status: BrainStatus?
     @State private var codexModels: [CodexServer.Model] = []
+    let plan: ChatGPTPlan
 
     private var kind: ProviderKind { model.settings.provider.kind }
 
@@ -213,7 +218,9 @@ private struct ModelSection: View {
             }
             .onChange(of: kind) { _, kind in model.settings.provider = ProviderConfig.defaults(for: kind) }
             if status == .missing { Button(say("התקנה", "Install")) { BrainInstaller.open(kind) } }
-            KeyRow(model: model, kind: kind) { Task { await look() } }.id(kind)
+            if kind == .codex { PlanRow(model: model, plan: plan) { Task { await look() } } }
+            // (On a plan no key is used, so none is asked for.)
+            if kind != .codex || !plan.isWanted { KeyRow(model: model, kind: kind) { Task { await look() } }.id(kind) }
             Picker(say("מודל", "Model"), selection: $model.settings.provider.model) {
                 ForEach(models, id: \.id) { Text($0.name).tag($0.id) }
                 let mine = model.settings.provider.model
@@ -251,7 +258,9 @@ private struct ModelSection: View {
 
     private var footer: String {
         kind == .codex
-            ? say("דרך Codex שבמחשב, עם מפתח ה-API שלך. התשלום לפי שימוש, ישירות ל-OpenAI. הכלים של Codex עצמו כבויים, ו-Kite פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Through Codex on this Mac, with your API key. You pay OpenAI directly for what you use. Codex’s own tools are off, and Kite keeps the same limits. Changes apply from the next task.")
+            ? (plan.isWanted ? say("דרך Codex שבמחשב, עם מנוי ChatGPT שלך. Kite עצמו חינם. ", "Through Codex on this Mac, with your ChatGPT plan. Kite itself is free. ")
+                : say("דרך Codex שבמחשב, עם מנוי ChatGPT או מפתח API שלך. במפתח התשלום לפי שימוש, ישירות ל-OpenAI. ", "Through Codex on this Mac, with your ChatGPT plan or your API key. With a key you pay OpenAI directly for what you use. "))
+                + say("הכלים של Codex עצמו כבויים, ו-Kite פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Codex’s own tools are off, and Kite keeps the same limits. Changes apply from the next task.")
             : say("דרך Claude Code שבמחשב, עם מפתח ה-API שלך. התשלום לפי שימוש, ישירות ל-Anthropic. שינויים חלים מהמשימה הבאה.", "Through Claude Code on this Mac, with your API key. You pay Anthropic directly for what you use. Changes apply from the next task.")
     }
 }
