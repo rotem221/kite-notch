@@ -15,6 +15,7 @@ public sealed partial class AppModel
     /// <summary>Live words in the background: shown and acted on only when they are for us.</summary>
     private void AmbientPartial(string said)
     {
+        if (ToldAboutLooking(said, whole: false)) return;
         if (AfterTalk(said, whole: false) is not { } text) return;
         if (Teaching || PartOfTalk(text, whole: false)) return;
         var wake = Addressee.AfterWakeWord(text);
@@ -103,6 +104,18 @@ public sealed partial class AppModel
     /// <summary>One utterance heard in the background: is it for us?</summary>
     private void AmbientUtterance(string said)
     {
+        if (ToldAboutLooking(said, whole: true))
+        {
+            partialTimer?.Cancel();
+            earlyTimer?.Cancel();
+            early = null;
+            utteranceCleared = false;
+            judgedInFlow = false;
+            judgedForOther = false;
+            utterance = new UtteranceTracker();
+            spokenEntryID = null;
+            return;
+        }
         if (AfterTalk(said, whole: true) is not { } text) return;
         partialTimer?.Cancel();
         earlyTimer?.Cancel();

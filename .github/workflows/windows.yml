@@ -27,7 +27,7 @@ env:
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +50,11 @@ jobs:
         timeout-minutes: 12
         run: |
           & tools\look.ps1 -Program (Resolve-Path out\Kite\win-x64\Kite.exe).Path -Hooks (Resolve-Path out\hooks\Kite.exe).Path -Out out\look -Setup (Resolve-Path out\Kite\Kite-Setup.exe).Path
+          exit $LASTEXITCODE
+      - name: Install it as a person does
+        timeout-minutes: 8
+        run: |
+          & tools\look-setup.ps1 -Setup out\Kite\Kite-Setup.exe -Out out\look
           exit $LASTEXITCODE
       - name: The pictures
         if: always() && inputs.pictures

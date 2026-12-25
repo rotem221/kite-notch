@@ -9,11 +9,13 @@ enum CaptureError: LocalizedError {
     case noPermission
     case displayNotFound
     case encodeFailed
+    case notLooking
 
     var errorDescription: String? {
         switch self {
         case .noPermission: return say("אין הרשאת הקלטת מסך. אשר את Kite בהגדרות המערכת › פרטיות ואבטחה › הקלטת מסך ושמע.", "No Screen Recording permission. Allow Kite in System Settings › Privacy & Security › Screen & System Audio Recording.")
         case .displayNotFound: return say("המסך לא נמצא (אולי נותק).", "The display was not found (maybe it was disconnected).")
+        case .notLooking: return say("לא מסתכל על המסך", "Not looking at the screen")
         case .encodeFailed: return say("קידוד צילום המסך נכשל.", "Could not encode the screenshot.")
         }
     }
@@ -26,6 +28,19 @@ final class ScreenCapturer: ScreenProvider {
     /// When set and running on the display, its newest frame is used instead
     /// of a new screenshot, and actions wait for the screen to settle.
     var live: LiveScreen?
+    /// False while the user asked not to look: no picture is taken, and a task
+    /// that needs one waits.
+    var mayLook: () -> Bool = { true }
+
+    /// A picture that is still wanted when it is ready; one taken just before
+    /// the user asked not to look is thrown away.
+    private func looking(_ take: () async throws -> ImagePayload) async throws -> ImagePayload {
+        while true {
+            while !mayLook() { try await Task.sleep(nanoseconds: 200_000_000) }
+            let picture = try await take()
+            if mayLook() { return picture }
+        }
+    }
     /// Frames served from the live view (for the self-test and logs).
     private(set) var liveFramesUsed = 0
     /// Where the latest action happened (global points): the window it hit,
@@ -106,6 +121,10 @@ final class ScreenCapturer: ScreenProvider {
     }
 
     func capture(display: DisplayInfo, limits: ImageLimits, marks: [Annotation]) async throws -> ImagePayload {
+        try await looking { try await take(display: display, limits: limits, marks: marks) }
+    }
+
+    private func take(display: DisplayInfo, limits: ImageLimits, marks: [Annotation]) async throws -> ImagePayload {
         let size = ScreenshotSizing.fit(width: display.pixelWidth, height: display.pixelHeight, limits: limits)
         if let full = live?.frame(for: display, focus: focus), let frame = Self.scaled(full, to: size) {
             liveFramesUsed += 1
@@ -124,6 +143,10 @@ final class ScreenCapturer: ScreenProvider {
     }
 
     func captureRegion(_ rect: CGRect, display: DisplayInfo, limits: ImageLimits) async throws -> ImagePayload {
+        try await looking { try await takeRegion(rect, display: display, limits: limits) }
+    }
+
+    private func takeRegion(_ rect: CGRect, display: DisplayInfo, limits: ImageLimits) async throws -> ImagePayload {
         let (filter, _) = try await filter(for: display)
         // sourceRect is in the display's own point space.
         let local = rect.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
@@ -140,6 +163,7 @@ final class ScreenCapturer: ScreenProvider {
 
     /// A screen area (global points) at full resolution, without Kite's own windows.
     func captureImage(_ rect: CGRect) async throws -> CGImage {
+        guard mayLook() else { throw CaptureError.notLooking }
         let all = Self.currentDisplays()
         let mid = CGPoint(x: rect.midX, y: rect.midY)
         guard let display = all.first(where: { $0.frame.contains(mid) }) ?? all.first else { throw CaptureError.displayNotFound }

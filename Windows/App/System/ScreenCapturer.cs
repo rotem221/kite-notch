@@ -13,6 +13,7 @@ public abstract class CaptureError(string message) : Exception(message)
     /// <summary>Windows needs no permission for it, but shows nobody a locked screen.</summary>
     public sealed class NoPermission() : CaptureError(Say("Windows נעול, או שואל עכשיו שאלה משלו על כל המסך, ואז אי אפשר לראות אותו.", "Windows is locked, or is asking something of its own over the whole screen, so the screen cannot be seen."));
     public sealed class DisplayNotFound() : CaptureError(Say("המסך לא נמצא (אולי נותק).", "The display was not found (maybe it was disconnected)."));
+    public sealed class NotLooking() : CaptureError(Say("לא מסתכל על המסך", "Not looking at the screen"));
     public sealed class EncodeFailed() : CaptureError(Say("קידוד צילום המסך נכשל.", "Could not encode the screenshot."));
 }
 
@@ -92,7 +93,31 @@ public sealed class ScreenCapturer : IScreenProvider
 
     private static Task<ScreenImage> Whole(DisplayInfo display) => WindowCapture.Monitor(Monitor(display) ?? throw new CaptureError.DisplayNotFound());
 
-    public async Task<ImagePayload> Capture(DisplayInfo display, ImageLimits limits, IReadOnlyList<Annotation> marks)
+    /// <summary>False while the user asked not to look: no picture is taken, and a task
+    /// that needs one waits.</summary>
+    public Func<bool> MayLook { get; set; } = () => true;
+    /// <summary>The task that waited is no longer wanted.</summary>
+    public Func<bool> StillWanted { get; set; } = () => true;
+
+    /// <summary>A picture that is still wanted when it is ready; one taken just before
+    /// the user asked not to look is thrown away.</summary>
+    private async Task<ImagePayload> Looking(Func<Task<ImagePayload>> take)
+    {
+        while (true)
+        {
+            while (!MayLook())
+            {
+                if (!StillWanted()) throw new CaptureError.NotLooking();
+                await MainActor.Sleep(0.2);
+            }
+            var picture = await take();
+            if (MayLook()) return picture;
+        }
+    }
+
+    public Task<ImagePayload> Capture(DisplayInfo display, ImageLimits limits, IReadOnlyList<Annotation> marks) => Looking(() => Take(display, limits, marks));
+
+    private async Task<ImagePayload> Take(DisplayInfo display, ImageLimits limits, IReadOnlyList<Annotation> marks)
     {
         var size = ScreenshotSizing.Fit(display.PixelWidth, display.PixelHeight, limits);
         ScreenImage image;
@@ -110,7 +135,9 @@ public sealed class ScreenCapturer : IScreenProvider
         return await Encoded(image, JpegQuality);
     }
 
-    public async Task<ImagePayload> CaptureRegion(CGRect rect, DisplayInfo display, ImageLimits limits)
+    public Task<ImagePayload> CaptureRegion(CGRect rect, DisplayInfo display, ImageLimits limits) => Looking(() => TakeRegion(rect, display, limits));
+
+    private async Task<ImagePayload> TakeRegion(CGRect rect, DisplayInfo display, ImageLimits limits)
     {
         var whole = await Whole(display);
         // In the display's own space.
@@ -122,6 +149,7 @@ public sealed class ScreenCapturer : IScreenProvider
     /// <summary>A screen area (global points) at full resolution, without Kite's own windows.</summary>
     public async Task<ScreenImage> CaptureImage(CGRect rect)
     {
+        if (!MayLook()) throw new CaptureError.NotLooking();
         var all = CurrentDisplays();
         var display = all.FirstOrDefault(d => d.Frame.Contains(rect.Center)) ?? all.FirstOrDefault() ?? throw new CaptureError.DisplayNotFound();
         var whole = await Whole(display);

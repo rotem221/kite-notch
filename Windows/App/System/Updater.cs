@@ -53,6 +53,8 @@ public sealed partial class Updater : Observable
         get
         {
             var path = Environment.ProcessPath ?? "";
+            // (In a folder that the person chose: its uninstaller is beside it.)
+            if (File.Exists(Path.Combine(Path.GetDirectoryName(path) ?? "", "unins000.exe"))) return true;
             string[] places =
             [
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"),

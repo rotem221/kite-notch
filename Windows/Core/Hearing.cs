@@ -42,6 +42,12 @@ public enum HearingTrouble
     Silent,
     /// <summary>A voice comes in and no words come out.</summary>
     NoWords,
+    /// <summary>The microphone does not open: another app has it, or it is changing.</summary>
+    NotOpening,
+    /// <summary>Words came before; now there is a voice and no words, over a loud room.</summary>
+    Noise,
+    /// <summary>The same in a quiet room: far from the microphone, or another app in it.</summary>
+    Faint,
 }
 
 public static class HearingTroubles
@@ -56,5 +62,14 @@ public static class HearingTroubles
             if (peak < -90) return HearingTrouble.Silent;
             return voice >= 5 ? HearingTrouble.NoWords : null;
         }
+
+        /// <summary>Later on. <paramref name="voice"/> is the seconds of voice since the last words,
+        /// <paramref name="room"/> the level between words (dB). Said to Kite it is told soon; a
+        /// video or people in the room take much longer.</summary>
+        public static HearingTrouble? Later(double voice, bool toKite, double room) =>
+            voice < (toKite ? 4 : 15) ? null : HearingTrouble.IsLoud(room) ? HearingTrouble.Noise : HearingTrouble.Faint;
+
+        /// <summary>Louder than a fan or a quiet street.</summary>
+        public static bool IsLoud(double room) => room > -42;
     }
 }

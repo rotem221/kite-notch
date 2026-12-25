@@ -110,11 +110,18 @@ public sealed class VoiceController : Observable
         engine.Begin(u => Handle(mine, u));
         // Sound that comes while the model is still being read waits for it.
         var ready = engine.Prepare(models);
-        if (!await OpenMicrophone(mine))
+        // Another app in a call, or a device that is just changing: the first
+        // try can fail. (Without permission there is nothing to try again.)
+        openingSince = DateTime.UtcNow;
+        for (var attempt = 1; !await OpenMicrophone(mine); attempt++)
         {
-            if (session == mine) Quit();
-            return;
+            if (session != mine) return;
+            if (attempt == OpenTries || Permissions.Microphone != PermissionState.Granted) { openingSince = null; Quit(); return; }
+            LastError = null; // not yet a failure
+            await MainActor.Sleep(attempt < 4 ? 0.3 : 1.5);
+            if (session != mine) return;
         }
+        if (session == mine) openingSince = null;
         if (await ready is { } problem)
         {
             if (session != mine) return;
@@ -131,6 +138,10 @@ public sealed class VoiceController : Observable
     }
 
     private static string NoAccess => Say("אין לי גישה למיקרופון. מדליקים אותה בהגדרות › פרטיות ואבטחה › מיקרופון, גם לאפליקציות שולחן העבודה.", "I have no access to the microphone. Turn it on in Settings › Privacy & security › Microphone, also for desktop apps.");
+
+    /// <summary>Eleven or so seconds in all.</summary>
+    private const int OpenTries = 10;
+    private DateTime? openingSince;
 
     /// <summary>It never began: nobody is told that it ended.</summary>
     private void Quit()
@@ -189,11 +200,18 @@ public sealed class VoiceController : Observable
     {
         get
         {
+            if (IsListening && openingSince is { } since) return (DateTime.UtcNow - since).TotalSeconds > 2 ? HearingTrouble.NotOpening : null;
             if (!IsListening || engine.IsLoading) return null;
             var (seconds, peak, voice) = sink.SinceOpened;
             return HearingTrouble.Now(open: seconds, peak: peak, voice: voice, words: wordsSinceOpened);
         }
     }
+    /// <summary>Words came before, and now a voice is heard and none come.</summary>
+    public HearingTrouble? LaterTrouble(bool toKite) =>
+        !IsListening || engine.IsLoading || !wordsSinceOpened || Partial.Length > 0 ? null : HearingTrouble.Later(voice: sink.VoiceSinceWords, toKite: toKite, room: MicLevel.Shared.Room);
+    public bool IsNoisy => HearingTrouble.IsLoud(MicLevel.Shared.Room);
+    /// <summary>The recognition begins afresh, when nothing is being said to it.</summary>
+    public void Refresh() { if (IsListening && Partial.Length == 0 && !ending) engine.Restart(); }
     public string ChannelsLine => sink.ChannelsLine;
 
     /// <summary>Opens the microphone and the recognition afresh, still listening.</summary>
@@ -243,6 +261,7 @@ public sealed class VoiceController : Observable
         if (heard.Final) { Whole(from, text, heard.Began); return; }
         if (text.Length == 0) return;
         wordsSinceOpened = true;
+        sink.WordsCame();
         utteranceStart = heard.Began ?? utteranceStart ?? DateTime.UtcNow;
         LastSpeechBegan = utteranceStart;
         Partial = text;
@@ -399,6 +418,21 @@ public sealed class MicLevel
 
     private double floor = -60;
     private DateTime voiceAt = DateTime.MinValue;
+    /// <summary>The last eight seconds, to tell the room from the words.</summary>
+    private readonly Queue<double> lately = new();
+
+    /// <summary>How loud it is between the words, dB.</summary>
+    public double Room
+    {
+        get
+        {
+            double[] levels;
+            lock (gate) levels = [.. lately];
+            if (levels.Length < 25) return -100;
+            Array.Sort(levels);
+            return levels[levels.Length / 10];
+        }
+    }
 
     /// <summary>True when it sounds like a voice.</summary>
     /// <param name="seconds">How long the piece is.</param>
@@ -418,6 +452,8 @@ public sealed class MicLevel
             var voice = db > floor + 10 && db + louder > -52;
             stir = voice || db > floor + 6 && db + louder > -65;
             if (voice) voiceAt = at;
+            lately.Enqueue(db);
+            if (lately.Count > 200) lately.Dequeue();
             return voice;
         }
     }
@@ -440,9 +476,14 @@ public sealed class SoundSink
     private double peak = -200, voiceSeconds;
     private double[] loudest = [];
     private int used;
+    /// <summary>Seconds of voice since the last words, and of quiet since that voice.</summary>
+    private double unread, quiet;
+
+    public void WordsCame() { lock (gate) (unread, quiet) = (0, 0); }
+    public double VoiceSinceWords { get { lock (gate) return unread; } }
 
     /// <summary>The microphone was opened (again).</summary>
-    public void Opened() { lock (gate) (mix, loudest, used, openedAt, peak, voiceSeconds) = (new(), [], 0, DateTime.UtcNow, -200, 0); }
+    public void Opened() { lock (gate) { (mix, loudest, used, openedAt, peak, voiceSeconds) = (new(), [], 0, DateTime.UtcNow, -200, 0); (unread, quiet) = (0, 0); } }
 
     public (double Seconds, double Peak, double Voice) SinceOpened
     {
@@ -492,7 +533,9 @@ public sealed class SoundSink
         lock (gate)
         {
             peak = Math.Max(peak, db);
-            if (voice) voiceSeconds += seconds;
+            if (voice) { voiceSeconds += seconds; unread += seconds; quiet = 0; }
+            // Six quiet seconds: whoever spoke has given up, or was not speaking to Kite.
+            else if ((quiet += seconds) > 6) (unread, quiet) = (0, 0);
             // Loudness of the speech (pieces above a quiet gate), for learning
             // how the user sounds when talking to Kite.
             if (db > -55) { levelSum += db; levelCount++; }

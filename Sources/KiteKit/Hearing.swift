@@ -33,6 +33,12 @@ public enum HearingTrouble: Equatable, Sendable {
     case silent
     /// A voice comes in and no words come out.
     case noWords
+    /// The microphone does not open: another app has it, or it is changing.
+    case notOpening
+    /// Words came before; now there is a voice and no words, over a loud room.
+    case noise
+    /// The same in a quiet room: far from the microphone, or another app in it.
+    case faint
 
     /// `peak` is the loudest since the microphone opened (dB), `voice` the
     /// seconds of voice since then, `words` whether any words came.
@@ -41,4 +47,15 @@ public enum HearingTrouble: Equatable, Sendable {
         if peak < -90 { return .silent }
         return voice >= 5 ? .noWords : nil
     }
+
+    /// Later on. `voice` is the seconds of voice since the last words, `room`
+    /// the level between words (dB). Said to Kite it is told soon; a video or
+    /// people in the room take much longer.
+    public static func later(voice: Double, toKite: Bool, room: Double) -> HearingTrouble? {
+        guard voice >= (toKite ? 4 : 15) else { return nil }
+        return isLoud(room) ? .noise : .faint
+    }
+
+    /// Louder than a fan or a quiet street.
+    public static func isLoud(_ room: Double) -> Bool { room > -42 }
 }

@@ -75,7 +75,7 @@ privacy=dict(title="Privacy", lead="Kite has no server and no accounts, and the 
 <ul>
 <li>Stop listening with one click on the kite in the notch, or with Ctrl+Alt+L on Windows. Take back a permission in System Settings › Privacy &amp; Security on a Mac, or in Settings › Privacy &amp; security on Windows.</li>
 <li>Tell Kite to forget something it remembers. To delete everything, remove the key and sign out of ChatGPT in Settings, quit Kite and delete the folder above.</li>
-<li>Close or hide what you do not want sent before you start a task.</li>
+<li>Close or hide what you do not want sent before you start a task. In the middle of one, say “stop looking”: Kite takes no more pictures and the task waits, until you say “you can look”.</li>
 <li>What was already sent to Anthropic or OpenAI is managed in your account there.</li>
 </ul>
 <h2>Children</h2>
@@ -180,7 +180,7 @@ privacy=dict(title="פרטיות", lead="ל־Kite אין שרת ואין חשב�
 <ul>
 <li>לחיצה אחת על העפיפון בנוטש, או Ctrl+Alt+L ב־Windows, מפסיקה את ההקשבה. הרשאות מבטלים במק בהגדרות המערכת › פרטיות ואבטחה, וב־Windows בהגדרות › פרטיות ואבטחה.</li>
 <li>אפשר לבקש מ־Kite לשכוח משהו. כדי למחוק הכול, מסירים את המפתח ומתנתקים מ־ChatGPT בהגדרות, סוגרים את Kite ומוחקים את התיקייה שלמעלה.</li>
-<li>לפני משימה, כדאי לסגור או להסתיר מה שלא רוצים שיישלח.</li>
+<li>לפני משימה, כדאי לסגור או להסתיר מה שלא רוצים שיישלח. באמצע משימה אומרים ״תפסיק להסתכל״: Kite לא מצלם יותר והמשימה מחכה, עד שאומרים ״אפשר להסתכל״.</li>
 <li>מה שכבר נשלח ל־Anthropic או ל־OpenAI מנוהל בחשבון שלך אצלן.</li>
 </ul>
 <h2>ילדים</h2>

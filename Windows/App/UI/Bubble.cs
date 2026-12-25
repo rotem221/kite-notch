@@ -686,7 +686,7 @@ public sealed class CapsuleView : Grid, IDisposable
     public bool IsMutedNotice => model.MicrophoneJustChanged && !model.IsListeningSession && model.WorkState is null && !IsLine && !WaitsForUser;
 
     /// <summary>Anything to say at all; else Kite rests and nothing is on the screen.</summary>
-    public bool HasSomething => WaitsForUser || model.BubbleExpanded || model.WorkState is not null || model.BubbleLine is not null || model.MicrophoneJustChanged || AskedToListen;
+    public bool HasSomething => WaitsForUser || model.BubbleExpanded || model.WorkState is not null || model.BubbleLine is not null || model.MicrophoneJustChanged || model.NotLooking || AskedToListen;
     /// <summary>It cannot go on, or tell what it must, without being seen.</summary>
     public bool NeedsUser => WaitsForUser || model.BubbleExpanded || model.MicrophoneJustChanged;
     /// <summary>The user turned to Kite.</summary>
@@ -757,6 +757,8 @@ public sealed class CapsuleView : Grid, IDisposable
     {
         if (model.WorkState is WorkState.Listening heard) return (Sign.Voice, heard.Text);
         if (WaitsForUser) return (Sign.None, Say("מחכה לך", "Waiting for you"));
+        // Told not to look: it stays there for as long as it is so.
+        if (model.NotLooking && (model.IsRunning || model.BubbleLine is null)) return (Sign.None, AppModel.NotLookingLine);
         if (model.WorkState is { } now)
             return (now switch
             {

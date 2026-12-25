@@ -11,6 +11,8 @@ public sealed partial class AppModel
     /// transcript shows (a request that is still being spoken).</summary>
     public void Start(string text, string? modelText = null, IReadOnlyList<ImagePayload>? lesson = null)
     {
+        // Every task begins with a look.
+        if (Blind) { ReplyBriefly(NotLookingReply); return; }
         if (!IsRunning) { lessonRun = lesson is not null; guideNext = null; Tour.Shared.Close(); }
         if (!IsRunning) requestAsks = SpeechIntent.WantsAnswer(text) || lesson is not null; else if (SpeechIntent.WantsAnswer(text)) requestAsks = true;
         LiveLine = null;

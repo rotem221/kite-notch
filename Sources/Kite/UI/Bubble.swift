@@ -538,6 +538,9 @@ struct NotchView: View {
 
     /// The words in the message: never what the user said.
     private var messageText: String? {
+        // Told not to look: it stays there for as long as it is so.
+        // (With the pointer there it gives way to the writing box.)
+        if model.notLooking, model.isRunning || model.bubbleLine == nil && !state.near { return AppModel.notLookingLine }
         if let state = model.workState { return state.text }
         if let line = model.bubbleLine { return line }
         return nil

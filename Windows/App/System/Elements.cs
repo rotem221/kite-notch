@@ -18,15 +18,20 @@ public sealed class ElementReader : IElementProvider
     /// <summary>Reads the controls now, for a task that is probably about to start.</summary>
     public void Prepare()
     {
-        if (FrontApp.Current is not { } front) return;
+        if (!MayLook() || FrontApp.Current is not { } front) return;
         early = (front, DateTime.UtcNow, Read());
     }
 
     public void DropPrepared() => early = null;
 
+    /// <summary>False while the user asked not to look: nothing is read either.</summary>
+    public Func<bool> MayLook { get; set; } = () => true;
+
     public async Task<UISnapshot?> Snapshot()
     {
+        if (!MayLook()) return null;
         var snap = await Current();
+        if (!MayLook()) return null;
         if (snap is not null) VoiceController.OnScreen = ScreenNames.Pick(snap);
         return snap;
     }

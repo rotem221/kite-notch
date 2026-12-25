@@ -556,10 +556,57 @@ public enum VoiceCommands {
             && !says(text, any: ["תתחיל להקשיב", "תמשיך להקשיב", "start listening"])
     }
 
-    /// "תפסיק להסתכל", "אל תסתכל", "תפסיק לראות את המסך", "stop looking".
-    public static func isStopLooking(_ text: String) -> Bool {
-        says(text, any: ["להסתכל", "אל תסתכל", "אל תסתכלי", "לראות את המסך", "תעצום עיניים", "stop looking", "don't look", "dont look"])
-            && !says(text, any: ["תתחיל להסתכל", "תמשיך להסתכל", "אפשר להסתכל", "start looking"])
+    /// "תפסיק להסתכל", "אל תסתכל", "stop looking", also inside a longer sentence
+    /// ("אני מקליד אשראי, תפסיק להסתכל רגע"). Not "אל תסתכל על הטאב הראשון":
+    /// that is about what to look at. `plainly`: words that nobody says to
+    /// another person, so they count in a call and among people too.
+    public static func isStopLooking(_ text: String, plainly: Bool = false) -> Bool {
+        let w = words(text)
+        guard w.count <= 25 else { return false }
+        let looking: Set<String> = ["להסתכל", "להיסתכל", "הסתכל", "להביט", "לראות", "לצפות", "לצלם"]
+        let stops: Set<String> = ["תפסיק", "תפסיקי", "הפסק", "הפסיקי", "להפסיק", "מספיק", "די"]
+        let between: Set<String> = ["רגע", "שנייה", "עכשיו", "בבקשה", "כבר"]
+        for i in w.indices {
+            // Where the asking ends, and whether it is plain.
+            var end: Int?, plain = false
+            func at(_ n: Int) -> String { i + n < w.count ? w[i + n] : "" }
+            if stops.contains(w[i]) {
+                let n = between.contains(at(1)) ? 2 : 1
+                if looking.contains(at(n)) { end = i + n; plain = true }
+            } else if ["אל", "לא", "בלי", "שלא"].contains(w[i]) {
+                if ["תסתכל", "תסתכלי", "להסתכל", "תביט", "תביטי", "תצלם", "תצלמי"].contains(at(1)) { end = i + 1 }
+                else if ["לראות", "תראה", "תראי"].contains(at(1)), at(2) == "את", at(3) == "המסך" { end = i + 3; plain = true }
+            } else if ["תעצום", "תעצמי", "עצום", "עצמי"].contains(w[i]) {
+                let n = at(1) == "את" ? 2 : 1
+                if ["עיניים", "העיניים"].contains(at(n)) { end = i + n }
+            } else if w[i] == "stop", ["looking", "watching"].contains(at(1)) {
+                if at(1) == "looking" || w[(i + 2)...].contains("screen") { end = i + 1; plain = true }
+            } else if ["don't", "dont"].contains(w[i]), at(1) == "look" { end = i + 1 }
+            else if w[i] == "do", at(1) == "not", at(2) == "look" { end = i + 2 }
+            else if w[i] == "look", at(1) == "away" { end = i + 1 }
+            else if w[i] == "close", at(1) == "your", at(2) == "eyes" { end = i + 2 }
+            guard let end, endsLooking(Array(w[(end + 1)...])) else { continue }
+            // Said together with the screen or with what is typed: also plain.
+            if plain || !plainly || w.contains(where: secretWords.contains) { return true }
+        }
+        return false
+    }
+
+    static let secretWords: Set<String> = ["המסך", "במסך", "אשראי", "האשראי", "כרטיס", "הכרטיס", "סיסמה", "הסיסמה", "סיסמא", "screen", "password", "card", "credit"]
+
+    /// What may come after "don't look" and leave it meaning just that.
+    private static func endsLooking(_ rest: [String]) -> Bool {
+        guard let first = rest.first else { return true }
+        let after = rest.dropFirst().first ?? ""
+        if first == "על" || first == "at" || first == "את" {
+            let what = after == "the" ? rest.dropFirst(2).first ?? "" : after
+            return secretWords.contains(what) || ["זה", "מה", "הפרטים", "me", "my", "this", "it", "what"].contains(what)
+        }
+        if first == "for" { return ["now", "a", "one"].contains(after) && !(after == "a" && !["moment", "second", "sec", "minute", "bit", "while"].contains(rest.dropFirst(2).first ?? "")) }
+        return first.hasPrefix("ו") || first.hasPrefix("כש") || secretWords.contains(first) || [
+            "רגע", "לרגע", "שנייה", "שניה", "דקה", "עכשיו", "כרגע", "בבקשה", "קייט", "אני", "כי", "בזמן", "עד", "בינתיים", "טוב", "אוקיי", "עליי", "עלי", "לי", "פה", "כאן", "לכאן", "לפה", "מה",
+            "now", "please", "while", "until", "i", "i'm", "because", "kite", "and", "here", "ok", "okay", "my",
+        ].contains(first)
     }
 
     /// "תפסיק לעקוב", "לא צריך להגיד לי": no more waiting for something on the screen.
@@ -570,7 +617,13 @@ public enum VoiceCommands {
 
     /// "אפשר להסתכל", "תסתכל", "תמשיך": looking again.
     public static func isLookAgain(_ text: String) -> Bool {
-        says(text, any: ["אפשר להסתכל", "תסתכל", "תמשיך להסתכל", "you can look", "look again"]) || isResume(text)
+        !isStopLooking(text) && (says(text, any: ["אפשר להסתכל", "תסתכל", "תמשיך להסתכל", "you can look", "look again"]) || isLookAgainPlainly(text) || isResume(text))
+    }
+
+    /// Just that and little else: it counts in a call and among people too.
+    public static func isLookAgainPlainly(_ text: String) -> Bool {
+        words(text).count <= 4 && says(text, any: ["אפשר להסתכל", "תמשיך להסתכל", "תמשיכי להסתכל", "תחזור להסתכל", "תחזרי להסתכל", "תתחיל להסתכל", "תתחילי להסתכל", "יכול להסתכל",
+                                                   "יכולה להסתכל", "תסתכל שוב", "תסתכלי שוב", "תפתח עיניים", "תפתחי עיניים", "you can look", "look again", "start looking"])
     }
 
     static let waitWords: Set<String> = ["wait", "hold", "pause", "רגע", "חכה", "חכי", "תחכה", "תחכי", "המתן", "השהה", "שנייה", "שניה"]

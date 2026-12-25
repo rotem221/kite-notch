@@ -546,10 +546,73 @@ public static class VoiceCommands
         Says(text, "להקשיב", "אל תקשיב", "אל תקשיבי", "תכבה את המיקרופון", "תכבי את המיקרופון", "כבה מיקרופון", "stop listening", "mute")
             && !Says(text, "תתחיל להקשיב", "תמשיך להקשיב", "start listening");
 
-    /// <summary>"תפסיק להסתכל", "אל תסתכל", "תפסיק לראות את המסך", "stop looking".</summary>
-    public static bool IsStopLooking(string text) =>
-        Says(text, "להסתכל", "אל תסתכל", "אל תסתכלי", "לראות את המסך", "תעצום עיניים", "stop looking", "don't look", "dont look")
-            && !Says(text, "תתחיל להסתכל", "תמשיך להסתכל", "אפשר להסתכל", "start looking");
+    /// <summary>"תפסיק להסתכל", "אל תסתכל", "stop looking", also inside a longer sentence
+    /// ("אני מקליד אשראי, תפסיק להסתכל רגע"). Not "אל תסתכל על הטאב הראשון":
+    /// that is about what to look at. <paramref name="plainly"/>: words that nobody says to
+    /// another person, so they count in a call and among people too.</summary>
+    public static bool IsStopLooking(string text, bool plainly = false)
+    {
+        var w = Words(text).ToList();
+        if (w.Count > 25) return false;
+        for (var i = 0; i < w.Count; i++)
+        {
+            // Where the asking ends, and whether it is plain.
+            int? end = null;
+            var plain = false;
+            string At(int n) => i + n < w.Count ? w[i + n] : "";
+            if (StopsLooking.Contains(w[i]))
+            {
+                var n = BetweenWords.Contains(At(1)) ? 2 : 1;
+                if (LookingWords.Contains(At(n))) (end, plain) = (i + n, true);
+            }
+            else if (w[i] is "אל" or "לא" or "בלי" or "שלא")
+            {
+                if (At(1) is "תסתכל" or "תסתכלי" or "להסתכל" or "תביט" or "תביטי" or "תצלם" or "תצלמי") end = i + 1;
+                else if (At(1) is "לראות" or "תראה" or "תראי" && At(2) == "את" && At(3) == "המסך") (end, plain) = (i + 3, true);
+            }
+            else if (w[i] is "תעצום" or "תעצמי" or "עצום" or "עצמי")
+            {
+                var n = At(1) == "את" ? 2 : 1;
+                if (At(n) is "עיניים" or "העיניים") end = i + n;
+            }
+            else if (w[i] == "stop" && At(1) is "looking" or "watching")
+            {
+                if (w[i] == "stop" && (At(1) == "looking" || w.Skip(i + 2).Contains("screen"))) (end, plain) = (i + 1, true);
+            }
+            else if (w[i] is "don't" or "dont" && At(1) == "look") end = i + 1;
+            else if (w[i] == "do" && At(1) == "not" && At(2) == "look") end = i + 2;
+            else if (w[i] == "look" && At(1) == "away") end = i + 1;
+            else if (w[i] == "close" && At(1) == "your" && At(2) == "eyes") end = i + 2;
+            if (end is not { } last || !EndsLooking([.. w.Skip(last + 1)])) continue;
+            // Said together with the screen or with what is typed: also plain.
+            if (plain || !plainly || w.Any(SecretWords.Contains)) return true;
+        }
+        return false;
+    }
+
+    private static readonly HashSet<string> LookingWords = Set("להסתכל", "להיסתכל", "הסתכל", "להביט", "לראות", "לצפות", "לצלם");
+    private static readonly HashSet<string> StopsLooking = Set("תפסיק", "תפסיקי", "הפסק", "הפסיקי", "להפסיק", "מספיק", "די");
+    private static readonly HashSet<string> BetweenWords = Set("רגע", "שנייה", "עכשיו", "בבקשה", "כבר");
+    private static readonly HashSet<string> SecretWords = Set("המסך", "במסך", "אשראי", "האשראי", "כרטיס", "הכרטיס", "סיסמה", "הסיסמה", "סיסמא", "screen", "password", "card", "credit");
+    private static readonly HashSet<string> LookedAt = Set("זה", "מה", "הפרטים", "me", "my", "this", "it", "what");
+    private static readonly HashSet<string> Moments = Set("moment", "second", "sec", "minute", "bit", "while");
+    private static readonly HashSet<string> AfterLooking = Set("רגע", "לרגע", "שנייה", "שניה", "דקה", "עכשיו", "כרגע", "בבקשה", "קייט", "אני", "כי", "בזמן", "עד", "בינתיים", "טוב", "אוקיי", "עליי", "עלי", "לי", "פה", "כאן", "לכאן", "לפה", "מה",
+        "now", "please", "while", "until", "i", "i'm", "because", "kite", "and", "here", "ok", "okay", "my");
+
+    /// <summary>What may come after "don't look" and leave it meaning just that.</summary>
+    private static bool EndsLooking(IReadOnlyList<string> rest)
+    {
+        if (rest.Count == 0) return true;
+        var first = rest[0];
+        var after = rest.ElementAtOrDefault(1) ?? "";
+        if (first is "על" or "at" or "את")
+        {
+            var what = after == "the" ? rest.ElementAtOrDefault(2) ?? "" : after;
+            return SecretWords.Contains(what) || LookedAt.Contains(what);
+        }
+        if (first == "for") return after is "now" or "one" || after == "a" && Moments.Contains(rest.ElementAtOrDefault(2) ?? "");
+        return first.Starts("ו") || first.Starts("כש") || SecretWords.Contains(first) || AfterLooking.Contains(first);
+    }
 
     /// <summary>"תפסיק לעקוב", "לא צריך להגיד לי": no more waiting for something on the screen.</summary>
     public static bool IsStopWatching(string text) =>
@@ -557,7 +620,12 @@ public static class VoiceCommands
 
     /// <summary>"אפשר להסתכל", "תסתכל", "תמשיך": looking again.</summary>
     public static bool IsLookAgain(string text) =>
-        Says(text, "אפשר להסתכל", "תסתכל", "תמשיך להסתכל", "you can look", "look again") || IsResume(text);
+        !IsStopLooking(text) && (Says(text, "אפשר להסתכל", "תסתכל", "תמשיך להסתכל", "you can look", "look again") || IsLookAgainPlainly(text) || IsResume(text));
+
+    /// <summary>Just that and little else: it counts in a call and among people too.</summary>
+    public static bool IsLookAgainPlainly(string text) =>
+        Words(text).Count <= 4 && Says(text, "אפשר להסתכל", "תמשיך להסתכל", "תמשיכי להסתכל", "תחזור להסתכל", "תחזרי להסתכל", "תתחיל להסתכל", "תתחילי להסתכל", "יכול להסתכל",
+            "יכולה להסתכל", "תסתכל שוב", "תסתכלי שוב", "תפתח עיניים", "תפתחי עיניים", "you can look", "look again", "start looking");
 
     internal static readonly HashSet<string> WaitWords = Set("wait", "hold", "pause", "רגע", "חכה", "חכי", "תחכה", "תחכי", "המתן", "השהה", "שנייה", "שניה");
     internal static readonly HashSet<string> ResumeWords = Set("continue", "resume", "go", "תמשיך", "תמשיכי", "המשך", "המשיכי", "קדימה", "יאללה");

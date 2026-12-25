@@ -168,7 +168,7 @@ def build(w):
     media = f"{w['root']}media/{w['lang']}/"
     v = {k: x for k, x in w.items() if isinstance(x, str)}
     v |= dict(repo=repo, repo_name=repo.rsplit("/", 1)[1], media=media)
-    v |= dict(brain_w="748", brain_h2="927")
+    v |= dict(brain_w="497", brain_h2="617")
     v["share"] = f'<meta property="og:image" content="{address}media/{w["lang"]}/share.jpg">\n'
     v["videos"] = "\n".join("        " + film(media, c, w["chapters"][i][1], "", i == 0, "auto" if i == 0 else "none") for i, c in enumerate(chapters))
     get = f'<a class="btn mac" href="{repo}/releases/latest/download/Kite.dmg">{w["download"]}</a>\n    '

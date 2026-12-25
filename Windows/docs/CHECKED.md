@@ -20,7 +20,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 | Reading a window | The controls of Notepad and of the taskbar were read by name |
 | Speech | The files came down and opened in both languages, and a recording of an English computer voice was understood, though not word for word: "open the calculator and write hello world" came out as "Opened the calculator and right hello world" |
 | Building | `tools/build.ps1` makes the program and the installer |
-| The installer | It installs for one person, puts Kite in the Start menu, installs over a Kite that runs, and is removed quietly; what Kite remembers stays |
+| The installer | Walked through with the mouse by `tools/look-setup.ps1`, page by page, in Hebrew (light) and in English (dark): for whom, the terms, the folder, the shortcuts, the end. Also a folder of one's own, for everyone on the PC, an update to the same folder, and the removal; what Kite remembers stays |
 
 ## Run on a Mac, and works
 
@@ -61,11 +61,13 @@ Each step needs the ones before it. When one fails, stop there: the log (`%APPDA
 7. **The terminal:** ask it to run `dir`. It asks for the command itself.
 8. **Protection:** ask for Windows Settings, Privacy & security, and to turn a switch. It asks. When Windows asks for an administrator, Kite does not touch that window.
 9. **A password field:** open any sign-in page while Kite works. It takes no picture of the password and does not type there.
-10. **Two displays with different scaling,** if there are: clicks land in the right place on both.
-11. **A program in full screen:** the capsule stays away unless you turn to Kite.
-12. **The abilities of 1.0.0:** select text and ask to shorten it; "tell me when the download ends"; "watch how I do it"; work while you talk; draw something.
-13. **Speech files:** Settings, Remove while Kite listens, and download them again.
-14. **The installer:** the full `tools\build.ps1`, then `Kite-Setup.exe`, then an install over it, then the removal (your memory stays unless you say so).
+10. **"Stop looking":** say it in the middle of a task, also inside a longer sentence and while another program is in a call. The task waits at once and the capsule says so until "you can look".
+11. **Hard to hear:** play loud music and speak to Kite; open a call in another program and turn Kite's microphone on. It says what is wrong within a few seconds.
+12. **Two displays with different scaling,** if there are: clicks land in the right place on both.
+13. **A program in full screen:** the capsule stays away unless you turn to Kite.
+14. **The abilities of 1.0.0:** select text and ask to shorten it; "tell me when the download ends"; "watch how I do it"; work while you talk; draw something.
+15. **Speech files:** Settings, Remove while Kite listens, and download them again.
+16. **The installer:** the full `tools\build.ps1`, then `Kite-Setup.exe`, then an install over it, then the removal (your memory stays unless you say so).
 
 ## Look closer at these
 

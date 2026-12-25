@@ -413,6 +413,8 @@ public sealed partial class AppModel : Observable, IAgentDelegate
 
     public AppModel()
     {
+        capturer.MayLook = axReader.MayLook = () => !Blind;
+        capturer.StillWanted = () => IsRunning;
         settings = store.Load<AppSettings>("settings.json") ?? AppSettings.FirstRun;
         known = Copy(settings);
         Languages.Current = settings.Language;

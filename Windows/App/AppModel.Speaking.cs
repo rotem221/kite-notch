@@ -12,6 +12,7 @@ public sealed partial class AppModel
     /// yes/no, stop).</summary>
     private void Heard(string said)
     {
+        if (!AmbientListening && ToldAboutLooking(said, whole: true)) { partialTimer?.Cancel(); utterance = new UtteranceTracker(); spokenEntryID = null; return; }
         if ((AmbientListening ? said : AfterTalk(said, whole: true)) is not { } text) return;
         partialTimer?.Cancel();
         VoiceLog.Write($"final: {VoiceLog.Said(text)}");
@@ -52,6 +53,7 @@ public sealed partial class AppModel
     /// pause small talk is answered, and a clear request starts working.</summary>
     private void HeardPartial(string said)
     {
+        if (!AmbientListening && ToldAboutLooking(said, whole: false)) return;
         // (In the background the words were already told apart.)
         if ((AmbientListening ? said : AfterTalk(said, whole: false)) is not { } text) return;
         if (Teaching || PartOfTalk(text, whole: false)) return;
@@ -164,7 +166,7 @@ public sealed partial class AppModel
     {
         lastInputWasVoice = true;
         if (BeginsTeaching(text)) return;
-        if (VoiceCommands.IsStopListening(text) || VoiceCommands.IsStopLooking(text) || (VoiceCommands.IsStopWatching(text) && Watching.Count > 0) || (Blind && VoiceCommands.IsLookAgain(text)))
+        if (VoiceCommands.IsStopListening(text) || VoiceCommands.IsStopLooking(text) || (VoiceCommands.IsStopWatching(text) && Watching.Count > 0) || Blind)
         {
             HandleUserText(text);
             return;
@@ -225,6 +227,55 @@ public sealed partial class AppModel
     public bool Blind { get => blind; private set => Put(ref blind, value); }
     private bool blind;
     private bool pausedForBlind;
+
+    /// <summary>Asked by the user, and not only a password field: said until it ends.</summary>
+    public bool NotLooking => Blind && !blindForSecret;
+    public static string NotLookingLine => Say("לא מסתכל על המסך · אמור ״אפשר להסתכל״", "Not looking at the screen · say “you can look”");
+    private static string NotLookingReply => Say("אני לא מסתכל עכשיו · אמור ״אפשר להסתכל״", "I’m not looking right now · say “you can look”");
+
+    private void StopLooking()
+    {
+        // Asked for in a password field: it lasts after the field too.
+        blindForSecret = false;
+        toldToStop = false;
+        if (Blind) { VoiceLog.Write("not looking at the screen, as asked"); Changed(nameof(NotLooking)); }
+        SetBlind(true, reason: null);
+        BubbleLine = null;
+        ReleaseSpeechHold();
+    }
+
+    /// <summary>The words that stopped the looking before the sentence was over.</summary>
+    private string? stoppedInFlow;
+
+    /// <summary>"Stop looking" and "you can look" come before anything else, also in a
+    /// call and among people: nobody waits for the end of a sentence, or for
+    /// the brain, with a card number on the screen. True when the words were that.</summary>
+    private bool ToldAboutLooking(string text, bool whole)
+    {
+        if (Teaching) return false;
+        var toKite = Addressee.AfterWakeWord(text) is not null || !AmbientListening || JustCalled || IsEngaged && CallApp is null && !room.WithOthers();
+        if (VoiceCommands.IsStopLooking(text, plainly: !toKite))
+        {
+            if (!NotLooking) { stoppedInFlow = text; StopLooking(); }
+            if (whole) stoppedInFlow = null;
+            return true;
+        }
+        if (!whole) return false;
+        // The same sentence went on to be about something else ("stop looking for
+        // flights"). Any other one, or one heard differently, leaves it as it is.
+        var before = stoppedInFlow;
+        stoppedInFlow = null;
+        if (before is not null && NotLooking && text.StartsWith(before, StringComparison.Ordinal))
+        {
+            SetBlind(false, reason: null);
+        }
+        else if (NotLooking && VoiceCommands.IsLookAgainPlainly(text))
+        {
+            SetBlind(false, reason: Say("מסתכל שוב", "Looking again"));
+            return true;
+        }
+        return false;
+    }
 
     public void SetBlind(bool on, string? reason)
     {

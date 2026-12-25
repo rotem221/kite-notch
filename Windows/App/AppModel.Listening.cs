@@ -42,7 +42,8 @@ public sealed partial class AppModel
                 AmbientListening = false;
                 AmbientMuted = true;
                 var missing = NotGranted();
-                if (missing.Count == 0) TellNotHearing(err); else TellMissing(missing);
+                var busy = micApp is { } holder ? Say($"{holder} תופסת את המיקרופון ולא הצלחתי לפתוח אותו. אפשר לכתוב לי, או להפעיל אותי שוב אחר כך.", $"{holder} is holding the microphone and I could not open it. Type to me, or turn me on again later.") : null;
+                if (missing.Count == 0) TellNotHearing(busy ?? err); else TellMissing(missing);
                 VoiceLog.Write($"ambient failed: {err}");
             }
         });
@@ -102,10 +103,10 @@ public sealed partial class AppModel
         AppDelegate.Shared?.ShowWelcome(WelcomeStep.Permissions);
     }
 
-    private void TellNotHearing(string text)
+    private void TellNotHearing(string text, double seconds = 15)
     {
         BubbleLine = null;
-        ShowOnScreen(text, anchor: null, isError: true, seconds: 15);
+        ShowOnScreen(text, anchor: null, isError: true, seconds: seconds);
     }
 
     /// <summary>The microphone is open and nothing is heard: opened again once, and if
@@ -115,6 +116,15 @@ public sealed partial class AppModel
     {
         hearingChecks += 1;
         if (hearingChecks == 2) VoiceLog.Write(Voice.ChannelsLine);
+        if (Voice.Trouble == HearingTrouble.NotOpening)
+        {
+            if (toldNotOpening) return;
+            toldNotOpening = true;
+            TellNotHearing(micApp is { } holder ? Say($"קשה לי לשמוע: {holder} תופסת את המיקרופון. מנסה שוב.", $"It’s hard for me to hear: {holder} is holding the microphone. Trying again.")
+                : Say("המיקרופון עוד לא נפתח. מנסה שוב.", "The microphone has not opened yet. Trying again."), seconds: 6);
+            return;
+        }
+        CheckHardToHear();
         if (Voice.Trouble is not { } trouble || hearingTold >= 2) return;
         hearingTold += 1;
         VoiceLog.Write($"not hearing ({trouble}); {Voice.ChannelsLine}");
@@ -124,6 +134,9 @@ public sealed partial class AppModel
             case HearingTrouble.Silent:
                 TellNotHearing(Say("המיקרופון פתוח, אבל לא מגיע ממנו קול. כדאי לבדוק איזה מיקרופון נבחר בהגדרות › מערכת › צליל.", "The microphone is open but no sound comes from it. Check which one is chosen in Settings › System › Sound."));
                 break;
+            case HearingTrouble.NoWords when Voice.IsNoisy:
+                TellHardToHear(HearingTrouble.Noise);
+                break;
             case HearingTrouble.NoWords:
                 TellNotHearing(micApp is { } app ? Say($"אני שומע קול, אבל לא מצליח לזהות מילים. ייתכן ש-{app} תופסת את המיקרופון.", $"I hear a voice but can't make out words. {app} may be holding the microphone.")
                     : Say("אני שומע קול, אבל לא מצליח לזהות מילים. כדאי לכבות ולהדליק את המיקרופון שלי.", "I hear a voice but can't make out words. Try turning my microphone off and on."));
@@ -131,11 +144,42 @@ public sealed partial class AppModel
         }
     }
     private int hearingTold;
+    private bool toldNotOpening;
+
+    /// <summary>Words came before, and now there is only noise: the recognition begins
+    /// afresh, and if that does not help it is said, once in a while.</summary>
+    private void CheckHardToHear()
+    {
+        var toKite = JustCalled || IsEngaged && !IsRunning || PendingQuestion is not null || PendingConfirmation is not null;
+        if (Voice.LaterTrouble(toKite) is not { } trouble) { hardChecks = 0; return; }
+        hardChecks += 1;
+        if (hardChecks == 1) { Voice.Refresh(); return; }
+        // Music or a video in the room: once, until the microphone is opened again.
+        if (toKite ? hardToldAt is { } at && Since(at) < 60 : hardTold) return;
+        hardTold = true;
+        VoiceLog.Write($"hard to hear ({trouble})");
+        TellHardToHear(trouble);
+    }
+    private int hardChecks;
+    private bool hardTold;
+    private DateTime? hardToldAt;
+
+    private void TellHardToHear(HearingTrouble trouble)
+    {
+        hardToldAt = DateTime.UtcNow;
+        var why = trouble == HearingTrouble.Noise ? Say("קצת קשה לי לשמוע, יש הרבה רעש ברקע.", "It’s a little hard for me to hear, there is a lot of noise.")
+            : micApp is { } app ? Say($"קצת קשה לי לשמוע, גם {app} משתמשת במיקרופון.", $"It’s a little hard for me to hear, {app} is using the microphone too.")
+            : Say("קצת קשה לי לשמוע.", "It’s a little hard for me to hear.");
+        TellNotHearing(why + " " + Say("כדאי לדבר קרוב יותר, או לכתוב לי.", "Speak closer, or type to me."), seconds: 8);
+    }
 
     private void WatchCalls()
     {
         hearingChecks = 0;
         hearingTold = 0;
+        hardChecks = 0;
+        toldNotOpening = false;
+        hardTold = false;
         callWatch?.Stop();
         callWatch = Every(3, () =>
         {

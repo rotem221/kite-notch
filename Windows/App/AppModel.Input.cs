@@ -39,12 +39,16 @@ public sealed partial class AppModel
         // "תפסיק להסתכל": no screen until "אפשר להסתכל".
         if (VoiceCommands.IsStopLooking(text))
         {
-            SetBlind(true, reason: Say("לא מסתכל על המסך · אמור ״אפשר להסתכל״", "Not looking at the screen · say “you can look”"));
+            StopLooking();
             return;
         }
-        if (Blind)
+        // (An answer to a question that is already open is taken; what it
+        // allows waits with the rest of the task.)
+        if (Blind && (PendingConfirmation is null || VoiceCommands.Confirmation(text) is null))
         {
-            if (blindForSecret && !IsRunning)
+            if (VoiceCommands.IsLookAgain(text) && (IsRunning || !blindForSecret)) { SetBlind(false, reason: null); return; }
+            if (IsRunning && VoiceCommands.IsStop(text)) { Stop(); return; }
+            if (blindForSecret)
             {
                 if (ScreenIsLocked)
                 {
@@ -56,8 +60,8 @@ public sealed partial class AppModel
                 ReplyBriefly(Say("שדה סיסמה פעיל · אעשה את זה כשתצא ממנו", "A password field is active · I’ll do it when you leave it"));
                 return;
             }
-            if (VoiceCommands.IsLookAgain(text)) { SetBlind(false, reason: null); return; }
-            if (!IsRunning) { ReplyBriefly(Say("אני לא מסתכל עכשיו · אמור ״אפשר להסתכל״", "I’m not looking right now · say “you can look”")); return; }
+            ReplyBriefly(NotLookingReply);
+            return;
         }
         // Nothing is running: "עצור" only clears what is on the screen.
         if (!IsRunning && VoiceCommands.IsStop(text))

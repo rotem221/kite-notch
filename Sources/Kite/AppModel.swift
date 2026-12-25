@@ -517,6 +517,10 @@ final class AppModel: AgentDelegate {
     }
 
     init() {
+        defer {
+            capturer.mayLook = { [weak self] in self?.blind != true }
+            axReader.mayLook = capturer.mayLook
+        }
         settings = store.load(AppSettings.self, from: "settings.json") ?? .firstRun
         AppLanguage.current = settings.language
         tasks = store.load([TaskRecord].self, from: "tasks.json") ?? []
@@ -661,11 +665,15 @@ final class AppModel: AgentDelegate {
         }
         // "תפסיק להסתכל": no screen until "אפשר להסתכל".
         if VoiceCommands.isStopLooking(text) {
-            setBlind(true, reason: say("לא מסתכל על המסך · אמור ״אפשר להסתכל״", "Not looking at the screen · say “you can look”"))
+            stopLooking()
             return
         }
-        if blind {
-            if blindForSecret, !isRunning {
+        // (An answer to a question that is already open is taken; what it
+        // allows waits with the rest of the task.)
+        if blind, pendingConfirmation == nil || VoiceCommands.confirmation(text) == nil {
+            if VoiceCommands.isLookAgain(text), isRunning || !blindForSecret { setBlind(false, reason: nil); return }
+            if isRunning, VoiceCommands.isStop(text) { stop(); return }
+            if blindForSecret {
                 if Self.screenIsLocked {
                     replyBriefly(say("המסך נעול", "The screen is locked"))
                     return
@@ -675,8 +683,8 @@ final class AppModel: AgentDelegate {
                 replyBriefly(say("שדה סיסמה פעיל · אעשה את זה כשתצא ממנו", "A password field is active · I’ll do it when you leave it"))
                 return
             }
-            if VoiceCommands.isLookAgain(text) { setBlind(false, reason: nil); return }
-            if !isRunning { replyBriefly(say("אני לא מסתכל עכשיו · אמור ״אפשר להסתכל״", "I’m not looking right now · say “you can look”")); return }
+            replyBriefly(Self.notLookingReply)
+            return
         }
         // Nothing is running: say("עצור", "Stop") only clears what is on the screen.
         if !isRunning, VoiceCommands.isStop(text) {
@@ -732,6 +740,8 @@ final class AppModel: AgentDelegate {
     /// `modelText` is what the model gets when it differs from what the
     /// transcript shows (a request that is still being spoken).
     func start(_ text: String, modelText: String? = nil, lesson: [ImagePayload]? = nil) {
+        // Every task begins with a look.
+        if blind { replyBriefly(Self.notLookingReply); return }
         if !isRunning { lessonRun = lesson != nil; guideNext = nil; Tour.shared.close() }
         if !isRunning { requestAsks = SpeechIntent.wantsAnswer(text) || lesson != nil } else if SpeechIntent.wantsAnswer(text) { requestAsks = true }
         liveLine = nil
@@ -1192,7 +1202,8 @@ final class AppModel: AgentDelegate {
                 self?.ambientListening = false
                 self?.ambientMuted = true
                 let missing = [Permissions.Kind.microphone, .speech].filter { $0.state != .granted }
-                if missing.isEmpty { self?.tellNotHearing(err) } else { self?.tellMissing(missing) }
+                let busy = self?.micApp.map { say("\($0) תופסת את המיקרופון ולא הצלחתי לפתוח אותו. אפשר לכתוב לי, או להפעיל אותי שוב אחר כך.", "\($0) is holding the microphone and I could not open it. Type to me, or turn me on again later.") }
+                if missing.isEmpty { self?.tellNotHearing(busy ?? err) } else { self?.tellMissing(missing) }
                 VoiceLog.write("ambient failed: \(err)")
             }
         }
@@ -1248,9 +1259,9 @@ final class AppModel: AgentDelegate {
         AppDelegate.shared?.showWelcome(at: .permissions)
     }
 
-    private func tellNotHearing(_ text: String) {
+    private func tellNotHearing(_ text: String, seconds: Double = 15) {
         bubbleLine = nil
-        showOnScreen(text, anchor: nil, isError: true, seconds: 15)
+        showOnScreen(text, anchor: nil, isError: true, seconds: seconds)
     }
 
     /// The microphone is open and nothing is heard: opened again once, and if
@@ -1259,21 +1270,60 @@ final class AppModel: AgentDelegate {
     private func checkHearing() {
         hearingChecks += 1
         if hearingChecks == 2 { VoiceLog.write(voice.channelsLine) }
+        if voice.trouble == .notOpening {
+            guard !toldNotOpening else { return }
+            toldNotOpening = true
+            tellNotHearing(micApp.map { say("קשה לי לשמוע: \($0) תופסת את המיקרופון. מנסה שוב.", "It’s hard for me to hear: \($0) is holding the microphone. Trying again.") }
+                           ?? say("המיקרופון עוד לא נפתח. מנסה שוב.", "The microphone has not opened yet. Trying again."), seconds: 6)
+            return
+        }
+        checkHardToHear()
         guard let trouble = voice.trouble, hearingTold < 2 else { return }
         hearingTold += 1
         VoiceLog.write("not hearing (\(trouble)); \(voice.channelsLine)")
         guard hearingTold == 2 else { voice.reopen(); return }
         switch trouble {
         case .silent: tellNotHearing(say("המיקרופון פתוח, אבל לא מגיע ממנו קול. כדאי לבדוק איזה מיקרופון נבחר בהגדרות המערכת › צליל.", "The microphone is open but no sound comes from it. Check which one is chosen in System Settings › Sound."))
+        case .noWords where voice.isNoisy: tellHardToHear(.noise)
+        case .notOpening, .noise, .faint: break
         case .noWords: tellNotHearing(micApp.map { say("אני שומע קול, אבל לא מצליח לזהות מילים. ייתכן ש-\($0) תופסת את המיקרופון.", "I hear a voice but can't make out words. \($0) may be holding the microphone.") }
                                       ?? say("אני שומע קול, אבל לא מצליח לזהות מילים. כדאי לכבות ולהדליק את המיקרופון שלי.", "I hear a voice but can't make out words. Try turning my microphone off and on."))
         }
     }
     private var hearingTold = 0
+    private var toldNotOpening = false
+
+    /// Words came before, and now there is only noise: the recognition begins
+    /// afresh, and if that does not help it is said, once in a while.
+    private func checkHardToHear() {
+        let toKite = justCalled || isEngaged && !isRunning || pendingQuestion != nil || pendingConfirmation != nil
+        guard let trouble = voice.laterTrouble(toKite: toKite) else { hardChecks = 0; return }
+        hardChecks += 1
+        guard hardChecks > 1 else { voice.refresh(); return }
+        // Music or a video in the room: once, until the microphone is opened again.
+        guard toKite ? Date().timeIntervalSince(hardToldAt) > 60 : !hardTold else { return }
+        hardTold = true
+        VoiceLog.write("hard to hear (\(trouble))")
+        tellHardToHear(trouble)
+    }
+    private var hardChecks = 0
+    private var hardTold = false
+    private var hardToldAt = Date.distantPast
+
+    private func tellHardToHear(_ trouble: HearingTrouble) {
+        hardToldAt = Date()
+        let why = trouble == .noise ? say("קצת קשה לי לשמוע, יש הרבה רעש ברקע.", "It’s a little hard for me to hear, there is a lot of noise.")
+            : micApp.map { say("קצת קשה לי לשמוע, גם \($0) משתמשת במיקרופון.", "It’s a little hard for me to hear, \($0) is using the microphone too.") }
+            ?? say("קצת קשה לי לשמוע.", "It’s a little hard for me to hear.")
+        tellNotHearing(why + " " + say("כדאי לדבר קרוב יותר, או לכתוב לי.", "Speak closer, or type to me."), seconds: 8)
+    }
 
     private func watchCalls() {
         hearingChecks = 0
         hearingTold = 0
+        hardChecks = 0
+        toldNotOpening = false
+        hardTold = false
         callWatch?.invalidate()
         callWatch = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -1314,6 +1364,7 @@ final class AppModel: AgentDelegate {
 
     /// Live words in the background: shown and acted on only when they are for us.
     private func ambientPartial(_ said: String) {
+        if toldAboutLooking(said, whole: false) { return }
         guard let text = afterTalk(said, whole: false) else { return }
         if teaching || partOfTalk(text, whole: false) { return }
         let wake = Addressee.afterWakeWord(text)
@@ -1402,6 +1453,17 @@ final class AppModel: AgentDelegate {
 
     /// One utterance heard in the background: is it for us?
     private func ambientUtterance(_ said: String) {
+        if toldAboutLooking(said, whole: true) {
+            partialTimer?.cancel()
+            earlyTimer?.cancel()
+            early = nil
+            utteranceCleared = false
+            judgedInFlow = false
+            judgedForOther = false
+            utterance = UtteranceTracker()
+            spokenEntryID = nil
+            return
+        }
         guard let text = afterTalk(said, whole: true) else { return }
         partialTimer?.cancel()
         earlyTimer?.cancel()
@@ -1816,6 +1878,7 @@ final class AppModel: AgentDelegate {
     /// the same routing as typed text (task, follow-up, correction, answer,
     /// yes/no, stop).
     private func heard(_ said: String) {
+        if !ambientListening, toldAboutLooking(said, whole: true) { partialTimer?.cancel(); utterance = UtteranceTracker(); spokenEntryID = nil; return }
         guard let text = ambientListening ? said : afterTalk(said, whole: true) else { return }
         partialTimer?.cancel()
         VoiceLog.write("final: \(VoiceLog.said(text))")
@@ -1851,6 +1914,7 @@ final class AppModel: AgentDelegate {
     /// Live words while the user talks. "Stop" acts at once; at each short
     /// pause small talk is answered, and a clear request starts working.
     private func heardPartial(_ said: String) {
+        if !ambientListening, toldAboutLooking(said, whole: false) { return }
         // (In the background the words were already told apart.)
         guard let text = ambientListening ? said : afterTalk(said, whole: false) else { return }
         if teaching || partOfTalk(text, whole: false) { return }
@@ -1949,7 +2013,7 @@ final class AppModel: AgentDelegate {
     private func startSpoken(_ text: String) {
         lastInputWasVoice = true
         if beginsTeaching(text) { return }
-        if VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) || VoiceCommands.isStopWatching(text) && !watching.isEmpty || (blind && VoiceCommands.isLookAgain(text)) {
+        if VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) || VoiceCommands.isStopWatching(text) && !watching.isEmpty || blind {
             handleUserText(text)
             return
         }
@@ -2008,6 +2072,49 @@ final class AppModel: AgentDelegate {
     /// Not looking at the screen (asked by the user, or a password field).
     private(set) var blind = false
     private var pausedForBlind = false
+
+    /// Asked by the user, and not only a password field: said until it ends.
+    var notLooking: Bool { blind && !blindForSecret }
+    static var notLookingLine: String { say("לא מסתכל על המסך · אמור ״אפשר להסתכל״", "Not looking at the screen · say “you can look”") }
+    static var notLookingReply: String { say("אני לא מסתכל עכשיו · אמור ״אפשר להסתכל״", "I’m not looking right now · say “you can look”") }
+
+    private func stopLooking() {
+        // Asked for in a password field: it lasts after the field too.
+        blindForSecret = false
+        toldToStop = false
+        if blind { VoiceLog.write("not looking at the screen, as asked") }
+        setBlind(true, reason: nil)
+        bubbleLine = nil
+        releaseSpeechHold()
+    }
+
+    /// The words that stopped the looking before the sentence was over.
+    @ObservationIgnored private var stoppedInFlow: String?
+
+    /// "Stop looking" and "you can look" come before anything else, also in a
+    /// call and among people: nobody waits for the end of a sentence, or for
+    /// the brain, with a card number on the screen. True when the words were that.
+    private func toldAboutLooking(_ text: String, whole: Bool) -> Bool {
+        guard !teaching else { return false }
+        let toKite = Addressee.afterWakeWord(text) != nil || !ambientListening || justCalled || isEngaged && callApp == nil && !room.withOthers()
+        if VoiceCommands.isStopLooking(text, plainly: !toKite) {
+            if !notLooking { stoppedInFlow = text; stopLooking() }
+            if whole { stoppedInFlow = nil }
+            return true
+        }
+        guard whole else { return false }
+        // The same sentence went on to be about something else ("stop looking for
+        // flights"). Any other one, or one heard differently, leaves it as it is.
+        let before = stoppedInFlow
+        stoppedInFlow = nil
+        if let before, notLooking, text.hasPrefix(before) {
+            setBlind(false, reason: nil)
+        } else if notLooking, VoiceCommands.isLookAgainPlainly(text) {
+            setBlind(false, reason: say("מסתכל שוב", "Looking again"))
+            return true
+        }
+        return false
+    }
 
     func setBlind(_ on: Bool, reason: String?) {
         guard on != blind else { return }

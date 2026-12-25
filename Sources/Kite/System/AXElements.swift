@@ -8,20 +8,24 @@ import KiteKit
 final class AXElementReader: ElementProvider {
     /// When the screen last changed (the live view), nil without one.
     var lastChange: (() -> Date?)?
+    /// False while the user asked not to look: nothing is read either.
+    var mayLook: () -> Bool = { true }
     /// How many readings done ahead were used (for the log).
     private(set) var earlyUsed = 0
     private var early: (pid: pid_t, startedAt: Date, reading: Task<UISnapshot?, Never>)?
 
     /// Reads the controls now, for a task that is probably about to start.
     func prepare() {
-        guard let front = NSWorkspace.shared.frontmostApplication else { return }
+        guard mayLook(), let front = NSWorkspace.shared.frontmostApplication else { return }
         early = (front.processIdentifier, Date(), Task { await self.read() })
     }
 
     func dropPrepared() { early = nil }
 
     func snapshot() async -> UISnapshot? {
+        guard mayLook() else { return nil }
         let snap = await current()
+        guard mayLook() else { return nil }
         if let snap { VoiceController.onScreen = ScreenNames.pick(snap) }
         return snap
     }
