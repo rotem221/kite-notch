@@ -282,7 +282,7 @@
 
   const copy = $('#copy'), word = copy.textContent;
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText($('#clone').textContent); copy.textContent = copy.dataset.done; setTimeout(() => { copy.textContent = word; }, 1800); }
+    try { await navigator.clipboard.writeText($('#clone').innerText); copy.textContent = copy.dataset.done; setTimeout(() => { copy.textContent = word; }, 1800); }
     catch { getSelection().selectAllChildren($('#clone')); }
   });
 }

@@ -151,8 +151,9 @@
   </dl>
   <div class="code">
     <pre dir="ltr"><code id="clone">git clone {{repo}}.git
-cd {{repo_name}}
-./build.sh --open</code></pre>
+<span class="mac">cd {{repo_name}}
+./build.sh --open</span><span class="win">cd {{repo_name}}\Windows
+powershell -ExecutionPolicy Bypass -File tools\build.ps1</span></code></pre>
     <button class="btn small" id="copy" data-done="{{copied}}">{{copy}}</button>
   </div>
   <p class="links"><a href="{{repo}}/blob/main/docs/ARCHITECTURE.md">{{link_arch}}</a><a href="{{repo}}/blob/main/CONTRIBUTING.md">{{link_help}}</a><a href="{{repo}}/blob/main/{{details}}">{{link_guide}}</a></p>
