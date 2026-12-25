@@ -1,12 +1,14 @@
 #!/bin/zsh
-# Publishes a new version of Kite to the public GitHub repository. Every copy
-# in use offers it to its owner within a few hours.
+# Publishes a new version of Kite, for the Mac and for Windows together, to the
+# public GitHub repository. Every copy in use offers it to its owner within a
+# few hours, each with the file of its own system.
 #
 # Usage: tools/new-version.sh 1.0.1 "מה חדש" "What is new" ["עוד" "More" ...]
 # (what is new comes in pairs: a line in Hebrew, then the same line in English)
 #
 # Sets the number, runs the tests, makes the disk image and the update file,
-# uploads the code and then the version itself.
+# uploads the code and the version as a draft. A Windows at GitHub then builds
+# and tries Kite-Setup.exe, adds it, and publishes the version.
 set -euo pipefail
 cd "${0:A:h}/.."
 repo="rotem221/kite-notch"
@@ -34,7 +36,7 @@ tools/release.sh --notarize
 notes=$(for he en in "$@"; do print -r -- "- $he"; done; print "\n## English\n"; for he en in "$@"; do print -r -- "- $en"; done)
 git push "https://github.com/$repo.git" main:main
 out="$HOME/Library/Developer/Kite Public/release"
-# A draft until both files are up: nobody is offered half a version. An upload
+# A draft until the files of both systems are up: nobody is offered half a version. An upload
 # that hangs is cut off and tried again.
 gh release create "v$version" -R "$repo" --draft --target main --title "Kite $version" --notes "$notes" > /dev/null
 # The installer has the same name in every version: the site links to it.
@@ -45,7 +47,7 @@ for file in "$out/Kite.dmg#קובץ התקנה · Installer: Kite $version" "$ou
     perl -e 'alarm 90; exec @ARGV' gh release upload "v$version" -R "$repo" --clobber "$file" && break
   done
 done
-gh release edit "v$version" -R "$repo" --draft=false --latest > /dev/null
-# Kite-Setup.exe is built on a Windows at GitHub and joins the release in about half an hour.
 gh workflow run windows.yml -R "$repo" -f release="v$version"
-echo "published $version"
+echo "$version is ready for the Mac, and still a draft. In about half an hour, when the installer"
+echo "for Windows was built and tried, it is published for both. If that fails it stays a draft:"
+echo "gh run list -R $repo --workflow windows.yml --limit 1"

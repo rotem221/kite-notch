@@ -20,7 +20,7 @@ site = root / "site"
 repo = "https://github.com/rotem221/kite-notch"
 address = "https://kite.dadon.app/"  # the public address of the site: the only place to change it
 
-windows_ready = False  # True once people should download Kite-Setup.exe (the releases have it): after it was tried on a PC
+windows_ready = True  # False hides the download of Kite-Setup.exe behind "coming soon"
 
 tests = sum(len(re.findall(r"@Test\b", f.read_text(encoding="utf8"), re.M)) for f in (root / "Tests").rglob("*.swift"))
 lines = sum(len(f.read_text(encoding="utf8").splitlines()) for f in (root / "Sources").rglob("*.swift")) // 1000 * 1000
@@ -38,7 +38,7 @@ en = dict(
     h1="<span>Talk to your [[Mac|PC]].</span> <span>It does the work.</span>",
     lead="Kite [[lives in the notch|waits just above the taskbar]]. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.",
     computer="Your computer", download="Download for Mac", download_win="Download for Windows", soon="Windows: coming soon", view_code="View the code",
-    needs="Free and open source. [[macOS 26 or later, Apple silicon.|" + ("" if windows_ready else "The Windows version is still being tested. ") + "Windows 10 or 11, on Intel, AMD or Arm.]] Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.",
+    needs="Free and open source. [[macOS 26 or later, Apple silicon.|" + ("The first version for Windows. " if windows_ready else "The Windows version is still being tested. ") + "Windows 10 or 11, on Intel, AMD or Arm.]] Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.",
     tabs_label="Parts of the film", pause="Pause", play="Play", watch="Watch the film", close="Close",
     film_note="[[Drawn from Kite’s own interface with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, at three times its speed.|Drawn after Kite on Windows 11, with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, sped up.]]",
     chapters=[("Ask", "Someone [[clicks the kite in the notch|presses Ctrl, Alt and L]] and asks out loud to split 1,240 dollars between five friends. A card answers: $248 each."),
@@ -93,7 +93,7 @@ he = dict(
     h1="<span>מדברים עם [[המק|המחשב]].</span> <span>הוא עושה את העבודה.</span>",
     lead="‏Kite [[חי בנוטש|מחכה מעל שורת המשימות]]. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח.",
     computer="המחשב שלך", download="הורדה למק", download_win="הורדה ל־Windows", soon="‏Windows: בקרוב", view_code="לקוד",
-    needs="חינם ובקוד פתוח. [[‏macOS 26 ומעלה, Apple silicon.|" + ("" if windows_ready else "הגרסה ל־Windows עדיין בבדיקות. ") + "‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.]] עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.",
+    needs="חינם ובקוד פתוח. [[‏macOS 26 ומעלה, Apple silicon.|" + ("הגרסה הראשונה ל־Windows. " if windows_ready else "הגרסה ל־Windows עדיין בבדיקות. ") + "‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.]] עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.",
     tabs_label="חלקי הסרטון", pause="השהיה", play="הפעלה", watch="לסרטון המלא", close="סגירה",
     film_note="[[מצויר מתוך הממשק של Kite עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, במהירות פי שלושה.|מצויר לפי Kite ב־Windows 11 עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, בהילוך מהיר.]]",
     chapters=[("שואלים", "[[לחיצה על העפיפון בנוטש|לחיצה על Ctrl,‏ Alt ו־L]] ובקשה בקול לחלק 1,240 שקל בין חמישה חברים. כרטיס עונה: 248 ₪ לכל אחד."),

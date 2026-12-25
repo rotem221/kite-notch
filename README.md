@@ -112,11 +112,18 @@ The core (`KiteKit`) does not depend on a screen or a keyboard, so it can be tes
 
 ## Installing
 
-**With the installer** ([download Kite for Mac](https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg)): open the file, drag Kite into the Applications folder and open it. The first time, macOS asks whether to open an app from the internet. Choose "Open".
+| Your computer | Download |
+|---|---|
+| Mac: macOS 26 or later, Apple silicon | [Kite.dmg](https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg) |
+| Windows 10 or 11: Intel, AMD or Arm | [Kite-Setup.exe](https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe) |
 
-**Updates:** when there is a new version, a small message appears with "Update Now" and "Later". It shows the download, and tells you when the update is done. You can also check in Settings. No account is needed.
+Both are the same version, from the same [release](https://github.com/rotem221/kite-notch/releases/latest).
 
-**From the code** (needs Xcode 27.3 or later, with the macOS 27.3 SDK):
+**On a Mac:** open the file, drag Kite into the Applications folder and open it. The first time, macOS asks whether to open an app from the internet. Choose "Open".
+
+**Updates:** when there is a new version, a small message appears with "Update Now" and "Later". It shows the download, and tells you when the update is done. You can also check in Settings. No account is needed. It works the same on a Mac and on Windows, and each gets the file of its own system.
+
+**On a Mac, from the code** (needs Xcode 27.3 or later, with the macOS 27.3 SDK):
 
 ```bash
 git clone https://github.com/rotem221/kite-notch.git
@@ -126,7 +133,7 @@ cd kite-notch
 
 On the first run you choose a brain, Claude or Codex, and give permissions. You need an API key of your own, from [Anthropic](https://platform.claude.com/settings/keys) for Claude or from [OpenAI](https://platform.openai.com/api-keys) for Codex. You pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key stays in your Mac's Keychain. Kite speaks English and Hebrew: it starts in the Mac's language, and you can change that on the first screen and in Settings.
 
-**On Windows:** the version for Windows 10 and 11 is in [Windows](Windows/README.md). It is still being tested on real PCs.
+**On Windows:** open `Kite-Setup.exe`. It installs for you alone. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
 
 ## More to read
 

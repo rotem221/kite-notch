@@ -40,7 +40,7 @@ Only for your own kind of PC, and faster: add `-Only win-x64`. (Without x64 no i
 
 ## Installing
 
-Open `Kite-Setup.exe`. It installs for you alone and asks for no administrator. A copy you built is not signed, so Windows may say "Windows protected your PC": click More info, then Run anyway. Do that only with a file you built yourself or got from a place you trust. Where Smart App Control is on, a program that is not signed is blocked with no such button; there you need a signed copy (`-SignCommand`).
+Open `Kite-Setup.exe`: the one from the [latest version](https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe), or the one you built. It installs for you alone and asks for no administrator. A copy you built is not signed, so Windows may say "Windows protected your PC": click More info, then Run anyway. Do that only with a file you built yourself or got from a place you trust. Where Smart App Control is on, a program that is not signed is blocked with no such button; there you need a signed copy (`-SignCommand`).
 
 To remove it: Settings, Apps, Installed apps, Kite. It asks whether to delete also what Kite remembers, your settings and your key. If you do not say so, they stay.
 
