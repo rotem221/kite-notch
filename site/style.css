@@ -168,7 +168,9 @@ html.a-space :is(p,li,h1,h2,h3,summary,dt,b,a,button,footer){letter-spacing:.12e
 .a-cursor,.a-cursor *{cursor:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><path fill="black" stroke="white" stroke-width="1.2" d="M3 2v17l4.6-4.3 3 7 3.2-1.4-3-6.8H17z"/></svg>') 6 4,auto!important}
 .a-motion{scroll-behavior:auto}.a-motion *,.a-motion *::before,.a-motion *::after{animation:none!important;transition-duration:.01s!important}
 @media print{.top,.float,#ease,#guide,.fly,.kite{display:none!important}}
-@media(max-width:760px){.float{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:48px;height:48px}#up{right:14px}#up svg{width:48px}#ease-open{left:14px}footer{padding-bottom:64px}.legal{gap:0 18px}}
+@media(max-width:760px){.float{bottom:calc(14px + env(safe-area-inset-bottom,0px));width:48px;height:48px}#up{right:14px}#up svg{width:48px}#ease-open{left:14px}footer{padding-bottom:64px}.legal{gap:0 18px}.reading .float,.reading #up.on{opacity:0;visibility:hidden;translate:0 90px}.more .duo li h3 button{min-height:44px}.hero h1{font-size:calc(clamp(32px,10.4vw,42px)*(.5 + var(--z)*.5))}[dir=rtl] .hero h1{font-size:calc(clamp(30px,9.5vw,42px)*(.5 + var(--z)*.5))}}
+/* A phone sends the page to the computer instead of loading a file it cannot open. */
+.send{display:none}.phone .send{display:inline-flex}.phone .go .btn:is(.mac,.win){display:none!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before{animation:none!important;transition-duration:.01s!important}}
 @media(prefers-contrast:more){:root{--soft:#26314b}}
 

@@ -43,7 +43,7 @@ en = dict(
     skip="Skip to the content", nav_safety="Safety", nav_how="How it works", nav_source="Open source",
     h1="<span>Talk to your [[Mac|PC]].</span> <span>It does the work.</span>",
     lead="Kitte lives in the [[notch|taskbar]]. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.",
-    computer="Your computer", download="Download for Mac", download_win="Download for Windows", soon="Windows: coming soon", view_code="View the code",
+    computer="Your computer", download="Download for Mac", download_win="Download for Windows", soon="Windows: coming soon", send="Send it to my computer", sent="Link copied", view_code="View the code",
     needs="Free and open source. [[macOS 26 or later, Apple silicon.|" + ("The first version for Windows. " if windows_ready else "The Windows version is still being tested. ") + "Windows 10 or 11, on Intel, AMD or Arm.]] Works with Claude through your own API key, or with Codex through your ChatGPT plan or a key.",
     tabs_label="Parts of the film", pause="Pause", play="Play", watch="Watch the film", close="Close",
     film_note="[[Drawn from Kitte’s own interface with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, at three times its speed.|Drawn after Kitte on Windows 11, with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, sped up.]]",
@@ -99,7 +99,7 @@ he = dict(
     skip="דילוג לתוכן", nav_safety="בטיחות", nav_how="איך זה עובד", nav_source="קוד פתוח",
     h1="<span>מדברים עם [[המק|המחשב]].</span> <span>הוא עושה את העבודה.</span>",
     lead="‏Kitte חי [[בנוטש|בשורת המשימות]]. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח.",
-    computer="המחשב שלך", download="הורדה למק", download_win="הורדה ל־Windows", soon="‏Windows: בקרוב", view_code="לקוד",
+    computer="המחשב שלך", download="הורדה למק", download_win="הורדה ל־Windows", soon="‏Windows: בקרוב", send="לשלוח למחשב שלי", sent="הקישור הועתק", view_code="לקוד",
     needs="חינם ובקוד פתוח. [[‏macOS 26 ומעלה, Apple silicon.|" + ("הגרסה הראשונה ל־Windows. " if windows_ready else "הגרסה ל־Windows עדיין בבדיקות. ") + "‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.]] עובד עם Claude דרך מפתח API משלך, או עם Codex דרך מנוי ChatGPT שלך או מפתח.",
     tabs_label="חלקי הסרטון", pause="השהיה", play="הפעלה", watch="לסרטון המלא", close="סגירה",
     film_note="[[מצויר מתוך הממשק של Kitte עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, במהירות פי שלושה.|מצויר לפי Kitte ב־Windows 11 עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, בהילוך מהיר.]]",
@@ -180,6 +180,7 @@ def build(w):
     v["share"] = f'<meta property="og:image" content="{address}media/{w["lang"]}/share.jpg">\n'
     v["videos"] = "\n".join("        " + film(media, c, w["chapters"][i][1], "", i == 0, "auto" if i == 0 else "none") for i, c in enumerate(chapters))
     get = f'<a class="btn mac" href="{repo}/releases/latest/download/{files[0]}">{w["download"]}</a>\n    '
+    get = f'<button class="btn send" data-done="{w["sent"]}">{w["send"]}</button>\n    ' + get
     v["get"] = get + (f'<a class="btn win" href="{repo}/releases/latest/download/{files[1]}">{w["download_win"]}</a>' if windows_ready else f'<span class="btn win off">{w["soon"]}</span>')
     v["tabs"] = "\n".join(f'      <button{" class=on aria-current=true" if i == 0 else ""}><span>{t}</span></button>' for i, (t, _) in enumerate(w["chapters"]))
     v["more_videos"] = "\n".join("      " + film(media, c, w["more_films"][i], ' width="1280" height="800"', i == 0) for i, c in enumerate(["follow", "text", "tell", "teach"]))

@@ -25,6 +25,9 @@
   const own = /windows/i.test(navigator.userAgentData?.platform || navigator.userAgent) ? 'win' : 'mac';
   html.dataset.os = asked ? (/^win/i.test(asked) ? 'win' : 'mac') : ['mac', 'win'].includes(saved) ? saved : own;
 
+  // A phone or a tablet (an iPad says that it is a Mac, and has a touch screen).
+  html.classList.toggle('phone', /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || /mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1);
+
   addEventListener('DOMContentLoaded', () => {
     // The menu becomes a small glass block, and goes back to its full size at the top.
     // While the answers fill the screen it steps aside; scrolling up brings it back.
@@ -35,6 +38,8 @@
       html.classList.toggle('small', y > (html.classList.contains('small') ? 40 : 90));
       const r = pin?.getBoundingClientRect(), full = r && r.top < 60 && r.bottom > innerHeight * .8 && getComputedStyle(table).position === 'sticky';
       html.classList.toggle('aside', Boolean(full && down));
+      // On a small screen the round buttons cover words: they step aside too, until the reader goes back up.
+      html.classList.toggle('reading', down && y > 90 && y < far - 40);
       up.classList.toggle('on', y > 700); up.tabIndex = y > 700 ? 0 : -1; ring.style.strokeDashoffset = 1 - Math.min(1, y / Math.max(1, far));
     };
     addEventListener('scroll', () => { if (!asked) { asked = true; requestAnimationFrame(look); } }, { passive: true }); addEventListener('resize', look); look();

@@ -226,7 +226,8 @@
   });
 
   // The numbers count up the first time they are seen.
-  if (!still.matches) $$('.source dd').forEach(dd => {
+  // (The Mac's and the one of Windows stand side by side, and one is hidden.)
+  if (!still.matches) $$('.source dd').flatMap(dd => dd.children.length ? [...dd.children] : [dd]).forEach(dd => {
     const text = dd.textContent, m = text.match(/^([\d,]+)(\+?)$/), full = m && +m[1].replace(/,/g, ''); if (!full) return;
     const eye = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; eye.disconnect(); const t0 = performance.now(), go = t => { const k = clip((t - t0) / 1300), n = Math.round(full * (1 - (1 - k) ** 4)); dd.textContent = k < 1 ? n.toLocaleString('en-US') : text; if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: .6 }); eye.observe(dd);
   });
@@ -271,6 +272,13 @@
   const ask = $('#ask'), bubble = $('.bubble', ask); let again;
   const say = state => { ask.dataset.state = state; bubble.classList.remove('in'); void bubble.offsetWidth; bubble.classList.add('in'); };
   $$('button', ask).forEach(b => b.addEventListener('click', () => { say(b.dataset.to); clearTimeout(again); again = setTimeout(() => say('ask'), 3600); }));
+
+  // Kitte cannot be installed on a phone. There the button passes the page on to the computer.
+  $$('.send').forEach(b => { const word = b.textContent; b.addEventListener('click', async () => {
+    const url = new URL(location.pathname, location.origin); if (document.documentElement.dataset.os === 'win') url.searchParams.set('for', 'windows');
+    try { if (navigator.share) return await navigator.share({ title: document.title, url: url.href }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url.href); b.textContent = b.dataset.done; setTimeout(() => { b.textContent = word; }, 2400); } catch {}
+  }); });
 
   const copy = $('#copy'), word = copy.textContent;
   copy.addEventListener('click', async () => {
