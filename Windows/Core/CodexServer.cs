@@ -1,0 +1,577 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Threading.Channels;
+
+namespace Kite.Core;
+
+/// <summary>Lines to and from one running <c>codex app-server</c>. Injected so tests run
+/// without Codex.</summary>
+public interface ICodexWire
+{
+    bool IsRunning { get; }
+    /// <summary>What Codex writes, one JSON message a line; ends when it exits.</summary>
+    ChannelReader<string> Lines { get; }
+    void Write(string line);
+    void Stop();
+}
+
+/// <summary>Codex, installed on this PC, working on the person's own API key from
+/// OpenAI (<see cref="BrainKey"/>), in a folder of its own: their own Codex and its
+/// sign-in stay as they are. One process serves every conversation (Codex
+/// calls them threads).
+///
+/// Codex gets none of its own tools here: no commands, files, web, plugins or
+/// connected servers, a read-only sandbox, and every request to be allowed
+/// something is refused. It only talks; Kite acts, behind its own approvals.
+/// Threads are not saved to disk, so no screenshot stays behind. Main actor.</summary>
+public sealed class CodexServer
+{
+    public static readonly CodexServer Shared = new(() => new CodexProcess(), () => BrainKey.Read(ProviderKind.Codex));
+
+    /// <summary>Stands for the quicker of the account's models, wherever a model name goes.</summary>
+    public const string QuickModel = "quick";
+
+    public sealed record Model(string Id, string Name, bool IsDefault);
+
+    /// <summary>The abilities of its own that Codex starts without. (A name that a
+    /// version does not know is ignored.)</summary>
+    internal static readonly string[] TurnedOff =
+    [
+        "shell_tool", "unified_exec", "code_mode_host", "view_image", "image_generation", "apps", "plugins", "remote_plugin",
+        "hooks", "goals", "memories", "sleep_tool", "multi_agent", "multi_agent_v2", "tool_suggest", "skill_search",
+        "browser_use", "browser_use_external", "in_app_browser", "computer_use", "workspace_dependencies", "shell_snapshot",
+    ];
+    /// <summary>(Its web search runs in the "code mode" host, so research gets that one.)</summary>
+    internal static List<string> Arguments(bool web = false) =>
+        // The key stays in memory: Codex writes it to no file.
+        ["app-server", "-c", "cli_auth_credentials_store=\"ephemeral\"", .. TurnedOff.Where(f => !(web && f == "code_mode_host")).SelectMany(f => new[] { "-c", $"features.{f}=false" })];
+
+    /// <summary>A process of its own for one piece of web research: it reads pages
+    /// and answers, and never gets near the conversation that acts.</summary>
+    internal static CodexServer ForWeb() => new(() => new CodexProcess(web: true), () => BrainKey.Read(ProviderKind.Codex));
+
+    private readonly Func<ICodexWire> spawn;
+    private readonly Func<string?> key;
+    private ICodexWire? wire;
+    /// <summary>The program is being started, away from the main thread.</summary>
+    private bool starting;
+    private Task? ready;
+    private int nextID;
+    private Dictionary<int, TaskCompletionSource<JSONValue>> waiting = [];
+    private Dictionary<string, Action<JSONValue>> listeners = new(StringComparer.Ordinal);
+    /// <summary>Servers connected to Codex on this PC: turned off in Kite's threads.</summary>
+    private List<string> connected = [];
+    /// <summary>Counts starts: a thread lives only as long as the process it began in.</summary>
+    internal int Generation { get; private set; }
+
+    /// <param name="spawn">Starts Codex; called away from the main thread.</param>
+    /// <param name="key">The person's key, read at each start.</param>
+    public CodexServer(Func<ICodexWire> spawn, Func<string?> key)
+    {
+        this.spawn = spawn;
+        this.key = key;
+    }
+
+    // MARK: The process
+
+    private async Task Start(CancellationToken cancel)
+    {
+        if (ready is { } same && (starting || wire?.IsRunning == true)) { await same.WaitAsync(cancel); return; }
+        Closed();
+        var secret = key() ?? throw BrainKey.Missing(ProviderKind.Codex);
+        Generation++;
+        starting = true;
+        var hello = Hello(Generation, secret);
+        ready = hello;
+        // (Whoever stops waiting leaves nobody to hear that it failed.)
+        _ = hello.ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        await hello.WaitAsync(cancel);
+    }
+
+    private async Task Hello(int mine, string secret)
+    {
+        try
+        {
+            var made = await Task.Run(spawn);
+            if (Generation != mine) { made.Stop(); throw Stopped; }
+            starting = false;
+            wire = made;
+            _ = MainActor.Start(async () =>
+            {
+                await foreach (var line in made.Lines.ReadAllAsync())
+                {
+                    if (Generation != mine) return;
+                    Heard(line);
+                }
+                if (Generation == mine) Closed();
+            });
+            var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1";
+            await Ask("initialize", JSONValue.Object(
+                ("clientInfo", JSONValue.Object(("name", "kite"), ("title", "Kite"), ("version", version))),
+                ("capabilities", JSONValue.Object(("experimentalApi", true)))));
+            Tell(JSONValue.Object(("method", "initialized"), ("params", JSONValue.Object())));
+            await Ask("account/login/start", JSONValue.Object(("type", "apiKey"), ("apiKey", secret)));
+            var config = await Ask("config/read", JSONValue.Object(("includeLayers", false)));
+            connected = [.. (config["config"]?["mcp_servers"]?.ObjectValue?.Keys ?? []).Order(StringComparer.Ordinal)];
+        }
+        catch
+        {
+            // One failed start is not forever: the next request starts again.
+            if (Generation == mine) Closed();
+            throw;
+        }
+    }
+
+    /// <summary>Codex exited or was stopped: whoever waits hears about it.</summary>
+    private void Closed()
+    {
+        // The threads it had are gone with it.
+        if (wire is not null || starting) Generation++;
+        wire?.Stop();
+        wire = null;
+        starting = false;
+        ready = null;
+        warm.Clear();
+        var asked = waiting;
+        var heard = listeners;
+        waiting = [];
+        listeners = new(StringComparer.Ordinal);
+        foreach (var c in asked.Values) c.TrySetException(Stopped);
+        foreach (var l in heard.Values) l(JSONValue.Object(("method", "closed")));
+    }
+
+    internal static ProviderError Stopped => new ProviderError.Plain(Say("Codex נעצר באמצע. אפשר לבקש שוב.", "Codex stopped in the middle. You can ask again."));
+
+    public void Stop() => Closed();
+
+    private void Tell(JSONValue message)
+    {
+        if (wire is not { IsRunning: true } open) throw Stopped;
+        try { open.Write(message.EncodedString()); }
+        catch (Exception) { throw Stopped; }
+    }
+
+    private async Task<JSONValue> Ask(string method, JSONValue @params, double patience = 40, CancellationToken cancel = default)
+    {
+        cancel.ThrowIfCancellationRequested();
+        var id = ++nextID;
+        var answer = new TaskCompletionSource<JSONValue>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var mine = waiting;
+        mine[id] = answer;
+        try
+        {
+            Tell(JSONValue.Object(("id", id), ("method", method), ("params", @params)));
+            // Stop does not wait for Codex's answer.
+            return await answer.Task.WaitAsync(TimeSpan.FromSeconds(patience), cancel);
+        }
+        catch (TimeoutException) { throw new ProviderError.Plain(Say("Codex לא ענה. אפשר לנסות שוב.", "Codex did not answer. You can try again.")); }
+        finally { mine.Remove(id); }
+    }
+
+    internal async Task<JSONValue> Request(string method, JSONValue @params, CancellationToken cancel = default)
+    {
+        await Start(cancel);
+        return await Ask(method, @params, cancel: cancel);
+    }
+
+    private void Heard(string line)
+    {
+        JSONValue message;
+        try { message = JSONValue.Parse(line); }
+        catch (JsonException) { return; }
+        if (message["id"] is { } id)
+        {
+            if (message["method"] is not null)
+            {
+                // Codex asks to be allowed something, or for a tool: never.
+                try { Tell(JSONValue.Object(("id", id), ("error", JSONValue.Object(("code", -32601), ("message", "Not available in Kite. Use only the text protocol."))))); }
+                catch (ProviderError) { }
+            }
+            else if (id.IntValue is { } n && waiting.Remove(n, out var asked))
+            {
+                if (message["error"] is { } error) asked.TrySetException(new ProviderError.BadResponse($"Codex: {error["message"]?.StringValue ?? Say("שגיאה", "error")}"));
+                else asked.TrySetResult(message["result"] ?? JSONValue.Null.It);
+            }
+            return;
+        }
+        if (message["params"]?["threadId"]?.StringValue is { } thread && listeners.TryGetValue(thread, out var listener)) listener(message);
+    }
+
+    internal void Listen(string to, Action<JSONValue>? listener)
+    {
+        if (listener is null) listeners.Remove(to);
+        else listeners[to] = listener;
+    }
+
+    // MARK: The account
+
+    /// <summary>Where <c>codex</c> is installed; null when it is not. (It may be npm's
+    /// <c>.cmd</c>: <see cref="BrainProgram"/> knows what that one starts.)</summary>
+    public static string? FindExecutable() => BrainProgram.Find("codex");
+
+    /// <summary>Is Codex here, with a key? (Whether the key works, the first question tells.)</summary>
+    public async Task<BrainStatus> Status()
+    {
+        if (key() is null) return BrainStatus.NoKey;
+        try
+        {
+            await Request("account/read", JSONValue.Object());
+            return BrainStatus.Ready;
+        }
+        catch (Exception) { return BrainStatus.Unknown; }
+    }
+
+    private (int Generation, IReadOnlyList<Model> Models)? known;
+
+    /// <summary>The models this account can use, as Codex lists them.</summary>
+    public async Task<IReadOnlyList<Model>> Models()
+    {
+        if (known is { } k && k.Generation == Generation && k.Models.Count > 0) return k.Models;
+        JSONValue list;
+        try { list = await Request("model/list", JSONValue.Object()); }
+        catch (Exception) { return []; }
+        var models = new List<Model>();
+        foreach (var m in list["data"]?.ArrayValue ?? [])
+        {
+            if (m["id"]?.StringValue is not { } id || m["hidden"]?.BoolValue == true) continue;
+            if (m["inputModalities"]?.ArrayValue is { } takes && !takes.Any(t => t.StringValue == "image")) continue;
+            models.Add(new Model(id, m["displayName"]?.StringValue ?? id, m["isDefault"]?.BoolValue == true));
+        }
+        known = (Generation, models);
+        return models;
+    }
+
+    /// <summary>The name to send: null means the default of Codex.</summary>
+    internal async Task<string?> Resolve(string model)
+    {
+        if (model != QuickModel) return model.Length == 0 ? null : model;
+        // Measured: half the wait of the default model, and it still acts when asked to.
+        return (await Models()).FirstOrDefault(m => m.Id.Has("terra"))?.Id;
+    }
+
+    // MARK: Threads
+
+    internal sealed record Role(string System, string Model, bool Web = false)
+    {
+        /// <summary>The same work with an older prompt (memory or the date changed).</summary>
+        public string Slot => $"{Model}|{Web}|{System.First(80)}";
+    }
+
+    internal sealed record Thread(string Id, string? Model, int Generation)
+    {
+        public DateTime Born { get; } = DateTime.UtcNow;
+        public bool IsOld => (DateTime.UtcNow - Born).TotalSeconds >= WarmLifetime;
+    }
+
+    private readonly Dictionary<Role, Thread> warm = [];
+    internal const double WarmLifetime = 15 * 60;
+
+    /// <summary>A thread that waits for its first message costs nothing.</summary>
+    internal void Prewarm(Role role)
+    {
+        if (warm.TryGetValue(role, out var w) && w.Generation == Generation && !w.IsOld) return;
+        _ = MainActor.Start(async () =>
+        {
+            Thread thread;
+            try { thread = await Begin(role, default); }
+            catch (Exception) { return; } // the next task says what is wrong
+            foreach (var (other, old) in warm.ToList())
+                if (other.Slot == role.Slot || old.IsOld) { Drop(old); warm.Remove(other); }
+            while (warm.Count >= 6)
+            {
+                var oldest = warm.MinBy(o => o.Value.Born);
+                Drop(oldest.Value);
+                warm.Remove(oldest.Key);
+            }
+            warm[role] = thread;
+        });
+    }
+
+    internal void DropWarm()
+    {
+        foreach (var thread in warm.Values) Drop(thread);
+        warm.Clear();
+    }
+
+    /// <summary>(The Mac's <c>thread(_:)</c>: here that name is the type.)</summary>
+    internal async Task<Thread> TakeThread(Role role, CancellationToken cancel = default)
+    {
+        if (warm.Remove(role, out var w) && w.Generation == Generation && wire?.IsRunning == true) return w;
+        return await Begin(role, cancel);
+    }
+
+    private async Task<Thread> Begin(Role role, CancellationToken cancel)
+    {
+        await Start(cancel);
+        var config = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["web_search"] = role.Web ? "live" : "disabled" };
+        if (connected.Count > 0) config["mcp_servers"] = JSONValue.Object(connected.Select(name => KeyValuePair.Create(name, JSONValue.Object(("enabled", false)))));
+        var folder = Path.Combine(JSONFileStore.ApplicationSupport().Directory, "codex");
+        try { Directory.CreateDirectory(folder); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        var start = new Dictionary<string, JSONValue>(StringComparer.Ordinal)
+        {
+            ["cwd"] = folder, ["baseInstructions"] = role.System, ["approvalPolicy"] = "never", ["sandbox"] = "read-only",
+            ["ephemeral"] = true, ["environments"] = [], ["dynamicTools"] = [], ["config"] = config,
+        };
+        if (await Resolve(role.Model) is { } model) start["model"] = model;
+        var answer = await Ask("thread/start", start, cancel: cancel);
+        if (answer["thread"]?["id"]?.StringValue is not { } id) throw new ProviderError.Plain(Say("Codex לא פתח שיחה.", "Codex did not start a conversation."));
+        return new Thread(id, answer["model"]?.StringValue, Generation);
+    }
+
+    /// <summary>Codex lets go of the thread and its pictures.</summary>
+    internal void Drop(Thread thread)
+    {
+        if (thread.Generation != Generation || wire?.IsRunning != true) return;
+        listeners.Remove(thread.Id);
+        _ = LetGo();
+        async Task LetGo()
+        {
+            try { await Ask("thread/unsubscribe", JSONValue.Object(("threadId", thread.Id))); }
+            catch (Exception) { }
+        }
+    }
+}
+
+/// <summary>One conversation with Codex, told in the events <see cref="ClaudeCodeSession"/> reads,
+/// so both brains share the text protocol, the early actions and their tests. Main actor.</summary>
+public sealed class CodexRunner : IClaudeCodeRunner
+{
+    private readonly CodexServer server;
+    private readonly CodexServer.Role role;
+    private string effort;
+    /// <summary>Another model than the thread began with.</summary>
+    private string? switched;
+    private CodexServer.Thread? thread;
+    /// <summary>A stopped turn that Codex is still ending.</summary>
+    private Task? ending;
+    public double SilenceLimit { get; set; } = 300;
+    private Func<string?> soFar = () => null;
+    public void CarryOn(Func<string?> from) => soFar = from;
+
+    public CodexRunner(ProviderConfig config, string system, bool web = false, CodexServer? server = null)
+    {
+        this.server = server ?? CodexServer.Shared;
+        role = new CodexServer.Role(system, config.Model, web);
+        effort = config.Effort;
+    }
+
+    public void Use(string model, string effort)
+    {
+        this.effort = effort;
+        switched = model;
+    }
+
+    /// <summary>For one that nobody closed. (This runs on a thread of its own.)</summary>
+    ~CodexRunner()
+    {
+        if (thread is not { } left) return;
+        var from = server;
+        try { MainActor.Post(() => from.Drop(left)); }
+        catch (Exception) { } // Kite is closing
+    }
+
+    public void Close()
+    {
+        if (thread is not null) server.Drop(thread);
+        thread = null;
+    }
+
+    public Task<IReadOnlyList<JSONValue>> Exchange(string line, CancellationToken cancel = default) => Exchange(line, _ => { }, cancel);
+
+    public async Task<IReadOnlyList<JSONValue>> Exchange(string line, Action<JSONValue> onEvent, CancellationToken cancel = default)
+    {
+        if (ending is not null) await ending;
+        cancel.ThrowIfCancellationRequested();
+        if (this.thread?.Generation != server.Generation) this.thread = null;
+        CodexServer.Thread thread;
+        if (this.thread is { } mine) thread = mine;
+        else
+        {
+            thread = await server.TakeThread(role, cancel);
+            // Codex keeps nothing of these conversations: a new thread is told.
+            line = ClaudeCodeSession.Line(line, soFar());
+        }
+        this.thread = thread;
+
+        var events = Channel.CreateUnbounded<JSONValue>();
+        var feed = events.Writer;
+        server.Listen(thread.Id, e => feed.TryWrite(e));
+        try
+        {
+            var start = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["threadId"] = thread.Id, ["input"] = Input(line) };
+            if (effort.Length > 0) start["effort"] = effort;
+            if (switched is not null)
+            {
+                // "" is the default of Codex, by its name here.
+                var name = await server.Resolve(switched) ?? (await server.Models()).FirstOrDefault(m => m.IsDefault)?.Id;
+                if (name is not null) start["model"] = name;
+            }
+            var begun = server.Request("turn/start", start);
+            // (An answer that says no is the end; one that says yes is told by events.)
+            _ = Refusal();
+            async Task Refusal()
+            {
+                try { await begun; }
+                catch (Exception e) { feed.TryWrite(JSONValue.Object(("method", "refused"), ("message", e.Message))); }
+            }
+
+            var told = new List<JSONValue>();
+            var usage = JSONValue.Object();
+            ProviderError? failure = null;
+            bool done = false, stuck = false;
+            var retries = 0;
+            void Piece(JSONValue e) => onEvent(JSONValue.Object(("type", "stream_event"), ("event", e)));
+            var fromTheStart = JSONValue.Object(("type", "message_start"));
+            Piece(fromTheStart);
+            // (Set again with each event: so many seconds without a word.)
+            using var quiet = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            try
+            {
+                while (!done && failure is null)
+                {
+                    quiet.CancelAfter(TimeSpan.FromSeconds(SilenceLimit));
+                    var e = await events.Reader.ReadAsync(quiet.Token);
+                    JSONValue? p = e["params"], item = p?["item"];
+                    switch (e["method"]?.StringValue)
+                    {
+                        case "item/started":
+                            if (retries > 1) Piece(fromTheStart);
+                            retries = 0;
+                            switch (item?["type"]?.StringValue)
+                            {
+                                case "agentMessage": Piece(JSONValue.Object(("type", "content_block_start"), ("content_block", JSONValue.Object(("type", "text"))))); break;
+                                case "commandExecution" or "fileChange" or "mcpToolCall" or "collabAgentToolCall" or "imageGeneration":
+                                    failure = new ProviderError.Plain(Say("Codex ניסה לפעול בכלי משלו, ו-Kite עצר אותו. אפשר לבקש שוב.", "Codex tried to use a tool of its own, and Kite stopped it. You can ask again."));
+                                    break;
+                            }
+                            break;
+                        case "item/agentMessage/delta":
+                            Piece(JSONValue.Object(("type", "content_block_delta"), ("delta", JSONValue.Object(("text", p?["delta"] ?? "")))));
+                            break;
+                        case "item/completed" when (item?["type"]?.StringValue == "agentMessage"):
+                            told.Add(JSONValue.Object(("type", "text"), ("text", item["text"] ?? "")));
+                            break;
+                        case "thread/tokenUsage/updated":
+                            var u = p?["tokenUsage"]?["last"];
+                            var cached = u?["cachedInputTokens"]?.IntValue ?? 0;
+                            usage = JSONValue.Object(("input_tokens", Math.Max(0, (u?["inputTokens"]?.IntValue ?? 0) - cached)),
+                                ("output_tokens", u?["outputTokens"] ?? 0), ("cache_read_input_tokens", cached));
+                            break;
+                        case "error" when BadKey(p?["error"]):
+                            // Codex would try the same key for most of a minute.
+                            failure = BrainKey.Refused(ProviderKind.Codex);
+                            break;
+                        case "error" when (p?["willRetry"]?.BoolValue == true):
+                            // The answer is written again from its start: what was
+                            // already carried out must not run a second time.
+                            Piece(fromTheStart);
+                            retries++;
+                            onEvent(JSONValue.Object(("type", "system"), ("subtype", "api_retry"), ("attempt", retries)));
+                            break;
+                        case "turn/completed":
+                            done = true;
+                            if (p?["turn"]?["status"]?.StringValue == "failed") failure = Explained(p["turn"]?["error"]);
+                            break;
+                        case "refused": failure = new ProviderError.BadResponse(e["message"]?.StringValue ?? "Codex"); break;
+                        case "closed":
+                            failure = CodexServer.Stopped;
+                            done = true;
+                            break;
+                    }
+                    if (cancel.IsCancellationRequested) break;
+                }
+            }
+            catch (OperationCanceledException) { stuck = !cancel.IsCancellationRequested; }
+
+            if (!done) ending = Interrupt();
+            async Task Interrupt()
+            {
+                try
+                {
+                    if ((await begun)["turn"]?["id"]?.StringValue is not { } id) return;
+                    await server.Request("turn/interrupt", JSONValue.Object(("threadId", thread.Id), ("turnId", id)));
+                }
+                catch (Exception) { }
+            }
+            cancel.ThrowIfCancellationRequested();
+            if (stuck) throw new ProviderError.Silent(BrainStuck.Minutes(SilenceLimit));
+            if (failure is not null) throw failure;
+            var message = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["content"] = told };
+            if (thread.Model is { } model) message["model"] = model;
+            return [JSONValue.Object(("type", "assistant"), ("message", message)), JSONValue.Object(("type", "result"), ("subtype", "success"), ("usage", usage))];
+        }
+        finally { server.Listen(thread.Id, null); }
+    }
+
+    /// <summary>The same message, in Codex's words. Pictures go in full size: the
+    /// coordinates that come back are pixels in them.</summary>
+    internal static List<JSONValue> Input(string line)
+    {
+        var parts = new List<JSONValue>();
+        foreach (var part in JSONValue.Parse(line)["message"]?["content"]?.ArrayValue ?? [])
+        {
+            if (part["text"]?.StringValue is { } text) parts.Add(JSONValue.Object(("type", "text"), ("text", text), ("text_elements", new List<JSONValue>())));
+            else if (part["source"] is { } source && source["data"]?.StringValue is { } data)
+                parts.Add(JSONValue.Object(("type", "image"), ("detail", "original"), ("url", $"data:{source["media_type"]?.StringValue ?? "image/png"};base64,{data}")));
+        }
+        return parts;
+    }
+
+    /// <summary>The key was refused (401), wherever Codex says so.</summary>
+    internal static bool BadKey(JSONValue? error)
+    {
+        var info = error?["codexErrorInfo"];
+        if (info?.StringValue == "unauthorized") return true;
+        return info?.ObjectValue?.Values.Any(v => v["httpStatusCode"]?.IntValue == 401) == true;
+    }
+
+    /// <summary>What went wrong, for the person.</summary>
+    internal static ProviderError Explained(JSONValue? error)
+    {
+        var message = error?["message"]?.StringValue ?? Say("שגיאה", "error");
+        if (BadKey(error)) return BrainKey.Refused(ProviderKind.Codex);
+        if (message.Has("exceeded your current quota") || message.Has("insufficient_quota")) return BrainKey.Empty(ProviderKind.Codex);
+        return error?["codexErrorInfo"]?.StringValue switch
+        {
+            "usageLimitExceeded" or "sessionBudgetExceeded" => BrainKey.Empty(ProviderKind.Codex),
+            "modelNotFound" => new ProviderError.Plain(Say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מתקדם › מוח.", "This model is not available in your account. Choose another in Settings › Advanced › Brain.")),
+            "rateLimitExceeded" or "serverOverloaded" => new ProviderError.Plain(Say("Codex עמוס כרגע. אפשר לנסות שוב עוד רגע.", "Codex is busy right now. Try again in a moment.")),
+            _ => new ProviderError.BadResponse($"Codex: {message}"),
+        };
+    }
+}
+
+/// <summary>The real process.</summary>
+internal sealed class CodexProcess : ICodexWire
+{
+    private readonly ClaudeProcessBox box;
+    public ChannelReader<string> Lines { get; }
+
+    public CodexProcess(bool web = false)
+    {
+        if (CodexServer.FindExecutable() is not { } executable)
+            throw new ProviderError.Plain(Say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Codex is not on this PC. Install it, or choose another brain, in Settings › Advanced › Brain."));
+        var data = JSONFileStore.ApplicationSupport().Directory;
+        List<string> flags = CodexServer.Arguments(web);
+        if (BrainKey.StandIn is { } standIn) flags.AddRange(["-c", $"openai_base_url=\"{standIn}/v1\""]);
+        (box, Lines) = ClaudeCodeProcess.Spawn(executable, flags, Path.Combine(data, "codex"), ChildEnvironment(BrainProgram.OwnEnvironment(), Path.Combine(data, "codex-home")), "codex-stderr.log");
+    }
+
+    /// <summary>Nothing of the person's own Codex, or of a Claude Code session Kite was started from.</summary>
+    internal static Dictionary<string, string> ChildEnvironment(IReadOnlyDictionary<string, string> from, string home, bool? onWindows = null)
+    {
+        var windows = onWindows ?? OperatingSystem.IsWindows();
+        var compare = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        string[] others = ["CODEX_", "OPENAI_", "CLAUDE", "ANTHROPIC_"];
+        var own = from.Where(v => !others.Any(o => v.Key.StartsWith(o, compare))).ToDictionary(StringComparer.Ordinal);
+        // (Codex does not start in a folder that is not there.)
+        Directory.CreateDirectory(home);
+        own["CODEX_HOME"] = home;
+        return ClaudeCodeProcess.WithPath(own, onWindows: windows);
+    }
+
+    public bool IsRunning => box.IsRunning;
+    public void Write(string line) => box.Send(line);
+    public void Stop() => box.Terminate();
+}

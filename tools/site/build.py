@@ -20,7 +20,7 @@ site = root / "site"
 repo = "https://github.com/rotem221/kite-notch"
 address = "https://kite.dadon.app/"  # the public address of the site: the only place to change it
 
-windows_ready = False  # True once the releases have a Kite-Setup.exe and its code is in this repository
+windows_ready = False  # True once people should download Kite-Setup.exe (the releases have it): after it was tried on a PC
 
 tests = sum(len(re.findall(r"@Test\b", f.read_text(encoding="utf8"), re.M)) for f in (root / "Tests").rglob("*.swift"))
 lines = sum(len(f.read_text(encoding="utf8").splitlines()) for f in (root / "Sources").rglob("*.swift")) // 1000 * 1000
@@ -68,7 +68,7 @@ en = dict(
     brain_h="Works with your Anthropic API key", brain_p="Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? It works the same way with a key from OpenAI.",
     keys=[("Make a key", "On <a href=\"https://platform.claude.com/settings/keys\">Anthropic’s site</a> or <a href=\"https://platform.openai.com/api-keys\">OpenAI’s</a>. Set a spending limit there too."), ("Paste it into Kite", "It is kept in [[your Mac’s Keychain|Windows Credential Manager]], and goes only to the company that gave it."), ("Pay for what you use", "Directly to them. Nothing to Kite.")],
     brain_p2="It speaks English and Hebrew, and starts in the language of your [[Mac|PC]].", brain_alt="Kite’s first-run screen, with a choice between Claude and Codex",
-    src_h="<span>Read it.</span> <span>Change it.</span> <span>Share it.</span>", src_p="Kite started as one person’s tool for their own Mac. [[It may be useful on yours too. All of it is here|" + ("It now runs on Windows too, and all of it is here" if windows_ready else "The Windows code will join it here when that version is out. The rest is here already") + "]]: the interface, the safety rules, the tests, even the code that drew the film above.",
+    src_h="<span>Read it.</span> <span>Change it.</span> <span>Share it.</span>", src_p="Kite started as one person’s tool for their own Mac. [[It may be useful on yours too. All of it is here|" + "It now runs on Windows too, and all of it is here" + "]]: the interface, the safety rules, the tests, even the code that drew the film above.",
     stats=[(f"{lines:,}+", "lines of Swift"), (f"{tests}", "automatic tests"), ("0", "outside libraries"), ("GPL-3.0", "share your version, share its code")],
     copy="Copy", copied="Copied", link_arch="Read the architecture", link_help="Help build it", link_guide="The full guide",
     faq_h="Good to know",
@@ -123,7 +123,7 @@ he = dict(
     brain_h="עובד עם מפתח API של Anthropic", brain_p="‏Kite חושב עם Claude, דרך מפתח API שיוצרים אצל Anthropic. מעדיפים Codex? זה עובד אותו דבר, עם מפתח של OpenAI.",
     keys=[("יוצרים מפתח", "ב<a href=\"https://platform.claude.com/settings/keys\">אתר של Anthropic</a> או ב<a href=\"https://platform.openai.com/api-keys\">אתר של OpenAI</a>. כדאי לקבוע שם גם מגבלת הוצאה."), ("מדביקים ב־Kite", "הוא נשמר [[ב־Keychain של המק|ב״מנהל האישורים״ של Windows]], ונשלח רק לחברה שנתנה אותו."), ("משלמים לפי שימוש", "ישירות להם. ל־Kite לא משלמים כלום.")],
     brain_p2="הוא מדבר עברית ואנגלית, ומתחיל בשפה של [[המק|המחשב]].", brain_alt="מסך ההפעלה הראשונה של Kite, עם בחירה בין Claude ל־Codex",
-    src_h="<span>לקרוא.</span> <span>לשנות.</span> <span>לשתף.</span>", src_p="‏Kite התחיל ככלי אישי של אדם אחד, ואולי יועיל גם לך. [[הכול כאן|" + ("הוא עובד עכשיו גם ב־Windows, והכול כאן" if windows_ready else "הקוד של Windows יצטרף לכאן כשהגרסה תצא. כל השאר כבר כאן") + "]]: הממשק, כללי הבטיחות, הבדיקות, ואפילו הקוד שצייר את הסרטון למעלה.",
+    src_h="<span>לקרוא.</span> <span>לשנות.</span> <span>לשתף.</span>", src_p="‏Kite התחיל ככלי אישי של אדם אחד, ואולי יועיל גם לך. [[הכול כאן|" + "הוא עובד עכשיו גם ב־Windows, והכול כאן" + "]]: הממשק, כללי הבטיחות, הבדיקות, ואפילו הקוד שצייר את הסרטון למעלה.",
     stats=[(f"{lines:,}+", "שורות Swift"), (f"{tests}", "בדיקות אוטומטיות"), ("0", "ספריות חיצוניות"), ("GPL-3.0", "משתפים גרסה, משתפים את הקוד שלה")],
     copy="העתקה", copied="הועתק", link_arch="הארכיטקטורה", link_help="לעזור לבנות", link_guide="המדריך המלא",
     faq_h="כדאי לדעת",

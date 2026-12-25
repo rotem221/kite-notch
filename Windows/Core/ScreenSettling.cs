@@ -1,0 +1,55 @@
+namespace Kite.Core;
+
+/// <summary>When the screen is ready for the next step. Pure, so it can be tested; the
+/// app feeds it the time of the last change it saw.</summary>
+public static class ScreenSettling
+{
+    /// <summary>After an action at <paramref name="start"/>: null means keep watching, true that the
+    /// screen changed and is still again, false that nothing changed.</summary>
+    public static bool? Settled(DateTime now, DateTime start, DateTime lastChange, double quiet, double idle, double maximum)
+    {
+        var changed = lastChange > start;
+        if (changed && (now - lastChange).TotalSeconds >= quiet) return true;
+        if (!changed && (now - start).TotalSeconds >= idle) return false;
+        if ((now - start).TotalSeconds >= maximum) return changed;
+        return null;
+    }
+
+    /// <summary>From when a wait counts the stillness. A short wait right after an
+    /// action goes on from that action (Kite has watched the screen since), and
+    /// does not begin the half second again. A longer one is for something that
+    /// loads and may not have begun, and one after a look is for what was seen:
+    /// both count from now.</summary>
+    public static DateTime WaitCounts(DateTime from, double maximum, DateTime? actionAt, DateTime? watchedUntil) =>
+        maximum <= 1 && actionAt is { } action && watchedUntil is { } until && (from - until).TotalSeconds < 0.15 ? action : from;
+
+    /// <summary>Copy and select all.</summary>
+    private static bool ChangesNothing(KeyCombo combo, string name) => combo.Modifiers == Modifiers.Control && name is "a" or "c";
+
+    /// <summary>Along with a talk the hands do not linger: the brain looks every few
+    /// blocks, not after each step. What opens something (a click, Return, a
+    /// shortcut) still gets a moment, so that the next step does not come before it.</summary>
+    public static (double Quiet, double Idle) Brief(ComputerAction after)
+    {
+        switch (after)
+        {
+            case ComputerAction.Type: return (0.05, 0.08);
+            case ComputerAction.Drag or ComputerAction.Scroll: return (0.06, 0.12);
+            case ComputerAction.Key { Combo: var combo }:
+                var name = combo.CanonicalName?.Lower() ?? "";
+                var opens = combo.Modifiers != Modifiers.None && !ChangesNothing(combo, name) || name is "return" or "enter" or "space" or "tab";
+                return opens ? (0.1, 0.18) : (0.05, 0.08);
+            default: return (0.1, 0.18);
+        }
+    }
+
+    /// <summary>How long to wait for a change that may never come. Keys that mostly
+    /// change nothing (copy, select all, escape, arrows) get less.</summary>
+    public static double Idle(ComputerAction after)
+    {
+        if (after is not ComputerAction.Key { Combo: var combo }) return 0.6;
+        var name = combo.CanonicalName?.Lower() ?? "";
+        if (combo.Modifiers == Modifiers.None) return name is "escape" or "left" or "right" or "up" or "down" ? 0.35 : 0.6;
+        return ChangesNothing(combo, name) ? 0.35 : 0.6;
+    }
+}

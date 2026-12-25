@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure logic, no Windows calls: it runs and is tested on any computer. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Kite.Core</RootNamespace>
+    <AssemblyName>Kite.Core</AssemblyName>
+    <!-- The folder it was built in holds a person's name: it is not written into the program. -->
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..').Replace('=', '==').Replace(',', ',,'))=/kite</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kite.Tests" />
+    <InternalsVisibleTo Include="Kite" />
+  </ItemGroup>
+</Project>

@@ -132,6 +132,8 @@ cd kite-notch
 
 בפתיחה הראשונה בוחרים מוח, Claude או Codex, ומאשרים הרשאות. צריך מפתח API משלך: של [Anthropic](https://platform.claude.com/settings/keys) בשביל Claude, או של [OpenAI](https://platform.openai.com/api-keys) בשביל Codex. משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kite עצמו לא עולה כלום. המפתח נשמר ב-Keychain של המק. Kite מדבר עברית ואנגלית: השפה נקבעת לפי המק, ואפשר להחליף אותה במסך הראשון ובהגדרות.
 
+**ב־Windows:** הגרסה ל־Windows 10 ו־11 נמצאת בתיקייה [Windows](Windows/README.he.md). היא עדיין בבדיקות על מחשבים אמיתיים.
+
 ## עוד לקרוא
 
 - [המדריך המלא](docs/DETAILS.md): שימוש, בטיחות, בדיקות ומגבלות

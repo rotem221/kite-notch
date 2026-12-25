@@ -126,6 +126,8 @@ cd kite-notch
 
 On the first run you choose a brain, Claude or Codex, and give permissions. You need an API key of your own, from [Anthropic](https://platform.claude.com/settings/keys) for Claude or from [OpenAI](https://platform.openai.com/api-keys) for Codex. You pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key stays in your Mac's Keychain. Kite speaks English and Hebrew: it starts in the Mac's language, and you can change that on the first screen and in Settings.
 
+**On Windows:** the version for Windows 10 and 11 is in [Windows](Windows/README.md). It is still being tested on real PCs.
+
 ## More to read
 
 - [The full guide](docs/DETAILS.en.md): use, safety, tests and limits

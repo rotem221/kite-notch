@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Core/Kite.Core.csproj" />
+  <Project Path="Tests/Kite.Tests.csproj" />
+  <Project Path="App/Kite.App.csproj" />
+</Solution>

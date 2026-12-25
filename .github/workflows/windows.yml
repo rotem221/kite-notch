@@ -1,0 +1,93 @@
+# Builds Kite for Windows on a real Windows, runs its tests, opens it and walks
+# through it. No real key and no account: nothing here talks to a real brain.
+# Started by hand. With the name of a release, the installer is put there too.
+name: Windows
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "The release that gets Kite-Setup.exe, for example v1.0.0. Empty: only a check."
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: windows
+defaults:
+  run:
+    working-directory: Windows
+    shell: powershell
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.4xx
+      - name: The tests, and the program that people get
+        run: |
+          & tools\build.ps1 -Only win-x64
+          exit $LASTEXITCODE
+      - name: Program for pictures
+        run: |
+          dotnet publish App\Kite.App.csproj -c Release -r win-x64 --self-contained true --artifacts-path out\build\hooks -o out\hooks -p:DebugType=none -p:KiteTestHooks=true -v q
+          exit $LASTEXITCODE
+      # (Its real program, with a made-up key, against a made-up brain on this PC.)
+      - name: Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Open it and walk through it
+        timeout-minutes: 12
+        run: |
+          & tools\look.ps1 -Program (Resolve-Path out\Kite\win-x64\Kite.exe).Path -Hooks (Resolve-Path out\hooks\Kite.exe).Path -Out out\look -Setup (Resolve-Path out\Kite\Kite-Setup.exe).Path
+          exit $LASTEXITCODE
+  installer:
+    needs: check
+    if: inputs.release != ''
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.4xx
+      - name: Build for x64 and Arm
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          & tools\build.ps1 -SkipTests -p:"KiteRepository=$env:REPO,KiteSite=kite.dadon.app"
+          exit $LASTEXITCODE
+      - name: Install it, and remove it
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          $setup = Get-Item out\Kite\Kite-Setup.exe
+          Write-Host "$($setup.Length) bytes, SHA-256 $((Get-FileHash $setup).Hash)"
+          $home1 = "$env:LOCALAPPDATA\Programs\Kite"
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
+          $version = (Get-Item "$home1\Kite.exe").VersionInfo.ProductVersion -replace '\+.*'
+          Write-Host "installed $version"
+          if ("v$version" -ne $env:RELEASE) { throw "this is $version, and the release is $env:RELEASE" }
+          Get-Process Kite -ErrorAction SilentlyContinue | Stop-Process -Force
+          $p = Start-Process "$home1\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          Start-Sleep 5
+          if (Test-Path "$home1\Kite.exe") { throw 'it was not removed' }
+          Write-Host 'removed'
+      - name: Put it in the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          gh release upload $env:RELEASE out\Kite\Kite-Setup.exe -R $env:REPO --clobber
+          exit $LASTEXITCODE

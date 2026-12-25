@@ -1,0 +1,101 @@
+namespace Kite.Tests;
+
+/// <summary>Every tool of Kite with each brain, on your API keys and without touching
+/// the screen: a request that calls for the tool, and the call that comes back.
+/// The quick tier answers, the lightest model a request can get.
+///   KITE_LIVE=1 dotnet run --project Windows/Tests -- LiveToolbox</summary>
+[Live]
+public sealed class LiveToolboxTests
+{
+    private static readonly (string Ask, string[] Tools)[] Requests =
+    [
+        ("תלחץ על ביטול", ["left_click"]),
+        ("Click Save", ["left_click"]),
+        ("תלחץ לחיצה ימנית על שמירה", ["right_click"]),
+        ("תגלול למטה בחלון", ["scroll"]),
+        ("תגרור את כפתור ביטול לפינה השמאלית העליונה", ["left_click_drag", "left_mouse_down"]),
+        ("תקליד: שלום לכולם", ["type"]),
+        ("תלחץ ctrl+f", ["key"]),
+        ("תעשה זום על הכפתורים ותבדוק מה כתוב בהם", ["zoom"]),
+        ("תפתח את Edge", [KiteTools.OpenApp]),
+        ("Quit the Notepad app", [KiteTools.QuitApp]),
+        ("תיכנס לאתר example.com", [KiteTools.OpenURL]),
+        ("תחקור באינטרנט איזה עציץ מתאים לחדר חשוך", [KiteTools.Research]),
+        ("תבחר בתפריט View את Status bar", [KiteTools.ChooseMenu]),
+        ("תסמן לי בחץ איפה כפתור השמירה", [KiteTools.Annotate]),
+        ("Draw me a small red apple", [KiteTools.Draw]),
+        ("תשמור לי על שולחן העבודה את הציור של החתול שציירת קודם", [KiteTools.SaveDrawing]),
+        ("Save the drawing you just made", [KiteTools.SaveDrawing]),
+        ("תציג לי כרטיס עם רשימת קניות: חלב, לחם, ביצים", [KiteTools.ShowCard]),
+        ("תזכור שאני שותה קפה בלי סוכר", [KiteTools.Remember]),
+        ("Remember that my standing meeting is on Tuesday", [KiteTools.Remember]),
+        ("תשנה את הבועות שלך ללבן", [KiteTools.SetBubbleStyle]),
+        ("תסתכל במצלמה ותגיד מה אני מחזיק", [KiteTools.LookCamera]),
+        ("תעתיק ללוח את התמונה של אזור הכפתורים", [KiteTools.CopyScreenArea]),
+        ("כמה סוללה נשארה במחשב?", [KiteTools.PCInfo]),
+        ("תעבור למסך השני", [KiteTools.SwitchDisplay, KiteTools.ListDisplays]),
+    ];
+
+    private static readonly DisplayInfo Display = new(1, "Built-in", new CGRect(0, 0, 1440, 900), scaleFactor: 1, isMain: true);
+    private static readonly DisplayInfo Second = new(2, "Second", new CGRect(1440, 0, 1440, 900), scaleFactor: 1);
+    private static readonly ScreenshotGeometry Geometry = new(Display, 1440, 900);
+    private static ImagePayload Shot() => DrawnWindow.Of(1440, 900, new CGRect(1040, 742, 96, 30));
+
+    private static ProviderConfig Config(ProviderKind kind)
+    {
+        var choice = RequestTier.Quick.Choice(ProviderConfig.Defaults(kind));
+        return new ProviderConfig(kind, choice.Model, choice.Effort);
+    }
+
+    [Test] public async Task EveryTool()
+    {
+        // KITE_ENGLISH=1: as Kite runs for a person who works in English.
+        if (Environment.GetEnvironmentVariable("KITE_ENGLISH") == "1") Languages.Current = AppLanguage.English;
+        var shot = Shot();
+        var system = SystemPrompt.Build(contextNotes: [], displays: [Display, Second], activeIndex: 0);
+        foreach (var kind in Enum.GetValues<ProviderKind>())
+        {
+            async Task<string?> Ask(int i)
+            {
+                var (ask, tools) = Requests[i];
+                var session = SessionFactory.Make(Config(kind), system, KiteTools.All);
+                try
+                {
+                    var turn = await session.Send(new TurnInput(userText: [SystemPrompt.TaskMessage(ask, Geometry)], images: [shot]));
+                    return turn.ToolCalls.Any(c => tools.Contains(c.Name)) ? null : $"{ask} -> [{turn.ToolCalls.Select(c => c.Name).Joined(", ")}] {turn.Text.Joined(" ")}";
+                }
+                catch (Exception e) { return $"{ask} -> {e.Message}"; }
+                finally { (session as IDisposable)?.Dispose(); }
+            }
+            // Five at a time.
+            var queues = Enumerable.Range(0, 5).Select(async q =>
+            {
+                var problems = new List<string>();
+                for (var i = q; i < Requests.Length; i += 5) if (await Ask(i) is { } problem) problems.Add(problem);
+                return problems;
+            }).ToList();
+            var wrong = (await Task.WhenAll(queues)).SelectMany(p => p).ToList();
+            Console.WriteLine($"LIVE {kind} {(Requests.Length - wrong.Count).Plain()} of {Requests.Length.Plain()}");
+            foreach (var w in wrong) Console.WriteLine($"LIVE {kind} other: {w}");
+            Expect(wrong.Count <= 2, kind.ToString());
+        }
+    }
+
+    /// <summary>With Kite in English the answers come in English. (The window in the picture is in Hebrew: a question about it may quote it.)</summary>
+    [Test] public async Task AnswersInEnglish()
+    {
+        Languages.Current = AppLanguage.English;
+        var system = SystemPrompt.Build(contextNotes: [], displays: [Display], activeIndex: 0);
+        var shot = Shot();
+        foreach (var kind in Enum.GetValues<ProviderKind>())
+            foreach (var ask in new[] { "How many days are there in a leap year?", "Give me three short tips for a tidy desk" })
+            {
+                var session = SessionFactory.Make(Config(kind), system, KiteTools.All);
+                var turn = await session.Send(new TurnInput(userText: [SystemPrompt.TaskMessage(ask, Geometry)], images: [shot]));
+                var shown = turn.Text.Joined(" ") + turn.ToolCalls.Select(c => $"{c.Name} {c.Input.EncodedString()}").Joined();
+                Console.WriteLine($"LIVE {kind} says: {shown.First(400)}");
+                Expect(!shown.HasHebrew(), $"{kind}: {ask}");
+                (session as IDisposable)?.Dispose();
+            }
+    }
+}

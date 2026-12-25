@@ -25,6 +25,9 @@ if [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plis
   sed -i '' -E "/CFBundleShortVersionString/s/<string>[^<]*</<string>$version</" Info.plist.in
   sed -i '' -E "s/^גרסה [0-9.]+ ·/גרסה $version ·/" README.he.md
   sed -i '' -E "s/^Version [0-9.]+ ·/Version $version ·/" README.md
+  sed -i '' -E "s/<Version>[0-9.]+</<Version>$version</" Windows/Directory.Build.props
+  sed -i '' -E "s/^Version [0-9.]+ ·/Version $version ·/" Windows/README.md
+  sed -i '' -E "s/^גרסה [0-9.]+ ·/גרסה $version ·/" Windows/README.he.md
   git commit -qam "Kite $version"
 fi
 tools/release.sh --notarize
@@ -43,4 +46,6 @@ for file in "$out/Kite.dmg#קובץ התקנה · Installer: Kite $version" "$ou
   done
 done
 gh release edit "v$version" -R "$repo" --draft=false --latest > /dev/null
+# Kite-Setup.exe is built on a Windows at GitHub and joins the release in about half an hour.
+gh workflow run windows.yml -R "$repo" -f release="v$version"
 echo "published $version"

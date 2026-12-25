@@ -1,0 +1,84 @@
+# What was checked, and what was not
+
+Kite for Windows was written and built on a Mac. It was then run on a real Windows, a rented computer at GitHub, by a check that takes pictures. **No person has used it on their own PC yet.** So this page keeps apart what was run and seen to work, and what was not.
+
+## Run on Windows, and works
+
+On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x 1080 at 100%, without a microphone or a sound card. `tools/look.ps1` does it, and `.github/workflows/windows.yml` runs it. The answers came from a **made-up brain**: the real Claude Code for Windows, with a made-up key and written replies.
+
+| What | How it went |
+|---|---|
+| The tests | All that can run without a real brain pass there |
+| A whole task | "Write hello": Kite opened Notepad and wrote a line in English and in Hebrew, and the check read it back from Notepad |
+| A command in the terminal | Asked first. "Deny": it did not run. "Approve": it ran |
+| Stopping | Esc twice stopped a task in the middle |
+| Another place | The capsule was dragged by the mouse in the middle of a task, stayed there with its message, and the place was kept. At the top the approval hangs under the capsule, and in the top left corner it works as well |
+| The first run | Every page opens, in Hebrew and in English, and nothing is cut |
+| The settings | The first page, in Hebrew, in English, and in dark |
+| Writing | Ctrl+Alt+K opens the line, and it has the keyboard; Esc closes it |
+| Not in pictures | A picture taken by another program does not show Kite's windows |
+| Reading a window | The controls of Notepad and of the taskbar were read by name |
+| Speech | The files came down and opened in both languages, and a recording of an English computer voice was understood, though not word for word: "open the calculator and write hello world" came out as "Opened the calculator and right hello world" |
+| Building | `tools/build.ps1` makes the program and the installer |
+| The installer | It installs for one person, puts Kite in the Start menu, installs over a Kite that runs, and is removed quietly; what Kite remembers stays |
+
+## Run on a Mac, and works
+
+| What | How |
+|---|---|
+| The core: the work loop, the approval rules, who Kite is spoken to, memory, cards, drawings, "tell me when", "watch how I do it", the place of the capsule | Its own tests, with made-up screens and a made-up brain: every Mac test that has a meaning on Windows, and more. They run with `dotnet run --project Tests` |
+| The way to Claude and to Codex with an API key | The real Claude Code and the real Codex, on a Mac, against a made-up server with a made-up key: answers, pictures, a second question in the same conversation, the web tools, a wrong key |
+| Whole requests with the real Claude | On a Mac, with drawn screens and made-up programs, through Claude Code: 24 of 25 tools chosen right (the other one asked first), 36 of 36 right on who is spoken to, three talks drawn while they were said, selected text, "tell me when", "watch how I do it", the guide, a search on the web. Drawing along came late at times: half of the labels of one talk were more than 14 seconds after the word |
+| Speech into text, in Hebrew and in English | The real speech files, on a Mac, with recordings of a computer voice given as a live microphone: also quiet sound, a change of microphone in the middle, and the download of the files from a local server |
+| The calls to Windows | The 167 Windows functions in the finished program were compared with Microsoft's own description of Windows: the names, the number and size of what is given and returned, and the structures. 158 are the same; the other 9 were looked at one by one and are right (for example a function that Microsoft lists under a newer name of the same file). This says the calls are written correctly, not that they do what Kite needs |
+| How the first run fits its window | The heights of the pages were worked out from the font's own measures. Two were too tall and are fixed |
+| The program itself | Compiles without errors or warnings, and a folder for x64 and for arm64 comes out. |
+
+## Not checked at all
+
+- **A real microphone, and a person's voice.** Nothing was heard live on Windows. With the computer voice, on the Mac, "כרום" was heard as "חירום" and "קייט" sometimes as "קיץ"; Kite takes both into account, but that was not tried in a conversation.
+- **A real API key,** with a real task, from beginning to end; and the real Codex, which has answered only a made-up server.
+- **A mouse click of Kite's in another program,** browsers, closing programs, reading the selected text, "tell me when" and "watch how I do it" in real programs.
+- **Sounds, the camera, the panel with the history, the drawings and the pen, and the other pages of the settings.**
+- **The update,** and the wizard of the installer as a person sees it.
+- **Windows 10 and Windows 11 themselves,** a PC with arm64, text at another size than 100%, and more than one display.
+- **Speed on a PC,** and most of all on a weak one.
+
+A first round of corrections on the PC is to be expected.
+
+## The first hour on a PC, in this order
+
+Each step needs the ones before it. When one fails, stop there: the log (`%APPDATA%\Kite\voice.log`) and what the build wrote say why.
+
+1. **Build:** `tools\build.ps1 -Only win-x64`. The tests pass, and there is `out\Kite\win-x64\Kite.exe`.
+2. **Open it.** The three pages, then the brain, the key and the microphone. The kite is by the clock.
+3. **Write a request:** click the kite, "open Notepad and write hello". The capsule comes up at the bottom, Notepad opens, the words are there, and the capsule goes.
+4. **Say one,** in Hebrew and in English. "Listening" shows from the first word.
+5. **Stop it in the middle:** Esc twice, the button, and the word "stop". The mouse and the keyboard are yours at once, and no key stays pressed.
+6. **An approval:** ask for a message to yourself in a mail or chat program. It asks once before it works there and once before it sends. Say no: nothing was sent.
+7. **The terminal:** ask it to run `dir`. It asks for the command itself.
+8. **Protection:** ask for Windows Settings, Privacy & security, and to turn a switch. It asks. When Windows asks for an administrator, Kite does not touch that window.
+9. **A password field:** open any sign-in page while Kite works. It takes no picture of the password and does not type there.
+10. **Two displays with different scaling,** if there are: clicks land in the right place on both.
+11. **A program in full screen:** the capsule stays away unless you turn to Kite.
+12. **The abilities of 1.0.0:** select text and ask to shorten it; "tell me when the download ends"; "watch how I do it"; work while you talk; draw something.
+13. **Speech files:** Settings, Remove while Kite listens, and download them again.
+14. **The installer:** the full `tools\build.ps1`, then `Kite-Setup.exe`, then an install over it, then the removal (your memory stays unless you say so).
+
+## Look closer at these
+
+The code was read once more only for faults of a first run, and the 25 that were found are fixed. These could not be settled by reading:
+
+- **The keyboard stays where you were:** with the caret in Notepad, click the capsule's buttons, the arrows of the guide and a card. Only a click on the writing line may take it.
+- **Not in pictures:** a Win+Shift+S picture shows no capsule, card or hint.
+- **Another place for Kite:** Settings, "Place on the screen", each of the six; the message hangs under it at the top. Drag it by its middle, also on a second display with another scaling: it follows the hand, stays where it was let go, and is there after a restart. A plain click still opens the line, and its buttons still work.
+- **Dragging** a card or the guide while Notepad is in front: does it move with the mouse, or only when it is let go?
+- **Text at 125% and 150%:** no word is cut in long answers and in cards of one line.
+- **Two displays at 100% and 150%:** the panel, a card and Kite's pointer keep their size when they move between them. The settings window may be too tall on the larger one.
+- **High contrast:** the chosen item in a list can be read.
+- **A password field in a browser that was just opened:** listen, and click one. Kite says so within a second.
+- **A question of an administrator, and a locked screen, in the middle of a task:** the task waits and goes on afterwards, and no Ctrl or Shift stays pressed.
+- **The clipboard:** copy a picture, let Kite type several lines into Notepad, wait two seconds and paste. It is your picture.
+- **No yellow frame** around the screen during a task (Windows 11).
+- **The icon by the clock:** Enter on it opens the writing line once, and does not close it again.
+- **A display added in the middle of a task:** Kite may say it is gone; it has to go on.

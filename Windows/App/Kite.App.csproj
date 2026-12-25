@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <!-- Windows 10 2004: the first that can leave a window out of captures. -->
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>Kite.App</RootNamespace>
+    <AssemblyName>Kite</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/Kite.ico</ApplicationIcon>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- The folder it was built in holds a person's name: it is not written into the program. -->
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..').Replace('=', '==').Replace(',', ',,'))=/kite</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Kite.Core.csproj" />
+    <Resource Include="Assets/**" />
+    <AssemblyMetadata Include="KiteRepository" Value="$(KiteRepository)" />
+    <AssemblyMetadata Include="KiteSite" Value="$(KiteSite)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Speech recognition on the PC itself (Apache-2.0). -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+  </ItemGroup>
+</Project>
