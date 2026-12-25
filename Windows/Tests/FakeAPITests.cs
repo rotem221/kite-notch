@@ -73,4 +73,58 @@ public sealed class FakeAPITests
                 (session as IDisposable)?.Dispose();
             });
     }
+
+    // MARK: On a ChatGPT plan
+
+    /// <summary>A plan that is signed in, with this token, without any sign-in.</summary>
+    private static CodexServer Server(string token, bool web = false)
+    {
+        BrainKey.StandIn = Address;
+        var kept = new ChatGPTPlan.Record { Client = "oaiapp_made_up", Access = token, Refresh = "refresh", Ends = DateTime.UtcNow.AddHours(1), Wanted = true }.Text();
+        // Models are asked of the pretend server; the sign-in itself is not there.
+        var plan = new ChatGPTPlan(r => r.RequestUri?.Host == "127.0.0.1" ? QuietWeb.Send(r) : throw new HttpRequestException("no sign-in here"), () => kept, _ => true);
+        // (A key is there too: it must not be used.)
+        return new CodexServer(pass => new CodexProcess(web, pass), () => "sk-ant-another", () => plan);
+    }
+
+    /// <summary>The real Codex keeps to what OpenAI allows on a plan.</summary>
+    [Test] public async Task AConversationOnThePlan()
+    {
+        CodexServer s = Server("chatgpt-plan-made-up"), w = Server("chatgpt-plan-made-up", web: true);
+        try
+        {
+            Same(await s.Status(), BrainStatus.Ready);
+            Same((await s.Models()).Select(m => m.Id), ["gpt-6.2-sol", "gpt-6.1-terra"]);
+            using var session = new ClaudeCodeSession(ProviderConfig.CodexDefault, [], new CodexRunner(ProviderConfig.CodexDefault, "KITE-SYSTEM", server: s), brand: "Codex");
+            var first = (await session.Send(new TurnInput(userText: ["Hello"], images: [new ImagePayload(Picture, "image/png", 1, 1)]))).Text.Joined();
+            Console.WriteLine($"FAKE plan {first}");
+            Expect(first.Has("pictures=1") && first.Has("system=True") && first.Has("model=gpt-6.2-sol") && !first.Has("web search"), first);
+            session.Use(CodexServer.QuickModel, "low");
+            var second = (await session.Send(new TurnInput(userText: ["More"]))).Text.Joined();
+            Expect(second.Has("terra") && second.Has("turns=3") && !second.Has("web search"), second);
+            var read = await new CodexRunner(ProviderConfig.CodexDefault, "S", web: true, server: w).Exchange(ClaudeCodeSession.TextLine("Q"));
+            Expect(string.Concat(read.Select(r => r.EncodedString())).Has("web search"));
+            using var client = new HttpClient();
+            var log = await client.GetStringAsync(new Uri(Address + "/log"));
+            Expect(log.Has("PLAN as Kite") && !log.Has("NOT FOR A PLAN") && !log.Has("ANOTHER"), log);
+        }
+        finally { s.Stop(); w.Stop(); BrainKey.StandIn = null; }
+    }
+
+    [Test] public async Task WhatAPlanRefusesIsTold()
+    {
+        foreach (var (which, words) in new[] { ("-limit", ChatGPTPlan.LimitReached), ("-late", ChatGPTPlan.LimitReached), ("-not-eligible", ChatGPTPlan.NotEligible), ("-unavailable", ChatGPTPlan.Busy) })
+        {
+            var s = Server("chatgpt-plan-made-up" + which);
+            try
+            {
+                using var session = new ClaudeCodeSession(ProviderConfig.CodexDefault, [], new CodexRunner(ProviderConfig.CodexDefault, "S", server: s), brand: "Codex");
+                var start = DateTime.UtcNow;
+                Same((await Thrown.By(() => session.Send(new TurnInput(userText: ["Hello"]))))?.Message, words.Message, which);
+                Console.WriteLine($"FAKE plan{which} {(DateTime.UtcNow - start).TotalSeconds.Plain("0.0")}s");
+                Expect((DateTime.UtcNow - start).TotalSeconds < 15);
+            }
+            finally { s.Stop(); BrainKey.StandIn = null; }
+        }
+    }
 }

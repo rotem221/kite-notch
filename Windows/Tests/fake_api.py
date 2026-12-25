@@ -18,6 +18,42 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEYS = ("sk-ant-api03-made-up-for-tests-000000", "sk-proj-made-up-for-tests-000000")
 
+# The token of a ChatGPT plan, and what each made-up one meets.
+PLAN = "chatgpt-plan-made-up"
+PLAN_TROUBLE = {
+    PLAN + "-limit": (429, "subscription_sharing_usage_limit_exceeded"),
+    PLAN + "-not-eligible": (403, "subscription_sharing_user_not_eligible"),
+    PLAN + "-unavailable": (503, "subscription_sharing_usage_unavailable"),
+    PLAN + "-old": (401, "subscription_sharing_invalid_user"),
+}
+# https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
+PLAN_NEVER = ("background conversation max_output_tokens max_tool_calls metadata moderation multi_agent prompt prompt_cache_retention "
+              "safety_identifier temperature top_logprobs top_p truncation user previous_response_id").split()
+
+
+def not_for_a_plan(body):
+    """What OpenAI would refuse on a plan, or None."""
+    if body.get("store") is not False or body.get("stream") is not True:
+        return "store/stream"
+    for field in PLAN_NEVER:
+        if body.get(field) is not None:
+            return field
+    turns = body.get("input")
+    if not isinstance(turns, list):
+        return "input"
+    if any(t.get("role") == "system" for t in turns):
+        return "system message"
+    for t in body.get("tools") or []:
+        if t.get("type") in ("image_generation", "file_search", "code_interpreter", "computer_use", "computer", "mcp", "tool_search", "programmatic_tool_calling"):
+            return "tool " + t["type"]
+        if t.get("type") in ("function", "custom"):
+            return "tool outside a namespace: " + str(t.get("name"))
+    for t in [t for i in turns for t in i.get("tools") or []]:
+        if t.get("type") in ("tool_search", "image_generation"):
+            return "tool " + t["type"]
+    return None
+
+
 LOG = []
 REPLIES = json.load(open(sys.argv[1], encoding="utf-8")) if len(sys.argv) > 1 else None
 
@@ -40,6 +76,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(426, "{}")  # no web sockets here: plain requests
         if self.path == "/log":  # what was asked so far
             return self.reply(200, "\n".join(LOG), "text/plain")
+        if self.headers.get("Authorization") == "Bearer " + PLAN:
+            return self.reply(200, json.dumps({"models": [
+                {"slug": "plan-hidden", "display_name": "Hidden", "visibility": "hide"},
+                {"slug": "not-in-this-codex", "display_name": "New", "visibility": "list"},
+                {"slug": "gpt-6.2-sol", "display_name": "Sol", "visibility": "list"},
+                {"slug": "gpt-6.1-terra", "display_name": "Terra", "visibility": "list"}]}))
         self.reply(200, json.dumps({"data": [], "models": []}))
 
     def do_POST(self):
@@ -48,9 +90,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(415, "{}")
         body = json.loads(raw or "{}")
         key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").removeprefix("Bearer ")
-        if key not in KEYS and "wrong" not in key:
+        if key.startswith(PLAN):
+            LOG.append("PLAN as " + str(self.headers.get("originator")))
+            if key in PLAN_TROUBLE:
+                status, code = PLAN_TROUBLE[key]
+                return self.reply(status, json.dumps({"error": {"code": code, "message": "Made up for tests.", "type": "invalid_request_error", "param": None}}))
+            if why := not_for_a_plan(body):
+                LOG.append(f"NOT FOR A PLAN: {why} ({body.get('model')})")
+                return self.reply(400, json.dumps({"error": {"code": "subscription_sharing_unsupported_capability", "message": why, "param": why}}))
+            if key == PLAN + "-late":  # the limit comes after the answer began
+                failed = {"type": "response.failed", "response": {"id": "r1", "error": {"code": "subscription_sharing_usage_limit_exceeded", "message": "Usage limit reached. Made up for tests."}}}
+                return self.reply(200, "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in ({"type": "response.created", "response": {"id": "r1"}}, failed)), "text/event-stream")
+        elif key not in KEYS and "wrong" not in key:
             LOG.append("ANOTHER SIGN-IN")  # (never what it was)
-        if key not in KEYS:
+        if key not in KEYS and not key.startswith(PLAN):
             return self.reply(401, json.dumps({"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}}))
         # What was asked, told back, so the test sees what really arrived.
         turns = body.get("messages") or body.get("input") or []

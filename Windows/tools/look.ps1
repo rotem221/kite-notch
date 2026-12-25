@@ -185,6 +185,37 @@ foreach ($scene in @(
     if ($scene.Dark) { Set-Dark 1 }
 }
 
+# Codex on a ChatGPT plan: drawn only, with nobody's account. (Something that is called
+# codex.exe is enough for Kite to believe that Codex is installed; it answers nothing.)
+$stand = "$env:TEMP\kite-stand-in"
+New-Item $stand -ItemType Directory -Force | Out-Null
+Copy-Item "$env:SystemRoot\System32\where.exe" "$stand\codex.exe"
+$path = $env:PATH
+$env:PATH = "$stand;$path"
+$codex = '"provider":{"kind":"codex"}'
+foreach ($scene in @(
+    @{ Name = '23-settings-plan-none'; Settings = "{`"setupDone`":true,$codex}"; Shown = '' },
+    @{ Name = '24-settings-plan-on'; Settings = "{`"setupDone`":true,$codex}"; Shown = 'on' },
+    @{ Name = '25-settings-plan-ended'; Settings = "{`"setupDone`":true,`"language`":`"en`",$codex}"; Shown = 'ended' },
+    @{ Name = '26-settings-plan-english'; Settings = "{`"setupDone`":true,`"language`":`"en`",$codex}"; Shown = '' })) {
+    $env:KITE_PLAN_SHOWN = $scene.Shown
+    $p = Start-Scene $scene.Name $scene.Settings @('--settings', '--advanced') 7
+    End-Scene $p $scene.Name
+}
+$env:KITE_PLAN_SHOWN = ''
+foreach ($language in 'he', 'en') {
+    $name = "27-first-run-plan-$language"
+    New-Item "$env:TEMP\kite-$name" -ItemType Directory -Force | Out-Null
+    [IO.File]::WriteAllText("$env:TEMP\kite-$name\preferences.json", '{"SetupStep":4}')
+    $p = Start-Scene $name "{`"setupDone`":false,`"language`":`"$language`",$codex}" @() 7
+    $key = @('Or with an API key', ((-join [char[]] (0x5d0, 0x5d5, 0x20, 0x5e2, 0x5dd, 0x20, 0x5de, 0x5e4, 0x5ea, 0x5d7)) + ' API'))
+    $there = Push-Button $p $key
+    Check ($there) "the first run offers the plan, and a key ($language)"
+    Start-Sleep 2; Save-Picture "$name-key"
+    End-Scene $p $name
+}
+$env:PATH = $path
+
 # 4. Reading and looking at another program.
 $notepad = Start-Process notepad.exe -PassThru
 Start-Sleep 3

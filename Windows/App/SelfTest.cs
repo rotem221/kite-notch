@@ -31,6 +31,7 @@ public static partial class SelfTest
         foreach (var kind in Permissions.AllKinds)
             Report(kind.State() == PermissionState.Granted ? true : null, kind == PermissionKind.Microphone ? "microphone permission" : "speech files",
                 kind.State() switch { PermissionState.Granted => "", PermissionState.Denied => "turned off in Windows Settings", _ => "not here yet" });
+        Report(Worked(CredentialManager), "Windows Credential Manager");
         Report(Worked(() => KeyMapping.Parse("ctrl+shift+t").KeyCode == 'T'), "key mapping");
         var policy = new SafetyPolicy();
         Report(Worked(() => policy.Assess(ComputerAction.Parse("key", JSONValue.Parse("""{"text":"alt+f4"}""")), new RiskContext()).Level == RiskLevel.Dangerous), "safety policy");
@@ -93,6 +94,17 @@ public static partial class SelfTest
     }
     private const int SpeechRate = Microphone.Rate;
 #endif
+
+    /// <summary>As long as a sign-in with ChatGPT is: written, read back, and removed.</summary>
+    private static bool CredentialManager()
+    {
+        const string name = "self-test";
+        var vault = CredentialVault.Shared;
+        var text = new string('k', 5000);
+        var kept = LongSecret.Write(vault.Write, vault.Read, text, name) && LongSecret.Read(vault.Read, name) == text;
+        foreach (var each in new[] { name }.Concat(Enumerable.Range(0, 4).SelectMany(i => new[] { $"{name}.a{i.Plain()}", $"{name}.b{i.Plain()}" }))) kept &= vault.Write(null, each);
+        return kept && vault.Read(name) is null;
+    }
 
     private static bool Worked(Func<bool> check)
     {

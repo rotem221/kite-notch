@@ -1,6 +1,6 @@
 namespace Kite.Core;
 
-/// <summary>Is the brain (Claude Code or Codex) on this PC, and is there a key for it?</summary>
+/// <summary>Is the brain (Claude Code or Codex) on this PC, and is there a key (or a ChatGPT plan) for it?</summary>
 public enum BrainStatus
 {
     Missing,
@@ -45,8 +45,9 @@ public static partial class BrainStatuses
         public static async Task<BrainStatus> Check(ProviderKind kind)
         {
             if (!BrainStatus.IsInstalled(kind)) return BrainStatus.Missing;
+            if (kind == ProviderKind.Codex) return await CodexServer.Shared.Status();
             if (BrainKey.Read(kind) is null) return BrainStatus.NoKey;
-            return kind == ProviderKind.Codex ? await CodexServer.Shared.Status() : BrainStatus.Ready;
+            return BrainStatus.Ready;
         }
     }
 }

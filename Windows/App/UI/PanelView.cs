@@ -366,7 +366,8 @@ public sealed class EntryRow : Decorator
                 DockPanel.SetDock(sign, Dock.Left);
                 trouble.Children.Add(sign);
                 trouble.Children.Add(Selectable(entry.Text, Forms.Detail, look.Bad));
-                Child = trouble;
+                Child = !ChatGPTPlan.IsLimit(entry.Text) ? trouble
+                    : Ui.Column(8, trouble, new SolidButton(Say("ניהול השימוש ב-ChatGPT", "Manage usage in ChatGPT"), () => Forms.Open(ChatGPTPlan.UsagePage), SolidButton.Blue));
                 break;
         }
     }

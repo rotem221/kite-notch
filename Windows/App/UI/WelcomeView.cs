@@ -17,7 +17,7 @@ public enum WelcomeStep { Talk, Work, Approve, More, Brain, Permissions, Place }
 /// it stopped at.</summary>
 public sealed class WelcomeView : KitePage
 {
-    public enum Brain { Checking, Missing, Waiting, NoKey, Trying, Ready, Failed }
+    public enum Brain { Checking, Missing, Waiting, NoKey, SigningIn, Trying, Ready, Failed }
 
     public const string SavedStep = "SetupStep";
     public static readonly Size Size = new(500, 590);
@@ -31,6 +31,9 @@ public sealed class WelcomeView : KitePage
     private string? problem;
     private Job? watching;
     private Live? top, foot;
+    private readonly PlanSignIn signIn = new();
+    /// <summary>Codex with a key, and not with a ChatGPT plan.</summary>
+    private bool byKey;
 
     public WelcomeView(AppModel model, Action finish, WelcomeStep step = WelcomeStep.Talk) : base(model)
     {
@@ -64,7 +67,11 @@ public sealed class WelcomeView : KitePage
         Watch();
     }
 
-    protected override void Ended() => watching?.Cancel();
+    protected override void Ended()
+    {
+        watching?.Cancel();
+        signIn.Cancel();
+    }
 
     /// <summary>The words and the button, for another moment of the same step.</summary>
     private void Again() { top?.Redraw(); foot?.Redraw(); }
@@ -157,6 +164,8 @@ public sealed class WelcomeView : KitePage
                     Brain.Checking or Brain.Trying => Waiting(),
                     Brain.Missing => MainButton(Say("התקנה", "Install"), Install),
                     Brain.Waiting => MainButton(Say("לפתוח שוב", "Open Again"), Install),
+                    Brain.NoKey when OffersPlan => MainButton(Say("המשך עם ChatGPT", "Continue with ChatGPT"), SignInWithPlan),
+                    Brain.SigningIn => MainButton(Say("לפתוח שוב", "Open Again"), SignInWithPlan),
                     Brain.NoKey => connect = MainButton(Say("חיבור", "Connect"), Connect),
                     Brain.Failed => MainButton(pasted.Length == 0 ? Say("לנסות שוב", "Try Again") : Say("חיבור", "Connect"), () => { if (pasted.Length == 0) _ = MainActor.Start(Check); else Connect(); }),
                     _ => MainButton(Say("המשך", "Continue"), Next),
@@ -192,11 +201,19 @@ public sealed class WelcomeView : KitePage
         return new Grid { Height = 40, Children = { busy } };
     }
 
-    private void Next() { if (step == WelcomeStep.Place) finish(); else Go(step + 1); }
+    private void Next()
+    {
+        signIn.Cancel();
+        if (step == WelcomeStep.Place) finish(); else Go(step + 1);
+    }
 
     // MARK: The brain
 
     private ProviderKind Kind => model.Settings.Provider.Kind;
+
+    private bool HasPlan => Kind == ProviderKind.Codex;
+    private bool OffersPlan => HasPlan && !byKey;
+    private bool OnPlan => HasPlan && ChatGPTPlan.Shared.IsWanted;
 
     private WpfElement Chooser()
     {
@@ -204,17 +221,40 @@ public sealed class WelcomeView : KitePage
         var (title, text) = brain switch
         {
             Brain.Checking => (Say("בוחרים מוח", "Choose a brain"), Say("עוד רגע.", "One moment.")),
+            Brain.Missing when HasPlan => (Say("Codex עוד לא מותקן", "Codex is not installed yet"), Say("ייפתח חלון PowerShell שמתקין את Codex מהאתר של OpenAI. אחר כך מתחברים.", "A PowerShell window installs Codex from OpenAI’s site. Then you sign in.")),
             Brain.Missing => (Say($"{name} עוד לא מותקן", $"{name} is not installed yet"), Say($"ייפתח חלון PowerShell שמתקין את {program} מהאתר של {maker}. אחר כך מוסיפים מפתח.", $"A PowerShell window installs {program} from {maker}’s site. Then you add a key.")),
             Brain.Waiting => (Say("ממתין להתקנה", "Waiting for the installation"), Say("כשהיא תסתיים, המסך הזה ימשיך לבד.", "When it is done, this window goes on by itself.")),
+            Brain.NoKey when OffersPlan => (Say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), Say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kite עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kite itself is free.")),
+            Brain.SigningIn => (Say("ממשיכים בדפדפן", "Go on in the browser"), Say("אחרי האישור בדף של OpenAI, המסך הזה ימשיך לבד.", "After you approve on OpenAI’s page, this window goes on by itself.")),
             Brain.NoKey => (Say("מדביקים מפתח API", "Paste an API key"), Say($"יוצרים אותו באתר של {maker}, ומשלמים ישירות להם לפי שימוש.", $"You make it on {maker}’s site, and pay them directly for what you use.")),
             Brain.Trying => (Say($"בודק ש-{name} עונה", $"Checking that {name} answers"), Say("עוד רגע.", "One moment.")),
+            Brain.Ready when OnPlan => (PlanRow.Title, PlanRow.Meaning),
+            Brain.Failed when OnPlan => (Say($"{name} לא עונה", $"{name} does not answer"), Say("ההתחברות תקינה, אבל לא הגיעה תשובה. אולי הגעת למגבלת השימוש במנוי.", "The sign-in is fine, but no answer came. You may have reached your plan’s limit.")),
             Brain.Ready => (Say($"{name} מחובר", $"{name} is connected"), Say($"המפתח שמור במנהל האישורים של Windows. השימוש מחויב בחשבון שלך ב-{maker}.", $"The key is kept in Windows Credential Manager. Use is billed to your {maker} account.")),
             _ => (Say($"{name} לא עונה", $"{name} does not answer"), Say($"המפתח תקין, אבל לא הגיעה תשובה. אולי אין קרדיט בחשבון ב-{maker}.", $"The key is fine, but no answer came. The {maker} account may have no credit.")),
         };
-        var asks = brain is (Brain.NoKey or Brain.Failed);
-        var page = Page(new WelcomePicture(WelcomePicture.Kind.Brain, Kind, Choose), title, text, asks ? null : Say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."));
+        var asks = brain is (Brain.NoKey or Brain.Failed) && !(brain == Brain.NoKey ? OffersPlan : OnPlan);
+        var page = Page(new WelcomePicture(WelcomePicture.Kind.Brain, Kind, Choose), title, text, asks ? null
+            : HasPlan && brain is Brain.NoKey or Brain.SigningIn ? Say("Kite הוא פרויקט עצמאי, ולא מוצר של OpenAI. השימוש במנוי לפי התנאים שלה.", "Kite is independent, not an OpenAI product. OpenAI’s terms apply.")
+            : Say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."));
         if (asks) page.Children.Add(new KeyField(Kind, pasted, now => { var was = pasted.Length > 0; pasted = now; if (connect is not null) connect.IsEnabled = now.Length > 0; else if (was != now.Length > 0) foot?.Redraw(); }, problem, Connect).Above(12));
+        if (brain == Brain.NoKey && OffersPlan && signIn.Problem is { Length: > 0 } told) page.Children.Add(Forms.Text(told, Forms.Callout, Look.Now.Bad).Centered());
+        if (brain == Brain.NoKey && HasPlan)
+            page.Children.Add(Forms.Link(OffersPlan ? Say("או עם מפתח API", "Or with an API key") : Say("או עם מנוי ChatGPT", "Or with your ChatGPT plan"), () => { byKey = !byKey; problem = null; Again(); }));
+        else if (OnPlan && brain is Brain.Ready or Brain.Failed) page.Children.Add(Forms.Link(Say("ניהול השימוש ב-ChatGPT", "Manage usage in ChatGPT"), ChatGPTPlan.UsagePage));
         return page;
+    }
+
+    private void SignInWithPlan()
+    {
+        signIn.Begin(this, done =>
+        {
+            if (!done) { To(Brain.NoKey); return; }
+            PlanRow.WasTold();
+            model.BrainKeyChanged();
+            _ = MainActor.Start(Check);
+        });
+        To(Brain.SigningIn);
     }
 
     private void To(Brain now) { brain = now; if (step == WelcomeStep.Brain) Again(); }
@@ -222,6 +262,8 @@ public sealed class WelcomeView : KitePage
     private void Choose(ProviderKind kind)
     {
         if (kind == Kind) return;
+        signIn.Cancel();
+        byKey = false;
         model.Settings = model.Settings with { Provider = ProviderConfig.Defaults(kind) };
         pasted = "";
         problem = null;

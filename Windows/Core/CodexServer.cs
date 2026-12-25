@@ -15,9 +15,9 @@ public interface ICodexWire
     void Stop();
 }
 
-/// <summary>Codex, installed on this PC, working on the person's own API key from
-/// OpenAI (<see cref="BrainKey"/>), in a folder of its own: their own Codex and its
-/// sign-in stay as they are. One process serves every conversation (Codex
+/// <summary>Codex, installed on this PC, working on the person's own ChatGPT plan
+/// (<see cref="ChatGPTPlan"/>) or API key from OpenAI (<see cref="BrainKey"/>), in a folder
+/// of its own: their own Codex and its sign-in stay as they are. One process serves every conversation (Codex
 /// calls them threads).
 ///
 /// Codex gets none of its own tools here: no commands, files, web, plugins or
@@ -26,7 +26,7 @@ public interface ICodexWire
 /// Threads are not saved to disk, so no screenshot stays behind. Main actor.</summary>
 public sealed class CodexServer
 {
-    public static readonly CodexServer Shared = new(() => new CodexProcess(), () => BrainKey.Read(ProviderKind.Codex));
+    public static readonly CodexServer Shared = new(token => new CodexProcess(token: token), () => BrainKey.Read(ProviderKind.Codex), () => ChatGPTPlan.Shared);
 
     /// <summary>Stands for the quicker of the account's models, wherever a model name goes.</summary>
     public const string QuickModel = "quick";
@@ -39,19 +39,37 @@ public sealed class CodexServer
     [
         "shell_tool", "unified_exec", "code_mode_host", "view_image", "image_generation", "apps", "plugins", "remote_plugin",
         "hooks", "goals", "memories", "sleep_tool", "multi_agent", "multi_agent_v2", "tool_suggest", "skill_search",
-        "browser_use", "browser_use_external", "in_app_browser", "computer_use", "workspace_dependencies", "shell_snapshot",
+        "browser_use", "browser_use_external", "in_app_browser", "computer_use", "workspace_dependencies", "shell_snapshot", "tool_search",
     ];
     /// <summary>(Its web search runs in the "code mode" host, so research gets that one.)</summary>
-    internal static List<string> Arguments(bool web = false) =>
+    internal static List<string> Arguments(bool web = false, bool plan = false) =>
         // The key stays in memory: Codex writes it to no file.
-        ["app-server", "-c", "cli_auth_credentials_store=\"ephemeral\"", .. TurnedOff.Where(f => !(web && f == "code_mode_host")).SelectMany(f => new[] { "-c", $"features.{f}=false" })];
+        ["app-server", "-c", "cli_auth_credentials_store=\"ephemeral\"", .. TurnedOff.Where(f => !(web && f == "code_mode_host")).SelectMany(f => new[] { "-c", $"features.{f}=false" }),
+            .. plan ? PlanProvider(BrainKey.StandIn is { } standIn ? standIn + "/v1" : ChatGPTPlan.Api, web) : []];
+
+    /// <summary>As OpenAI asks for: the token comes in the environment of this process only.
+    /// (Of a provider it does not know, Codex has to be told that it can search.)</summary>
+    private static List<string> PlanProvider(string address, bool web)
+    {
+        const string name = "openai_chatgpt_plan";
+        (string, string)[] says =
+        [
+            ("name", "\"ChatGPT plan\""), ("base_url", $"\"{address}\""), ("env_key", "\"ACCESS_TOKEN\""), ("wire_api", "\"responses\""), ("requires_openai_auth", "false"),
+            ("supports_websockets", "false"), ("supports_standalone_web_search", web ? "true" : "false"), ("request_max_retries", "2"),
+        ];
+        return ["-c", $"model_provider=\"{name}\"", .. says.SelectMany(s => new[] { "-c", $"model_providers.{name}.{s.Item1}={s.Item2}" })];
+    }
 
     /// <summary>A process of its own for one piece of web research: it reads pages
     /// and answers, and never gets near the conversation that acts.</summary>
-    internal static CodexServer ForWeb() => new(() => new CodexProcess(web: true), () => BrainKey.Read(ProviderKind.Codex));
+    internal static CodexServer ForWeb() => new(token => new CodexProcess(web: true, token), () => BrainKey.Read(ProviderKind.Codex), () => ChatGPTPlan.Shared);
 
-    private readonly Func<ICodexWire> spawn;
+    /// <summary>(Given the token of the plan, when it works on one.)</summary>
+    private readonly Func<string?, ICodexWire> spawn;
     private readonly Func<string?> key;
+    private readonly Func<ChatGPTPlan?> plan;
+    /// <summary>The token the running process has.</summary>
+    private string? token;
     private ICodexWire? wire;
     /// <summary>The program is being started, away from the main thread.</summary>
     private bool starting;
@@ -66,11 +84,18 @@ public sealed class CodexServer
 
     /// <param name="spawn">Starts Codex; called away from the main thread.</param>
     /// <param name="key">The person's key, read at each start.</param>
-    public CodexServer(Func<ICodexWire> spawn, Func<string?> key)
+    public CodexServer(Func<ICodexWire> spawn, Func<string?> key) : this(_ => spawn(), key, () => null) { }
+
+    internal CodexServer(Func<string?, ICodexWire> spawn, Func<string?> key, Func<ChatGPTPlan?> plan)
     {
         this.spawn = spawn;
         this.key = key;
+        this.plan = plan;
     }
+
+    /// <summary>The plan, when that is what it works on.</summary>
+    private ChatGPTPlan? Used => plan() is { IsWanted: true } p ? p : null;
+    internal bool OnPlan => Used is not null;
 
     // MARK: The process
 
@@ -78,24 +103,28 @@ public sealed class CodexServer
     {
         if (ready is { } same && (starting || wire?.IsRunning == true)) { await same.WaitAsync(cancel); return; }
         Closed();
-        var secret = key() ?? throw BrainKey.Missing(ProviderKind.Codex);
+        var used = Used;
+        var secret = used is null ? key() ?? throw BrainKey.Missing(ProviderKind.Codex) : null;
         Generation++;
         starting = true;
-        var hello = Hello(Generation, secret);
+        var hello = Hello(Generation, secret, used);
         ready = hello;
         // (Whoever stops waiting leaves nobody to hear that it failed.)
         _ = hello.ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
         await hello.WaitAsync(cancel);
     }
 
-    private async Task Hello(int mine, string secret)
+    private async Task Hello(int mine, string? secret, ChatGPTPlan? used)
     {
         try
         {
-            var made = await Task.Run(spawn);
+            var pass = used is null ? null : await used.Token();
+            if (Generation != mine) throw Stopped;
+            var made = await Task.Run(() => spawn(pass));
             if (Generation != mine) { made.Stop(); throw Stopped; }
             starting = false;
             wire = made;
+            token = pass;
             _ = MainActor.Start(async () =>
             {
                 await foreach (var line in made.Lines.ReadAllAsync())
@@ -107,12 +136,13 @@ public sealed class CodexServer
             });
             var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1";
             await Ask("initialize", JSONValue.Object(
-                ("clientInfo", JSONValue.Object(("name", "kite"), ("title", "Kite"), ("version", version))),
+                ("clientInfo", JSONValue.Object(("name", used is null ? "kite" : ChatGPTPlan.AppName), ("title", "Kite"), ("version", version))),
                 ("capabilities", JSONValue.Object(("experimentalApi", true)))));
             Tell(JSONValue.Object(("method", "initialized"), ("params", JSONValue.Object())));
-            await Ask("account/login/start", JSONValue.Object(("type", "apiKey"), ("apiKey", secret)));
+            if (secret is not null) await Ask("account/login/start", JSONValue.Object(("type", "apiKey"), ("apiKey", secret)));
             var config = await Ask("config/read", JSONValue.Object(("includeLayers", false)));
             connected = [.. (config["config"]?["mcp_servers"]?.ObjectValue?.Keys ?? []).Order(StringComparer.Ordinal)];
+            if (used is not null) _ = MainActor.Start(() => KeepFresh(mine));
         }
         catch
         {
@@ -122,6 +152,43 @@ public sealed class CodexServer
         }
     }
 
+    // MARK: The token of the plan, which lasts an hour
+
+    private bool IsIdle => listeners.Count == 0 && waiting.Count == 0 && !starting;
+
+    /// <summary>Codex takes a token only when it starts: with a new one it starts again,
+    /// between answers and never in the middle of one.</summary>
+    internal async Task Freshen(double margin = 600)
+    {
+        if (Used is not { } used || wire?.IsRunning != true || !IsIdle || !used.EndsWithin(margin)) return;
+        var mine = Generation;
+        var now = await used.Token(margin);
+        if (now != token && Generation == mine && IsIdle) Closed();
+    }
+
+    /// <summary>Ahead of time, while nothing runs, so that nobody waits for it.</summary>
+    private async Task KeepFresh(int mine)
+    {
+        while (Generation == mine && Used is { } used)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(Math.Max(60, used.Left - 900)));
+            if (Generation != mine || !IsIdle) continue;
+            var roles = warm.Keys.ToList();
+            try { await Freshen(margin: 900); }
+            catch (ProviderError) { } // the next task says it
+            if (Generation == mine) continue;
+            roles.ForEach(Prewarm);
+            return;
+        }
+    }
+
+    /// <summary>OpenAI refused the token: the next start gets another.</summary>
+    internal void TokenRefused()
+    {
+        if (token is not null) plan()?.Expire(token);
+        Closed();
+    }
+
     /// <summary>Codex exited or was stopped: whoever waits hears about it.</summary>
     private void Closed()
     {
@@ -129,6 +196,7 @@ public sealed class CodexServer
         if (wire is not null || starting) Generation++;
         wire?.Stop();
         wire = null;
+        token = null;
         starting = false;
         ready = null;
         warm.Clear();
@@ -209,10 +277,10 @@ public sealed class CodexServer
     /// <c>.cmd</c>: <see cref="BrainProgram"/> knows what that one starts.)</summary>
     public static string? FindExecutable() => BrainProgram.Find("codex");
 
-    /// <summary>Is Codex here, with a key? (Whether the key works, the first question tells.)</summary>
+    /// <summary>Is Codex here, with a plan or a key? (Whether it works, the first question tells.)</summary>
     public async Task<BrainStatus> Status()
     {
-        if (key() is null) return BrainStatus.NoKey;
+        if (Used is { } used ? !used.IsOn : key() is null) return BrainStatus.NoKey;
         try
         {
             await Request("account/read", JSONValue.Object());
@@ -237,6 +305,16 @@ public sealed class CodexServer
             if (m["inputModalities"]?.ArrayValue is { } takes && !takes.Any(t => t.StringValue == "image")) continue;
             models.Add(new Model(id, m["displayName"]?.StringValue ?? id, m["isDefault"]?.BoolValue == true));
         }
+        // Codex lists what it knows how to talk to; OpenAI, what this plan has.
+        if (Used is { } used && await used.Models() is { Count: > 0 } own)
+        {
+            var both = own.Where(o => models.Any(m => m.Id == o.Id)).ToList();
+            if (both.Count == 0) both = [.. own];
+            var usual = models.FirstOrDefault(m => m.IsDefault)?.Id;
+            var at = Math.Max(0, both.FindIndex(m => m.Id == usual));
+            both[at] = both[at] with { IsDefault = true };
+            models = both;
+        }
         known = (Generation, models);
         return models;
     }
@@ -244,7 +322,8 @@ public sealed class CodexServer
     /// <summary>The name to send: null means the default of Codex.</summary>
     internal async Task<string?> Resolve(string model)
     {
-        if (model != QuickModel) return model.Length == 0 ? null : model;
+        if (model.Length == 0) return OnPlan ? (await Models()).FirstOrDefault(m => m.IsDefault)?.Id : null;
+        if (model != QuickModel) return model;
         // Measured: half the wait of the default model, and it still acts when asked to.
         return (await Models()).FirstOrDefault(m => m.Id.Has("terra"))?.Id;
     }
@@ -381,8 +460,24 @@ public sealed class CodexRunner : IClaudeCodeRunner
 
     public async Task<IReadOnlyList<JSONValue>> Exchange(string line, Action<JSONValue> onEvent, CancellationToken cancel = default)
     {
+        try { return await Attempt(line, onEvent, cancel); }
+        catch (TokenRefused)
+        {
+            // Before its time, and before a word was said: once more, with a new one.
+            server.TokenRefused();
+            try { return await Attempt(line, onEvent, cancel); }
+            catch (TokenRefused) { throw ChatGPTPlan.NotAccepted; }
+        }
+    }
+
+    private sealed class TokenRefused : Exception;
+
+    private async Task<IReadOnlyList<JSONValue>> Attempt(string line, Action<JSONValue> onEvent, CancellationToken cancel)
+    {
         if (ending is not null) await ending;
+        ending = null;
         cancel.ThrowIfCancellationRequested();
+        await server.Freshen();
         if (this.thread?.Generation != server.Generation) this.thread = null;
         CodexServer.Thread thread;
         if (this.thread is { } mine) thread = mine;
@@ -419,7 +514,8 @@ public sealed class CodexRunner : IClaudeCodeRunner
             var told = new List<JSONValue>();
             var usage = JSONValue.Object();
             ProviderError? failure = null;
-            bool done = false, stuck = false;
+            bool done = false, stuck = false, refused = false;
+            var onPlan = server.OnPlan;
             var retries = 0;
             void Piece(JSONValue e) => onEvent(JSONValue.Object(("type", "stream_event"), ("event", e)));
             var fromTheStart = JSONValue.Object(("type", "message_start"));
@@ -460,7 +556,12 @@ public sealed class CodexRunner : IClaudeCodeRunner
                             break;
                         case "error" when BadKey(p?["error"]):
                             // Codex would try the same key for most of a minute.
-                            failure = BrainKey.Refused(ProviderKind.Codex);
+                            failure = Explained(p?["error"], onPlan);
+                            refused = onPlan;
+                            break;
+                        case "error" when (onPlan && PlanProblem(p?["error"]) is { } trouble && (trouble != ChatGPTPlan.Busy || retries > 2)):
+                            // None of it gets better by asking again and again.
+                            failure = trouble;
                             break;
                         case "error" when (p?["willRetry"]?.BoolValue == true):
                             // The answer is written again from its start: what was
@@ -471,7 +572,11 @@ public sealed class CodexRunner : IClaudeCodeRunner
                             break;
                         case "turn/completed":
                             done = true;
-                            if (p?["turn"]?["status"]?.StringValue == "failed") failure = Explained(p["turn"]?["error"]);
+                            if (p?["turn"]?["status"]?.StringValue == "failed")
+                            {
+                                failure = Explained(p["turn"]?["error"], onPlan);
+                                refused = onPlan && BadKey(p["turn"]?["error"]);
+                            }
                             break;
                         case "refused": failure = new ProviderError.BadResponse(e["message"]?.StringValue ?? "Codex"); break;
                         case "closed":
@@ -496,6 +601,7 @@ public sealed class CodexRunner : IClaudeCodeRunner
             }
             cancel.ThrowIfCancellationRequested();
             if (stuck) throw new ProviderError.Silent(BrainStuck.Minutes(SilenceLimit));
+            if (refused && told.Count == 0) throw new TokenRefused();
             if (failure is not null) throw failure;
             var message = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["content"] = told };
             if (thread.Model is { } model) message["model"] = model;
@@ -526,11 +632,28 @@ public sealed class CodexRunner : IClaudeCodeRunner
         return info?.ObjectValue?.Values.Any(v => v["httpStatusCode"]?.IntValue == 401) == true;
     }
 
+    /// <summary>What OpenAI says about using a plan. (Codex passes on the number of the
+    /// answer and its words, not the name of the trouble.)</summary>
+    internal static ProviderError? PlanProblem(JSONValue? error)
+    {
+        var info = error?["codexErrorInfo"];
+        var all = $"{error?["message"]?.StringValue} {error?["additionalDetails"]?.StringValue}".Lower();
+        if (all.Has("usage limit") || all.Has("usage_limit") || info?.StringValue is "usageLimitExceeded" or "sessionBudgetExceeded") return ChatGPTPlan.LimitReached;
+        return info?.ObjectValue?.Values.Select(v => v["httpStatusCode"]?.IntValue).FirstOrDefault(n => n is not null) switch
+        {
+            429 => ChatGPTPlan.LimitReached,
+            403 => ChatGPTPlan.NotEligible,
+            503 => ChatGPTPlan.Busy,
+            _ => null,
+        };
+    }
+
     /// <summary>What went wrong, for the person.</summary>
-    internal static ProviderError Explained(JSONValue? error)
+    internal static ProviderError Explained(JSONValue? error, bool onPlan = false)
     {
         var message = error?["message"]?.StringValue ?? Say("שגיאה", "error");
-        if (BadKey(error)) return BrainKey.Refused(ProviderKind.Codex);
+        if (onPlan && PlanProblem(error) is { } problem) return problem;
+        if (BadKey(error)) return onPlan ? ChatGPTPlan.NotAccepted : BrainKey.Refused(ProviderKind.Codex);
         if (message.Has("exceeded your current quota") || message.Has("insufficient_quota")) return BrainKey.Empty(ProviderKind.Codex);
         return error?["codexErrorInfo"]?.StringValue switch
         {
@@ -548,14 +671,16 @@ internal sealed class CodexProcess : ICodexWire
     private readonly ClaudeProcessBox box;
     public ChannelReader<string> Lines { get; }
 
-    public CodexProcess(bool web = false)
+    public CodexProcess(bool web = false, string? token = null)
     {
         if (CodexServer.FindExecutable() is not { } executable)
             throw new ProviderError.Plain(Say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Codex is not on this PC. Install it, or choose another brain, in Settings › Advanced › Brain."));
         var data = JSONFileStore.ApplicationSupport().Directory;
-        List<string> flags = CodexServer.Arguments(web);
+        List<string> flags = CodexServer.Arguments(web, plan: token is not null);
         if (BrainKey.StandIn is { } standIn) flags.AddRange(["-c", $"openai_base_url=\"{standIn}/v1\""]);
-        (box, Lines) = ClaudeCodeProcess.Spawn(executable, flags, Path.Combine(data, "codex"), ChildEnvironment(BrainProgram.OwnEnvironment(), Path.Combine(data, "codex-home")), "codex-stderr.log");
+        var environment = ChildEnvironment(BrainProgram.OwnEnvironment(), Path.Combine(data, "codex-home"));
+        if (token is not null) environment["ACCESS_TOKEN"] = token;
+        (box, Lines) = ClaudeCodeProcess.Spawn(executable, flags, Path.Combine(data, "codex"), environment, "codex-stderr.log");
     }
 
     /// <summary>Nothing of the person's own Codex, or of a Claude Code session Kite was started from.</summary>
@@ -563,7 +688,7 @@ internal sealed class CodexProcess : ICodexWire
     {
         var windows = onWindows ?? OperatingSystem.IsWindows();
         var compare = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        string[] others = ["CODEX_", "OPENAI_", "CLAUDE", "ANTHROPIC_"];
+        string[] others = ["CODEX_", "OPENAI_", "CLAUDE", "ANTHROPIC_", "ACCESS_TOKEN"];
         var own = from.Where(v => !others.Any(o => v.Key.StartsWith(o, compare))).ToDictionary(StringComparer.Ordinal);
         // (Codex does not start in a folder that is not there.)
         Directory.CreateDirectory(home);

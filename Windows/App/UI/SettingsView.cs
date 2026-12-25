@@ -340,6 +340,8 @@ internal sealed class ModelSection(AppModel model) : SettingsPart(model)
     private Job? looking;
 
     private ProviderKind Kind => Model.Settings.Provider.Kind;
+    private bool OffersPlan => Kind == ProviderKind.Codex;
+    private bool OnPlan => OffersPlan && ChatGPTPlan.Shared.IsWanted;
 
     protected override void Shown() => Check();
     protected override void Gone() => looking?.Cancel();
@@ -358,6 +360,9 @@ internal sealed class ModelSection(AppModel model) : SettingsPart(model)
             })),
             status == BrainStatus.Missing ? Forms.Row(Say("עוד לא מותקן במחשב", "Not installed on this PC yet"), null, Forms.Button(Say("התקנה", "Install"), Connect, main: true)) : null,
             // (One for each brain, and kept while it is written in.)
+            OffersPlan ? plan is { } p0 ? Again(p0) : plan = new PlanRow(Model, () => { codexModels = []; status = null; Redraw(); Check(); }) : null,
+            // (On a plan no key is used, so none is asked for.)
+            OnPlan ? null :
             key is { } k && k.Kind == Kind ? Again(k) : key = new KeyRow(Model, Kind, Check),
             Forms.Row(Say("מודל", "Model"), null, new Choice<string>(Say("מודל", "Model"), models, p.Model, m => ChangeBrain(b => b with { Model = m }))),
             Forms.SwitchRow(Say("מודל לפי הבקשה", "Model by request"), Say("פעולה קצרה: מודל מהיר. משימה גדולה: המודל שלמעלה, עם יותר חשיבה", "A short action: a fast model. A big task: the model above, with more thinking"), Model.Settings.SmartModel, on => Change(s => s with { SmartModel = on })),
@@ -373,8 +378,9 @@ internal sealed class ModelSection(AppModel model) : SettingsPart(model)
     }
 
     private KeyRow? key;
+    private PlanRow? plan;
     /// <summary>Out of the group it was in, to be put into the new one.</summary>
-    private static KeyRow Again(KeyRow k) { (k.Parent as Panel)?.Children.Remove(k); return k; }
+    private static T Again<T>(T k) where T : FrameworkElement { (k.Parent as Panel)?.Children.Remove(k); return k; }
 
     /// <summary>Is the program there? Also after its installer was opened, until it is.</summary>
     private void Check()
@@ -404,7 +410,9 @@ internal sealed class ModelSection(AppModel model) : SettingsPart(model)
         : [("claude-opus-5-6", "Opus 5.6"), ("claude-sonnet-5-6", "Sonnet 5.6"), ("claude-fable-5-2", "Fable 5.2")];
 
     private string Footer => Kind == ProviderKind.Codex
-        ? Say("דרך Codex שבמחשב, עם מפתח ה-API שלך. התשלום לפי שימוש, ישירות ל-OpenAI. הכלים של Codex עצמו כבויים, ו-Kite פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Through Codex on this PC, with your API key. You pay OpenAI directly for what you use. Codex’s own tools are off, and Kite keeps the same limits. Changes apply from the next task.")
+        ? (OnPlan ? Say("דרך Codex שבמחשב, עם מנוי ChatGPT שלך. Kite עצמו חינם. ", "Through Codex on this PC, with your ChatGPT plan. Kite itself is free. ")
+            : Say("דרך Codex שבמחשב, עם מנוי ChatGPT או מפתח API שלך. במפתח התשלום לפי שימוש, ישירות ל-OpenAI. ", "Through Codex on this PC, with your ChatGPT plan or your API key. With a key you pay OpenAI directly for what you use. "))
+            + Say("הכלים של Codex עצמו כבויים, ו-Kite פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Codex’s own tools are off, and Kite keeps the same limits. Changes apply from the next task.")
         : Say("דרך Claude Code שבמחשב, עם מפתח ה-API שלך. התשלום לפי שימוש, ישירות ל-Anthropic. שינויים חלים מהמשימה הבאה.", "Through Claude Code on this PC, with your API key. You pay Anthropic directly for what you use. Changes apply from the next task.");
 }
 

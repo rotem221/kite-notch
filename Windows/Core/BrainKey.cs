@@ -69,6 +69,10 @@ public static class BrainKey
         }
     }
 
+    /// <summary>Another secret in the same place (the sign-in with ChatGPT).</summary>
+    internal static string? Kept(string name) { lock (Guard) return Store.Read(name); }
+    internal static bool Keep(string? secret, string name) { lock (Guard) return Store.Write(secret, name); }
+
     /// <summary>Enough to tell two keys apart, and no more.</summary>
     public static string Hint(string key) => "••••" + key.Last(4);
 
@@ -165,6 +169,7 @@ public static class BrainKey
 internal sealed class DeveloperKeys : IKeyStore
 {
     public string? Read(string name) =>
-        Environment.GetEnvironmentVariable(name == ProviderKind.Codex.RawValue() ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY") is { Length: > 0 } key ? key : null;
+        (name == ProviderKind.Codex.RawValue() ? "OPENAI_API_KEY" : name == ProviderKind.ClaudeCode.RawValue() ? "ANTHROPIC_API_KEY" : null) is { } variable
+        && Environment.GetEnvironmentVariable(variable) is { Length: > 0 } key ? key : null;
     public bool Write(string? key, string name) => false;
 }

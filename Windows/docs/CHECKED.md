@@ -28,6 +28,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 |---|---|
 | The core: the work loop, the approval rules, who Kite is spoken to, memory, cards, drawings, "tell me when", "watch how I do it", the place of the capsule | Its own tests, with made-up screens and a made-up brain: every Mac test that has a meaning on Windows, and more. They run with `dotnet run --project Tests` |
 | The way to Claude and to Codex with an API key | The real Claude Code and the real Codex, on a Mac, against a made-up server with a made-up key: answers, pictures, a second question in the same conversation, the web tools, a wrong key |
+| Codex on a ChatGPT plan | The sign-in, its checks, the new token each hour, signing out and the limits, against a made-up OpenAI; and the real Codex, on a Mac, with a made-up plan: it sends nothing that OpenAI does not take on a plan |
 | Whole requests with the real Claude | On a Mac, with drawn screens and made-up programs, through Claude Code: 24 of 25 tools chosen right (the other one asked first), 36 of 36 right on who is spoken to, three talks drawn while they were said, selected text, "tell me when", "watch how I do it", the guide, a search on the web. Drawing along came late at times: half of the labels of one talk were more than 14 seconds after the word |
 | Speech into text, in Hebrew and in English | The real speech files, on a Mac, with recordings of a computer voice given as a live microphone: also quiet sound, a change of microphone in the middle, and the download of the files from a local server |
 | The calls to Windows | The 167 Windows functions in the finished program were compared with Microsoft's own description of Windows: the names, the number and size of what is given and returned, and the structures. 158 are the same; the other 9 were looked at one by one and are right (for example a function that Microsoft lists under a newer name of the same file). This says the calls are written correctly, not that they do what Kite needs |
@@ -37,6 +38,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 ## Not checked at all
 
 - **A real microphone, and a person's voice.** Nothing was heard live on Windows. With the computer voice, on the Mac, "כרום" was heard as "חירום" and "קייט" sometimes as "קיץ"; Kite takes both into account, but that was not tried in a conversation.
+- **A real ChatGPT plan**: the sign-in on OpenAI's page, in a browser on Windows, and any task on it.
 - **A real API key,** with a real task, from beginning to end; and the real Codex, which has answered only a made-up server.
 - **A mouse click of Kite's in another program,** browsers, closing programs, reading the selected text, "tell me when" and "watch how I do it" in real programs.
 - **Sounds, the camera, the panel with the history, the drawings and the pen, and the other pages of the settings.**

@@ -1,6 +1,7 @@
 namespace Kite.Tests;
 
-/// <summary>Kite works with the person's own API key and with nothing else.</summary>
+/// <summary>Kite works with the person's own API key, or their ChatGPT plan through
+/// OpenAI's own sign-in. Claude works with a key and with nothing else.</summary>
 public sealed class EditionTests : IDisposable
 {
     public EditionTests() => BrainKey.Use(new MemoryKeys());

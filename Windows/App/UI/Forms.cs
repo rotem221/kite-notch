@@ -404,7 +404,12 @@ public static partial class Forms
 
     /// <summary>A question that stops the page until it is answered. Enter and Esc both
     /// mean "Cancel": a dangerous thing is only ever done with a click on it.</summary>
-    public static bool Ask(Window? from, string title, string text, string yes, bool danger = false)
+    public static bool Ask(Window? from, string title, string text, string yes, bool danger = false) => Ask(from, title, text, yes, danger, only: false);
+
+    /// <summary>Something to know, with one button.</summary>
+    public static void Tell(Window? from, string title, string text, string fine) => Ask(from, title, text, fine, danger: false, only: true);
+
+    private static bool Ask(Window? from, string title, string text, string yes, bool danger, bool only)
     {
         var said = false;
         var window = new Window
@@ -417,13 +422,14 @@ public static partial class Forms
         cancel.IsCancel = true;
         cancel.IsDefault = true;
         var go = Button(yes, () => { said = true; window.Close(); }, main: !danger, danger: danger);
-        var buttons = Ui.Row(8, go, cancel);
+        if (only) { cancel.IsDefault = false; go.IsDefault = true; go.IsCancel = true; }
+        var buttons = Ui.Row(8, go, only ? null : cancel);
         buttons.HorizontalAlignment = HorizontalAlignment.Right;
         var body = Ui.Column(8, Text(title, 18, weight: FontWeights.SemiBold), Text(text, Body, Look.Now.Second), buttons.Above(12));
         body.Margin = new Thickness(24, 18, 24, 20);
         body.Width = 380;
         window.Content = body;
-        window.Loaded += (_, _) => cancel.Focus();
+        window.Loaded += (_, _) => (only ? go : cancel).Focus();
         window.ShowDialog();
         return said;
     }

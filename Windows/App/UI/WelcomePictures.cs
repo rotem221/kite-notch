@@ -86,9 +86,9 @@ public sealed class WelcomePicture : Decorator
     {
         var icon = Brand.Icon(kind, 40);
         icon.VerticalAlignment = VerticalAlignment.Center;
-        var words = Ui.Column(1, Ui.Text(Brand.Name(kind), 17, Theme.Brush(Theme.Ink), FontWeights.SemiBold), Ui.Text(Say("מפתח API", "API key"), 12, Theme.Brush(Theme.Ink, 0.65)));
+        var words = Ui.Column(1, Ui.Text(Brand.Name(kind), 17, Theme.Brush(Theme.Ink), FontWeights.SemiBold), Ui.Text((kind == ProviderKind.Codex ? Say("מנוי או מפתח", "Plan or key") : Say("מפתח API", "API key")), 12, Theme.Brush(Theme.Ink, 0.65)));
         words.VerticalAlignment = VerticalAlignment.Center;
-        return new BrainTile(Ui.Row(10, icon, words), Brand.Name(kind) + ", " + Say("מפתח API", "API key"), on, () => choose(kind));
+        return new BrainTile(Ui.Row(10, icon, words), Brand.Name(kind) + ", " + (kind == ProviderKind.Codex ? Say("מנוי או מפתח", "Plan or key") : Say("מפתח API", "API key")), on, () => choose(kind));
     }
 
     // MARK: By the clock
