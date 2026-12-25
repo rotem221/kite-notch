@@ -4,9 +4,9 @@
 
 # Kite
 
-**מבקשים בקול או בכתב, ו-Kite עושה את זה על המק.**
+**מבקשים בקול או בכתב, ו-Kite עושה את זה על המחשב.**
 
-גרסה 1.0.0 · macOS 26 ומעלה · Apple Silicon · קוד פתוח (GPL-3.0)
+גרסה 1.0.0 · ‏macOS 26 ומעלה, Apple Silicon · ‏Windows 10 או 11 · קוד פתוח (GPL-3.0)
 
 [האתר](https://kite.dadon.app/he/) · עברית · [English](README.md)
 
@@ -14,11 +14,11 @@
 
 <div dir="rtl">
 
-העוזר הזה יושב בנוטש, למעלה באמצע המסך. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח. לפני שליחה, תשלום או מחיקה הוא מבקש אישור, אלא אם כיבית את זה בהגדרות.
+העוזר הזה חי בנוטש שבראש המסך של המק, או בשורת המשימות ב־Windows. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח. לפני שליחה, תשלום או מחיקה הוא מבקש אישור, אלא אם כיבית את זה בהגדרות.
 
 ## איך זה נראה
 
-[**לסרטון**](site/media/he/kite-film.mp4) (47 שניות, בלי קול)
+הסרטון, [**במק**](site/media/he/kite-film.mp4) או [**ב־Windows**](site/media/he/win/kite-film.mp4) (בלי קול). התמונות כאן הן מהמק, וב[אתר](https://kite.dadon.app/he/) רואים את שניהם.
 
 ### מדברים ומקבלים תשובה
 
@@ -96,19 +96,22 @@
 | לולאה | מנהלת משימה מתחילתה ועד סופה | [`AgentLoop.swift`](Sources/KiteKit/AgentLoop.swift) |
 | בטיחות | מחליטה מה דורש אישור ומה חסום | [`SafetyPolicy.swift`](Sources/KiteKit/SafetyPolicy.swift) |
 | זיכרון | שומר העדפות ודרכים שעבדו | [`Memory.swift`](Sources/KiteKit/Memory.swift) |
-| מוח | מדבר עם Claude Code או Codex שמותקנים במק | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
+| מוח | מדבר עם Claude Code או Codex, עם מפתח משלך או עם מנוי ChatGPT שלך | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
 | למי דיברו | מבדיל בין פנייה ל-Kite לשיחה בחדר | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
 | עיניים | צילום המסך | [`ScreenCapturer.swift`](Sources/Kite/System/ScreenCapturer.swift) |
 | ידיים | עכבר ומקלדת | [`InputController.swift`](Sources/Kite/System/InputController.swift) |
 | ממשק | הנוטש, הכרטיסים והסמן | [`UI`](Sources/Kite/UI) |
 
+זה הקוד של המק. בגרסה ל־Windows יש אותם חלקים, ב־C#:‏ [Windows](Windows/README.he.md).
+
 הליבה (`KiteKit`) לא תלויה במסך או במקלדת, ולכן אפשר לבדוק אותה לבד, עם בדיקות אוטומטיות.
 
 ## פרטיות ובטיחות
 
-- **מה יוצא מהמק:** בזמן משימה נשלחים למוח שבחרת (Claude או Codex) הבקשה, הטקסט שסימנת וצילומי מסך. כך גם תמונות של חלון שביקשת לעקוב אחריו, ומה שעושים בזמן שמראים ל-Kite משהו. כשההקשבה פועלת נשלחים גם משפטים שנשמעו, כדי להבין אם פנו ל-Kite. כשצריך מידע מהרשת, המוח מחפש אותו בעצמו.
-- **מה נשאר במק:** ההיסטוריה, הזיכרון, ההגדרות ורישום הפעילות.
+- **מה יוצא מהמחשב:** בזמן משימה נשלחים למוח שבחרת (Claude או Codex) הבקשה, הטקסט שסימנת וצילומי מסך. כך גם תמונות של חלון שביקשת לעקוב אחריו, ומה שעושים בזמן שמראים ל-Kite משהו. כשההקשבה פועלת נשלחים גם משפטים שנשמעו, כדי להבין אם פנו ל-Kite. כשצריך מידע מהרשת, המוח מחפש אותו בעצמו.
+- **מה נשאר בו:** ההיסטוריה, הזיכרון, ההגדרות ורישום הפעילות.
 - **עצירה מיידית:** Esc פעמיים, כפתור העצירה, או לומר ״עצור״.
+- **לא להסתכל:** אומרים ״תפסיק להסתכל״, והוא לא רואה כלום על המסך עד שאומרים ״אפשר להסתכל״ או מכבים ומדליקים את ההקשבה.
 - **סיסמאות:** Kite לא אמור להקליד אותן. מקלידים אותן לבד.
 - הוא יכול לטעות. קוראים לפני שמאשרים.
 
@@ -137,9 +140,9 @@ cd kite-notch
 
 <div dir="rtl">
 
-בפתיחה הראשונה בוחרים מוח, Claude או Codex, ומאשרים הרשאות. Claude עובד עם מפתח API משלך מ-[Anthropic](https://platform.claude.com/settings/keys). Codex עובד עם מנוי ChatGPT שלך, שמאשרים בדף של OpenAI, או עם מפתח מ-[OpenAI](https://platform.openai.com/api-keys). עם מפתח משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kite עצמו לא עולה כלום. המפתח או ההתחברות נשמרים ב-Keychain של המק. Kite מדבר עברית ואנגלית: השפה נקבעת לפי המק, ואפשר להחליף אותה במסך הראשון ובהגדרות.
+בפתיחה הראשונה, בשתי המערכות, בוחרים מוח, Claude או Codex, ומאשרים הרשאות. Claude עובד עם מפתח API משלך מ-[Anthropic](https://platform.claude.com/settings/keys). Codex עובד עם מנוי ChatGPT שלך, שמאשרים בדף של OpenAI, או עם מפתח מ-[OpenAI](https://platform.openai.com/api-keys). עם מפתח משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kite עצמו לא עולה כלום. המפתח או ההתחברות נשמרים ב-Keychain של המק, או ב״מנהל האישורים״ של Windows. Kite מדבר עברית ואנגלית: השפה נקבעת לפי המחשב, ואפשר להחליף אותה במסך הראשון ובהגדרות.
 
-**ב־Windows:** פותחים את `Kite-Setup.exe`. ההתקנה היא רק למשתמש שלך. הקובץ עדיין לא חתום, ולכן Windows עשוי להציג ״Windows הגן על המחשב שלך״. אם הורדת אותו מהקישור למעלה, לוחצים ״מידע נוסף״ ואז ״הפעל בכל זאת״. זו הגרסה הראשונה ל־Windows, והיא חדשה על מחשבים אמיתיים. הקוד שלה, ואיך בונים אותה: [Windows](Windows/README.he.md).
+**ב־Windows:** פותחים את `Kite-Setup.exe`. ההתקנה היא רק למשתמש שלך. בפתיחה הראשונה בוחרים גם איפה Kite נמצא: בשורת המשימות ליד השעון, צף מעליה, בראש המסך, או רק כשצריך. הקובץ עדיין לא חתום, ולכן Windows עשוי להציג ״Windows הגן על המחשב שלך״. אם הורדת אותו מהקישור למעלה, לוחצים ״מידע נוסף״ ואז ״הפעל בכל זאת״. זו הגרסה הראשונה ל־Windows, והיא חדשה על מחשבים אמיתיים. הקוד שלה, ואיך בונים אותה: [Windows](Windows/README.he.md).
 
 ## עוד לקרוא
 
@@ -151,6 +154,6 @@ cd kite-notch
 
 © 2026 יוצרי Kite. ‏Kite היא תוכנה חופשית ברישיון [GPL-3.0](LICENSE): מותר להשתמש, לשנות ולהפיץ, ומי שמפיץ גרסה משלו משאיר גם את הקוד שלה פתוח. Kite ניתן כמו שהוא, בלי אחריות. רוצים לעזור? [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן על ידי Anthropic,‏ OpenAI או Apple. ראו גם [תנאי שימוש](https://kite.dadon.app/he/terms.html) ו[פרטיות](https://kite.dadon.app/he/privacy.html).
+Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן על ידי Anthropic,‏ OpenAI,‏ Apple או Microsoft. ראו גם [תנאי שימוש](https://kite.dadon.app/he/terms.html) ו[פרטיות](https://kite.dadon.app/he/privacy.html).
 
 </div>

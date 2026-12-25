@@ -2,7 +2,7 @@
 
 [עברית](DETAILS.md) · English
 
-For a short tour with pictures: [the main page](../README.md).
+For a short tour with pictures: [the main page](../README.md). This guide is about the Mac. For a PC, see [Kite for Windows](../Windows/README.md).
 
 A native desktop assistant for macOS that works on your computer while you watch. You ask in writing or out loud; it sees the screen, decides with the help of a model, moves the mouse, clicks, drags, scrolls, types and uses shortcuts, looks at the screen again, and goes on until the task is done. You stay in control: you see each action before it happens, you can correct it on the way, pause it or stop it at once, and sensitive actions need your approval.
 

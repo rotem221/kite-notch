@@ -24,6 +24,9 @@ windows_ready = True  # False hides the download of Kite-Setup.exe behind "comin
 
 tests = sum(len(re.findall(r"@Test\b", f.read_text(encoding="utf8"), re.M)) for f in (root / "Tests").rglob("*.swift"))
 lines = sum(len(f.read_text(encoding="utf8").splitlines()) for f in (root / "Sources").rglob("*.swift")) // 1000 * 1000
+windows = [f for part in ("App", "Core", "Tests") for f in (root / "Windows" / part).rglob("*.cs") if not {"obj", "bin"} & set(f.parts)]
+win_tests = sum(len(re.findall(r"^ *\[Test", f.read_text(encoding="utf8"), re.M)) for f in windows)
+win_lines = sum(len(f.read_text(encoding="utf8").splitlines()) for f in windows if "Tests" not in f.relative_to(root).parts) // 1000 * 1000
 
 chapters = ["ask", "work", "approve", "draw"]
 
@@ -36,7 +39,7 @@ en = dict(
     description="An open source assistant for Mac and Windows. It sees the screen, clicks and types with a pointer of its own, and asks before it sends, pays or deletes.",
     skip="Skip to the content", nav_safety="Safety", nav_how="How it works", nav_source="Open source",
     h1="<span>Talk to your [[Mac|PC]].</span> <span>It does the work.</span>",
-    lead="Kite [[lives in the notch|waits by the taskbar]]. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.",
+    lead="Kite lives in the [[notch|taskbar]]. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.",
     computer="Your computer", download="Download for Mac", download_win="Download for Windows", soon="Windows: coming soon", view_code="View the code",
     needs="Free and open source. [[macOS 26 or later, Apple silicon.|" + ("The first version for Windows. " if windows_ready else "The Windows version is still being tested. ") + "Windows 10 or 11, on Intel, AMD or Arm.]] Works with Claude through your own API key, or with Codex through your ChatGPT plan or a key.",
     tabs_label="Parts of the film", pause="Pause", play="Play", watch="Watch the film", close="Close",
@@ -69,14 +72,15 @@ en = dict(
     keys=[("With a ChatGPT plan", "Choose Codex, and approve on OpenAI’s page in the browser. There is no key to make, and it counts towards the limits of your plan."), ("With a key", "Make one on <a href=\"https://platform.claude.com/settings/keys\">Anthropic’s site</a> or <a href=\"https://platform.openai.com/api-keys\">OpenAI’s</a>, set a spending limit there, and paste it into Kite. You pay them for what you use, and nothing to Kite."), ("Kept on your computer", "The key or the sign-in stays in [[your Mac’s Keychain|Windows Credential Manager]], and goes only to the company that gave it.")],
     brain_p2="It speaks English and Hebrew, and starts in the language of your [[Mac|PC]].", brain_alt="Kite’s first-run screen, with a choice between Claude and Codex",
     src_h="<span>Read it.</span> <span>Change it.</span> <span>Share it.</span>", src_p="Kite started as one person’s tool for their own Mac. [[It may be useful on yours too. All of it is here|" + "It now runs on Windows too, and all of it is here" + "]]: the interface, the safety rules, the tests, even the code that drew the film above.",
-    stats=[(f"{lines:,}+", "lines of Swift"), (f"{tests}", "automatic tests"), ("0", "outside libraries"), ("GPL-3.0", "share your version, share its code")],
+    stats=[(f"[[{lines:,}|{win_lines:,}]]+", "lines of [[Swift|C#]]"), (f"[[{tests}|{win_tests}]]", "automatic tests"), ("[[0|1]]", "outside [[libraries|library, for hearing speech]]"), ("GPL-3.0", "share your version, share its code")],
     copy="Copy", copied="Copied", link_arch="Read the architecture", link_help="Help build it", link_guide="The full guide",
     faq_h="Good to know",
     faq=[("Is it really free?", "Yes. Kite costs nothing. The brain is yours: Codex on your ChatGPT plan, or Claude or Codex with an API key, where you pay Anthropic or OpenAI for what you use. Longer tasks cost more, so set a spending limit on their site."),
          ("Can I use my Claude or ChatGPT subscription?", "ChatGPT: yes. Choose Codex, then Continue with ChatGPT, and approve on OpenAI’s own page. Kite counts towards your plan’s limits, and you can see and limit that in ChatGPT’s settings. Claude: only with an API key, because Anthropic does not let other apps sign in with a Claude plan. Its Max, Ultra and Team plans do include monthly API credits, and those work with a key."),
          ("Will [[macOS|Windows]] block it?", "[[It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open.|It may show “Windows protected your PC”, because the installer is not signed yet. If you got it from the link on this page, choose More info, then Run anyway. Where Smart App Control is on, Windows blocks it with no such button.]]"),
          ("Which permissions does it need?", "[[Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one.|Only the microphone, and only if you want to talk. To understand speech, Kite downloads about 72 MB once for each language, and the sound stays on your PC. You can also just write.]]"),
-         ("[[Does my Mac need a notch?|Where is Kite on the screen?]]", "[[No. On a screen without one, Kite draws its own small island at the top.|Wherever you like, and you choose while setting it up: in the taskbar beside the clock, floating above it (drag it anywhere), as a small tab at the top, or only when it is needed. Ctrl+Alt+L turns the microphone on, and Ctrl+Alt+K opens a line to write in.]]"),
+         ("[[Does my Mac need a notch?|Where is Kite on the screen?]]", "[[No. On a screen without one, Kite draws its own small island at the top.|Wherever you like, and you choose while setting it up: in the taskbar beside the clock, floating above it, where you can drag it, as a small tab at the top, or only when it is needed. With more than one display, it stays on the main one. Ctrl+Alt+L turns the microphone on, and Ctrl+Alt+K opens a line to write in.]]"),
+         ("Can I tell it not to look?", "Yes. Say “stop looking”, for example before you type a card number. It stops at once and says so on the screen: no pictures of the screen, and no reading what is on it. Say “you can look”, or turn listening off and on, and it sees again."),
          ("Is it always listening?", "Only when you turn it on. The bars in the [[notch|capsule]] move while it listens, and [[one click on the kite|Ctrl+Alt+L]] stops it.")],
     end_h="Give it some string",
     footer="Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft.",
@@ -91,7 +95,7 @@ he = dict(
     description="עוזר בקוד פתוח למק ול־Windows. הוא רואה את המסך, לוחץ ומקליד עם סמן משלו, ומבקש אישור לפני שליחה, תשלום או מחיקה.",
     skip="דילוג לתוכן", nav_safety="בטיחות", nav_how="איך זה עובד", nav_source="קוד פתוח",
     h1="<span>מדברים עם [[המק|המחשב]].</span> <span>הוא עושה את העבודה.</span>",
-    lead="‏Kite [[חי בנוטש|מחכה ליד שורת המשימות]]. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח.",
+    lead="‏Kite חי [[בנוטש|בשורת המשימות]]. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח.",
     computer="המחשב שלך", download="הורדה למק", download_win="הורדה ל־Windows", soon="‏Windows: בקרוב", view_code="לקוד",
     needs="חינם ובקוד פתוח. [[‏macOS 26 ומעלה, Apple silicon.|" + ("הגרסה הראשונה ל־Windows. " if windows_ready else "הגרסה ל־Windows עדיין בבדיקות. ") + "‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.]] עובד עם Claude דרך מפתח API משלך, או עם Codex דרך מנוי ChatGPT שלך או מפתח.",
     tabs_label="חלקי הסרטון", pause="השהיה", play="הפעלה", watch="לסרטון המלא", close="סגירה",
@@ -124,14 +128,15 @@ he = dict(
     keys=[("עם מנוי ChatGPT", "בוחרים Codex, ומאשרים בדפדפן, בדף של OpenAI. לא צריך ליצור מפתח, והשימוש נספר במגבלות של המנוי."), ("עם מפתח", "יוצרים אותו ב<a href=\"https://platform.claude.com/settings/keys\">אתר של Anthropic</a> או ב<a href=\"https://platform.openai.com/api-keys\">אתר של OpenAI</a>, קובעים שם מגבלת הוצאה, ומדביקים ב־Kite. משלמים להם לפי שימוש, ול־Kite לא משלמים כלום."), ("נשמר אצלך במחשב", "המפתח או ההתחברות נשמרים [[ב־Keychain של המק|ב״מנהל האישורים״ של Windows]], ונשלחים רק לחברה שנתנה אותם.")],
     brain_p2="הוא מדבר עברית ואנגלית, ומתחיל בשפה של [[המק|המחשב]].", brain_alt="מסך ההפעלה הראשונה של Kite, עם בחירה בין Claude ל־Codex",
     src_h="<span>לקרוא.</span> <span>לשנות.</span> <span>לשתף.</span>", src_p="‏Kite התחיל ככלי אישי של אדם אחד, ואולי יועיל גם לך. [[הכול כאן|" + "הוא עובד עכשיו גם ב־Windows, והכול כאן" + "]]: הממשק, כללי הבטיחות, הבדיקות, ואפילו הקוד שצייר את הסרטון למעלה.",
-    stats=[(f"{lines:,}+", "שורות Swift"), (f"{tests}", "בדיקות אוטומטיות"), ("0", "ספריות חיצוניות"), ("GPL-3.0", "משתפים גרסה, משתפים את הקוד שלה")],
+    stats=[(f"[[{lines:,}|{win_lines:,}]]+", "שורות [[Swift|C#]]"), (f"[[{tests}|{win_tests}]]", "בדיקות אוטומטיות"), ("[[0|1]]", "[[ספריות חיצוניות|ספרייה חיצונית, לשמיעת דיבור]]"), ("GPL-3.0", "משתפים גרסה, משתפים את הקוד שלה")],
     copy="העתקה", copied="הועתק", link_arch="הארכיטקטורה", link_help="לעזור לבנות", link_guide="המדריך המלא",
     faq_h="כדאי לדעת",
     faq=[("זה באמת חינם?", "כן. Kite לא עולה כלום. המוח הוא שלך: Codex דרך מנוי ChatGPT שלך, או Claude או Codex עם מפתח API, ואז משלמים ל־Anthropic או ל־OpenAI לפי שימוש. משימות ארוכות עולות יותר, ולכן כדאי לקבוע אצלם מגבלת הוצאה."),
          ("אפשר להשתמש במנוי Claude או ChatGPT שלי?", "‏ChatGPT: כן. בוחרים Codex, לוחצים ״המשך עם ChatGPT״ ומאשרים בדף של OpenAI עצמה. השימוש נספר במגבלות של המנוי, ואפשר לראות ולהגביל אותו בהגדרות של ChatGPT. ‏Claude: רק עם מפתח API, כי Anthropic לא מאפשרת לאפליקציות אחרות להתחבר עם מנוי Claude. במנויי Max,‏ Ultra ו־Team שלה יש קרדיט API חודשי, והוא עובד עם מפתח."),
          ("[[macOS|Windows]] יחסום את ההתקנה?", "[[לא אמור לקרות. Apple בדקה את Kite לתוכנות זדוניות ואישרה אותו. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט, ובוחרים ״פתח״.|אולי יופיע חלון כחול של Windows שמגן על המחשב, כי קובץ ההתקנה עדיין לא חתום. אם הקובץ הגיע מהקישור בדף הזה, לוחצים על ״מידע נוסף״ ואז על ״הפעל בכל זאת״. במחשב שבו Smart App Control פועל, Windows חוסם בלי כפתור כזה.]]"),
          ("אילו הרשאות צריך?", "[[הקלטת מסך כדי לראות, נגישות כדי ללחוץ ולהקליד, ומיקרופון וזיהוי דיבור כדי לשמוע. Kite מלווה בכל אחת מהן.|רק מיקרופון, ורק אם רוצים לדבר. כדי להבין דיבור, Kite מוריד פעם אחת כ־72 מ״ב לכל שפה, והקול נשאר במחשב. אפשר גם רק לכתוב.]]"),
-         ("[[צריך מק עם נוטש?|איפה Kite נמצא על המסך?]]", "[[לא. במסך בלי נוטש, Kite מצייר לעצמו אי קטן בראש המסך.|איפה שנוח לך, ובוחרים את זה בהגדרה הראשונה: בשורת המשימות ליד השעון, צף מעליה (ואפשר לגרור לכל מקום), לשונית קטנה בראש המסך, או רק כשצריך. ‏Ctrl+Alt+L מדליק את המיקרופון, ו־Ctrl+Alt+K פותח שורה לכתיבה.]]"),
+         ("[[צריך מק עם נוטש?|איפה Kite נמצא על המסך?]]", "[[לא. במסך בלי נוטש, Kite מצייר לעצמו אי קטן בראש המסך.|איפה שנוח לך, ובוחרים את זה בהגדרה הראשונה: בשורת המשימות ליד השעון, צף מעליה, ואז אפשר לגרור אותו, לשונית קטנה בראש המסך, או רק כשצריך. כשיש יותר ממסך אחד, הוא נשאר במסך הראשי. ‏Ctrl+Alt+L מדליק את המיקרופון, ו־Ctrl+Alt+K פותח שורה לכתיבה.]]"),
+         ("אפשר לבקש ממנו לא להסתכל?", "כן. אומרים ״תפסיק להסתכל״, למשל לפני שמקלידים מספר כרטיס. הוא מפסיק מיד וכותב את זה על המסך: בלי תמונות של המסך, ובלי לקרוא מה שכתוב בו. אומרים ״אפשר להסתכל״, או מכבים ומדליקים את ההקשבה, והוא שוב רואה."),
          ("הוא מקשיב תמיד?", "רק כשמדליקים אותו. הפסים [[בנוטש|בקפסולה]] זזים כשהוא מקשיב, [[ולחיצה על העפיפון עוצרת|ו־Ctrl+Alt+L עוצר]] אותו.")],
     end_h="תנו לו קצת חוט",
     footer="זכויות יוצרים 2026, יוצרי Kite. פרויקט עצמאי ברישיון GPL-3.0, בלי אחריות. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI,‏ Apple או Microsoft.",

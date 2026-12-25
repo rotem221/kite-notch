@@ -19,6 +19,6 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Bricol
 const q = new URLSearchParams(location.search), of = q.get('of'), he = q.get('lang') === 'he', say = (h, e) => he ? h : e;
 document.documentElement.lang = he ? 'he' : 'en'; document.documentElement.dir = he ? 'rtl' : 'ltr';
 const titles = { ask: say('שואלים בקול', 'Ask out loud'), work: say('הוא עובד על המסך', 'It works on your screen'), approve: say('ההחלטה שלך', 'You have the last word'), draw: say('ומצייר מול העיניים', 'It draws as you watch') };
-document.body.innerHTML = of === 'end' ? `<div class="end"><img src="../../docs/media/icon.png"><h1>${say('חינם, ובקוד פתוח.', 'Free, and open source.')}</h1><p>${say('העוזר שמחכה מעל שורת המשימות', 'The assistant that waits above your taskbar')}</p></div>` : `<div class="board"><h1>${titles[of]}</h1><i></i></div>`;
+document.body.innerHTML = of === 'end' ? `<div class="end"><img src="../../docs/media/icon.png"><h1>${say('חינם, ובקוד פתוח.', 'Free, and open source.')}</h1><p>${say('העוזר שגר בשורת המשימות', 'The assistant that lives in your taskbar')}</p></div>` : `<div class="board"><h1>${titles[of]}</h1><i></i></div>`;
 window.go = document.fonts.ready;
 </script>
