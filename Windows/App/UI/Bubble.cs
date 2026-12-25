@@ -627,13 +627,11 @@ public sealed class CapsuleView : Grid, IDisposable
         capsule = new Border
         {
             Background = Brushes.Black, CornerRadius = new CornerRadius(18), Width = CapsuleSize.State.Width, Height = CapsuleSize.State.Height, HorizontalAlignment = HorizontalAlignment.Center,
-            Child = new Grid { Children = { new CapsuleLights(state), inside, typingFrame } }, Cursor = Cursors.Hand,
+            Child = new Grid { Children = { new CapsuleLights(state), inside, new Grid { ClipToBounds = true, IsHitTestVisible = false, Children = { typingFrame } } } }, Cursor = Cursors.Hand,
         };
         capsule.SizeChanged += (_, e) =>
         {
-            var round = Math.Min(22, e.NewSize.Height / 2);
-            capsule.CornerRadius = state.IsTab ? new CornerRadius(0, 0, round, round) : new CornerRadius(round);
-            typingFrame.RadiusX = typingFrame.RadiusY = round;
+            RoundOff(e.NewSize.Height);
             state.Capsule = new CapsuleSize(e.NewSize.Width, e.NewSize.Height);
             Slide();
         };
@@ -700,7 +698,7 @@ public sealed class CapsuleView : Grid, IDisposable
             state.Follow(Presence, nameof(CapsuleState.Shown)),
             state.Follow(Hang, nameof(CapsuleState.HangsDown)),
             state.Follow(() => { Slide(); Refresh(); }, nameof(CapsuleState.Slot), nameof(CapsuleState.Stays)),
-            state.Follow(() => { var round = Math.Min(22, capsule.ActualHeight / 2); capsule.CornerRadius = state.IsTab ? new CornerRadius(0, 0, round, round) : new CornerRadius(round); Refresh(); }, nameof(CapsuleState.IsTab)),
+            state.Follow(() => { RoundOff(capsule.ActualHeight); Refresh(); }, nameof(CapsuleState.IsTab)),
         ];
         up = state.Shown;
         if (!up) { stack.Opacity = 0; lift.Y = Away(12); }
@@ -708,6 +706,16 @@ public sealed class CapsuleView : Grid, IDisposable
     }
 
     public void Dispose() { foreach (var f in following) f.Dispose(); }
+
+    /// <summary>The capsule's corners and those of the frame on it. A tab has none above, and its
+    /// frame goes on over the edge of the display, cut off there.</summary>
+    private void RoundOff(double height)
+    {
+        var round = CapsuleShape.Radius(height);
+        capsule.CornerRadius = state.IsTab ? new CornerRadius(0, 0, round, round) : new CornerRadius(round);
+        typingFrame.RadiusX = typingFrame.RadiusY = round;
+        typingFrame.Margin = new Thickness(0, state.IsTab ? -CapsuleLights.Above : 0, 0, 0);
+    }
 
     /// <summary>The message stands on the capsule, or hangs under it: its arrow points at the
     /// capsule either way.</summary>
@@ -1242,14 +1250,14 @@ internal sealed class WorkingDots : LivePiece
 /// <summary>The capsule's outline: fully round ends, or as round as 22 when it is taller.</summary>
 public static class CapsuleShape
 {
-    public static Geometry Path(Rect r) { var e = Radius(r); return Ui.Frozen(new RectangleGeometry(r, e, e)); }
-    private static double Radius(Rect r) => Math.Min(22, Math.Min(r.Height, r.Width) / 2);
+    public static Geometry Path(Rect r, double round) => Ui.Frozen(new RectangleGeometry(r, round, round));
+    /// <summary>The corners of a capsule this high.</summary>
+    public static double Radius(double height) => Math.Min(22, height / 2);
 
     /// <summary>The edge as one line, from the middle of its upper side around and back: its
     /// half way is the middle of the lower side, where the light begins.</summary>
-    public static FlatLine Outline(Rect r)
+    public static FlatLine Outline(Rect r, double e)
     {
-        var e = Radius(r);
         var points = new List<Point> { new(r.Left + r.Width / 2, r.Top) };
         void Corner(double x, double y, double from)
         {
@@ -1337,7 +1345,8 @@ public sealed class CapsuleLights : Grid
 
     /// <summary>The capsule in a piece as large as it is.</summary>
     /// <remarks>(The tab goes on above the edge of the display, where its upper corners would be.)</remarks>
-    internal static Rect Body(Size all, CapsuleState s) => s.IsTab ? new(0, -24, all.Width, all.Height + 24) : new(all);
+    internal static Rect Body(Size all, CapsuleState s) => s.IsTab ? new(0, -Above, all.Width, all.Height + Above) : new(all);
+    internal const double Above = 24;
 
     /// <summary>Along a part of the edge: brightest on it, and gone <paramref name="depth"/> further in.
     /// The caller cuts off what is outside. (Clear lines over each other, each narrower than the
@@ -1397,7 +1406,7 @@ public sealed class CapsuleGlow : LivePiece
     protected override void OnRender(DrawingContext dc)
     {
         if (there <= 0.01 || shown == Mode.Off) return;
-        var edge = CapsuleShape.Path(CapsuleLights.Body(RenderSize, state));
+        var edge = CapsuleShape.Path(CapsuleLights.Body(RenderSize, state), CapsuleShape.Radius(RenderSize.Height));
         var working = shown == Mode.Working;
         // (With Windows' animations off it is simply there.)
         var breath = Theme.Moves ? 0.5 + 0.5 * Math.Sin(Now * (working ? 1.6 : 2.4)) : 0.5;
@@ -1429,9 +1438,9 @@ public sealed class CapsulePulseLight : LivePiece
         var light = pulse.Motion.Light(Now - pulse.Start, still);
         if (light.Strength <= 0.003) return;
         var body = CapsuleLights.Body(RenderSize, state);
-        var edge = CapsuleShape.Outline(body);
+        var edge = CapsuleShape.Outline(body, CapsuleShape.Radius(RenderSize.Height));
         var half = light.Reach / 2;
-        dc.PushClip(CapsuleShape.Path(body));
+        dc.PushClip(CapsuleShape.Path(body, CapsuleShape.Radius(RenderSize.Height)));
         CapsuleLights.Shine(dc, edge.Trimmed(0.5 - half, 0.5 + half).Part, light.Strength, 4 + 6 * light.Spread);
         // The two ends lead, until they meet at the top.
         if (!still && light.Reach < 0.98)
