@@ -51,14 +51,14 @@ public static partial class Program
         {
             // The brain's programs, asked for by anything below, start with the person's own key.
             BrainKey.Use(CredentialVault.Shared);
-            #if KITTE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
             // A made-up brain on this very PC (Tests/fake_api.py), with a made-up key.
             if (Environment.GetEnvironmentVariable("KITTE_FAKE_API") is { } made && made.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
             {
                 BrainKey.StandIn = made;
                 BrainKey.Save("sk-ant-api03-made-up-for-tests-000000", ProviderKind.ClaudeCode);
             }
-            #endif
+#endif
             LastRun.Begin(args);
             LoginItem.Mend();
             // What this PC is, read from Windows itself.
@@ -68,6 +68,10 @@ public static partial class Program
             AppDelegate.Shared = shell;
             Safety.Watch(app, shell);
             app.Startup += (_, _) => shell.DidFinishLaunching();
+#if KITTE_TEST_HOOKS
+            // A check sees that a full stack leaves its place behind.
+            if (args.Contains("--fall")) app.Startup += (_, _) => Job.After(3, () => SelfTest.Fall(1));
+#endif
             app.Exit += (_, _) => shell.WillTerminate();
             var waiting = ThreadPool.RegisterWaitForSingleObject(open, (_, _) => MainActor.Post(shell.OpenedAgain), null, Timeout.Infinite, executeOnlyOnce: false);
             try { return app.Run(); }

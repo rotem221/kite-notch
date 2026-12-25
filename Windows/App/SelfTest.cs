@@ -107,6 +107,9 @@ public static partial class SelfTest
         return failed ? 1 : 0;
     }
     private static int said;
+    /// <summary><c>--fall</c>: calls itself until the stack is full.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    public static int Fall(int deep) => Fall(deep + 1) + deep;
     [StructLayout(LayoutKind.Sequential)] private struct Box { public int Left, Top, Right, Bottom; }
     [LibraryImport("user32.dll", EntryPoint = "SendMessageW")] private static partial nint SendMessage(nint window, int message, nint w, ref Box l);
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool GetWindowRect(nint window, ref Box box);

@@ -31,9 +31,11 @@ internal static partial class LastRun
         if (Preferences.Double(Running) is > 0 and var since)
         {
             VoiceLog.Write("the last run did not end by itself" + (again ? ": opened again" : ""));
+            if (LastWords.Take() is { } words) VoiceLog.Write("its last words:\n" + words);
             _ = Task.Run(() => Tell(since));
         }
         Preferences.Set(Running, Now);
+        LastWords.Keep();
         // (Windows does it only for a program that ran for a minute, so it cannot go round and round fast.)
         if (Mishaps.MayOpenAgain(Openings, Now)) _ = RegisterApplicationRestart(Argument, NotAfterHang | NotAfterPatch | NotAfterReboot);
         // The graphics card failed lately: for a week Windows draws without it.

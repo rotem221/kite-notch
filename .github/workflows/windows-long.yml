@@ -1,0 +1,47 @@
+# Uses Kitte for Windows for some minutes on a real Windows, to find what only happens
+# after a while. Started by hand. No real key and no account.
+name: Windows, a long run
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long, in minutes"
+        default: "6"
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: Windows
+    shell: powershell
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+jobs:
+  long:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [work, hands]
+    name: ${{ matrix.part }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.4xx
+      - name: Program for checks
+        run: |
+          dotnet publish App\Kitte.App.csproj -c Release -r win-x64 --self-contained true --artifacts-path out\build\hooks -o out\hooks -p:DebugType=none -p:KitteTestHooks=true -p:PublishReadyToRun=true -v q
+          exit $LASTEXITCODE
+      - name: Claude Code
+        if: matrix.part == 'work'
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Use it
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          & tools\long.ps1 -Hooks (Resolve-Path out\hooks\Kitte.exe).Path -Part ${{ matrix.part }} -Minutes ([double] $env:MINUTES)
+          exit $LASTEXITCODE

@@ -132,15 +132,30 @@ Read-Log $home1 'first-run'
 
 # 3. Its other faces, from the build for checks.
 
-# A window between two displays of different scale. Without anything against it the program must
-# end as it did on a person's PC (0xC00000FD); else this check proves nothing.
+# A window between two displays of different scale. Without anything against it, it goes round
+# until Windows itself stops it (31 times); held, it comes to rest at once.
 foreach ($way in @('bare', 'unheld', 'held')) {
     $lines = & cmd.exe /c "`"$Hooks`" --circle --$way 2>&1"
     $code = $LASTEXITCODE
     $lines | Select-Object -First 12 | ForEach-Object { Write-Host "      ${way}: $_" }
-    if ($way -eq 'bare') { Check ($code -eq -1073741571) "between two displays, with nothing against it, the crash is there (code $code)" }
-    else { Check ($code -eq 0) "between two displays, ${way}: it stays open (code $code)" }
+    Check ($code -eq 0) "between two displays, ${way}: it stays open (code $code)"
+    if ($way -eq 'bare') { Check ([bool] ($lines -match 'told [2-9]\d times')) 'between two displays, with nothing against it, it goes round' }
 }
+
+# A stack that is full ends any program. The next start says where it was.
+$env:KITTE_DATA = "$env:TEMP\kite-fall"
+New-Item $env:KITTE_DATA -ItemType Directory -Force | Out-Null
+[IO.File]::WriteAllText("$env:KITTE_DATA\settings.json", '{"setupDone":true,"language":"en"}')
+$p = Start-Process $Hooks -ArgumentList '--fall' -PassThru
+$p.Handle | Out-Null
+$ended = $p.WaitForExit(60000)
+Check ($ended -and $p.ExitCode -eq -1073741571) "a full stack ends it (code $($p.ExitCode))"
+$p = Start-Process $Hooks -ArgumentList '--plain' -PassThru
+Start-Sleep 5
+Stop-Process -Id $p.Id -Force
+$told = Get-Content "$env:KITTE_DATA\voice.log" -Raw
+Check ($told -match 'Stack overflow' -and $told -match 'SelfTest\.Fall') 'and the next start says where'
+Copy-Item "$env:KITTE_DATA\voice.log" "$Out\fall.log"
 
 $env:KITTE_IN_PICTURES = '1'
 $env:KITTE_ALL_GIVEN = '1'

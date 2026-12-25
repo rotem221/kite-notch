@@ -4,6 +4,16 @@ namespace Kitte.Core.Support;
 /// does not close Kitte, and one that fails without end does not leave it broken.</summary>
 public sealed class Mishaps
 {
+    /// <summary>From what .NET wrote when it ended the program: what kind of end it was and the calls it
+    /// was in. Never the message of an error, which may quote something. Null: nothing there.</summary>
+    public static string? LastWords(string text)
+    {
+        var lines = text.Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(l => l is "Stack overflow." or "Fatal error." || l.Starts("at ") || l.Starts("Repeated ") || l.Starts("Repeat "))
+            .Take(60).Select(l => l.Length > 300 ? l[..300] : l).ToList();
+        return lines.Count == 0 ? null : lines.Joined("\n");
+    }
+
     public enum Verdict
     {
         /// <summary>Kitte goes on, and the log says what happened.</summary>

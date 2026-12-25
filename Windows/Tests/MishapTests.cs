@@ -35,6 +35,14 @@ public sealed class MishapTests
         Same(new Mishaps().Took("a", true, 0), Mishaps.Verdict.StartAgain);
     }
 
+    [Test] public void LastWordsArePlacesAndNoMessage()
+    {
+        const string told = "Stack overflow.\r\nRepeated 900 times:\n--------------------------------\n   at Kitte.App.Thing.Again(Int32)\n--------------------------------\n   at Kitte.App.Program.Main(System.String[])\n";
+        Same(Mishaps.LastWords(told), "Stack overflow.\nRepeated 900 times:\nat Kitte.App.Thing.Again(Int32)\nat Kitte.App.Program.Main(System.String[])");
+        Same(Mishaps.LastWords("Unhandled exception. System.IO.IOException: a private file name\n   at X.Y()"), "at X.Y()");
+        Expect(Mishaps.LastWords("") is null && Mishaps.LastWords("a private word\n") is null);
+    }
+
     [Test] public void ThreeTimesInTenMinutesAndNoMore()
     {
         Expect(Mishaps.MayOpenAgain([], 1000) && Mishaps.MayOpenAgain([900, 950], 1000));
