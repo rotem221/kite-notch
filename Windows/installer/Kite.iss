@@ -78,6 +78,8 @@ WizardSmallImageFileDynamicDark=art\mark-100.png,art\mark-150.png,art\mark-250.p
 SetupIconFile=..\App\Assets\Kite.ico
 UninstallDisplayIcon={app}\Kite.exe
 UninstallDisplayName=Kite
+; Asked before the wizard, which cannot change it later (Inno Setup does not let it open itself
+; again). Kite opens in the same language, and there every page of the first run can change it.
 ShowLanguageDialog=yes
 ; A running Kite is closed by Windows, and opened again by the lines under [Run].
 CloseApplications=force
@@ -156,11 +158,6 @@ he.FinishedLabel=ההתקנה הסתיימה. עכשיו Kite נפתח, ושם �
 he.FinishedLabelNoIcons=ההתקנה הסתיימה. עכשיו Kite נפתח, ושם בוחרים איפה על המסך הוא יהיה.
 
 [CustomMessages]
-; The other language, by its own name, on the button that changes to it.
-en.OtherLanguage=he
-he.OtherLanguage=en
-en.OtherLanguageName=עברית
-he.OtherLanguageName=English
 en.OpenKite=Open Kite
 he.OpenKite=לפתוח את Kite
 en.Shortcuts=Shortcuts:
@@ -239,56 +236,6 @@ end;
 function IsKiteThere: Boolean;
 begin
   Result := FileExists(ExpandConstant('{app}\Kite.exe')) and FileExists(ExpandConstant('{app}\Kite.Core.dll'));
-end;
-
-var
-  LanguageButton: TNewButton;
-  ChangingLanguage: Boolean;
-
-{ The wizard cannot change its language while it is open: it opens again in the other
-  one, for the same people, and this one closes. }
-procedure ChangeLanguage(Sender: TObject);
-var
-  Who: String;
-  Code: Integer;
-begin
-  if IsAdminInstallMode then
-    Who := ' /ALLUSERS'
-  else
-    Who := ' /CURRENTUSER';
-  if Exec(ExpandConstant('{srcexe}'), '/LANG=' + CustomMessage('OtherLanguage') + Who, '', SW_SHOWNORMAL, ewNoWait, Code) then
-  begin
-    Log('Another language: opened again.');
-    ChangingLanguage := True;
-    WizardForm.Close;
-  end
-  else
-    MsgBox(SysErrorMessage(Code), mbError, MB_OK);
-end;
-
-procedure InitializeWizard;
-begin
-  LanguageButton := TNewButton.Create(WizardForm);
-  LanguageButton.Parent := WizardForm.CancelButton.Parent;
-  LanguageButton.Caption := CustomMessage('OtherLanguageName');
-  LanguageButton.Width := WizardForm.CancelButton.Width;
-  LanguageButton.Height := WizardForm.CancelButton.Height;
-  LanguageButton.Top := WizardForm.CancelButton.Top;
-  LanguageButton.Left := LanguageButton.Parent.ClientWidth - WizardForm.CancelButton.Left - WizardForm.CancelButton.Width;
-  LanguageButton.Anchors := [akLeft, akBottom];
-  LanguageButton.OnClick := @ChangeLanguage;
-end;
-
-{ Until the files are copied. }
-procedure CurPageChanged(Page: Integer);
-begin
-  LanguageButton.Visible := (Page <> wpPreparing) and (Page <> wpInstalling) and (Page <> wpFinished);
-end;
-
-procedure CancelButtonClick(Page: Integer; var Cancel, Confirm: Boolean);
-begin
-  if ChangingLanguage then
-    Confirm := False;
 end;
 
 function InitializeSetup: Boolean;

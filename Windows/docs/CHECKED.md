@@ -12,7 +12,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 | A whole task | "Write hello": Kite opened Notepad and wrote a line in English and in Hebrew, and the check read it back from Notepad |
 | A command in the terminal | Asked first. "Deny": it did not run. "Approve": it ran |
 | Stopping | Esc twice stopped a task in the middle |
-| Where Kite stays | Not seen on a real Windows yet: `tools/look.ps1` now opens all four |
+| Where Kite stays | Each of the four places was chosen on the last page of the first run and Kite went there at once. In the taskbar it stood beside the clock and covered nothing, showed "Working" there during a task, and the line to write in opened right above it. A taskbar that is full, that hides itself or is right-to-left, and a second display, were not seen |
 | A wrong choice in the first run | Back to every page before, and the other language on every page; the page stays the same one |
 | Another place | The capsule was dragged by the mouse in the middle of a task, stayed there with its message, and the place was kept. At the top the approval hangs under the capsule, and in the top left corner it works as well |
 | The first run | Every page opens, in Hebrew and in English, and nothing is cut |

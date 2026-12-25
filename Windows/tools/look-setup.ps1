@@ -141,34 +141,6 @@ if ($page) { Save-Page $page 'language' }
 Get-Process -Name 'Kite*Setup*' | Stop-Process -Force
 Start-Sleep 1
 
-# The wrong language: the button changes it, and the first wizard is gone without a question.
-Start-Process $Setup "/LANG=en /LOG=`"$Out\other-language.log`""
-$other = Word 0x5e2, 0x5d1, 0x5e8, 0x5d9, 0x5ea
-$pressed = $false; $back = $null
-foreach ($i in 1..40) {
-    Start-Sleep -Milliseconds 700
-    if (-not ($page = Get-Page)) { continue }
-    try { $parts = @(Get-Parts $page) } catch { continue }
-    if (-not $pressed) {
-        # (Who it is for is asked before the wizard.)
-        if ($me = Find-Part $parts $forMe -Within) { Press $me; continue }
-        if ($b = Find-Part $parts $other) { Save-Page $page 'other-language-1'; Press $b; $pressed = $true; Start-Sleep 2 }
-    }
-    elseif ($back = Find-Part $parts 'English') { Start-Sleep 1; Save-Page (Get-Page) 'other-language-2'; break }
-}
-if (-not $back) {
-    # What is there instead.
-    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $picture = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-    $g = [System.Drawing.Graphics]::FromImage($picture); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $picture.Save("$Out\other-language-failed.png")
-    Get-CimInstance Win32_Process -Filter "Name like 'Kite%Setup%'" | ForEach-Object { Write-Host "      $($_.CommandLine)" }
-    if ($page = Get-Page) { Write-Host "      $($page.Current.ClassName): $((Get-Parts $page | ForEach-Object { $_.Current.Name }) -join ' | ')" }
-}
-Check ($pressed -and $back) 'the wizard changes its language'
-$open = @($AE::RootElement.FindAll($tree::Children, $all) | Where-Object { $_.Current.ClassName -eq 'TWizardForm' })
-Check ($open.Count -eq 1) "one wizard is open, not two ($($open.Count))"
-Get-Process -Name 'Kite*Setup*' -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep 1
 Walk 'he'
 Remove-Kite "$env:LOCALAPPDATA\Programs\Kite"
 Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\Kite\Kite.exe")) 'it is removed'
