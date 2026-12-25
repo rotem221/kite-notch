@@ -1,11 +1,11 @@
-﻿Before you install Kite
+﻿Before you install Kitte
 
-- Kite is free software. You may use it, change it and share it under the GPL-3.0 license, which follows below.
-- Kite clicks and types on this PC in your name. It asks before it sends, pays or deletes, and what you approve is up to you.
+- Kitte is free software. You may use it, change it and share it under the GPL-3.0 license, which follows below.
+- Kitte clicks and types on this PC in your name. It asks before it sends, pays or deletes, and what you approve is up to you.
 - The brain is an AI made by another company, and it can be wrong. Check what matters.
 - During a task, pictures of the screen go to the brain that you chose (Claude or Codex).
-- Kite is an independent project. It is not made or approved by Anthropic, OpenAI or Microsoft.
-- Kite comes as it is, without warranty.
+- Kitte is an independent project. It is not made or approved by Anthropic, OpenAI or Microsoft.
+- Kitte comes as it is, without warranty.
 
 --------------------------------------------------------------
 

@@ -413,7 +413,9 @@ public sealed class PictureView : FrameworkElement
         CompositionTarget.Rendering -= Tick;
     }
 
-    private void Tick(object? sender, EventArgs e)
+    private void Tick(object? sender, EventArgs e) => Frames.Run(() => Picture(e), Stop);
+
+    private void Picture(EventArgs e)
     {
         // Sixty times a second are enough for a line, on any display.
         var now = ((RenderingEventArgs)e).RenderingTime;

@@ -49,7 +49,7 @@ public sealed class VoiceController : Observable
         LastError = NoFiles;
         Finish("");
     }
-    private static string NoFiles => Say("קובצי זיהוי הדיבור לא במחשב. אפשר להוריד אותם בהגדרות של Kite.", "The speech recognition files are not on this PC. You can download them in Kite's settings.");
+    private static string NoFiles => Say("קובצי זיהוי הדיבור לא במחשב. אפשר להוריד אותם בהגדרות של Kitte.", "The speech recognition files are not on this PC. You can download them in Kitte's settings.");
 
     /// <summary>The end of the utterance was asked for; its whole text is on the way.</summary>
     private bool ending;
@@ -105,7 +105,7 @@ public sealed class VoiceController : Observable
         Continuous = mine.Continuous;
         LastError = null;
         // Before the microphone is really open: a Bluetooth one takes a second,
-        // and the user sees at once that Kite heard the click.
+        // and the user sees at once that Kitte heard the click.
         IsListening = true;
         engine.Begin(u => Handle(mine, u));
         // Sound that comes while the model is still being read waits for it.
@@ -186,7 +186,7 @@ public sealed class VoiceController : Observable
         if (session == mine) LastError = problem switch
         {
             // A PC with no microphone (a desktop computer).
-            Microphone.Problem.Missing => Say("לא נמצא מיקרופון. אפשר לחבר אחד, או לכתוב ל-Kite.", "No microphone was found. Connect one, or type to Kite."),
+            Microphone.Problem.Missing => Say("לא נמצא מיקרופון. אפשר לחבר אחד, או לכתוב ל-Kitte.", "No microphone was found. Connect one, or type to Kitte."),
             Microphone.Problem.Refused => NoAccess,
             Microphone.Problem.Busy => Say("המיקרופון תפוס על ידי תוכנה אחרת.", "Another program is holding the microphone."),
             _ when Permissions.Microphone != PermissionState.Granted => NoAccess,
@@ -271,13 +271,13 @@ public sealed class VoiceController : Observable
         if (session == from && !ending) ArmSilenceTimer(initial: false);
     }
 
-    /// <summary>Names the user says to Kite (apps, sites). The running apps are added by
+    /// <summary>Names the user says to Kitte (apps, sites). The running apps are added by
     /// the app. (On the Mac the recogniser is told of them. This one was tried with
     /// such a list, and it repaired no name. Here they decide when the lanes are
     /// divided between two spellings; the rest is left to the brain, which knows
     /// that names arrive misheard.)</summary>
     public static IReadOnlyList<string> Vocabulary { get; set; } = CommonNames;
-    /// <summary>Names in the app Kite last looked at (memory only).</summary>
+    /// <summary>Names in the app Kitte last looked at (memory only).</summary>
     public static IReadOnlyList<string> OnScreen { get; set; } = [];
     public static IReadOnlyList<string> CommonNames =>
     [
@@ -292,7 +292,7 @@ public sealed class VoiceController : Observable
     /// <summary>Times the end was put off because the microphone still heard a voice.</summary>
     private int extensions;
     /// <summary>When the current utterance's first words came (room talk can go on
-    /// for minutes; a request to Kite is short).</summary>
+    /// for minutes; a request to Kitte is short).</summary>
     private DateTime? utteranceStart;
     private double SinceStart => utteranceStart is { } s ? (DateTime.UtcNow - s).TotalSeconds : 0;
 
@@ -368,7 +368,7 @@ public sealed class VoiceController : Observable
     public void StopListening()
     {
         if (!IsListening || session is not { } mine) return;
-        // In the middle of a request to Kite, the last word may still be on its way.
+        // In the middle of a request to Kitte, the last word may still be on its way.
         if (mine.Continuous || Partial.Length == 0 && MicLevel.Shared.SinceVoice > 1.5) { Finish(Partial); return; }
         mine.Leaving = Partial;
         Leave(last: true);
@@ -525,7 +525,7 @@ public sealed class SoundSink
         var samples = channels[channel];
         var db = levels[channel];
         // The level is measured as it came: it is what is learned about how the
-        // user talks to Kite, and what the light around the kite shows.
+        // user talks to Kitte, and what the light around the kite shows.
         var voice = MicLevel.Shared.Set(db, seconds, 20 * Math.Log10(gain), out var stir);
         var louder = gain > 1 ? Array.ConvertAll(samples, s => Math.Clamp(s * gain, -1, 1)) : samples;
         SpeechEngine.Shared.Feed(new SoundPiece(louder, voice, stir, ended));
@@ -534,10 +534,10 @@ public sealed class SoundSink
         {
             peak = Math.Max(peak, db);
             if (voice) { voiceSeconds += seconds; unread += seconds; quiet = 0; }
-            // Six quiet seconds: whoever spoke has given up, or was not speaking to Kite.
+            // Six quiet seconds: whoever spoke has given up, or was not speaking to Kitte.
             else if ((quiet += seconds) > 6) (unread, quiet) = (0, 0);
             // Loudness of the speech (pieces above a quiet gate), for learning
-            // how the user sounds when talking to Kite.
+            // how the user sounds when talking to Kitte.
             if (db > -55) { levelSum += db; levelCount++; }
             if (pitch is { } p) { pitchSum += p; pitchCount++; }
         }

@@ -6,12 +6,12 @@ using System.Windows.Media;
 
 namespace Kite.App;
 
-/// <summary>Where Kite stays, chosen in the first run (and in Settings, in one row): a small
-/// screen that shows the place, and the places themselves. Kite on the real
+/// <summary>Where Kitte stays, chosen in the first run (and in Settings, in one row): a small
+/// screen that shows the place, and the places themselves. Kitte on the real
 /// screen goes there at once.</summary>
 public sealed class HomeChoice : Decorator
 {
-    public static string Title => Say("איפה Kite יהיה?", "Where should Kite stay?");
+    public static string Title => Say("איפה Kitte יהיה?", "Where should Kitte stay?");
     public static string Row => Say("מקום על המסך", "Place on the screen");
 
     /// <summary>What the place means, in one line.</summary>
@@ -86,7 +86,7 @@ internal sealed class PlaceTile : ChoiceTile
     }
 }
 
-/// <summary>A small screen with Kite in the chosen place. It listens for a moment, rests, and
+/// <summary>A small screen with Kitte in the chosen place. It listens for a moment, rests, and
 /// so on; another choice, and it goes there.</summary>
 internal sealed class HomePicture : Border
 {
@@ -169,7 +169,7 @@ internal sealed class HomePicture : Border
 
     private void Place(bool atOnce)
     {
-        // (With no movements: the place, as it is while Kite listens.)
+        // (With no movements: the place, as it is while Kitte listens.)
         var open = talks || !Theme.Moves;
         var width = open ? Wide : Rest;
         var (x, y) = home switch

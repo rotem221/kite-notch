@@ -7,9 +7,9 @@ namespace Kite.Core;
 public sealed record SpeechProfile(double? Level = null, double? Pitch = null);
 
 /// <summary>Learns, from the user's own answers to "בשבילי?", which words and which
-/// way of speaking (loudness, pitch) mean "I'm talking to Kite". A small
+/// way of speaking (loudness, pitch) mean "I'm talking to Kitte". A small
 /// naive-Bayes model kept on this PC (addressee.json). It decides only when
-/// it has seen enough and is clearly sure; otherwise Kite keeps asking.</summary>
+/// it has seen enough and is clearly sure; otherwise Kitte keeps asking.</summary>
 public sealed class AddressLearning
 {
     public const string FileName = "addressee.json";
@@ -78,7 +78,7 @@ public sealed class AddressLearning
         return odds;
     }
 
-    /// <summary>What to do with an utterance Kite was unsure about: true = act,
+    /// <summary>What to do with an utterance Kitte was unsure about: true = act,
     /// false = ignore, null = still ask.</summary>
     public bool? Settle(string text, SpeechProfile profile, double threshold = 2.5)
     {

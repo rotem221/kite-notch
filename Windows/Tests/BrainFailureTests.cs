@@ -30,7 +30,7 @@ public sealed class BrainFailureTests
     }
 
     /// <summary>(On the Mac a program of its own does this, because the signal would end the
-    /// tests. Here Kite not dying means that the tests go on.)</summary>
+    /// tests. Here Kitte not dying means that the tests go on.)</summary>
     [Test] public async Task BrainThatExitsBeforeReadingDoesNotKillKite()
     {
         var folder = FakeBrain.NewFolder();

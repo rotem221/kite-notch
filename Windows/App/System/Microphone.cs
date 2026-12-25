@@ -33,7 +33,7 @@ public sealed partial class Microphone
     {
         var done = new TaskCompletionSource<(Microphone?, Problem, int)>(TaskCreationOptions.RunContinuationsAsynchronously);
         var mic = new Microphone(heard, lost);
-        new Thread(() => mic.Run(done)) { IsBackground = true, Name = "Kite microphone", Priority = ThreadPriority.AboveNormal }.Start();
+        new Thread(() => mic.Run(done)) { IsBackground = true, Name = "Kitte microphone", Priority = ThreadPriority.AboveNormal }.Start();
         return done.Task;
     }
 
@@ -86,16 +86,20 @@ public sealed partial class Microphone
                         piece[c] = new float[n];
                         for (var i = 0; i < n; i++) piece[c][i] = sound[(next * Samples + i) * channels + c] / 32768f;
                     }
-                    // Given back before the piece is used: Windows never waits for Kite.
+                    // Given back before the piece is used: Windows never waits for Kitte.
                     headers[next].Recorded = 0;
                     code = waveInAddBuffer(device, &headers[next], headerSize);
                     next = (next + 1) % Buffers;
-                    if (n > 0) heard(piece, DateTime.UtcNow);
+                    if (n > 0)
+                    {
+                        // One piece that fails is lost; the microphone goes on.
+                        try { heard(piece, DateTime.UtcNow); } catch (Exception e) { MainActor.Report(e); }
+                    }
                     if (code != 0) break;
                 }
                 if (code != 0) { quiet = true; break; }
             }
-            if (quiet && !closing) lost();
+            if (quiet && !closing) { try { lost(); } catch (Exception e) { MainActor.Report(e); } }
         }
         finally
         {

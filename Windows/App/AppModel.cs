@@ -143,13 +143,13 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     /// <summary>The input field under the pill is open (typing).</summary>
     public bool BubbleExpanded { get => bubbleExpanded; private set => Put(ref bubbleExpanded, value); }
     private bool bubbleExpanded;
-    /// <summary>The user is saying something to Kite at this moment.</summary>
+    /// <summary>The user is saying something to Kitte at this moment.</summary>
     public bool Hearing { get => hearing; private set => Put(ref hearing, value); }
     private bool hearing;
     /// <summary>Hands held because the user said to stop or wait.</summary>
     public bool HandsHeld { get => handsHeld; private set => Put(ref handsHeld, value); }
     private bool handsHeld;
-    /// <summary>A new instruction came in the middle, and Kite is turning to it.</summary>
+    /// <summary>A new instruction came in the middle, and Kitte is turning to it.</summary>
     public bool Correcting { get => correcting; private set => Put(ref correcting, value); }
     private bool correcting;
     private Job? hearingTask;
@@ -205,7 +205,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     /// <summary>What the assistant is doing right now, in its own short words.</summary>
     public string? LiveLine { get => liveLine; private set => Put(ref liveLine, value); }
     private string? liveLine;
-    /// <summary>Hidden: the capsule does not come up until the user calls Kite.</summary>
+    /// <summary>Hidden: the capsule does not come up until the user calls Kitte.</summary>
     public bool PillMinimized
     {
         get => pillMinimized;
@@ -236,7 +236,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     public bool Engaged { get => engaged; private set => Put(ref engaged, value); }
     private bool engaged;
     public bool IsEngaged => Engaged || IsRunning || PendingQuestion is not null || PendingConfirmation is not null || PendingMaybe is not null;
-    /// <summary>Speech that might have been meant for Kite: shown under the pill to confirm.</summary>
+    /// <summary>Speech that might have been meant for Kitte: shown under the pill to confirm.</summary>
     public string? PendingMaybe
     {
         get => pendingMaybe;
@@ -252,7 +252,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     private Job? maybeTask;
     private DispatcherTimer? callWatch;
     /// <summary>The user turned always-on listening off for now (mic button).
-    /// Listening starts only from the kite button (or the hotkey): Kite
+    /// Listening starts only from the kite button (or the hotkey): Kitte
     /// opens with the microphone off.</summary>
     public bool AmbientMuted { get => ambientMuted; private set => Put(ref ambientMuted, value); }
     private bool ambientMuted = true;
@@ -299,7 +299,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     private (string Shown, string Model)? queuedMessage;
     private readonly InputController realInput = new();
     public void ReturnClipboard() => realInput.ReturnClipboard();
-    /// <summary>Lets go of any key or mouse button Kite still holds down.</summary>
+    /// <summary>Lets go of any key or mouse button Kitte still holds down.</summary>
     public void ReleaseKeys() => realInput.ReleaseAll();
     private readonly DryRunInput dryInput = new();
     private readonly ActivityMonitor activity = new();
@@ -314,7 +314,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     private static DispatcherTimer Every(double seconds, Action work)
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
-        timer.Tick += (_, _) => work();
+        timer.Tick += (_, _) => { try { work(); } catch (Exception e) { MainActor.Report(e); } };
         timer.Start();
         return timer;
     }
@@ -328,7 +328,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
 
     // MARK: Memory and learning
 
-    /// <summary>What Kite has learned: about the user, from its mistakes, and the paths that worked.</summary>
+    /// <summary>What Kitte has learned: about the user, from its mistakes, and the paths that worked.</summary>
     public MemoryState Memory { get; private set; } = new();
     /// <summary>The current request and how it is going, to learn a routine from it.</summary>
     private string? runRequest;
@@ -341,7 +341,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
 
     /// <summary>The conversation of the last half hour (survives pauses and restarts).</summary>
     public ShortTermMemory ShortTerm { get; private set; } = new();
-    /// <summary>What Kite learned about when the user is talking to it.</summary>
+    /// <summary>What Kitte learned about when the user is talking to it.</summary>
     public AddressLearning AddressLearning { get; private set; } = new();
     private SpeechProfile maybeProfile = new();
     private (string Text, SpeechProfile Profile, DateTime At)? lastVoiceStart;
@@ -497,7 +497,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     }
 
     /// <summary>Applies the settings that change windows and input right away.
-    /// (Kite's windows are never in captures on Windows: no setting for it.)</summary>
+    /// (Kitte's windows are never in captures on Windows: no setting for it.)</summary>
     public void ApplyLiveSettings()
     {
         if (Settings.AlwaysListen && !AmbientMuted && !AmbientListening && !Voice.IsListening) StartAmbient();
@@ -530,7 +530,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
         }
     }
 
-    /// <summary>What Kite cannot work without. Windows asks nobody about looking
+    /// <summary>What Kitte cannot work without. Windows asks nobody about looking
     /// at the screen or using the mouse and the keyboard, so nothing is ever
     /// missing for a task; the microphone is told of when listening begins.</summary>
     public IReadOnlyList<string> MissingPermissions => [];

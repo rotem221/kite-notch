@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace Kite.App;
 
-/// <summary><c>Kite --selftest</c>: checks the parts that can be checked without a
+/// <summary><c>Kitte --selftest</c>: checks the parts that can be checked without a
 /// model or a user. Prints PASS/FAIL/WARN per check; exit code 1 on FAIL.</summary>
 public static partial class SelfTest
 {

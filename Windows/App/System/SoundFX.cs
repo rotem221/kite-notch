@@ -2,8 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace Kite.App;
 
-/// <summary>Plays Kite's interface sounds (<c>SoundDesign</c>). They are made once, in the
-/// background, when Kite starts. A small mixer on a thread of its own: Windows'
+/// <summary>Plays Kitte's interface sounds (<c>SoundDesign</c>). They are made once, in the
+/// background, when Kitte starts. A small mixer on a thread of its own: Windows'
 /// <c>PlaySound</c> would cut a sound that still rings with a click when the next one
 /// comes, and cannot make one quieter.</summary>
 public sealed partial class SoundFX
@@ -49,13 +49,13 @@ public sealed partial class SoundFX
             var voice = new Ringing(samples, Volume);
             if (endsAfter is { } s) voice.FadeAt(s, 0.6);
             playing.Add(voice);
-            if (thread is null) { thread = new Thread(Mix) { IsBackground = true, Name = "Kite sounds" }; thread.Start(); }
+            if (thread is null) { thread = new Thread(Mix) { IsBackground = true, Name = "Kitte sounds" }; thread.Start(); }
         }
         wake.Set();
         return true;
     }
 
-    /// <summary>The closing sound when Kite quits: its ring fades early, so that
+    /// <summary>The closing sound when Kitte quits: its ring fades early, so that
     /// quitting stays quick. Returns the seconds to wait for it.</summary>
     public double PlayGoodbye() => Start(InterfaceSound.Close, endsAfter: 0.55) ? 1.2 : 0;
 
@@ -94,7 +94,10 @@ public sealed partial class SoundFX
             bool any;
             lock (gate) any = playing.Count > 0;
             // The loudspeakers are held only while something sounds.
-            if (any) Sound(); else wake.WaitOne();
+            if (!any) { wake.WaitOne(); continue; }
+            try { Sound(); }
+            // A sound that fails is not heard, and that is all.
+            catch (Exception e) { MainActor.Report(e); lock (gate) playing.Clear(); }
         }
     }
 

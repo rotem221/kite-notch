@@ -1,7 +1,7 @@
 namespace Kite.Tests;
 
 /// <summary>A made-up drawing site that works like the common ones (tools with letter
-/// keys, drag to draw, Return to write inside a box) at the pace of Kite's
+/// keys, drag to draw, Return to write inside a box) at the pace of Kitte's
 /// real hands, so that drawing along with a talk can be timed off the screen.</summary>
 internal sealed class PretendBoard : IScreenProvider, IInputDriver, IElementProvider, IAgentDelegate
 {
@@ -39,7 +39,7 @@ internal sealed class PretendBoard : IScreenProvider, IInputDriver, IElementProv
         Acts++;
         if (Away) { Note($"INTO THE OTHER APP: {op}"); return; }
         // The cursor's way and the press; keys have no way to go.
-        // (As Kite's own log showed them; `Slow`: before the pauses were shortened.)
+        // (As Kitte's own log showed them; `Slow`: before the pauses were shortened.)
         var keys = op is InputOperation.Key or InputOperation.TypeText or InputOperation.Paste;
         await MainActor.Sleep(keys ? Slow ? 0.36 : 0.08 : Slow ? 0.45 : 0.29);
         switch (op)

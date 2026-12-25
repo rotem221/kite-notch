@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace Kite.Core;
 
-/// <summary>The language Kite speaks: its windows, its messages and its answers.</summary>
+/// <summary>The language Kitte speaks: its windows, its messages and its answers.</summary>
 public enum AppLanguage { Hebrew, English }
 
 public static class Languages

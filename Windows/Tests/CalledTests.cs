@@ -1,6 +1,6 @@
 namespace Kite.Tests;
 
-/// <summary>The user turns listening on and talks: Kite answers, and "do you hear me?"
+/// <summary>The user turns listening on and talks: Kitte answers, and "do you hear me?"
 /// in any wording gets a yes.</summary>
 public sealed class CalledTests
 {

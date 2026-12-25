@@ -1,6 +1,6 @@
 namespace Kite.App;
 
-// The live view of the screen, and what Kite shows on it.
+// The live view of the screen, and what Kitte shows on it.
 public sealed partial class AppModel
 {
     // MARK: Live screen and on-screen replies
@@ -30,7 +30,7 @@ public sealed partial class AppModel
 
     private Task? lookingAhead;
 
-    /// <summary>The user is saying something to Kite: open the live view now, so the
+    /// <summary>The user is saying something to Kitte: open the live view now, so the
     /// task starts with a picture in hand. It stays in memory on this PC, and
     /// closes shortly if no task comes of it.</summary>
     private void LookAhead()
@@ -118,7 +118,7 @@ public sealed partial class AppModel
     {
         Overlay?.SetDrawing(on);
         if (!on && OverlayModel.UserMarks.Count > 0)
-            Append(new(TranscriptEntryKind.Notice, Say($"סימנת {OverlayModel.UserMarks.Count} סימונים – הם יופיעו בצילומי המסך שהעוזר מקבל.", $"You made {OverlayModel.UserMarks.Count} marks. Kite will see them on the screen.")));
+            Append(new(TranscriptEntryKind.Notice, Say($"סימנת {OverlayModel.UserMarks.Count} סימונים – הם יופיעו בצילומי המסך שהעוזר מקבל.", $"You made {OverlayModel.UserMarks.Count} marks. Kitte will see them on the screen.")));
     }
 
     public void ClearMarks()
@@ -131,7 +131,7 @@ public sealed partial class AppModel
 
     public void ShowCard(ScreenCard card)
     {
-        // Kite's own answer blocks stay short; a card the brain laid out itself
+        // Kitte's own answer blocks stay short; a card the brain laid out itself
         // (a table, a list with its total) is shown as it chose, within reason.
         if (card.Id is "answer" or "brief") card = card with { Text = ScreenCard.Condense(card.Text, maxLines: 8, maxChars: 480) };
         else if (card.Id != "status") card = card with { Text = ScreenCard.Condense(card.Text, maxLines: 18, maxChars: 1400) };
@@ -163,7 +163,7 @@ public sealed partial class AppModel
 
     public IReadOnlyList<ScreenCardInfo> ScreenCards() => Cards.Infos;
 
-    /// <summary>Where the user wanted Kite's blocks, for the next ones too: a question
+    /// <summary>Where the user wanted Kitte's blocks, for the next ones too: a question
     /// closes when it is answered, so "move it" often comes to a closed block.</summary>
     private (CardPlacement Placement, DateTime Until)? answerPlace;
 
@@ -175,14 +175,14 @@ public sealed partial class AppModel
         return moved || id == "answer";
     }
 
-    // MARK: Kite's cursor
+    // MARK: Kitte's cursor
 
     private static bool IsKeyboard(ComputerAction action) => action is ComputerAction.Type or ComputerAction.Key or ComputerAction.HoldKey;
 
-    /// <summary>Where Kite's cursor lives between tasks: the kite in the capsule.</summary>
+    /// <summary>Where Kitte's cursor lives between tasks: the kite in the capsule.</summary>
     public CGPoint CursorHome => Bubble?.HomeQuartzPoint() ?? InputController.UserCursor();
 
-    /// <summary>Kite's cursor flies to <paramref name="to"/> before a step that has no
+    /// <summary>Kitte's cursor flies to <paramref name="to"/> before a step that has no
     /// click (open, close, address), so the user always sees it at work.</summary>
     public async Task GlideCursor(CGPoint? to, string label)
     {
@@ -200,7 +200,7 @@ public sealed partial class AppModel
     private Job? writingTask;
 
     /// <summary>While text is typed, the cursor becomes a dot that follows the caret
-    /// (where the caret can be read), as if Kite were writing.</summary>
+    /// (where the caret can be read), as if Kitte were writing.</summary>
     private void FollowWriting(int chars)
     {
         writingTask?.Cancel();

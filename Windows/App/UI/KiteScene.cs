@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace Kite.App;
 
-/// <summary>Short animations of Kite at work, drawn on a made-up Windows desktop with a
+/// <summary>Short animations of Kitte at work, drawn on a made-up Windows desktop with a
 /// taskbar, the icon by the clock and the capsule above it: a pure function of
 /// the time, so the same scene plays in the first-run pages and in the guide.
 ///
@@ -15,7 +15,7 @@ public sealed class KiteScene : FrameworkElement
 {
     public const double Wide = 640, High = 400;
 
-    /// <summary>(The Mac's `permit` and `permitApps` show how to drag Kite into a list of
+    /// <summary>(The Mac's `permit` and `permitApps` show how to drag Kitte into a list of
     /// permissions. Windows has no such list.)</summary>
     public enum Kind { Talk, Text, Work, Tell, Teach, Follow, Approve, Loop }
 
@@ -315,7 +315,7 @@ public sealed class KiteScene : FrameworkElement
         }
     }
 
-    /// <summary>What Kite says, over the capsule.</summary>
+    /// <summary>What Kitte says, over the capsule.</summary>
     private void Message(string text, double k)
     {
         if (k <= 0) return;
@@ -393,7 +393,7 @@ public sealed class KiteScene : FrameworkElement
     /// <summary>Windows' own white arrow.</summary>
     private static readonly Geometry arrow = Ui.Frozen(Geometry.Parse("M0,0 L0,17.2 L4,13.5 L6.7,19.6 L9.6,18.3 L7,12.4 L12.4,12.2 Z"));
 
-    /// <summary>Kite's own pointer, its tip at <paramref name="p"/>. (An arrow lies to the right
+    /// <summary>Kitte's own pointer, its tip at <paramref name="p"/>. (An arrow lies to the right
     /// of its tip, also in the mirror image.)</summary>
     private void Pointer(Point p, double opacity, params double[] clicks) => Faded(opacity, () =>
     {
@@ -442,7 +442,7 @@ public sealed class KiteScene : FrameworkElement
 
     // MARK: Scenes
 
-    /// <summary>Kite's pointer comes out of the capsule.</summary>
+    /// <summary>Kitte's pointer comes out of the capsule.</summary>
     private static readonly Point home = new(320, Middle - 6);
 
     private void Talk()
@@ -468,7 +468,7 @@ public sealed class KiteScene : FrameworkElement
         Capsule(Smooth(1.1, 1.45), t is > 3.6 and < 4.5);
         if (t < 3.6) Message(Say("מה עושים היום?", "What can I do for you?"), Smooth(1.3, 1.6)); else if (t < 4.6) Message(Say("עובד על זה…", "On it…"), 1);
         Card(Say("18 כפול 23 זה 414", "18 times 23 is 414"), 26, new Point(320, 178), 4.6);
-        Said(Say("קייט, כמה זה 18 כפול 23?", "Kite, what is 18 times 23?"), 1.9, 3.2, 4.4);
+        Said(Say("קייט, כמה זה 18 כפול 23?", "Kitte, what is 18 times 23?"), 1.9, 3.2, 4.4);
     }
 
     private static string[] Mails => [Say("המדפסת בקומה 2 לא עובדת", "Floor 2 printer is down"), Say("בקשה לעכבר חדש", "Request for a new mouse"), Say("אין גישה לתיקייה", "No access to a folder"), Say("עדכון תוכנה למחשב", "Software update needed")];
@@ -511,7 +511,7 @@ public sealed class KiteScene : FrameworkElement
         if (t > 1.9 && t < end) Message(Say($"מוסיף משימות · {Math.Min(n, done + 1)}/{n}", $"Adding tasks · {Math.Min(n, done + 1)}/{n}"), Smooth(1.9, 2.2));
         if (t > 1.9) Pointer(tip, 1 - Smooth(end, end + 0.3), clicks);
         Card(Say("# סיימתי\n- 4 מיילים נקראו\n- 4 משימות נוספו", "# Done\n- 4 emails read\n- 4 tasks added"), 21, new Point(320, 178), end + 0.1);
-        Said(Say("קייט, תהפוך את המיילים למשימות", "Kite, turn these emails into tasks"), 0.2, 1.5, 2.2);
+        Said(Say("קייט, תהפוך את המיילים למשימות", "Kitte, turn these emails into tasks"), 0.2, 1.5, 2.2);
     }
 
     // Text is marked with the person's own mouse, and changes in its place.
@@ -548,7 +548,7 @@ public sealed class KiteScene : FrameworkElement
         Said(Say("ועכשיו באנגלית", "Now in Spanish"), 5.2, 5.8, 6.9);
     }
 
-    // A download goes on behind the person's own work; Kite says when it is done.
+    // A download goes on behind the person's own work; Kitte says when it is done.
     private void Tell()
     {
         const double done = 6.9;
@@ -574,7 +574,7 @@ public sealed class KiteScene : FrameworkElement
         Said(Say("תגיד לי כשההורדה נגמרת", "Tell me when the download is done"), 0.2, 1.4, 2.4);
     }
 
-    // The person does it once with their mouse; then Kite does it with its own.
+    // The person does it once with their mouse; then Kitte does it with its own.
     private void Teach()
     {
         double[] shown = [2.3, 3.1, 3.9], done = [9.0, 9.6, 10.2];
@@ -615,7 +615,7 @@ public sealed class KiteScene : FrameworkElement
         Said(Say("תכין את הדוח השבועי", "Make the weekly report"), 7.1, 8, 8.6);
     }
 
-    // The person explains to someone else, and Kite draws it on the board meanwhile.
+    // The person explains to someone else, and Kitte draws it on the board meanwhile.
     private void Follow()
     {
         const double up = -28;
@@ -668,7 +668,7 @@ public sealed class KiteScene : FrameworkElement
         Capsule(1, t is > 2.1 and < 11.4);
         if (t is > 2.1 and < 11.4) Message(Say("מקשיב ומבצע", "Listening and working"), Smooth(2.1, 2.4));
         if (t > 2.6) Pointer(tip, Smooth(2.6, 2.9) * (1 - Smooth(11.2, 11.5)));
-        Said(Say("קייט, תצייר את מה שאני מסביר", "Kite, draw while I explain"), 0.2, 1.4, 1.9);
+        Said(Say("קייט, תצייר את מה שאני מסביר", "Kitte, draw while I explain"), 0.2, 1.4, 1.9);
         Said(Say("אז השמש מחממת את הים", "So the sun warms the sea"), 2.6, 4.2, 5.2);
         Said(Say("והמים עולים והופכים לענן", "The water rises and makes a cloud"), 5.7, 7.4, 8.5);
         Said(Say("ואז יורד גשם", "And then it rains"), 9, 9.9, 11.2);
@@ -788,7 +788,7 @@ public sealed class KiteScene : FrameworkElement
         }
     }
 
-    /// <summary>Kite's icon as the taskbar shows it.</summary>
+    /// <summary>Kitte's icon as the taskbar shows it.</summary>
     public static FrameworkElement Icon(double side)
     {
         var kite = Ui.Kite(side * 0.62, side * 0.52, Theme.Brush(Theme.Ink));
@@ -886,7 +886,9 @@ public sealed class KiteScenePlayer : Decorator
     }
 
     /// <summary>30 times a second at most, whatever the display's own rate.</summary>
-    private void Step(object? sender, EventArgs e)
+    private void Step(object? sender, EventArgs e) => Frames.Run(() => Picture(e), () => Run(false));
+
+    private void Picture(EventArgs e)
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
         began ??= now;

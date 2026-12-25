@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Kite.Core;
 
-/// <summary>Web research when the brain's own search did not work: Kite searches the
+/// <summary>Web research when the brain's own search did not work: Kitte searches the
 /// web, reads the top pages itself and gives the brain their text to answer from.</summary>
 public static partial class WebResearch
 {
@@ -24,8 +24,8 @@ public static partial class WebResearch
         $"bullets with the key facts, numbers and practical points, then a line \"{Say("מקורות", "Sources")}:\" with the site names you used. " +
         "Under 180 words, no preamble.";
 
-    /// <summary>Kite says who it is; it does not pose as a browser.</summary>
-    internal const string UserAgent = "Kite/1 (Windows)";
+    /// <summary>Kitte says who it is; it does not pose as a browser.</summary>
+    internal const string UserAgent = "Kitte/1 (Windows)";
 
     /// <summary>Searches, reads up to <paramref name="pages"/> results and asks the model to answer
     /// from them. null when nothing could be read or the model did not answer.</summary>

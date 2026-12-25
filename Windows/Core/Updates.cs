@@ -45,7 +45,7 @@ public sealed class AppVersion : IComparable<AppVersion>, IEquatable<AppVersion>
 public sealed record AppRelease
 {
     /// <summary>The name of the update file: the installer, the same one a new person downloads.</summary>
-    public const string Installer = "Kite-Setup.exe";
+    public const string Installer = "Kitte-Setup.exe";
 
     public required AppVersion Version { get; init; }
     public required string Notes { get; init; }
@@ -54,7 +54,7 @@ public sealed record AppRelease
     public required long Size { get; init; }
     public required string Sha256 { get; init; }
 
-    /// <summary>Reads GitHub's answer. Null when it is not a version Kite can install:
+    /// <summary>Reads GitHub's answer. Null when it is not a version Kitte can install:
     /// a draft, no update file, or a file without a checksum.</summary>
     public static AppRelease? From(byte[] json)
     {

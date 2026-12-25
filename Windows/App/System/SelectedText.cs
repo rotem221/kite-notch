@@ -86,7 +86,7 @@ internal static class SelectedText
     }
 }
 
-/// <summary>The clipboard, kept whole for the user while Kite borrows it. Main thread.
+/// <summary>The clipboard, kept whole for the user while Kitte borrows it. Main thread.
 /// (WPF's own <c>Clipboard</c> gives copies that live only as long as the
 /// program that made them, and turns some formats into others.)</summary>
 internal static class UserClipboard
@@ -104,7 +104,7 @@ internal static class UserClipboard
     /// <summary>Goes up with every change, whoever made it.</summary>
     public static uint ChangeCount => GetClipboardSequenceNumber();
 
-    /// <summary>Asking for it would hold Kite up: the program that has the data hangs, or it
+    /// <summary>Asking for it would hold Kitte up: the program that has the data hangs, or it
     /// is on another computer (a remote desktop brings it only when asked).</summary>
     private static bool IsFarAway
     {
@@ -166,7 +166,7 @@ internal static class UserClipboard
         return new string(text, 0, Math.Max(0, GetClipboardFormatNameW(format, text, 128)));
     }
 
-    /// <summary>Kite's text for one paste, marked so that Windows' clipboard history, the
+    /// <summary>Kitte's text for one paste, marked so that Windows' clipboard history, the
     /// cloud and clipboard managers do not keep it. False when another program
     /// holds the clipboard.</summary>
     public static async Task<bool> Lend(string text) => await Replace(() =>
@@ -178,7 +178,7 @@ internal static class UserClipboard
 
     public static Task<bool> GiveBack(Kept was) => Replace(() => Fill(was));
 
-    /// <summary>The same at once, also for when Kite quits.</summary>
+    /// <summary>The same at once, also for when Kitte quits.</summary>
     public static void GiveBackNow(Kept was)
     {
         for (var i = 0; i < 10; i++)
@@ -201,7 +201,7 @@ internal static class UserClipboard
         if (was.Items.Count > 0) Mark();
     }
 
-    /// <summary>A picture the user asked to copy: it stays, whatever happens to Kite.</summary>
+    /// <summary>A picture the user asked to copy: it stays, whatever happens to Kitte.</summary>
     /// <param name="dib">A picture as programs of all ages take it: a header and its lines.</param>
     public static Task<bool> SetPicture(byte[] png, byte[] dib) => Replace(() =>
     {

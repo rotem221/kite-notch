@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace Kite.App;
 
 /// <summary>Signing in with ChatGPT, from the first run or from Settings: the browser
-/// opens, and Kite waits until the person comes back from it.</summary>
+/// opens, and Kitte waits until the person comes back from it.</summary>
 internal sealed class PlanSignIn
 {
     public bool Waiting { get; private set; }
@@ -62,8 +62,8 @@ internal sealed class PlanRow : Decorator
     }
 
     /// <summary>What it means that the plan is used. OpenAI asks that it be told once.</summary>
-    public static string Meaning => Say("הבקשות ל-Codex נספרות במנוי שלך, לפי המגבלות שלו. אפשר לראות ולהגביל את השימוש של Kite בהגדרות של ChatGPT.", "What Kite asks Codex counts toward your plan and its limits. You can see and limit Kite’s use in ChatGPT’s settings.");
-    public static string Title => Say("Kite משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan");
+    public static string Meaning => Say("הבקשות ל-Codex נספרות במנוי שלך, לפי המגבלות שלו. אפשר לראות ולהגביל את השימוש של Kitte בהגדרות של ChatGPT.", "What Kitte asks Codex counts toward your plan and its limits. You can see and limit Kitte’s use in ChatGPT’s settings.");
+    public static string Title => Say("Kitte משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan");
     /// <summary>Shown once, here or at the first run.</summary>
     public static void WasTold() => Preferences.Set(Told, true);
 
@@ -116,7 +116,7 @@ internal sealed class PlanRow : Decorator
         {
             var confirmed = await ChatGPTPlan.Shared.SignOut();
             leaving = false;
-            note = confirmed ? null : Say("Kite מנותק, אבל OpenAI לא אישרה את זה. אפשר לנתק אותו גם בהגדרות של ChatGPT.", "Kite is signed out, but OpenAI did not confirm it. You can also disconnect it in ChatGPT’s settings.");
+            note = confirmed ? null : Say("Kitte מנותק, אבל OpenAI לא אישרה את זה. אפשר לנתק אותו גם בהגדרות של ChatGPT.", "Kitte is signed out, but OpenAI did not confirm it. You can also disconnect it in ChatGPT’s settings.");
             inside.Redraw();
             model.BrainKeyChanged();
             changed();

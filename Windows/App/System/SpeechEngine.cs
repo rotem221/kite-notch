@@ -44,18 +44,18 @@ public sealed class SpeechEngine
 
     private readonly BlockingCollection<Action> jobs = new(new ConcurrentQueue<Action>());
 
-    private SpeechEngine() => new Thread(Work) { IsBackground = true, Name = "Kite speech" }.Start();
+    private SpeechEngine() => new Thread(Work) { IsBackground = true, Name = "Kitte speech" }.Start();
 
     private void Work()
     {
         foreach (var job in jobs.GetConsumingEnumerable())
         {
             try { job(); }
-            // One bad piece of sound must not make Kite deaf: the utterance is dropped.
-            catch (Exception e) when (e is not OutOfMemoryException)
+            // One bad piece of sound must not make Kitte deaf: the utterance is dropped.
+            catch (Exception e)
             {
                 VoiceLog.Write($"speech recognition stumbled: {e.GetType().Name}");
-                Drop();
+                try { Drop(); } catch (Exception again) { MainActor.Report(again); }
             }
         }
     }
@@ -152,12 +152,12 @@ public sealed class SpeechEngine
         catch (Exception e) when (e is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or TypeInitializationException)
         {
             VoiceLog.Write($"speech recognition did not load: {e.GetType().Name}");
-            return Say("רכיב זיהוי הדיבור חסר. כדאי להתקין את Kite מחדש.", "The speech recognition part is missing. Try installing Kite again.");
+            return Say("רכיב זיהוי הדיבור חסר. כדאי להתקין את Kitte מחדש.", "The speech recognition part is missing. Try installing Kitte again.");
         }
     }
 
     /// <summary>The recogniser takes a file's name as UTF-8, and .NET hands it over in the
-    /// one-byte text of Windows. Both are the same when Kite runs with UTF-8 as
+    /// one-byte text of Windows. Both are the same when Kitte runs with UTF-8 as
     /// that text (app.manifest), or when the name has only plain letters. A user
     /// called "דנה" on an older set-up gets the short name of the folder (DANA~1).</summary>
     private static string? Readable(string folder)
@@ -276,7 +276,7 @@ public sealed class SpeechEngine
     {
         from = Math.Max(from, Math.Max(0, heard - kept.Length));
         began = from;
-        names = Lanes.Names(VoiceController.Vocabulary.Concat(VoiceController.OnScreen).Append("קייט").Append("Kite"));
+        names = Lanes.Names(VoiceController.Vocabulary.Concat(VoiceController.OnScreen).Append("קייט").Append("Kite").Append("Kitte"));
         partial = new(names);
         var count = pace.Count;
         var sound = Kept(from);

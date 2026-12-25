@@ -6,6 +6,8 @@
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <RootNamespace>Kite.App</RootNamespace>
     <AssemblyName>Kite</AssemblyName>
+    <!-- What Windows shows for the program, as in the Task Manager. -->
+    <AssemblyTitle>Kitte</AssemblyTitle>
     <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>

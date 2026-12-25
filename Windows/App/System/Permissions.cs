@@ -5,15 +5,15 @@ namespace Kite.App;
 
 public enum PermissionState { Granted, Denied, NotDetermined }
 
-/// <summary>The two Kite needs, in the order it asks. (The Mac's <c>Permissions.Kind</c>;
+/// <summary>The two Kitte needs, in the order it asks. (The Mac's <c>Permissions.Kind</c>;
 /// a list of its own here, because C# finds the members added to it only so.)</summary>
 public enum PermissionKind { Microphone, Speech }
 
-/// <summary>What Kite may do. Windows asks for less than macOS: seeing the screen
+/// <summary>What Kitte may do. Windows asks for less than macOS: seeing the screen
 /// and controlling the mouse and keyboard need no permission (only a window that
 /// runs as administrator stays out of reach). The microphone and the camera have
 /// one switch in Settings for all desktop apps together: Windows asks no question
-/// that Kite could bring up, so a refusal is only told, and Settings opened.</summary>
+/// that Kitte could bring up, so a refusal is only told, and Settings opened.</summary>
 public static class Permissions
 {
     public static PermissionState Microphone => Consent("microphone", "LetAppsAccessMicrophone");

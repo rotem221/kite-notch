@@ -2,12 +2,12 @@ using System.Buffers.Binary;
 
 namespace Kite.Core;
 
-/// <summary>Kite's interface sounds, made in code (no audio files): one soft voice that
+/// <summary>Kitte's interface sounds, made in code (no audio files): one soft voice that
 /// swells in instead of striking, a few notes of D major, and a small room
 /// around them.</summary>
 public enum InterfaceSound
 {
-    /// <summary>Kite opens, or its bubble does.</summary>
+    /// <summary>Kitte opens, or its bubble does.</summary>
     Open,
     Close,
     /// <summary>A request is finished: two notes going up, like a check mark.</summary>
@@ -15,7 +15,7 @@ public enum InterfaceSound
     Error,
     /// <summary>The microphone is on.</summary>
     Listen,
-    /// <summary>Kite waits for the user: an approval, or a question.</summary>
+    /// <summary>Kitte waits for the user: an approval, or a question.</summary>
     Wait,
 }
 

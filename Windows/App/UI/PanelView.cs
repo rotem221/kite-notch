@@ -69,7 +69,7 @@ public sealed class PanelView : KitePage
         kite.VerticalAlignment = VerticalAlignment.Center;
         var status = Ui.Row(4, Ui.Dot(7, StatusColor()), Forms.Text(model.StatusText, Forms.Detail, look.Second, lines: 1), model.IsDryRun ? Forms.Text(Say("· הדמיה", "· Simulation"), Forms.Detail, look.Warn, lines: 1) : null);
         foreach (FrameworkElement e in status.Children) e.VerticalAlignment = VerticalAlignment.Center;
-        var words = Ui.Column(0, Forms.Text("Kite", Forms.Body, weight: FontWeights.SemiBold), status);
+        var words = Ui.Column(0, Forms.Text("Kitte", Forms.Body, weight: FontWeights.SemiBold), status);
         words.VerticalAlignment = VerticalAlignment.Center;
         var buttons = Ui.Row(0,
             HeadButton("mic.fill", Say("דבר", "Talk") + ListenShortcutRow.Keys(ShortcutAction.Listen), model.Voice.IsListening, model.ToggleListening),
@@ -428,7 +428,7 @@ public sealed class ConfirmationCard : Decorator
         var buttons = Ui.Row(8,
             new SolidButton(Say("אשר", "Approve"), () => model.ResolveConfirmation(ConfirmationDecision.Approve.It), danger ? SolidButton.Red : SolidButton.Blue) { Height = 28 },
             new SolidButton(Say("דחה", "Deny"), () => model.ResolveConfirmation(new ConfirmationDecision.Deny(null))) { Height = 28 });
-        var source = Forms.Text(request.Source == ConfirmationRequestSource.Model ? Say("בקשת העוזר", "Kite asks") : Say("כלל בטיחות", "Safety rule"), 11, look.Second);
+        var source = Forms.Text(request.Source == ConfirmationRequestSource.Model ? Say("בקשת העוזר", "Kitte asks") : Say("כלל בטיחות", "Safety rule"), 11, look.Second);
         source.VerticalAlignment = VerticalAlignment.Center;
         var reasons = Ui.Column(8, [.. request.Reasons.Select(r => (WpfElement)Forms.Quiet("• " + r))]);
         // (A long command or message is read to its end before it is approved.)

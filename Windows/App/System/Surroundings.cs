@@ -12,7 +12,7 @@ public static class Surroundings
     private static readonly object Gate = new();
     private static CGPoint? nextClick;
 
-    /// <summary>Where Kite is about to click; null when it is done.</summary>
+    /// <summary>Where Kitte is about to click; null when it is done.</summary>
     public static CGPoint? NextClick { get { lock (Gate) return nextClick; } set { lock (Gate) nextClick = value; } }
 
     /// <summary>The place the user chose for the capsule, as a part of the display. (In the taskbar:
@@ -36,10 +36,10 @@ public static class Surroundings
     private static int unread;
     private static double? barAsked;
 
-    /// <summary>Kite only rests in sight: once in a second is enough.</summary>
+    /// <summary>Kitte only rests in sight: once in a second is enough.</summary>
     public static bool Resting { set => Around.Slow = Field.Slow = Full.Slow = value; }
 
-    /// <summary>Kite's place in the taskbar; null when there is none. Not known in the first
+    /// <summary>Kitte's place in the taskbar; null when there is none. Not known in the first
     /// moments: until then nothing is shown in another place. Main thread.</summary>
     public static (bool Known, TaskbarSlot? Slot) InTaskbar
     {
@@ -70,7 +70,7 @@ public static class Surroundings
 
     // MARK: Asked in the background
 
-    /// <summary>Kite has one home, as it has the notch on the Mac: the main display, where the
+    /// <summary>Kitte has one home, as it has the notch on the Mac: the main display, where the
     /// taskbar with the clock is. It does not go after the window in use to another one.</summary>
     private static nint MainDisplay => Native.MonitorFromPoint(default, 1 /* the main one */);
 
@@ -141,7 +141,7 @@ public static class Surroundings
         // What fills another display covers nothing here.
         if (FrontApp.Current is { AppId: not ("desktop" or "taskbar"), Window: not 0 } at && Native.MonitorFromWindow(at.Window, 2) != MainDisplay) return false;
         // A game that owns the display, or presentation mode. (The state "busy" is
-        // not asked: Kite's own clear layer over the display can cause it.)
+        // not asked: Kitte's own clear layer over the display can cause it.)
         if (SHQueryUserNotificationState(out var state) == 0 && state is 3 or 4) return true;
         if (FrontApp.Current is not { IsKite: false, AppId: not ("desktop" or "taskbar"), Window: not 0 } front) return false;
         // Maximised, with a taskbar that hides itself, is still an ordinary window.

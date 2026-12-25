@@ -1,6 +1,6 @@
 namespace Kite.Core;
 
-/// <summary>What Kite can do, as it is shown to someone new: in the first-run screens
+/// <summary>What Kitte can do, as it is shown to someone new: in the first-run screens
 /// and in the guide that runs on the screen.</summary>
 public enum Ability { Talk, Text, Work, Tell, Teach, Follow, Approve }
 
@@ -38,12 +38,12 @@ public static class Abilities
 
     public static string Line(this Ability a) => a switch
     {
-        Ability.Talk => Say("פשוט מדברים. ואפשר לכתוב, בלחיצה על Kite:", "Just talk. Or write, with a click on Kite:") + $" \u2066{new AppSettings().Shortcut(ShortcutAction.Write).Title}\u2069",
+        Ability.Talk => Say("פשוט מדברים. ואפשר לכתוב, בלחיצה על Kitte:", "Just talk. Or write, with a click on Kitte:") + $" \u2066{new AppSettings().Shortcut(ShortcutAction.Write).Title}\u2069",
         Ability.Text => Say("הטקסט החדש נכנס במקום הישן. אפשר גם לתקן, לסכם או לתרגם.", "The new text replaces the old one. It can also fix, sum up or translate."),
         Ability.Work => Say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor."),
         Ability.Tell => Say("ממשיכים לעבוד, והוא שם לב במקומך.", "Go on working while it keeps an eye on things."),
         Ability.Teach => Say("עושים את זה מולו ואומרים ״סיימתי״. בפעם הבאה הוא עושה לבד.", "Do it while it watches and say “I’m done”. Next time it does it by itself."),
-        Ability.Follow => Say("מסבירים לאחרים, והוא מבצע על המסך. בסוף: ״קייט, סיימתי״.", "Explain to others while it does it on the screen. At the end: “Kite, I’m done”."),
+        Ability.Follow => Say("מסבירים לאחרים, והוא מבצע על המסך. בסוף: ״קייט, סיימתי״.", "Explain to others while it does it on the screen. At the end: “Kitte, I’m done”."),
         _ => Say("לפני שליחה, תשלום או מחיקה הוא שואל. לעצירה מיידית: Esc פעמיים.", "Before sending, paying or deleting, it asks. To stop it at once: Esc twice."),
     };
 

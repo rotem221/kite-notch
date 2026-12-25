@@ -8,7 +8,7 @@ public static class InLanguageExtensions
     public static FlowDirection Direction(this AppLanguage l) => l == AppLanguage.Hebrew ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 }
 
-/// <summary>The root of each window: laid out in Kite's language, and built anew when
+/// <summary>The root of each window: laid out in Kitte's language, and built anew when
 /// the person chooses the other one. Dispose of it when the window closes.</summary>
 public sealed class InLanguage : Decorator, IDisposable
 {

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Kite.Core;
 
-/// <summary>The words the user says while Kite works along with their talk: what
+/// <summary>The words the user says while Kitte works along with their talk: what
 /// is new since the brain last heard goes on in small pieces, before the
 /// sentence ends.</summary>
 public sealed class TalkFeed
@@ -98,7 +98,7 @@ public static partial class FollowTalk
     }
 
     private static readonly string[] Fillers = ["בבקשה", "please", "רגע", "עכשיו", "now"];
-    private static readonly string[] Names = ["קייט", "קיט", "kite"];
+    private static readonly string[] Names = ["קייט", "קיט", "kite", "kitte"];
 
     /// <summary>"Stop", and nothing but it: to an audience the same word is part of a story.</summary>
     public static bool IsStop(string text)
@@ -109,7 +109,7 @@ public static partial class FollowTalk
             var said = w.Where(x => !Fillers.Contains(x)).ToList();
             return said.Count > 0 && said.Count <= 2 && w.Count <= 3 && said.All(words.Contains);
         }
-        // To Kite by its name, also at the end of a sentence. (The recognizer
+        // To Kitte by its name, also at the end of a sentence. (The recognizer
         // often writes the name as another word, so nothing else may stand beside it.)
         if (Addressee.AfterWakeWord(text) is { } named && Only(VoiceCommands.Words(named), VoiceCommands.StopWords)) return true;
         var i = w.FindLastIndex(x => Names.Contains(x));
@@ -142,10 +142,10 @@ public static partial class FollowTalk
         if (now.Length < old.Length && now.FirstOrDefault() != old.FirstOrDefault()) return of;
         return now.Skip(old.Length).Joined(" ");
     }
-    internal const string Quiet = "[Kite]: Nothing new was said. This is how it looks now: put right what came out wrong (overlapping, out of place, a label that is cut), and what was said and is still missing. If it is fine, reply only \"-\".";
+    internal const string Quiet = "[Kitte]: Nothing new was said. This is how it looks now: put right what came out wrong (overlapping, out of place, a label that is cut), and what was said and is still missing. If it is fine, reply only \"-\".";
     /// <summary>The microphone went off, or everyone left: the work does not stay open for ever.</summary>
     internal const double LongSilence = 300;
-    internal static string Left(string words) => $"[Kite]: You no longer listen along. Said just before that, and not told to you: “{words}”. If it asks something of you, do it before you end; if it belongs to the talk, only what is still missing.";
-    internal const string Silent = "[Kite]: Nothing was said for five minutes, so you no longer listen along. Put right what is missing and end as usual.";
+    internal static string Left(string words) => $"[Kitte]: You no longer listen along. Said just before that, and not told to you: “{words}”. If it asks something of you, do it before you end; if it belongs to the talk, only what is still missing.";
+    internal const string Silent = "[Kitte]: Nothing was said for five minutes, so you no longer listen along. Put right what is missing and end as usual.";
     internal const string InHand = "In hand: being carried out now, before your next steps.";
 }

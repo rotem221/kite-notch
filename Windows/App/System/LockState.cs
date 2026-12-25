@@ -14,7 +14,7 @@ public static class LockState
     /// <summary>It was locked or opened (main thread).</summary>
     public static event Action<bool>? Changed;
 
-    /// <summary>Asks Windows to tell. Main thread, once, when Kite starts.</summary>
+    /// <summary>Asks Windows to tell. Main thread, once, when Kitte starts.</summary>
     public static void Start()
     {
         if (listening) return;
@@ -34,7 +34,7 @@ public static class LockState
     public static bool ScreenIsLocked => locked || !DesktopIsOurs;
 
     /// <summary>The desktop that has the keyboard is the user's own. On the locked screen
-    /// and behind an administrator's question it is one Kite may not open.</summary>
+    /// and behind an administrator's question it is one Kitte may not open.</summary>
     internal static bool DesktopIsOurs
     {
         get

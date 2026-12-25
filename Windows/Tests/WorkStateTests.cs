@@ -1,6 +1,6 @@
 namespace Kite.Tests;
 
-/// <summary>The capsule says what Kite does, in a word, and never what it thinks.</summary>
+/// <summary>The capsule says what Kitte does, in a word, and never what it thinks.</summary>
 public sealed class WorkStateTests
 {
     [Test] public void TheOneThatMattersMost()

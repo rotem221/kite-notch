@@ -10,7 +10,7 @@ public sealed class DrawingFileTests
     {
         foreach (var (asked, inside) in new (string?, string)[]
         {
-            (null, "Pictures/Kite"), ("", "Pictures/Kite"), ("Desktop", "Desktop"), ("downloads", "Downloads"), ("documents", "Documents"),
+            (null, "Pictures/Kitte"), ("", "Pictures/Kitte"), ("Desktop", "Desktop"), ("downloads", "Downloads"), ("documents", "Documents"),
             ("~/Documents/Drawings", "Documents/Drawings"), (Path.Combine(Root, "someone", "Desktop", "a"), "Desktop/a"), ("Projects", "Projects"), ("desktop/a", "Desktop/a"),
         }) Same(DrawingFile.Folder(asked, home), In(inside), asked);
     }
@@ -46,9 +46,9 @@ public sealed class DrawingFileTests
     {
         Same(DrawingFile.Scale(new CGSize(480, 300)) * 480, 2400);
         // (No "~" on a PC. The brain can say the same path again.)
-        var shown = DrawingFile.Shown(In("Pictures/Kite/a.png"), home);
-        Same(shown, Path.Combine("Pictures", "Kite", "a.png"));
-        Same(DrawingFile.Folder(Path.GetDirectoryName(shown), home), In("Pictures/Kite"));
+        var shown = DrawingFile.Shown(In("Pictures/Kitte/a.png"), home);
+        Same(shown, Path.Combine("Pictures", "Kitte", "a.png"));
+        Same(DrawingFile.Folder(Path.GetDirectoryName(shown), home), In("Pictures/Kitte"));
     }
 
     [Test] public async Task TheBrainSavesTheDrawing()

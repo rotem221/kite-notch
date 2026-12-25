@@ -10,7 +10,7 @@ using System.Windows.Media.Animation;
 namespace Kite.App;
 
 /// <summary>"Welcome", once, when the first run is over: a card that rises beside the
-/// clock, shows where Kite lives and what to say first, and leaves by itself.
+/// clock, shows where Kitte lives and what to say first, and leaves by itself.
 /// It never takes the keyboard. A click closes it.</summary>
 public sealed class Greeting
 {
@@ -29,14 +29,14 @@ public sealed class Greeting
     {
         if (window is not null) return;
         var view = new GreetingView(Close);
-        window = new KiteWindow { Title = "Kite", Content = view };
+        window = new KiteWindow { Title = "Kitte", Content = view };
         window.PlaceAt(Corner.Place(GreetingView.Size, gap: 0));
         window.Show();
         window.Raise();
         Forms.Announce(view, GreetingView.Title + ". " + GreetingView.Place);
     }
 
-    /// <summary>Kite has something to say or is spoken to: it opens where this stands.</summary>
+    /// <summary>Kitte has something to say or is spoken to: it opens where this stands.</summary>
     public void MakeRoom() => (window?.Content as GreetingView)?.Go();
 
     private void Close()
@@ -46,7 +46,7 @@ public sealed class Greeting
     }
 }
 
-/// <summary>The corner of the screen where the clock and Kite's icon are.</summary>
+/// <summary>The corner of the screen where the clock and Kitte's icon are.</summary>
 internal static class Corner
 {
     /// <summary>On the left when Windows itself is in a language read from right to left.</summary>
@@ -65,7 +65,7 @@ public sealed class GreetingView : Decorator
 {
     /// <summary>The window; the card has room around it for its shadow and its bounce.</summary>
     public static readonly Size Size = new(420, 270);
-    public static string Title => Say("ברוכים הבאים ל-Kite", "Welcome to Kite");
+    public static string Title => Say("ברוכים הבאים ל-Kitte", "Welcome to Kitte");
     public static string Place
     {
         get

@@ -125,21 +125,21 @@ public sealed record AppSettings
     public bool EscapeStops { get; set; } = true;
     /// <summary>Show actions without performing them.</summary>
     public bool DryRun { get; set; }
-    /// <summary>The language of Kite's windows and messages.</summary>
+    /// <summary>The language of Kitte's windows and messages.</summary>
     public AppLanguage Language { get; set; } = AppLanguage.Hebrew;
     public string VoiceLocale { get; set; } = "he-IL";
     public ValueList<ContextNote> ContextNotes { get; set; } = [];
     public double PanelOpacity { get; set; } = 1.0;
-    /// <summary>Short sounds when Kite opens, closes, finishes or fails.</summary>
+    /// <summary>Short sounds when Kitte opens, closes, finishes or fails.</summary>
     public bool SoundsEnabled { get; set; } = true;
-    /// <summary>Kite's own windows show up in screenshots, recordings and screen sharing.
-    /// On Windows a window is hidden from every capture or from none, and Kite's
+    /// <summary>Kitte's own windows show up in screenshots, recordings and screen sharing.
+    /// On Windows a window is hidden from every capture or from none, and Kitte's
     /// are always hidden (its own screenshots must not show them), so this only
     /// keeps the Mac's field.</summary>
     public bool ShowInScreenCapture { get; set; } = true;
     /// <summary>After a click, scroll or drag, put the mouse back where the user left it.</summary>
     public bool ReturnCursor { get; set; } = true;
-    /// <summary>Draw Kite's own cursor, which glides to each target before acting.</summary>
+    /// <summary>Draw Kitte's own cursor, which glides to each target before acting.</summary>
     public bool ShowAgentCursor { get; set; } = true;
     /// <summary>Hands-free conversation: keep listening after each utterance and reply.</summary>
     public bool HandsFree { get; set; }
@@ -152,7 +152,7 @@ public sealed record AppSettings
     /// <summary>Start working on a spoken request before the sentence is over, and
     /// pass on what is said next as it comes.</summary>
     public bool ActWhileSpeaking { get; set; } = true;
-    /// <summary>The microphone stays open; speech counts only when it is meant for Kite.</summary>
+    /// <summary>The microphone stays open; speech counts only when it is meant for Kitte.</summary>
     public bool AlwaysListen { get; set; } = true;
     /// <summary>Bubble colours the user asked for (#RRGGBB, or "none" for no background).</summary>
     public string? CardBackground { get; set; }
@@ -165,7 +165,7 @@ public sealed record AppSettings
     public bool SmartModel { get; set; } = true;
     /// <summary>The message of the capsule: "glass" or "black" (<c>notchLook</c> on the Mac).</summary>
     public string CapsuleLook { get; set; } = "glass";
-    /// <summary>Where Kite can be seen. (Only on Windows: on the Mac the notch is the place.)</summary>
+    /// <summary>Where Kitte can be seen. (Only on Windows: on the Mac the notch is the place.)</summary>
     public KiteHome KiteHome { get; set; }
     /// <summary>Where the floating capsule is, as a part of the display (<see cref="Seat.Named"/>).</summary>
     public CGPoint CapsuleSpot { get; set; } = Seat.Usual;
@@ -285,7 +285,7 @@ public sealed class JSONFileStore(string directory)
     public static T Decode<T>(string text) => Decode<T>(System.Text.Encoding.UTF8.GetBytes(text));
     public static byte[] Encode<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, Options);
 
-    /// <summary>Kite itself, not a test. The app sets it once, at its start.</summary>
+    /// <summary>Kitte itself, not a test. The app sets it once, at its start.</summary>
     public static bool IsApp { get; set; }
 
     public static JSONFileStore ApplicationSupport(string appName = "Kite")
@@ -297,7 +297,7 @@ public sealed class JSONFileStore(string directory)
         var movable = !IsApp;
 #endif
         if (movable && Environment.GetEnvironmentVariable("KITE_DATA") is { Length: > 0 } path) return new(path);
-        // The tests also run on a Mac, where this would be the folder of the Mac's own Kite.
+        // The tests also run on a Mac, where this would be the folder of the Mac's own Kitte.
         if (!OperatingSystem.IsWindows()) return new(Path.Combine(Path.GetTempPath(), appName + " for Windows"));
         var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         if (roaming.Length == 0) roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "Roaming");
@@ -314,7 +314,7 @@ public sealed class JSONFileStore(string directory)
         catch (JsonException)
         {
             // The app starts empty now and will save over this file: keep
-            // what was in it (what Kite learned) next to it first.
+            // what was in it (what Kitte learned) next to it first.
             KeepDamaged(file);
             return null;
         }

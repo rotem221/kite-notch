@@ -107,7 +107,7 @@ public static class OneShotProcess
             limit.CancelAfter(TimeSpan.FromSeconds(timeout));
             using var stop = limit.Token.Register(() => ChildProcesses.End(p));
             // The question goes in through the pipe, which nobody else can read.
-            // (The Mac's Kite hands over a file; .NET cannot.) Closed at once
+            // (The Mac's Kitte hands over a file; .NET cannot.) Closed at once
             // when there is none, so that nothing waits for it.
             var asked = Task.Run(async () =>
             {

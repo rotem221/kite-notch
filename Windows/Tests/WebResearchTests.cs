@@ -37,7 +37,7 @@ public sealed class WebResearchTests
         Expect(read[0].Text.Starts("Basil needs sun & water") && read[1].Text.Has("עגבנייה"));
         var asked = Require(web.Asked.FirstOrDefault(r => r.RequestUri!.Host == "html.duckduckgo.com"));
         Expect(Uri.UnescapeDataString(asked.RequestUri!.Query) == "?q=עגבניות שרי & more" && !asked.RequestUri.Query.Has("&"));
-        // Kite says who it is.
+        // Kitte says who it is.
         Expect(web.Asked.All(r => r.Headers.GetValues("User-Agent").Joined(" ").Starts("Kite/")));
     }
 

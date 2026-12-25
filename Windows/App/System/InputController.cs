@@ -10,7 +10,7 @@ public abstract class InputError(string message) : Exception(message)
     public sealed class NotTrusted() : InputError(Say("Windows נעול, או שואל עכשיו שאלה משלו על כל המסך. רק המשתמש יכול לענות שם.", "Windows is locked, or is asking something of its own over the whole screen. Only the user can answer there."));
     public sealed class EventFailed() : InputError(Say("יצירת אירוע קלט נכשלה.", "Could not create the input event."));
     /// <summary>It runs as administrator: Windows drops what an ordinary program sends to it.</summary>
-    public sealed class AppNotAllowed(string name) : InputError(Say($"{name} פועלת בהרשאת מנהל, ו-Windows לא נותן ל-Kite לשלוט בה. (Not sent. Only the user can work in it, or open it again without administrator rights; do not work around it. Tell them in one sentence and stop.)", $"{name} runs as administrator, and Windows does not let Kite control it. (Not sent. Only the user can work in it, or open it again without administrator rights; do not work around it. Tell them in one sentence and stop.)"));
+    public sealed class AppNotAllowed(string name) : InputError(Say($"{name} פועלת בהרשאת מנהל, ו-Windows לא נותן ל-Kitte לשלוט בה. (Not sent. Only the user can work in it, or open it again without administrator rights; do not work around it. Tell them in one sentence and stop.)", $"{name} runs as administrator, and Windows does not let Kitte control it. (Not sent. Only the user can work in it, or open it again without administrator rights; do not work around it. Tell them in one sentence and stop.)"));
     /// <summary>The user took the mouse, or paused, in the middle of an action.</summary>
     public sealed class Interrupted(string done) : InputError($"Stopped in the middle: the user took over or paused. {done} Look at the screen before you go on.");
 }
@@ -50,8 +50,8 @@ public sealed class InputController : IInputDriver
     /// <summary>Where the user left the mouse, and where we last left it.</summary>
     private CGPoint? userHome, lastLeftAt;
 
-    /// <summary>Makes Kite's own window let the mouse through until it is disposed of: held
-    /// around every click, drag and scroll. Set when Kite starts.</summary>
+    /// <summary>Makes Kitte's own window let the mouse through until it is disposed of: held
+    /// around every click, drag and scroll. Set when Kitte starts.</summary>
     public static Func<IDisposable>? LetThrough { get; set; }
     private IDisposable? through;
 
@@ -69,7 +69,7 @@ public sealed class InputController : IInputDriver
         lastLeftAt = null;
     }
 
-    /// <summary>The app this input lands in must be one that hears Kite.</summary>
+    /// <summary>The app this input lands in must be one that hears Kitte.</summary>
     private static void CheckApp(InputOperation op)
     {
         if (op is InputOperation.Move or InputOperation.LeftUp) return;
@@ -261,7 +261,7 @@ public sealed class InputController : IInputDriver
                 for (var i = 0; i < Math.Max(1, repeat); i++)
                 {
                     // Its own Ctrl+V is for what the user has on the clipboard, not for
-                    // the text Kite has just pasted.
+                    // the text Kitte has just pasted.
                     if (borrowed is not null && (combo.Modifiers.Contains(Modifiers.Control) && combo.KeyCode == 0x56 || combo.Modifiers.Contains(Modifiers.Shift) && combo.KeyCode == 0x2D || combo.Modifiers.Contains(Modifiers.Win) && combo.KeyCode == 0x56))
                     {
                         await Pause(0.4);
@@ -328,7 +328,7 @@ public sealed class InputController : IInputDriver
         ushort[] keys;
         lock (heldKeys) keys = [.. heldKeys];
         foreach (var code in keys.Reverse()) try { Key(code, down: false); } catch (InputError) { }
-        // (A window of Kite's is touched on the main thread only.)
+        // (A window of Kitte's is touched on the main thread only.)
         if (through is not null) MainActor.Post(() => { if (!leftButtonDown) LetThroughNoMore(); });
     }
 
@@ -344,7 +344,7 @@ public sealed class InputController : IInputDriver
 
     private static IEnumerable<(int Key, Modifiers Is)> HeldNow() => Sides.Where(s => Native.GetAsyncKeyState(s.Key) < 0);
 
-    /// <summary>The user may still hold the shortcut that called Kite: with it, what Kite types
+    /// <summary>The user may still hold the shortcut that called Kitte: with it, what Kitte types
     /// would be other shortcuts. (On the Mac an event carries its own modifiers;
     /// here the keyboard is one for all.)</summary>
     private async Task WaitForUsersKeys()
@@ -400,7 +400,7 @@ public sealed class InputController : IInputDriver
     /// <summary>One Ctrl+C, for reading what is selected.</summary>
     internal static void PressCopy() => Post(KeyEvent(0x11, down: true), KeyEvent(0x43, down: true), KeyEvent(0x43, down: false), KeyEvent(0x11, down: false));
 
-    /// <summary>What the user had on the clipboard, while Kite borrows it (null inside: it
+    /// <summary>What the user had on the clipboard, while Kitte borrows it (null inside: it
     /// could not be kept).</summary>
     private (UserClipboard.Kept? Was, uint Change)? borrowed;
     private Job? giveBack;
@@ -433,7 +433,7 @@ public sealed class InputController : IInputDriver
         return true;
     }
 
-    /// <summary>Also when Kite quits in the middle.</summary>
+    /// <summary>Also when Kitte quits in the middle.</summary>
     public void ReturnClipboard()
     {
         giveBack?.Cancel();
@@ -579,7 +579,7 @@ public sealed class InputController : IInputDriver
 
     private static long lastPost;
 
-    /// <summary>(Not cancelled by anything: whoever stops Kite calls <see cref="ReleaseAll"/>.)</summary>
+    /// <summary>(Not cancelled by anything: whoever stops Kitte calls <see cref="ReleaseAll"/>.)</summary>
     private static Task Pause(double seconds) => Task.Delay(TimeSpan.FromSeconds(seconds));
 
     [DllImport("winmm.dll", ExactSpelling = true)] private static extern uint timeBeginPeriod(uint milliseconds);

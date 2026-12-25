@@ -4,11 +4,11 @@ public sealed partial class AgentLoop
 {
     // MARK: Computer actions
 
-    /// <summary>The app in front when the model last looked, and whether Kite has
+    /// <summary>The app in front when the model last looked, and whether Kitte has
     /// acted since: the first input after a look must land on what it saw.</summary>
     private string? frontAtLook;
     private bool actedSinceLook;
-    /// <summary>The windows at that look, and the app Kite has clicked in since: a
+    /// <summary>The windows at that look, and the app Kitte has clicked in since: a
     /// window that jumps in front must not get the click or the keys.</summary>
     private IReadOnlyList<WindowOwner> ownersAtLook = [];
     private WindowOwner? clickedOwner;
@@ -26,7 +26,7 @@ public sealed partial class AgentLoop
             if (TakeDisplayNote() is { } note) all.Add(new ResultContent.Text(note));
             var snap = await ReadControls();
             if (ElementsText(snap) is { } list) all.Add(new ResultContent.Text(list));
-            // (What Kite itself selects as it works is no news.)
+            // (What Kitte itself selects as it works is no news.)
             if (await NewSelection() is { } marked) all.Add(new ResultContent.Text(marked));
             // Keys and typing go to this app: if it is not the one the work is
             // in (the user may be using another app), bring the right one forward first.
@@ -60,7 +60,7 @@ public sealed partial class AgentLoop
 
     /// <summary>The selected text the brain knows of: told once, not with every look.</summary>
     private TextSelection? toldSelection;
-    /// <summary>The user spoke while Kite works: they may have selected another text.</summary>
+    /// <summary>The user spoke while Kitte works: they may have selected another text.</summary>
     private bool selectionMayBeNew;
 
     private async Task<TextSelection?> ReadSelection() => Elements is { } reader ? await reader.Selection() : null;
@@ -90,7 +90,7 @@ public sealed partial class AgentLoop
     {
         var text = call.Input["text"]?.StringValue ?? "";
         if (text.Length == 0) throw new ActionFailed("Give the new text.");
-        if (toldSelection is not { } known) throw new ActionFailed("Nothing is selected, as far as Kite can tell. Select the text on the screen first, then type.");
+        if (toldSelection is not { } known) throw new ActionFailed("Nothing is selected, as far as Kitte can tell. Select the text on the screen first, then type.");
         if (!known.Editable || known.Cut) throw new ActionFailed($"Not replaced: {(known.Cut ? "the selection is too long to be replaced in one go" : "this text cannot be edited where it is")}. Show the result to the user instead.");
         // The brain did not see all of it, so its new version would lose the key.
         if (SafetyPolicy.HoldsKey(known.Text)) throw new ActionFailed("Not replaced: the selected text holds an API key, which was left out of what you got. Show the result to the user instead.");
@@ -130,7 +130,7 @@ public sealed partial class AgentLoop
         !results.Any(r => r.IsError) && !stopRequested && !IsPaused && pendingNotes.Count == 0 && pendingInterjections.Count == 0
             && Delegate?.UserIsSpeaking() != true && Delegate?.UserIsAddingWords() != true;
 
-    /// <summary>Where Kite's own blocks are: they are not in the screenshot, so the
+    /// <summary>Where Kitte's own blocks are: they are not in the screenshot, so the
     /// brain is told, to see whether one hides something.</summary>
     internal string CardsText(ScreenshotGeometry geo)
     {
@@ -193,7 +193,7 @@ public sealed partial class AgentLoop
         return img;
     }
 
-    /// <summary>The command Kite is writing in a terminal, from the last Enter on.
+    /// <summary>The command Kitte is writing in a terminal, from the last Enter on.
     /// <c>Approved</c>: the user approved exactly this text, to be run.</summary>
     internal sealed record TypedCommand(string Text, bool Approved, string? App, DateTime At);
     private TypedCommand? typedCommand;

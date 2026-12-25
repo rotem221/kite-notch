@@ -36,7 +36,7 @@ public sealed class ShortcutTests
         Expect(new KeyShortcut(0x74, Control).IsSafe && new KeyShortcut(KeyShortcut.Space, Control).IsSafe && new KeyShortcut('J', Control | Win).IsSafe);
     }
 
-    /// <summary>On the Mac the system is asked; Windows has no list, so Kite knows them.</summary>
+    /// <summary>On the Mac the system is asked; Windows has no list, so Kitte knows them.</summary>
     [Test] public void WhatWindowsUsesIsRefused()
     {
         foreach (var s in new KeyShortcut[]

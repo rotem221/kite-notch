@@ -35,10 +35,10 @@ public sealed record RunningApp
 /// from any thread.</summary>
 public static class FrontApp
 {
-    /// <summary>The app the user works in. When one of Kite's floating windows has the
+    /// <summary>The app the user works in. When one of Kitte's floating windows has the
     /// keyboard (the line to write in), it is the one below it, as on the Mac,
-    /// where such a window never makes Kite the app in front. With Kite's own
-    /// settings open it is Kite. Null: nothing is in front.</summary>
+    /// where such a window never makes Kitte the app in front. With Kitte's own
+    /// settings open it is Kitte. Null: nothing is in front.</summary>
     public static RunningApp? Current
     {
         get

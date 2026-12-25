@@ -1,5 +1,5 @@
-# Builds Kite on a Windows PC: the core's tests, then the program itself for
-# x64 and arm64 in out\Kite, and then the installer, out\Kite\Kite-Setup.exe,
+# Builds Kitte on a Windows PC: the core's tests, then the program itself for
+# x64 and arm64 in out\Kite, and then the installer, out\Kite\Kitte-Setup.exe,
 # when Inno Setup 6 is on the PC. It installs nothing.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1
@@ -60,7 +60,7 @@ foreach ($target in $targets) {
     $folder = Join-Path $out $target
     if (Test-Path $folder) {
         try { Remove-Item $folder -Recurse -Force }
-        catch { Stop-Build "$folder is in use. If Kite was opened from there, quit it and try again." }
+        catch { Stop-Build "$folder is in use. If Kitte was opened from there, quit it and try again." }
     }
     & dotnet publish App\Kite.App.csproj -c Release -r $target --self-contained true --artifacts-path $work -o $folder `
         '-p:PublishReadyToRun=true' '-p:PublishSingleFile=false' '-p:DebugType=none' @properties
@@ -108,7 +108,7 @@ if ($SignCommand) {
 }
 & $iscc /Qp @options installer\Kite.iss
 if ($LASTEXITCODE -ne 0) { Stop-Build 'the installer was not made.' }
-$setup = Join-Path $out 'Kite-Setup.exe'
+$setup = Join-Path $out 'Kitte-Setup.exe'
 if (-not (Test-Path $setup)) { Stop-Build "there is no $setup." }
 Write-Host ''
 Write-Host "The installer: $setup"

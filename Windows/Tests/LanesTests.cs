@@ -79,7 +79,7 @@ public class LanesTests
         // Divided: what is shown stays.
         Same(Lanes.Text(Lanes.Voted(one.Words, [two.Words], two.Words)), "קייט תפתח את חירום");
         Same(Lanes.Text(Lanes.Voted(two.Words, [one.Words], one.Words)), "קיץ, תפתח את");
-        // …unless one of the two is a name Kite knows. Never against most lanes.
+        // …unless one of the two is a name Kitte knows. Never against most lanes.
         Same(Lanes.Text(Lanes.Voted(two.Words, [one.Words], one.Words, Lanes.Names(["קייט", "לוח שנה"]))), "קייט תפתח את");
         Same(Lanes.Text(Lanes.Voted(two.Words, [one.Words, one.Words], one.Words, Lanes.Names(["קייט"]))), "קיץ, תפתח את");
         // A last word that another lane has cut has no say.

@@ -14,7 +14,7 @@ public sealed class AddresseeTests
     {
         Same(Addressee.AfterWakeWord("קייט תפתח את הפתקים"), "תפתח את הפתקים");
         Same(Addressee.AfterWakeWord("היי קייט, מה כתוב פה"), "מה כתוב פה");
-        Same(Addressee.AfterWakeWord("Hey Kite open Edge"), "open edge");
+        Same(Addressee.AfterWakeWord("Hey Kitte open Edge"), "open edge");
         Same(Addressee.AfterWakeWord("קייט"), "");
         Same(Addressee.AfterWakeWord("היי קייט מה השעה"), "מה השעה");
         Same(Addressee.AfterWakeWord("כעת מה השעה"), "מה השעה"); // how Hebrew hears "קייט"

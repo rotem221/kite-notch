@@ -24,7 +24,7 @@ public sealed class RoomTalkTests
         r.Add("כן אמא אני אגיע בערב", RoomTalkSide.Others, At(0));
         r.Add("תפתח לי את היומן", RoomTalkSide.Kite, At(10));
         Expect(!r.WithOthers(At(11)));
-        // The brain found it was not for Kite after all.
+        // The brain found it was not for Kitte after all.
         r.Add("תפתח לי את היומן", RoomTalkSide.Others, At(14));
         Expect(r.WithOthers(At(15)));
         Same(r.Lines.Count, 2);
@@ -64,7 +64,7 @@ public sealed class RoomTalkTests
     }
 
     /// <summary>Seen in real use: few "yes" words and many "no" words made every long
-    /// sentence of new words come out as "for Kite".</summary>
+    /// sentence of new words come out as "for Kitte".</summary>
     [Test] public void NewWordsDoNotDecide()
     {
         var l = new AddressLearning();

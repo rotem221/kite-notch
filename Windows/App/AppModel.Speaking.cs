@@ -76,7 +76,7 @@ public sealed partial class AppModel
     }
 
     /// <summary>A reflex, not a decision: "תעצור", "רגע", "אל תפרסם" anywhere in what is
-    /// being said, and Kite's hands stop at once. The whole sentence then goes
+    /// being said, and Kitte's hands stop at once. The whole sentence then goes
     /// to the brain, which decides.</summary>
     private void HoldForWords(string text)
     {
@@ -93,7 +93,7 @@ public sealed partial class AppModel
         loop?.YieldToUser();
         speechHold = Job.Start(async cancel =>
         {
-            // Nothing came of it (not for Kite): carry on.
+            // Nothing came of it (not for Kitte): carry on.
             var began = DateTime.UtcNow;
             while (Since(lastWordsAt) < 8 && Since(began) < 30)
                 if (!await MainActor.Sleep(0.3, cancel) || cancel.IsCancellationRequested) return;
@@ -152,7 +152,7 @@ public sealed partial class AppModel
     }
 
     /// <summary>Words taken as a correction mid-task are shown at once in the status
-    /// bubble, so speech that was not meant for Kite never changes a task
+    /// bubble, so speech that was not meant for Kitte never changes a task
     /// unseen (the user can say "עצור" or press Esc).</summary>
     private void ShowHeardCorrection()
     {
@@ -297,7 +297,7 @@ public sealed partial class AppModel
         if (reason is not null) FlashLine(reason, 4);
     }
 
-    /// <summary>A password field has focus: Kite neither looks nor listens until it is left.</summary>
+    /// <summary>A password field has focus: Kitte neither looks nor listens until it is left.</summary>
     private DispatcherTimer? secureTimer;
     private bool micOffForSecret;
     private (string Text, DateTime At)? heldForSecret;
@@ -313,7 +313,7 @@ public sealed partial class AppModel
     }
 
     /// <summary>A locked screen and an administrator's question count too, as on the Mac: the
-    /// password is asked there. At rest Kite neither looks nor listens, and asks the
+    /// password is asked there. At rest Kitte neither looks nor listens, and asks the
     /// program in front nothing: each answer costs it work, and a browser the most.</summary>
     private void CheckPasswordField()
     {
@@ -339,7 +339,7 @@ public sealed partial class AppModel
             blindForSecret = !Blind;
             if (blindForSecret) SetBlind(true, reason: null);
             if (IsListeningSession) { micOffForSecret = true; HoldListening(); }
-            FlashLine(Say("שדה סיסמה · Kite לא מסתכל ולא מקשיב", "Password field · Kite is not looking or listening"), 3);
+            FlashLine(Say("שדה סיסמה · Kitte לא מסתכל ולא מקשיב", "Password field · Kitte is not looking or listening"), 3);
             VoiceLog.Write("password field: not looking or listening");
         }
         else if (!secure && (blindForSecret || micOffForSecret))
@@ -398,13 +398,13 @@ public sealed partial class AppModel
         });
     }
 
-    /// <summary>A few words said to Kite with nothing running: the fast brain answers,
+    /// <summary>A few words said to Kitte with nothing running: the fast brain answers,
     /// knowing the recent conversation.</summary>
     private void BrainBrief(string text)
     {
         var recent = Transcript.TakeLast(4)
             .Where(e => e.Kind is TranscriptEntryKind.User or TranscriptEntryKind.Assistant)
-            .Select(e => $"{(e.Kind == TranscriptEntryKind.User ? "User" : "Kite")}: {e.Text.First(160)}").Joined("\n");
+            .Select(e => $"{(e.Kind == TranscriptEntryKind.User ? "User" : "Kitte")}: {e.Text.First(160)}").Joined("\n");
         _ = MainActor.Start(async () =>
         {
             var reply = await TextModel.Complete(FastConfig(), BriefSystem,
@@ -422,7 +422,7 @@ public sealed partial class AppModel
         VoiceLog.Write($"brief reply: {VoiceLog.Said(text)}");
         if (AmbientListening) Engage(12);
         relistenOnce = lastInputWasVoice || Voice.IsListening;
-        // Once, in Kite's message (a card on the screen as well used to cover it).
+        // Once, in Kitte's message (a card on the screen as well used to cover it).
         var display = WorkDisplay().Frame;
         // Still drawing on the screen: the words come once the drawing is done.
         var drawingLeft = Math.Max((OverlayModel.ScheduleEnd - DateTime.UtcNow).TotalSeconds, Cards.DrawingLeft);
@@ -438,7 +438,7 @@ public sealed partial class AppModel
         ShowCard(new ScreenCard("brief", text, new CardPlacement.Place(ScreenCard.Place.Top), display, fontSize: 20, bold: true, maxWidth: 460,
             seconds: SpeechIntent.Words(text).Count <= 6 ? 4.5 : Math.Min(9, ScreenCard.ReadingTime(text))));
 
-    /// <summary>A short line in Kite's message, gone after a moment.</summary>
+    /// <summary>A short line in Kitte's message, gone after a moment.</summary>
     public void FlashLine(string text, double seconds)
     {
         doneTask?.Cancel();

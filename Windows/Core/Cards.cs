@@ -351,7 +351,7 @@ public abstract partial record CardBlock
     }
 }
 
-/// <summary>One of Kite's blocks on the screen, as the brain is told about it.</summary>
+/// <summary>One of Kitte's blocks on the screen, as the brain is told about it.</summary>
 /// <param name="Id">The card's name.</param>
 /// <param name="Text">What it says.</param>
 /// <param name="Frame">Global points.</param>

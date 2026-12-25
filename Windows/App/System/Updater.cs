@@ -23,7 +23,7 @@ public abstract record UpdatePhase
     public sealed record Failed(string Reason) : UpdatePhase;
 }
 
-/// <summary>Finds and installs new versions of Kite from its public GitHub releases,
+/// <summary>Finds and installs new versions of Kitte from its public GitHub releases,
 /// without an account. A download is installed only when its checksum matches,
 /// and, when the running copy is signed, only when it is signed by the same signer.</summary>
 public sealed partial class Updater : Observable
@@ -122,7 +122,7 @@ public sealed partial class Updater : Observable
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException)
         {
             if (IsInstalling) return;
-            Result(new UpdatePhase.Failed(Say("אין חיבור ל-GitHub. צריך אינטרנט.", "No connection to GitHub. Kite needs the internet for this.")));
+            Result(new UpdatePhase.Failed(Say("אין חיבור ל-GitHub. צריך אינטרנט.", "No connection to GitHub. Kitte needs the internet for this.")));
         }
     }
 
@@ -133,7 +133,7 @@ public sealed partial class Updater : Observable
     {
         var r = new HttpRequestMessage(HttpMethod.Get, url);
         r.Headers.Accept.ParseAdd(accept);
-        r.Headers.UserAgent.ParseAdd("Kite");
+        r.Headers.UserAgent.ParseAdd("Kitte");
         r.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
         return r;
     }
@@ -144,7 +144,7 @@ public sealed partial class Updater : Observable
 
     public static string ErrorDescription(Problem problem) => problem switch
     {
-        Problem.Busy => Say("Kite באמצע משימה. אפשר לעדכן כשהיא תיגמר.", "Kite is in the middle of a task. Update when it is done."),
+        Problem.Busy => Say("Kitte באמצע משימה. אפשר לעדכן כשהיא תיגמר.", "Kitte is in the middle of a task. Update when it is done."),
         Problem.Download => Say("ההורדה לא הושלמה. אפשר לנסות שוב.", "The download did not finish. You can try again."),
         Problem.Checksum => Say("הקובץ שהגיע לא זהה לקובץ שפורסם, אז הוא לא הותקן.", "The file that arrived is not the one that was published, so it was not installed."),
         Problem.Unpack => Say("לא הצלחתי לפתוח את קובץ העדכון.", "Could not open the update file."),
@@ -156,7 +156,7 @@ public sealed partial class Updater : Observable
 
     /// <summary>Downloads, checks, and starts the installer without its windows. The running
     /// copy stays as it was if anything fails. Windows does not let a program that
-    /// runs be replaced, so <paramref name="reopen"/> only has to close Kite: the installer waits for
+    /// runs be replaced, so <paramref name="reopen"/> only has to close Kitte: the installer waits for
     /// that (<c>/WaitFor</c>), replaces it and opens the new copy.</summary>
     public async Task Install(AppRelease release, Func<bool> busy, Action reopen)
     {
@@ -191,7 +191,7 @@ public sealed partial class Updater : Observable
             while (busy()) await MainActor.Sleep(1);
             try
             {
-                // (Through the shell: Windows can then ask for an administrator, if Kite was installed for everyone.)
+                // (Through the shell: Windows can then ask for an administrator, if Kitte was installed for everyone.)
                 using var installer = Process.Start(new ProcessStartInfo(file)
                 {
                     UseShellExecute = true,
@@ -281,7 +281,7 @@ public sealed partial class Updater : Observable
 
     // MARK: Leftovers
 
-    private const string Leftover = "Kite-update-";
+    private const string Leftover = "Kitte-update-";
 
     /// <summary>An installer cannot remove itself while it runs: the next copy does.</summary>
     private static void RemoveOldInstallers()

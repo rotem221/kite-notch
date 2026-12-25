@@ -51,7 +51,7 @@ public static class DrawingPicture
         try
         {
             var place = DrawingFile.Folder(folder, home);
-            if (folder is null || Path.GetFileName(place.TrimEnd('\\', '/')) == "Kite")
+            if (folder is null || Path.GetFileName(place.TrimEnd('\\', '/')) == "Kitte")
             {
                 try { Directory.CreateDirectory(place); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

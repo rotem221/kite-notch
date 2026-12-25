@@ -222,7 +222,7 @@ public sealed class FollowTalkTests
     private static ToolCall Drag(double x) => Call("left_click_drag", Obj(("start_coordinate", [x, 80]), ("coordinate", [x + 30, 120])));
     private static string Told(Brain b) => b.Inputs.SelectMany(Texts).Joined("\n");
 
-    /// <summary>Kite's notes tell what was asked before: that is no new wish to be followed.</summary>
+    /// <summary>Kitte's notes tell what was asked before: that is no new wish to be followed.</summary>
     [Test] public async Task AnEarlierTalkInTheNotesBeginsNothing()
     {
         var brain = new Brain(EndTurn("פתחתי"));
@@ -234,7 +234,7 @@ public sealed class FollowTalkTests
         Expect(!l.Following);
     }
 
-    /// <summary>"Kite, I'm done, now send it": what comes after belongs to no talk.</summary>
+    /// <summary>"Kitte, I'm done, now send it": what comes after belongs to no talk.</summary>
     [Test] public void WhatFollowsTheEndIsNotLost()
     {
         var f = new TalkFeed();
@@ -279,7 +279,7 @@ public sealed class FollowTalkTests
 
     [Test] public void StopByNameIsHeardAnywhere()
     {
-        foreach (var t in new[] { "קייט די", "קייט תעצור בבקשה", "ואז הגשם יורד על ההרים קייט תעצור", "Kite, stop now" }) Expect(FollowTalk.IsStop(t), t);
+        foreach (var t in new[] { "קייט די", "קייט תעצור בבקשה", "ואז הגשם יורד על ההרים קייט תעצור", "Kitte, stop now" }) Expect(FollowTalk.IsStop(t), t);
     }
 
     /// <summary>A correction in writing: the steps written before it do not go on, and

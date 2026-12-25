@@ -110,7 +110,7 @@ public sealed class ChatGPTPlanTests
         Expect(page.Starts("https://auth.openai.com/api/accounts/authorize?"));
         var wanted = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["client_id"] = "dynamic_agent_client", ["agent_name_hint"] = "Kite", ["ext_agent_host_id"] = "urn:uuid:1", ["response_type"] = "code", ["redirect_uri"] = "http://127.0.0.1:1455/auth/callback",
+            ["client_id"] = "dynamic_agent_client", ["agent_name_hint"] = "Kitte", ["ext_agent_host_id"] = "urn:uuid:1", ["response_type"] = "code", ["redirect_uri"] = "http://127.0.0.1:1455/auth/callback",
             ["scope"] = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct", ["resource"] = "https://api.openai.com/v1", ["state"] = "s", ["nonce"] = "n",
             // (The example of RFC 7636.)
             ["code_challenge_method"] = "S256", ["code_challenge"] = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
@@ -143,7 +143,7 @@ public sealed class ChatGPTPlanTests
         Expect(asked.Count == 1 && asked[0]["client_id"] == FakeOpenAI.Client && asked[0]["code"] == "one-time" && asked[0]["code_verifier"] == a.Verifier
             && asked[0]["redirect_uri"] == a.Redirect && asked[0]["resource"] == "https://api.openai.com/v1" && asked[0].Count == 6);
         Same(await p.Token(), "access-1");
-        // Kite is opened again: it is still there, and the same PC.
+        // Kitte is opened again: it is still there, and the same PC.
         var again = Plan();
         Expect(again.IsOn && again.Now == p.Now with { Ends = again.Now.Ends } && Math.Abs((again.Now.Ends - p.Now.Ends).TotalSeconds) < 1);
         Expect(again.Now.Host.Starts("urn:uuid:") && Guid.TryParse(again.Now.Host[9..], out _));
@@ -377,7 +377,7 @@ public sealed class ChatGPTPlanTests
         Expect(made.Count == 1 && made[0].Token == "access-1");
         var codex = made[0].Codex;
         Same(codex.Asked("account/login/start").Count, 0);
-        Same(codex.Asked("initialize")[0]["clientInfo"]?["name"]?.StringValue, "Kite");
+        Same(codex.Asked("initialize")[0]["clientInfo"]?["name"]?.StringValue, "Kitte");
         // A model of the plan, not one that only Codex knows of.
         Same(codex.Asked("thread/start")[^1]["model"]?.StringValue, "big");
         Same((await s.Models()).Select(m => m.Id), ["big"]);

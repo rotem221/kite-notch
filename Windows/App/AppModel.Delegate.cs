@@ -76,7 +76,7 @@ public sealed partial class AppModel
     /// <summary>The model said something, in a step or at the end.</summary>
     private void Told(string raw)
     {
-        // The "@x1,y1,x2,y2" place of the answer is for Kite, not for reading.
+        // The "@x1,y1,x2,y2" place of the answer is for Kitte, not for reading.
         var t = AgentLoop.SplitAnchor(raw).Text.Trim();
         VoiceLog.Write($"model: {VoiceLog.Said(t)}");
         // On the screen only in the user's language: a Hebrew user never
@@ -137,7 +137,7 @@ public sealed partial class AppModel
         return waiter.Task;
     }
 
-    /// <summary>The user spoke while Kite works: the brain's next words to them are an
+    /// <summary>The user spoke while Kitte works: the brain's next words to them are an
     /// answer, shown on the screen, not a step in the capsule.</summary>
     private bool replyDue;
 
@@ -176,7 +176,7 @@ public sealed partial class AppModel
     public ProviderConfig FastConfig() => Settings.Provider with { Model = Settings.Provider.QuickModel, Effort = "low" };
 
     /// <summary>Web research with the chosen brain, which searches and reads by itself.
-    /// If that fails, it answers from pages Kite read for it.</summary>
+    /// If that fails, it answers from pages Kitte read for it.</summary>
     public async Task<string?> Research(string question)
     {
         var started = DateTime.UtcNow;
@@ -185,7 +185,7 @@ public sealed partial class AppModel
         if (found is null)
         {
             found = await WebResearch.Run(question, FastConfig());
-            how = "pages read by Kite";
+            how = "pages read by Kitte";
         }
         VoiceLog.Write($"research ({how}): {(found is null ? "failed" : "done")} in {(int)Since(started)} s");
         return found;
@@ -194,7 +194,7 @@ public sealed partial class AppModel
     public bool UserIsSpeaking()
     {
         // The words that started this task are still coming, or the user is
-        // talking to Kite in the middle of it.
+        // talking to Kitte in the middle of it.
         if (string.IsNullOrWhiteSpace(Voice.Partial)) return false;
         return spokenEntryID is not null || IsEngaged;
     }
@@ -235,7 +235,7 @@ public sealed partial class AppModel
             else if (IsKeyboard(action))
             {
                 // The cursor goes to where the keys land (the address bar, the
-                // field), so the user always sees where Kite works.
+                // field), so the user always sees where Kitte works.
                 var spot = await Task.Run(WindowLookup.FocusedPoint)
                     ?? (OverlayModel.CursorVisible ? null : WindowLookup.WindowInUse() is { } w ? new CGPoint(w.MidX, w.MidY) : (CGPoint?)null);
                 if (spot is { } s && (!OverlayModel.CursorVisible || OverlayModel.AgentCursor is not { } now

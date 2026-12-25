@@ -14,7 +14,7 @@ namespace Kite.App;
 /// <summary>The pages of Settings (<c>SettingsView.Page</c> on the Mac).</summary>
 public enum SettingsPage { General, Memory, Advanced, About }
 
-/// <summary>One short page: what people really change. What Kite remembers and the
+/// <summary>One short page: what people really change. What Kitte remembers and the
 /// rare choices are one step behind it.</summary>
 public sealed class SettingsView : KitePage
 {
@@ -85,7 +85,7 @@ public sealed class SettingsView : KitePage
 
     private string Title => page switch
     {
-        SettingsPage.Memory => Say("מה Kite זוכר", "What Kite Remembers"),
+        SettingsPage.Memory => Say("מה Kitte זוכר", "What Kitte Remembers"),
         SettingsPage.Advanced => Say("מתקדם", "Advanced"),
         SettingsPage.About => Say("אודות", "About"),
         _ => "",
@@ -164,7 +164,7 @@ internal sealed class GeneralSettings : Decorator
             new Live(Missing, (model, [nameof(AppModel.MissingPermissions)])),
             new GeneralRows(model),
             Forms.Section(null, null,
-                Forms.RowButton(Say("מה Kite זוכר", "What Kite Remembers"), () => open(SettingsPage.Memory)),
+                Forms.RowButton(Say("מה Kitte זוכר", "What Kitte Remembers"), () => open(SettingsPage.Memory)),
                 Forms.RowButton(Say("איך זה עובד", "How It Works"), model.OpenGuideFromMenu),
                 Forms.RowButton(Say("מתקדם", "Advanced"), () => open(SettingsPage.Advanced)),
                 Forms.RowButton(Say("אודות", "About"), () => open(SettingsPage.About))),
@@ -204,7 +204,7 @@ internal sealed class GeneralRows(AppModel model) : SettingsPart(model, nameof(A
             ChangePolicy(p => p with { Mode = now }, redraw: true);
         }, line: true)
         {
-            // Kite itself must not be able to turn approvals off while it works.
+            // Kitte itself must not be able to turn approvals off while it works.
             IsEnabled = !model.IsRunning,
         };
         var speech = new List<(string, string)> { ("he-IL", "עברית"), ("en-US", "English") };
@@ -226,11 +226,11 @@ internal sealed class GeneralRows(AppModel model) : SettingsPart(model, nameof(A
     }
 
     private bool AskOpen() => Forms.Ask(Window.GetWindow(this), Say("להפעיל מצב פתוח?", "Turn on open mode?"),
-        Say("כל מה שתבקש יבוצע בלי לשאול: גם שליחה, מחיקה, תשלום ופקודות. Kite יכול לטעות, ולא הכול אפשר לבטל.", "Everything you ask for is done without asking: sending, deleting, paying and commands too. Kite can make mistakes, and not everything can be undone."),
+        Say("כל מה שתבקש יבוצע בלי לשאול: גם שליחה, מחיקה, תשלום ופקודות. Kitte יכול לטעות, ולא הכול אפשר לבטל.", "Everything you ask for is done without asking: sending, deleting, paying and commands too. Kitte can make mistakes, and not everything can be undone."),
         Say("הפעלה", "Turn On"), danger: true);
 }
 
-/// <summary>The files Kite hears with: fetched once for each language, and taken away
+/// <summary>The files Kitte hears with: fetched once for each language, and taken away
 /// here. (macOS brings its own.)</summary>
 internal sealed class SpeechFilesRow : Decorator
 {
@@ -257,14 +257,14 @@ internal sealed class SpeechFilesRow : Decorator
                 Forms.Progress(d.Part, Say("הורדה", "Download"), 70), Forms.Button(Say("ביטול", "Cancel"), files.Cancel)),
             SpeechState.Checking => Forms.Row(name, Say("בודק אותם", "Checking them"), Forms.Progress(null, Say("בדיקה", "Checking"))),
             SpeechState.Failed f => Forms.Row(Forms.Words(name, f.Reason, Look.Now.Bad), Get(Say("לנסות שוב", "Try Again"))),
-            _ => Forms.Row(name, Say($"בלעדיהם Kite לא שומע, ואפשר לכתוב לו. הורדה אחת, {files.SizeText}", $"Without them Kite cannot hear, and you can write to it. One download, {files.SizeText}"), Get(Say("הורדה", "Download"))),
+            _ => Forms.Row(name, Say($"בלעדיהם Kitte לא שומע, ואפשר לכתוב לו. הורדה אחת, {files.SizeText}", $"Without them Kitte cannot hear, and you can write to it. One download, {files.SizeText}"), Get(Say("הורדה", "Download"))),
         };
     }
 
     private void Remove()
     {
         if (!Forms.Ask(Window.GetWindow(this), Say("להסיר את קובצי הדיבור?", "Remove the speech files?"),
-            Say("Kite יפסיק לשמוע בשפה הזאת. אפשר לכתוב לו, ולהוריד אותם שוב בכל רגע.", "Kite will stop hearing in this language. You can write to it, and download them again at any time."), Say("הסרה", "Remove"))) return;
+            Say("Kitte יפסיק לשמוע בשפה הזאת. אפשר לכתוב לו, ולהוריד אותם שוב בכל רגע.", "Kitte will stop hearing in this language. You can write to it, and download them again at any time."), Say("הסרה", "Remove"))) return;
         // Muted first, or "keep listening" would try again at once without the files.
         var session = model.IsListeningSession;
         model.StopAmbient(muted: true);
@@ -312,7 +312,7 @@ internal sealed class UpdateRow : Decorator
     private string? Detail => updater.Phase switch
     {
         UpdatePhase.Current => Say("זו הגרסה האחרונה.", "This is the latest version."),
-        UpdatePhase.Available => Updater.IsRelease ? Say("Kite ייסגר לרגע וייפתח מחדש.", "Kite closes for a moment and reopens.") : Say("העותק הזה נבנה מהקוד. ייפתח דף הגרסה.", "This copy was built from the code. The version's page will open."),
+        UpdatePhase.Available => Updater.IsRelease ? Say("Kitte ייסגר לרגע וייפתח מחדש.", "Kitte closes for a moment and reopens.") : Say("העותק הזה נבנה מהקוד. ייפתח דף הגרסה.", "This copy was built from the code. The version's page will open."),
         UpdatePhase.Failed f => f.Reason,
         _ => null,
     };
@@ -402,9 +402,9 @@ internal sealed class ModelSection(AppModel model) : SettingsPart(model)
         : [("claude-opus-5-6", "Opus 5.6"), ("claude-sonnet-5-6", "Sonnet 5.6"), ("claude-fable-5-2", "Fable 5.2")];
 
     private string Footer => Kind == ProviderKind.Codex
-        ? (OnPlan ? Say("דרך Codex שבמחשב, עם מנוי ChatGPT שלך. Kite עצמו חינם. ", "Through Codex on this PC, with your ChatGPT plan. Kite itself is free. ")
+        ? (OnPlan ? Say("דרך Codex שבמחשב, עם מנוי ChatGPT שלך. Kitte עצמו חינם. ", "Through Codex on this PC, with your ChatGPT plan. Kitte itself is free. ")
             : Say("דרך Codex שבמחשב, עם מנוי ChatGPT או מפתח API שלך. במפתח התשלום לפי שימוש, ישירות ל-OpenAI. ", "Through Codex on this PC, with your ChatGPT plan or your API key. With a key you pay OpenAI directly for what you use. "))
-            + Say("הכלים של Codex עצמו כבויים, ו-Kite פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Codex’s own tools are off, and Kite keeps the same limits. Changes apply from the next task.")
+            + Say("הכלים של Codex עצמו כבויים, ו-Kitte פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Codex’s own tools are off, and Kitte keeps the same limits. Changes apply from the next task.")
         : Say("דרך Claude Code שבמחשב, עם מפתח ה-API שלך. התשלום לפי שימוש, ישירות ל-Anthropic. שינויים חלים מהמשימה הבאה.", "Through Claude Code on this PC, with your API key. You pay Anthropic directly for what you use. Changes apply from the next task.");
 }
 
@@ -491,9 +491,9 @@ internal sealed class SafetySections(AppModel model) : SettingsPart(model)
             Forms.Section(Say("פעולות", "Actions"), null,
                 Forms.SwitchRow(Say("שמירה, סגירת חלון וביטול בלי אישור", "Save, close a window and undo without asking"), null, s.Policy.EverydayWithoutAsking, on => ChangePolicy(p => p with { EverydayWithoutAsking = on })),
                 Forms.SwitchRow(Say("מצב הדמיה", "Simulation"), Say("רק מראה מה היה קורה, בלי לבצע", "Only shows what would happen"), s.DryRun, on => Change(x => x with { DryRun = on }))),
-            Forms.Section(Say("אפליקציות רגישות", "Sensitive apps"), Say("Kite שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kite asks once before it works in them, and again before sending, deleting or paying."),
+            Forms.Section(Say("אפליקציות רגישות", "Sensitive apps"), Say("Kitte שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kitte asks once before it works in them, and again before sending, deleting or paying."),
                 new AppList(s.Policy.SensitiveApps, ids => ChangePolicy(p => p with { SensitiveApps = ids }, redraw: true))),
-            Forms.Section(Say("אפליקציות חסומות", "Blocked apps"), Say("Kite לא פועל בהן בכלל.", "Kite does not act in them at all."),
+            Forms.Section(Say("אפליקציות חסומות", "Blocked apps"), Say("Kitte לא פועל בהן בכלל.", "Kitte does not act in them at all."),
                 new AppList(s.Policy.BlockedApps, ids => ChangePolicy(p => p with { BlockedApps = ids }, redraw: true))));
     }
 }
@@ -704,7 +704,7 @@ internal sealed class NotesSection(AppModel model) : SettingsPart(model)
         add = Forms.Button(Say("הוסף", "Add"), Add);
         add.IsEnabled = draft.Trim().Length > 0;
         rows.Add(Forms.Row(new FieldBox(draft, name, Say("למשל: הדפדפן המועדף שלי הוא Firefox", "For example: my preferred browser is Firefox"), text => { draft = text; add.IsEnabled = text.Trim().Length > 0; }, Add), add));
-        return Forms.Section(Say("דברים שתמיד לזכור", "Always remember"), Say("בכל משימה Kite קורא אותם. לא לשמור כאן סיסמאות.", "Kite reads these in every task. Do not keep passwords here."), [.. rows]);
+        return Forms.Section(Say("דברים שתמיד לזכור", "Always remember"), Say("בכל משימה Kitte קורא אותם. לא לשמור כאן סיסמאות.", "Kitte reads these in every task. Do not keep passwords here."), [.. rows]);
     }
 
     private void Add()
@@ -716,7 +716,7 @@ internal sealed class NotesSection(AppModel model) : SettingsPart(model)
     }
 }
 
-/// <summary>What Kite learned: about the user, from its mistakes, the paths it
+/// <summary>What Kitte learned: about the user, from its mistakes, the paths it
 /// repeats, the recent conversation, and when it is being spoken to.
 /// Everything stays on this PC; any of it can be deleted here.</summary>
 internal sealed class MemorySettings : Decorator
@@ -752,14 +752,14 @@ internal sealed class MemorySettings : Decorator
         var reset = Forms.Button(Say("אפס", "Reset"), model.ResetAddressLearning);
         reset.IsEnabled = examples > 0;
         return Ui.Column(0,
-            Forms.Section(Say("מה Kite יודע עליך", "What Kite knows about you"), null, about.Count == 0
-                ? [Forms.Note(Say("עוד לא. Kite ילמד תוך כדי עבודה, או תגיד לו \"תזכור ש…\".", "Nothing yet. Kite learns as it works, or tell it “remember that…”."))]
+            Forms.Section(Say("מה Kitte יודע עליך", "What Kitte knows about you"), null, about.Count == 0
+                ? [Forms.Note(Say("עוד לא. Kitte ילמד תוך כדי עבודה, או תגיד לו \"תזכור ש…\".", "Nothing yet. Kitte learns as it works, or tell it “remember that…”."))]
                 : [.. about.Select(i => Row(i.Text, i.Kind == MemoryItemKind.Preference ? Say("העדפה", "Preference") : Say("עובדה", "Fact"), () => Delete(i)))]),
             Forms.Section(Say("לקחים מטעויות", "Lessons from mistakes"), null, lessons.Count == 0
-                ? [Forms.Note(Say("אין עדיין. כשתתקן אותו, הוא ירשום כאן מה ללמוד.", "Nothing yet. When you correct Kite, it writes here what to learn."))]
+                ? [Forms.Note(Say("אין עדיין. כשתתקן אותו, הוא ירשום כאן מה ללמוד.", "Nothing yet. When you correct Kitte, it writes here what to learn."))]
                 : [.. lessons.Select(i => Row(i.Text, null, () => Delete(i)))]),
             Forms.Section(Say("דרכים שעבדו", "Ways that worked"), Say("בקשה דומה בפעם הבאה הולכת בדרך שכבר עבדה, ומהר יותר.", "A similar request next time takes the way that worked, faster."), model.Memory.Routines.Count == 0
-                ? [Forms.Note(Say("כשתבקש משהו שוב, Kite ילך בדרך שכבר עבדה.", "When you ask for something again, Kite takes the way that worked."))]
+                ? [Forms.Note(Say("כשתבקש משהו שוב, Kitte ילך בדרך שכבר עבדה.", "When you ask for something again, Kitte takes the way that worked."))]
                 : [.. routines.Select(r => Row(r.Request, Told(r), () => { model.Memory.Routines.RemoveAll(x => x.Id == r.Id); model.SaveMemory(); })),
                    older > 0 ? Forms.Note(Say($"ועוד {older} ישנות יותר", $"and {older} older ones")) : null]),
             Forms.Section(null, Say("הכול נשמר רק במחשב הזה. סיסמאות, קודים ומספרי כרטיס לא נשמרים לעולם.", "Everything stays on this PC. Passwords, codes and card numbers are never kept."),
@@ -811,7 +811,7 @@ internal sealed class PermissionSection : Decorator
     /// <summary>What Windows asks for, each with its state and the way to grant it. (The
     /// Mac's other two, the screen and control, need no permission here.)</summary>
     private static WpfElement Rows() => Forms.Section(Say("הרשאות", "Permissions"),
-        Say("לראות את המסך וללחוץ Windows מרשה בלי לשאול. חלון שרץ כמנהל נשאר מחוץ להישג ידו של Kite.", "Windows lets programs see the screen and click without asking. A window that runs as administrator stays out of Kite’s reach."),
+        Say("לראות את המסך וללחוץ Windows מרשה בלי לשאול. חלון שרץ כמנהל נשאר מחוץ להישג ידו של Kitte.", "Windows lets programs see the screen and click without asking. A window that runs as administrator stays out of Kitte’s reach."),
         [.. Permissions.AllKinds.Select(kind =>
         {
             var given = kind.State() == PermissionState.Granted;

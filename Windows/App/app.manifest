@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.0.0.0" name="Kite.app"/>
+  <assemblyIdentity version="1.0.0.0" name="Kitte.app"/>
   <!-- As the user, never as administrator. The price: Windows lets no program
        control a window that runs as administrator from one that does not. -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
@@ -18,7 +18,7 @@
   </compatibility>
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
-      <!-- Every coordinate Kite reads or sends is a physical pixel, on every display. -->
+      <!-- Every coordinate Kitte reads or sends is a physical pixel, on every display. -->
       <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
       <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
       <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>

@@ -23,7 +23,7 @@ public static class MemoryItemKinds
     public static MemoryItemKind? From(string? raw) => raw switch { "fact" => MemoryItemKind.Fact, "preference" => MemoryItemKind.Preference, "lesson" => MemoryItemKind.Lesson, _ => null };
 }
 
-/// <summary>Kite's long-term memory, kept on this PC only (memory.json):
+/// <summary>Kitte's long-term memory, kept on this PC only (memory.json):
 /// - facts and preferences about the user (who they are, people, apps, how they like things done),
 /// - lessons from its own mistakes and corrections,
 /// - routines: requests it has done before, with the steps that worked and how long they took,
@@ -50,14 +50,14 @@ public sealed record Routine
     [JsonPropertyName("id")] public Guid Id { get; set; } = Guid.NewGuid();
     /// <summary>The request as the user put it last time.</summary>
     [JsonPropertyName("request")] public string Request { get; set; } = "";
-    /// <summary>What Kite did, as its own short step notes ("פותח את המחשבון", "Opening the calculator").</summary>
+    /// <summary>What Kitte did, as its own short step notes ("פותח את המחשבון", "Opening the calculator").</summary>
     [JsonPropertyName("steps"), JsonConverter(typeof(StringListJson))] public ValueList<string> Steps { get; set; } = [];
     /// <summary>The fastest successful run, in seconds.</summary>
     [JsonPropertyName("seconds")] public double Seconds { get; set; }
     [JsonPropertyName("runs")] public int Runs { get; set; } = 1;
     [JsonPropertyName("failures")] public int Failures { get; set; }
     [JsonPropertyName("lastRun")] public DateTime LastRun { get; set; } = DateTime.UtcNow;
-    /// <summary>The user showed Kite this way themselves: its steps are kept as they are.</summary>
+    /// <summary>The user showed Kitte this way themselves: its steps are kept as they are.</summary>
     [JsonPropertyName("taught"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Taught { get; set; }
     /// <summary>Other words the user may ask for it with.</summary>
     [JsonPropertyName("also"), JsonConverter(typeof(StringListJson)), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ValueList<string>? Also { get; set; }
@@ -202,12 +202,12 @@ public static partial class Memory
 
     // Routines
 
-    /// <summary>The routine for a request like this one, if Kite has done it before.</summary>
+    /// <summary>The routine for a request like this one, if Kitte has done it before.</summary>
     public static Routine? Routine(string request, MemoryState state) =>
         state.Routines
             .Select(r => (Routine: r, Likeness: Likeness(r, request)))
             .Where(x => x.Likeness >= 0.5 && (x.Routine.IsTaught || x.Routine.Runs > x.Routine.Failures))
-            // What the user showed goes before what Kite found by itself.
+            // What the user showed goes before what Kitte found by itself.
             .OrderByDescending(x => x.Routine.IsTaught).ThenByDescending(x => x.Likeness)
             .FirstOrDefault().Routine;
 
@@ -362,7 +362,7 @@ public static partial class Memory
                 parts.Add($"You have done a request like this {r.Runs} time(s) (\"{r.Request}\"), fastest in {Math.Round(r.Seconds, MidpointRounding.AwayFromZero).Plain()} s. The path that worked:\n{steps}\nGo straight down this path (batch the steps, skip exploring), still checking the screen; use this request's own details (names, numbers, text), and adapt if the screen differs.");
             }
         }
-        return parts.Count == 0 ? null : "[Kite memory]\n" + parts.Joined("\n\n");
+        return parts.Count == 0 ? null : "[Kitte memory]\n" + parts.Joined("\n\n");
     }
 }
 
@@ -376,7 +376,7 @@ public enum ShortTermOutcome
 }
 
 /// <summary>Short-term memory: what was asked and how it went in the last half hour,
-/// kept across a pause in listening, a stopped task, or a restart of Kite
+/// kept across a pause in listening, a stopped task, or a restart of Kitte
 /// (short-term.json), so "תמשיך" ("continue") or "now send it to him" still makes sense.</summary>
 public sealed class ShortTermMemory
 {
@@ -388,7 +388,7 @@ public sealed class ShortTermMemory
     {
         [JsonPropertyName("request")] public string Request { get; set; } = "";
         [JsonPropertyName("outcome")] public ShortTermOutcome Outcome { get; set; }
-        /// <summary>The last step Kite was on (its own note).</summary>
+        /// <summary>The last step Kitte was on (its own note).</summary>
         [JsonPropertyName("lastStep"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? LastStep { get; set; }
         /// <summary>The first line of its answer, if it gave one.</summary>
         [JsonPropertyName("reply"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Reply { get; set; }
@@ -430,14 +430,14 @@ public sealed class ShortTermMemory
         if (RunningOne is { } e) e.LastStep = note.First(80);
     }
 
-    /// <summary>Kite closed in the middle of a task: keep it as interrupted, so the
+    /// <summary>Kitte closed in the middle of a task: keep it as interrupted, so the
     /// next conversation knows where it was.</summary>
     public void MarkInterrupted()
     {
         foreach (var e in Entries.Where(e => e.Outcome == ShortTermOutcome.Running))
         {
             e.Outcome = ShortTermOutcome.Stopped;
-            e.LastStep = e.LastStep is { } s ? s + " (Kite was closed mid-task)" : "Kite was closed mid-task";
+            e.LastStep = e.LastStep is { } s ? s + " (Kitte was closed mid-task)" : "Kitte was closed mid-task";
         }
     }
 

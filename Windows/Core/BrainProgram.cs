@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Kite.Core;
 
 /// <summary>Whoever starts a program tells it here. The shell puts each one in a job
-/// object, so that none of them outlives Kite, however it ends.</summary>
+/// object, so that none of them outlives Kitte, however it ends.</summary>
 public static class ChildProcesses
 {
     /// <summary>Called right after every start, on any thread.</summary>
@@ -32,7 +32,7 @@ public static class ChildProcesses
 
 /// <summary>An installed program and how it is really started. On Windows npm installs a
 /// <c>.cmd</c> file that starts the program. Such a file only runs through
-/// <c>cmd.exe</c>, which reads its arguments as commands: Kite reads the file
+/// <c>cmd.exe</c>, which reads its arguments as commands: Kitte reads the file
 /// instead and starts what it names (a <c>.exe</c>, or <c>node.exe</c> with a script).</summary>
 public sealed partial record BrainProgram(string File, ValueList<string> Before)
 {
@@ -72,7 +72,7 @@ public sealed partial record BrainProgram(string File, ValueList<string> Before)
             }
             return places;
         }
-        // Not Windows: only the tests run there. (The folders of the Mac's own Kite.)
+        // Not Windows: only the tests run there. (The folders of the Mac's own Kitte.)
         places.Add($"{home}/.local/bin/{name}");
         if (name == "claude") places.Add($"{home}/.claude/local/claude");
         places.AddRange([$"/opt/homebrew/bin/{name}", $"/usr/local/bin/{name}", $"{home}/.npm-global/bin/{name}", $"{home}/.bun/bin/{name}"]);
@@ -134,7 +134,7 @@ public sealed partial record BrainProgram(string File, ValueList<string> Before)
     /// each argument by itself, all three streams as UTF-8.</summary>
     public static ProcessStartInfo StartInfo(string executable, IEnumerable<string> arguments, IReadOnlyDictionary<string, string> environment, string folder)
     {
-        var program = Resolve(executable) ?? throw new FileNotFoundException("Not a program Kite can start", executable);
+        var program = Resolve(executable) ?? throw new FileNotFoundException("Not a program Kitte can start", executable);
         var plain = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         var info = new ProcessStartInfo(program.File)
         {
@@ -155,7 +155,7 @@ public sealed partial record BrainProgram(string File, ValueList<string> Before)
         return info;
     }
 
-    /// <summary>The variables Kite itself was started with.</summary>
+    /// <summary>The variables Kitte itself was started with.</summary>
     public static Dictionary<string, string> OwnEnvironment()
     {
         var own = new Dictionary<string, string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);

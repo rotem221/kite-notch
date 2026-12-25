@@ -7,7 +7,7 @@ public sealed class AnyBrainTests
         var c = JSONFileStore.Decode<ProviderConfig>("""{"kind":"claudeCode","baseURL":"","model":"claude-opus-5-5","apiVersion":"","effort":"medium","maxTokens":16000,"useFallbacks":false,"showThinking":true,"maxImagesInHistory":40,"keepRecentImages":3}""");
         Expect(c.Kind == ProviderKind.ClaudeCode && c.Model == "claude-opus-5-5");
         Same(c.QuickModel, "claude-sonnet-5-5");
-        // A brain Kite no longer has: back to the usual one, the rest is kept.
+        // A brain Kitte no longer has: back to the usual one, the rest is kept.
         var s = JSONFileStore.Decode<AppSettings>("""{"maxSteps":7,"authMode":"none","provider":{"kind":"openAICompatible","baseURL":"http://localhost:11434/v1","model":"m"}}""");
         Expect(s.Provider == ProviderConfig.ClaudeCodeDefault && s.MaxSteps == 7);
         // Codex without the rest: its own defaults, and those stay as they were.

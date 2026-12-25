@@ -1,6 +1,6 @@
 namespace Kite.Core;
 
-/// <summary>The light that runs around the capsule when Kite arrives and leaves
+/// <summary>The light that runs around the capsule when Kitte arrives and leaves
 /// (<c>NotchMotion</c> on the Mac).
 /// Arriving: it starts in the middle of the edge, opens to both sides with the
 /// capsule, and fades. Leaving: the same way back, quicker.</summary>

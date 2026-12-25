@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace Kite.App;
 
-/// <summary>Where Kite starts.</summary>
+/// <summary>Where Kitte starts.</summary>
 public static partial class Program
 {
     private const string OneKite = "KiteForWindows";
@@ -15,13 +15,13 @@ public static partial class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // Kite itself, not a test: its own folder in %APPDATA%.
+        // Kitte itself, not a test: its own folder in %APPDATA%.
         JSONFileStore.IsApp = true;
         // Before anything else: this is the thread the app's state lives on.
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         MainActor.Adopt(SynchronizationContext.Current!);
         if (args.Contains("--selftest")) return SelfTest.Run();
-        // (The installer opens Kite in its own language.)
+        // (The installer opens Kitte in its own language.)
         const string language = "--language=";
         Languages.Installed = Languages.From(args.FirstOrDefault(a => a.StartsWith(language, StringComparison.Ordinal))?[language.Length..]);
         #if KITE_TEST_HOOKS
@@ -30,10 +30,13 @@ public static partial class Program
         if (args.Contains("--english")) Languages.Current = AppLanguage.English;
         #endif
 
-        // One Kite at a time: two would both listen, and both move the mouse.
+        // One Kitte at a time: two would both listen, and both move the mouse.
+        var again = args.Contains(LastRun.Argument);
         using var mine = new Mutex(false, OneKite);
         using var open = new EventWaitHandle(false, EventResetMode.AutoReset, OneKite + ".Open");
-        if (!Taken(mine, 0))
+        // (After a mishap the one before may take a moment to be gone, and nobody asked for Settings.)
+        if (again) { if (!Taken(mine, 15)) return 0; }
+        else if (!Taken(mine, 0))
         {
             // The first one opens Settings, and may come to the front to do so.
             AllowSetForegroundWindow(AnyProgram);
@@ -55,6 +58,7 @@ public static partial class Program
                 BrainKey.Save("sk-ant-api03-made-up-for-tests-000000", ProviderKind.ClaudeCode);
             }
             #endif
+            LastRun.Begin(args);
             // What this PC is, read from Windows itself.
             PCInfo.Reader = new PCFacts();
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -85,27 +89,48 @@ public static partial class Program
 /// and no key stays pressed and no clipboard stays changed after a crash.</summary>
 internal static class Safety
 {
-    private static readonly Queue<DateTime> recent = new();
+    private static readonly Mishaps mishaps = new();
+    private static readonly Lock gate = new();
 
     public static void Watch(Application app, AppDelegate shell)
     {
         app.DispatcherUnhandledException += (_, e) =>
         {
-            Log("error", e.Exception);
-            // One thing that failed does not close Kite; the same again and again does.
-            recent.Enqueue(DateTime.UtcNow);
-            while (recent.Count > 0 && DateTime.UtcNow - recent.Peek() > TimeSpan.FromSeconds(60)) recent.Dequeue();
-            if (recent.Count > 5 || e.Exception is OutOfMemoryException) { shell.Rescue(); return; }
-            e.Handled = true;
+            // One thing that failed does not close Kitte. One that fails without end does, and it opens again.
+            e.Handled = Took("error", e.Exception) != Mishaps.Verdict.StartAgain || !StartAgain(shell);
+            if (!e.Handled) shell.Rescue();
         };
-        MainActor.Failed += e => Log("error in the background", e);
+        MainActor.Failed += e => Took("error in the background", e);
         TaskScheduler.UnobservedTaskException += (_, e) => { Log("error nobody waited for", e.Exception); e.SetObserved(); };
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             if (e.ExceptionObject is Exception x) Log("crash", x);
+            StartAgain(shell);
             shell.Rescue();
         };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => shell.Rescue();
+    }
+
+    private static Mishaps.Verdict Took(string what, Exception e)
+    {
+        Mishaps.Verdict verdict;
+        var gone = Mishaps.IsDrawingGone(e);
+        lock (gate) verdict = mishaps.Took(Mishaps.KindOf(e), gone, Environment.TickCount64 / 1000.0);
+        if (verdict != Mishaps.Verdict.Quiet) Log(what, e);
+        if (gone) LastRun.LeaveTheCard();
+        return verdict;
+    }
+
+    /// <summary>Closes this Kitte and opens another. Comes back only when it did not.</summary>
+    private static bool StartAgain(AppDelegate shell)
+    {
+        if (!LastRun.OpenAgain()) { VoiceLog.Write("not opened again: too often lately, or quitting"); return false; }
+        VoiceLog.Write("closing, and opening again");
+        // It ends in any case, also when something in it hangs.
+        new Thread(() => { Thread.Sleep(4000); System.Diagnostics.Process.GetCurrentProcess().Kill(); }) { IsBackground = true, Name = "Kitte closing" }.Start();
+        shell.Rescue();
+        System.Diagnostics.Process.GetCurrentProcess().Kill();
+        return true;
     }
 
     /// <summary>The kind of the error and where it happened. Its message is left out: it
@@ -143,7 +168,7 @@ public sealed class AppDelegate
     public void DidFinishLaunching()
     {
         LockState.Start();
-        // The brain's programs end with Kite, also when it crashes.
+        // The brain's programs end with Kitte, also when it crashes.
         ChildProcesses.Started = JobObject.Keep;
         // Hints and menus are dressed, and left out of captures, from the first one on.
         System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Forms).TypeHandle);
@@ -152,7 +177,7 @@ public sealed class AppDelegate
         Model.Overlay = overlay;
         bubble = new BubbleController(Model);
         Model.Bubble ??= bubble;
-        // Kite's own clicks go through the capsule, never into it.
+        // Kitte's own clicks go through the capsule, never into it.
         InputController.LetThrough = bubble.LetThrough;
         Model.ApplyLiveSettings();
         SetUpTray();
@@ -165,7 +190,8 @@ public sealed class AppDelegate
         Updater.Shared.Watch(release => UpdatePrompt.Shared.Offer(release, Model));
         if (!Model.Settings.SetupDone) ShowWelcome((WelcomeStep)Preferences.Int(WelcomeView.SavedStep));
         // (What hearing lacks is told when the user turns listening on: not at every start to
-        // somebody who chose "Not Now" and writes to Kite.)
+        // somebody who chose "Not Now" and writes to Kitte.)
+        else if (args.Contains(LastRun.Argument)) Job.After(1.5, () => Model.FlashLine(Say("Kitte נסגר בגלל תקלה ונפתח שוב", "Kitte closed because of a fault, and opened again"), 8));
         else Greeting.Shared.ShowOnce(after: 2);
         Model.WatchPasswordFields();
         ClaudeCodeSession.OnRenew = pictures => VoiceLog.Write($"new conversation with the brain after {pictures} pictures");
@@ -180,7 +206,7 @@ public sealed class AppDelegate
 
     #if KITE_TEST_HOOKS
     /// <summary>Only in test builds (the constant KITE_TEST_HOOKS): in the app people use,
-    /// no other program can hand Kite a task through its launch arguments.
+    /// no other program can hand Kitte a task through its launch arguments.
     /// <c>--dry-run</c> shows actions without performing them for this launch only;
     /// <c>--task "&lt;text&gt;"</c> starts a task right away (for scripts and checks);
     /// <c>--listen</c> starts listening right away, as if the shortcut was pressed
@@ -206,8 +232,8 @@ public sealed class AppDelegate
                 Model.HandleUserText(text);
             });
         }
-        // `--task-inbox <file>`: a request written to this file runs when Kite
-        // is free (the file is emptied), so one Kite can take many.
+        // `--task-inbox <file>`: a request written to this file runs when Kitte
+        // is free (the file is emptied), so one Kitte can take many.
         if (At("--task-inbox", 1) is >= 0 and var inbox) Job.Start(async cancel =>
         {
             var file = args[inbox + 1];
@@ -228,7 +254,7 @@ public sealed class AppDelegate
         });
         if (At("--task", 1) is >= 0 and var t)
         {
-            // `--task-delay 4`: as if Kite had been running (models ready).
+            // `--task-delay 4`: as if Kitte had been running (models ready).
             var delay = At("--task-delay", 1) is >= 0 and var d ? Seconds(args[d + 1], 0.8) : 0.8;
             Job.After(delay, () => Model.HandleUserText(args[t + 1]));
         }
@@ -256,7 +282,7 @@ public sealed class AppDelegate
     private bool quitting;
     private bool cleaned;
 
-    /// <summary>The capsule leaves, with the closing sound, before Kite quits.</summary>
+    /// <summary>The capsule leaves, with the closing sound, before Kitte quits.</summary>
     public void Quit()
     {
         if (quitting) return;
@@ -269,7 +295,7 @@ public sealed class AppDelegate
         timer.Start();
     }
 
-    /// <summary>Everything is kept, and what Kite holds is let go. Once.</summary>
+    /// <summary>Everything is kept, and what Kitte holds is let go. Once.</summary>
     public void WillTerminate()
     {
         if (cleaned) return;
@@ -281,6 +307,7 @@ public sealed class AppDelegate
         Try(Model.ReturnClipboard);
         Try(() => { if (settingsWindow is not null) Model.SaveSettings(); });
         Try(Model.SaveTasks);
+        Try(LastRun.End);
         Try(Preferences.Save);
         Try(() => tray?.Dispose());
         Try(() => Model.EndConversation(now: true));
@@ -301,6 +328,7 @@ public sealed class AppDelegate
             else if (!app.Dispatcher.HasShutdownStarted) app.Dispatcher.Invoke(Model.ReturnClipboard, DispatcherPriority.Send, CancellationToken.None, TimeSpan.FromSeconds(1));
         }
         catch (Exception) { }
+        try { if (app.Dispatcher.CheckAccess()) Model.SaveTasks(); } catch (Exception) { }
         try { Preferences.Save(); } catch (Exception) { }
     }
 
@@ -314,7 +342,7 @@ public sealed class AppDelegate
         {
             if (e.Mode == PowerModes.Suspend)
             {
-                // At once, on Windows' own thread: the PC does not wait for Kite.
+                // At once, on Windows' own thread: the PC does not wait for Kitte.
                 Model.ReleaseKeys();
                 MainActor.Post(() => { Model.SaveTasks(); Preferences.Save(); });
             }
@@ -323,7 +351,7 @@ public sealed class AppDelegate
         SystemEvents.DisplaySettingsChanged += (_, _) => MainActor.Post(() => VoiceLog.Write("the displays changed"));
         // Signing out or shutting down: kept at once, with no closing animation.
         app.SessionEnding += (_, _) => { quitting = true; WillTerminate(); };
-        // An installer that needs a file Kite holds closes it for a moment:
+        // An installer that needs a file Kitte holds closes it for a moment:
         // Windows then opens it again.
         sessionHook = (nint window, int message, nint w, nint l, ref bool handled) =>
         {
@@ -355,7 +383,7 @@ public sealed class AppDelegate
         tray = new TrayIcon(Model);
         // (The menu is made anew each time it opens, so a language or a shortcut that
         // changed needs no telling.)
-        Model.LanguageChanged = () => { if (settingsWindow is not null) settingsWindow.Title = Say("הגדרות Kite", "Kite Settings"); };
+        Model.LanguageChanged = () => { if (settingsWindow is not null) settingsWindow.Title = Say("הגדרות Kitte", "Kitte Settings"); };
     }
 
     /// <summary>One line of the menu: what it says, its shortcut (as shown), and what it does.
@@ -370,7 +398,7 @@ public sealed class AppDelegate
         string Keys(ShortcutAction action) => Model.Settings.Shortcut(action).Title;
         List<MenuLine?> lines =
         [
-            new(Say("כתוב ל-Kite", "Write to Kite"), Keys(ShortcutAction.Write), () => Model.SetBubbleExpanded(true, focus: true)),
+            new(Say("כתוב ל-Kitte", "Write to Kitte"), Keys(ShortcutAction.Write), () => Model.SetBubbleExpanded(true, focus: true)),
             Model.IsListeningSession
                 ? new(Say("השתק את המיקרופון", "Mute the Microphone"), Keys(ShortcutAction.Listen), Model.SwitchListening)
                 : new(Say("הפעל את המיקרופון", "Turn the Microphone On"), Keys(ShortcutAction.Listen), Model.SwitchListening),
@@ -395,17 +423,17 @@ public sealed class AppDelegate
             new(Say("היסטוריה ופעולות", "History and Actions"), "", () => panel.Toggle()),
             new(Say("הגדרות…", "Settings…"), "", () => ShowSettings()),
             new(Say("איך זה עובד…", "How It Works…"), "", Model.OpenGuideFromMenu),
-            // Hidden: the capsule stays away until Kite is called.
+            // Hidden: the capsule stays away until Kitte is called.
             Model.PillMinimized
-                ? new(Say("הצג את Kite", "Show Kite"), "", () => Model.PillMinimized = false)
-                : new(Say("הסתר את Kite", "Hide Kite"), "", () => Model.PillMinimized = true),
+                ? new(Say("הצג את Kitte", "Show Kitte"), "", () => Model.PillMinimized = false)
+                : new(Say("הסתר את Kitte", "Hide Kitte"), "", () => Model.PillMinimized = true),
         ]);
         if (Updater.IsAvailable) lines.Add(new(Say("חפש עדכונים", "Check for Updates"), "", CheckForUpdates));
         lines.AddRange(
         [
-            new(Say("אודות Kite", "About Kite"), "", About.ShowPanel),
+            new(Say("אודות Kitte", "About Kitte"), "", About.ShowPanel),
             null,
-            new(Say("צא מ-Kite", "Quit Kite"), "", Quit),
+            new(Say("צא מ-Kitte", "Quit Kitte"), "", Quit),
         ]);
         return lines;
     }
@@ -417,7 +445,7 @@ public sealed class AppDelegate
         _ = MainActor.Start(() => Updater.Shared.Check());
     }
 
-    /// <summary>Kite was opened again while it runs: its settings open.</summary>
+    /// <summary>Kitte was opened again while it runs: its settings open.</summary>
     public void OpenedAgain()
     {
         if (quitting) return;
@@ -493,7 +521,7 @@ public sealed class AppDelegate
             welcomeWindow?.Close();
             Greeting.Shared.ShowOnce(after: 0.5);
         }, step: step, moved: to => step = to));
-        var window = Ordinary("Kite", root);
+        var window = Ordinary("Kitte", root);
         welcomeWindow = window;
         // Closed: its examples stop playing and nothing in it goes on.
         window.Closed += (_, _) => { if (welcomeWindow == window) welcomeWindow = null; };
@@ -506,7 +534,7 @@ public sealed class AppDelegate
     {
         if (settingsWindow is null)
         {
-            var window = Ordinary(Say("הגדרות Kite", "Kite Settings"), new InLanguage(Model, () => settingsView = new SettingsView(Model, settingsView?.Page ?? page ?? SettingsPage.General)));
+            var window = Ordinary(Say("הגדרות Kitte", "Kitte Settings"), new InLanguage(Model, () => settingsView = new SettingsView(Model, settingsView?.Page ?? page ?? SettingsPage.General)));
             window.Closed += (_, _) => { if (settingsWindow == window) (settingsWindow, settingsView) = (null, null); };
             settingsWindow = window;
         }

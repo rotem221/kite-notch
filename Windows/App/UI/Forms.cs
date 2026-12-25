@@ -70,7 +70,7 @@ public sealed class Look
         Good = B("#5BC777"), Warn = B("#FFB457"), Bad = B("#FF7B72"),
     };
 
-    /// <summary>The colours the person chose, and none of Kite's.</summary>
+    /// <summary>The colours the person chose, and none of Kitte's.</summary>
     private static Look Contrast()
     {
         Brush page = SystemColors.WindowBrush, text = SystemColors.WindowTextBrush, chosen = SystemColors.HighlightBrush;
@@ -205,7 +205,7 @@ public static partial class Forms
     static Forms()
     {
         // Small windows of WPF's own (a hint, a menu) are left out of captures too,
-        // and are written in Kite's font and direction.
+        // and are written in Kitte's font and direction.
         EventManager.RegisterClassHandler(typeof(ToolTip), ToolTip.OpenedEvent, new RoutedEventHandler((o, _) => DressPopup(o as Control)));
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((o, _) => DressPopup(o as Control)));
     }
@@ -298,7 +298,7 @@ public static partial class Forms
 
     // MARK: Words
 
-    /// <summary>Words, from the side Kite's language is read from.</summary>
+    /// <summary>Words, from the side Kitte's language is read from.</summary>
     public static TextBlock Text(string text, double size = Body, Brush? brush = null, FontWeight? weight = null, int lines = 0) => Ui.Text(Languages.Mark + text, size, brush, weight, lines);
     public static TextBlock Quiet(string text, double size = Detail) => Text(text, size, Look.Now.Second);
 
@@ -414,7 +414,7 @@ public static partial class Forms
         var said = false;
         var window = new Window
         {
-            Title = "Kite", ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, ShowInTaskbar = false, Owner = from,
+            Title = "Kitte", ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight, ShowInTaskbar = false, Owner = from,
             WindowStartupLocation = from is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
         };
         Dress(window);
@@ -438,7 +438,7 @@ public static partial class Forms
     public static void Announce(WpfElement from, string text)
     {
         var peer = UIElementAutomationPeer.FromElement(from) ?? UIElementAutomationPeer.CreatePeerForElement(from);
-        peer?.RaiseNotificationEvent(AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, text, "Kite");
+        peer?.RaiseNotificationEvent(AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, text, "Kitte");
     }
 }
 

@@ -12,7 +12,7 @@ namespace Kite.Core;
 /// https://developers.openai.com/siwc/token-sharing-open-source
 ///
 /// They approve it in their browser, on OpenAI's page. What comes back is kept in
-/// Windows Credential Manager and handed only to the Codex that Kite starts; it is
+/// Windows Credential Manager and handed only to the Codex that Kitte starts; it is
 /// never written to a file, a log or a prompt. Their password is never seen, and the
 /// sign-in of a Codex of their own is neither read nor changed. Main actor.</summary>
 public sealed class ChatGPTPlan
@@ -42,7 +42,7 @@ public sealed class ChatGPTPlan
         /// <summary>They signed in without allowing their plan: ask for it again.</summary>
         public bool AskAgain { get; init; }
         /// <summary>The plan is what Codex works on. It stays so when the sign-in ends by
-        /// itself: Kite never goes over to a paid key without being told.</summary>
+        /// itself: Kitte never goes over to a paid key without being told.</summary>
         public bool Wanted { get; init; }
 
         public string Text()
@@ -73,13 +73,13 @@ public sealed class ChatGPTPlan
 
     internal const string Name = "chatgpt-plan";
     /// <summary>The name the person sees at OpenAI. Codex must say the same one.</summary>
-    internal const string AppName = "Kite";
+    internal const string AppName = "Kitte";
     internal const string Issuer = "https://auth.openai.com";
     internal const string Api = "https://api.openai.com/v1";
     internal const string Permission = "chatgpt.tokens.use.direct";
     internal const string Scopes = "openid profile email offline_access resource.invoke " + Permission;
     internal const string CallbackPath = "/auth/callback";
-    /// <summary>Where the person sees and limits what Kite uses.</summary>
+    /// <summary>Where the person sees and limits what Kitte uses.</summary>
     public const string UsagePage = "https://chatgpt.com/settings/usage";
 
     internal delegate Task<(int Status, JSONValue Said)> Web(HttpRequestMessage request);
@@ -124,7 +124,7 @@ public sealed class ChatGPTPlan
     internal static string Words(Problem problem) => problem switch
     {
         Problem.Declined => Say("ההתחברות בוטלה. אפשר לנסות שוב, או להשתמש במפתח API.", "The sign-in was cancelled. You can try again, or use an API key."),
-        Problem.NotAllowed => Say("לא ניתן אישור להשתמש במנוי ChatGPT. אפשר לנסות שוב, או להשתמש במפתח API.", "Kite was not allowed to use your ChatGPT plan. You can try again, or use an API key."),
+        Problem.NotAllowed => Say("לא ניתן אישור להשתמש במנוי ChatGPT. אפשר לנסות שוב, או להשתמש במפתח API.", "Kitte was not allowed to use your ChatGPT plan. You can try again, or use an API key."),
         Problem.NoConnection => Say("אין חיבור ל-OpenAI. כדאי לבדוק את האינטרנט ולנסות שוב.", "No connection to OpenAI. Check the internet and try again."),
         Problem.TookTooLong => Say("לא הגיעה תשובה מהדפדפן. אפשר לנסות שוב.", "No answer came from the browser. You can try again."),
         Problem.NotKept => Say("מנהל האישורים של Windows לא שמר את ההתחברות. אפשר לנסות שוב.", "Windows Credential Manager did not keep the sign-in. You can try again."),
@@ -253,10 +253,10 @@ public sealed class ChatGPTPlan
 
     internal static ProviderError SignInAgain => new ProviderError.Plain(Say("ההתחברות ל-ChatGPT הסתיימה. מתחברים שוב בהגדרות › מתקדם › מוח.", "The ChatGPT sign-in has ended. Sign in again in Settings › Advanced › Brain."));
     internal static ProviderError NotAccepted => new ProviderError.Plain(Say("OpenAI לא קיבלה את ההתחברות ל-ChatGPT. מתנתקים ומתחברים שוב בהגדרות › מתקדם › מוח.", "OpenAI did not accept the ChatGPT sign-in. Sign out and in again in Settings › Advanced › Brain."));
-    internal static ProviderError LimitReached => new ProviderError.Plain(Say("הגעת למגבלת השימוש במנוי ChatGPT, או למגבלה שנקבעה בו ל-Kite. רואים ומשנים אותה ב-chatgpt.com/settings/usage.", "You reached the limit of your ChatGPT plan, or the one set there for Kite. See and change it at chatgpt.com/settings/usage."));
+    internal static ProviderError LimitReached => new ProviderError.Plain(Say("הגעת למגבלת השימוש במנוי ChatGPT, או למגבלה שנקבעה בו ל-Kitte. רואים ומשנים אותה ב-chatgpt.com/settings/usage.", "You reached the limit of your ChatGPT plan, or the one set there for Kitte. See and change it at chatgpt.com/settings/usage."));
     /// <summary>These words are about the limit, so the page that shows it is offered.</summary>
     public static bool IsLimit(string text) => text.Has("chatgpt.com/settings/usage");
-    internal static ProviderError NotEligible => new ProviderError.Plain(Say("אי אפשר להשתמש ב-Kite במנוי ChatGPT של החשבון הזה. אפשר להשתמש במפתח API, בהגדרות › מתקדם › מוח.", "Kite cannot use the ChatGPT plan of this account. You can use an API key, in Settings › Advanced › Brain."));
+    internal static ProviderError NotEligible => new ProviderError.Plain(Say("אי אפשר להשתמש ב-Kitte במנוי ChatGPT של החשבון הזה. אפשר להשתמש במפתח API, בהגדרות › מתקדם › מוח.", "Kitte cannot use the ChatGPT plan of this account. You can use an API key, in Settings › Advanced › Brain."));
     internal static ProviderError Busy => new ProviderError.Plain(Say("ChatGPT לא זמין כרגע. אפשר לנסות שוב עוד רגע.", "ChatGPT is not available right now. Try again in a moment."));
 
     /// <summary>How long the token still lasts, in seconds.</summary>
@@ -481,8 +481,8 @@ internal sealed class Loopback : IDisposable
     private static byte[] Page(bool good)
     {
         var hebrew = Languages.Current == AppLanguage.Hebrew;
-        var words = good ? Say("אפשר לחזור ל-Kite", "You can go back to Kite") : Say("הדף הזה לא בשימוש", "This page is not in use");
-        var html = Encoding.UTF8.GetBytes($"<!doctype html><html lang=\"{(hebrew ? "he" : "en")}\" dir=\"{(hebrew ? "rtl" : "ltr")}\"><meta charset=\"utf-8\"><title>Kite</title><body style=\"font:600 28px system-ui;display:grid;place-items:center;height:90vh;margin:0;color:#101c35;background:#f3f6fb\">{words}</body></html>");
+        var words = good ? Say("אפשר לחזור ל-Kitte", "You can go back to Kitte") : Say("הדף הזה לא בשימוש", "This page is not in use");
+        var html = Encoding.UTF8.GetBytes($"<!doctype html><html lang=\"{(hebrew ? "he" : "en")}\" dir=\"{(hebrew ? "rtl" : "ltr")}\"><meta charset=\"utf-8\"><title>Kitte</title><body style=\"font:600 28px system-ui;display:grid;place-items:center;height:90vh;margin:0;color:#101c35;background:#f3f6fb\">{words}</body></html>");
         var head = Encoding.ASCII.GetBytes($"HTTP/1.1 {(good ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {html.Length.Plain()}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n");
         return [.. head, .. html];
     }

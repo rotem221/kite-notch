@@ -202,7 +202,7 @@ public sealed class ElementReader : IElementProvider
     /// <param name="Id">Its id in the Start menu's list, when it is an app's button.</param>
     internal sealed record TaskbarButton(string Name, string? Id, CGRect Frame);
 
-    /// <summary>Everything that stands on the taskbar, for Kite's own place in it. Null when it
+    /// <summary>Everything that stands on the taskbar, for Kitte's own place in it. Null when it
     /// could not be read. Off the main thread.</summary>
     internal static List<CGRect>? OnTaskbar(nint bar)
     {
@@ -293,7 +293,7 @@ internal static class Uia
         private DateTime wanted;
         private bool running;
         private volatile bool slow;
-        /// <summary>Once in a second is enough: Kite only rests in sight.</summary>
+        /// <summary>Once in a second is enough: Kitte only rests in sight.</summary>
         public bool Slow { get => slow; set => slow = value; }
 
         public T Value
@@ -349,7 +349,7 @@ internal static class Uia
         return r;
     }
 
-    /// <summary>The control that has the keyboard, outside Kite.</summary>
+    /// <summary>The control that has the keyboard, outside Kitte.</summary>
     public static AutomationElement? Focused()
     {
         using (Request(TreeScope.Element).Activate())

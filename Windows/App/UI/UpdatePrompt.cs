@@ -10,7 +10,7 @@ namespace Kite.App;
 /// window in the corner of the screen, at a quiet moment: it never takes the
 /// keyboard, never covers a task or a call, and nothing is installed without a
 /// click. "Later" puts it off for a day. It stays while the update comes in
-/// and is installed, and once Kite has reopened it says that it is done.
+/// and is installed, and once Kitte has reopened it says that it is done.
 /// Nothing of it without a place where versions are published.</summary>
 public sealed class UpdatePrompt
 {
@@ -24,11 +24,11 @@ public sealed class UpdatePrompt
     {
         Preferences.Set(News, release.Notes);
         Preferences.Set(Done, release.Version.ToString());
-        // (Kite closes right after.)
+        // (Kitte closes right after.)
         Preferences.Save();
     }
 
-    /// <summary>Right after an update: "Kite is up to date", once. It leaves by itself.</summary>
+    /// <summary>Right after an update: "Kitte is up to date", once. It leaves by itself.</summary>
     public void ShowDone(AppModel model, double after = 1)
     {
         if (Preferences.String(Done) is not { } saved) return;
@@ -64,7 +64,7 @@ public sealed class UpdatePrompt
     private void Show(AppModel model, UpdatePromptView.UpdatedTo? updated = null)
     {
         var view = new UpdatePromptView(model, updated, later: PutOff, close: Close);
-        var mine = window = new KiteWindow { Title = "Kite", Content = view, SizeToContent = SizeToContent.WidthAndHeight, Opacity = 0 };
+        var mine = window = new KiteWindow { Title = "Kitte", Content = view, SizeToContent = SizeToContent.WidthAndHeight, Opacity = 0 };
         mine.SizeChanged += (_, _) => Fit(mine);
         mine.Show();
         Fit(mine);
@@ -115,7 +115,7 @@ public sealed class UpdatePromptView : Decorator
     private TextBlock? line;
     private Job? staying;
 
-    public static string DoneTitle(string version) => Say($"Kite עודכן לגרסה {version}", $"Kite was updated to {version}");
+    public static string DoneTitle(string version) => Say($"Kitte עודכן לגרסה {version}", $"Kitte was updated to {version}");
 
     public UpdatePromptView(AppModel model, UpdatedTo? updated, Action later, Action close)
     {
@@ -199,7 +199,7 @@ public sealed class UpdatePromptView : Decorator
                 bar = new Bar(d.Part) { Height = 6, Margin = new Thickness(0, 9, 0, 9) };
                 return bar.Named(Say("הורדה", "Download"), hint: false);
             case UpdatePhase.Installing or UpdatePhase.Checking:
-                // The bar once all of it is here: it breathes until Kite closes.
+                // The bar once all of it is here: it breathes until Kitte closes.
                 var full = new Bar(1) { Height = 6, Margin = new Thickness(0, 9, 0, 9) };
                 if (Theme.Moves) full.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0.35, TimeSpan.FromSeconds(0.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
                 full.Unloaded += (_, _) => full.BeginAnimation(OpacityProperty, null);
@@ -234,7 +234,7 @@ public sealed class UpdatePromptView : Decorator
     }
 
     private string Title => updated is not null ? DoneTitle(updated.Version)
-        : Problem is not null ? Say("Kite לא עודכן", "Kite was not updated")
+        : Problem is not null ? Say("Kitte לא עודכן", "Kitte was not updated")
         : updater.Phase switch
         {
             UpdatePhase.Downloading => Say("מוריד את העדכון", "Downloading the update"),
@@ -246,7 +246,7 @@ public sealed class UpdatePromptView : Decorator
         : updater.Phase switch
         {
             UpdatePhase.Downloading d => Say($"{(int)(d.Part * 100)}% · אפשר להמשיך לעבוד", $"{(int)(d.Part * 100)}% · You can keep working"),
-            UpdatePhase.Installing => Say("Kite ייסגר לרגע וייפתח מחדש", "Kite will reopen in a moment"),
+            UpdatePhase.Installing => Say("Kitte ייסגר לרגע וייפתח מחדש", "Kitte will reopen in a moment"),
             _ => updater.Available is { } r ? AppRelease.Headline(r.Notes) : Say("כמה שניות", "A few seconds"),
         };
 }

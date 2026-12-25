@@ -307,7 +307,7 @@ public sealed partial class AgentLoop
                 Finished(call, problem is null);
                 if (problem is not null) return Answer(problem, isError: true);
                 if (call.Input["last"]?.BoolValue == true) endWith = Say("אגיד לך", "I’ll tell you");
-                return Answer($"Kite is watching and will tell the user by itself. Do not wait for it: when nothing else was asked, end now with a few words ({Say("\"אגיד לך\"", "\"I'll tell you\"")}).");
+                return Answer($"Kitte is watching and will tell the user by itself. Do not wait for it: when nothing else was asked, end now with a few words ({Say("\"אגיד לך\"", "\"I'll tell you\"")}).");
             }
 
             case KiteTools.StopWatching:
@@ -319,7 +319,7 @@ public sealed partial class AgentLoop
                 if (app.StartTeaching(Text("topic") ?? "") is { } problem) return Answer(problem, isError: true);
                 endWith = "";
                 handedOver = true;
-                return Answer("Kite is watching the user now. Do nothing on the screen, and end this turn at once with \"-\". When they say they are done, you get what they did.");
+                return Answer("Kitte is watching the user now. Do nothing on the screen, and end this turn at once with \"-\". When they say they are done, you get what they did.");
             }
 
             case KiteTools.SaveWay:

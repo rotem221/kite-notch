@@ -5,7 +5,7 @@ namespace Kite.Core;
 /// <param name="Free">The display without the taskbar and other docked bars.</param>
 /// <param name="Scale">Pixels in one unit of 1/96 inch.</param>
 /// <param name="HiddenTaskbar">Height of a taskbar at the bottom that hides itself; 0 when there is none.</param>
-/// <param name="InTheWay">What must not be covered: the field the user writes in, the place Kite is about to click, small windows that are always on top.</param>
+/// <param name="InTheWay">What must not be covered: the field the user writes in, the place Kitte is about to click, small windows that are always on top.</param>
 public sealed record SeatSurroundings(CGRect Display, CGRect Free, double Scale, double HiddenTaskbar, ValueList<CGRect> InTheWay)
 {
     /// <summary>The place the user chose for the capsule (<see cref="Seat.Usual"/> until then).</summary>
@@ -104,7 +104,7 @@ public static class Seat
         }
         var beside = sides.Where(r => r.MinX >= s.Free.MinX && r.MaxX <= s.Free.MaxX && Free(r, s))
             .OrderBy(r => Math.Abs(r.MidX - home.MidX)).ToList();
-        // Nowhere: home. Kite's own clicks go through the capsule anyway.
+        // Nowhere: home. Kitte's own clicks go through the capsule anyway.
         return beside.Count > 0 ? beside[0] : home;
     }
 

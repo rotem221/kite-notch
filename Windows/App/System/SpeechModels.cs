@@ -19,7 +19,7 @@ public abstract record SpeechState
 }
 
 /// <summary>The files the recogniser needs, about 73 MB for a language. They are
-/// not inside Kite: fetched once from Hugging Face, when the interface asks for
+/// not inside Kitte: fetched once from Hugging Face, when the interface asks for
 /// it, always the same version, and used only when their fingerprints are right.
 /// (macOS brings its own.)</summary>
 public sealed class SpeechModels : Observable
@@ -46,7 +46,7 @@ public sealed class SpeechModels : Observable
     public static SpeechModels? For(string localeID) =>
         localeID.Starts("he") || localeID.Starts("iw") ? Hebrew : localeID.Starts("en") ? English : null;
 
-    /// <summary>The language Kite listens in, so that <c>Permissions.Speech</c>
+    /// <summary>The language Kitte listens in, so that <c>Permissions.Speech</c>
     /// speaks of the right files. Set by <c>VoiceController.Warm</c> and whenever
     /// listening begins; until then, the language of the app.</summary>
     public static SpeechModels Current { get => current ?? For(Languages.Current); set => current = value; }
@@ -165,7 +165,7 @@ public sealed class SpeechModels : Observable
     internal event Action? Leaving;
     private Task<string?>? removal;
 
-    /// <summary>Takes the files off this PC, also while Kite listens with them: listening
+    /// <summary>Takes the files off this PC, also while Kitte listens with them: listening
     /// ends, the recogniser lets go of them, and then they are deleted. Gives the
     /// reason when Windows did not let them go (then they are all still here and
     /// can be used), nothing when they are gone. Until they are fetched again
@@ -242,14 +242,14 @@ public sealed class SpeechModels : Observable
         // (The two errors of a full disk.)
         IOException { HResult: unchecked((int)0x80070070) or unchecked((int)0x80070027) } => Say("אין מספיק מקום פנוי בדיסק.", "There is not enough free space on the disk."),
         HttpRequestException { StatusCode: { } code } => Say($"השרת של הקבצים לא ענה כרגע ({(int)code}). אפשר לנסות שוב מאוחר יותר.", $"The server of the files did not answer ({(int)code}). Try again later."),
-        UnauthorizedAccessException => Say("Windows לא נתן לשמור את הקבצים.", "Windows did not let Kite save the files."),
+        UnauthorizedAccessException => Say("Windows לא נתן לשמור את הקבצים.", "Windows did not let Kitte save the files."),
         _ => Say("ההורדה לא הושלמה. צריך אינטרנט, ואפשר לנסות שוב.", "The download did not finish. It needs the internet; you can try again."),
     };
 
     // MARK: The work, off the main thread
 
     private sealed class DamagedException : Exception;
-    private static readonly HttpClient Web = new() { Timeout = Timeout.InfiniteTimeSpan, DefaultRequestHeaders = { { "User-Agent", "Kite" } } };
+    private static readonly HttpClient Web = new() { Timeout = Timeout.InfiniteTimeSpan, DefaultRequestHeaders = { { "User-Agent", "Kitte" } } };
     /// <summary>Two copies of the work never write into the same files (cancelled and started again).</summary>
     private readonly SemaphoreSlim one = new(1, 1);
 

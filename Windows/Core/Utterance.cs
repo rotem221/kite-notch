@@ -20,7 +20,7 @@ public static class SmallTalk
         .. HearingPhrases.SelectMany(p => p.Split(' ')),
         "היי", "הי", "הלו", "אהלן", "שלום", "קייט", "קיט", "כעת", "קיץ", "תגיד", "תגידי", "נו", "אז", "טוב", "רגע", "בכלל", "עכשיו", "או", "לא", "כן",
         "פה", "כאן", "היום", "האם", "עדיין", "כבר", "טוב", "בסדר", "אחד", "שתיים", "אחת", "ניסיון", "בדיקה",
-        "hi", "hey", "hello", "kite", "kate", "so", "ok", "okay", "now", "or", "not", "yet", "still", "even", "there", "one", "two", "well", "at", "all",
+        "hi", "hey", "hello", "kite", "kitte", "kate", "so", "ok", "okay", "now", "or", "not", "yet", "still", "even", "there", "one", "two", "well", "at", "all",
     ];
     /// <summary>About somebody else hearing: talk between people.</summary>
     internal static readonly HashSet<string> OthersHearing = ["הוא", "היא", "הם", "הן", "he", "she", "they", "nobody", "who"];

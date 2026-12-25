@@ -21,7 +21,7 @@ public static class RequestTiers
     {
         RequestTier.Quick => new(config.QuickModel, "low", 1440),
         // Each step is one model turn: less thinking per step is what makes
-        // Kite fast. Everyday work thinks little; weighty work (money, forms,
+        // Kitte fast. Everyday work thinks little; weighty work (money, forms,
         // messages) thinks at the user's own level.
         RequestTier.Standard => new(config.Model, "low", 1920),
         _ => new(config.Model, config.Effort.Length == 0 ? "medium" : config.Effort, 1920),

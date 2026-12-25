@@ -15,7 +15,7 @@ public static partial class BrainStatuses
     extension(BrainStatus)
     {
         /// <summary>The model that really answers with this key: the wanted one, else the
-        /// lighter one Kite uses for short requests. Null when neither does.</summary>
+        /// lighter one Kitte uses for short requests. Null when neither does.</summary>
         public static async Task<string?> Answering(ProviderConfig config)
         {
             if (config.Kind == ProviderKind.Codex)

@@ -31,7 +31,7 @@ public sealed class FirstRunTests
         Same(Addressee.AfterWakeWord("קייט תפתח את הפתקים"), "תפתח את הפתקים");
     }
 
-    // Windows closes no program for a permission. What does ask Kite to close
+    // Windows closes no program for a permission. What does ask Kitte to close
     // for a moment is an installer.
     [Test] public void ComesBackWhenSettingsClosesItForAPermission() => Expect(QuitRequest.ComesBack(QuitRequest.CloseApp));
 

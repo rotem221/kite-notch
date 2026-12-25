@@ -135,7 +135,7 @@ public static class AppLauncher
     // MARK: To the front
 
     /// <summary>Windows lets only the program with the latest input bring windows forward.
-    /// An input of Kite's own that does nothing makes it that one; what Kite
+    /// An input of Kitte's own that does nothing makes it that one; what Kitte
     /// starts may then come forward too.</summary>
     private static void GetTheRight()
     {
@@ -213,7 +213,7 @@ public static class AppLauncher
     {
         if (RunningApp(named) is not { } app) return $"{named} is not running (it has no open window).";
         var name = app.LocalizedName ?? named;
-        if (Native.IsAboveKite(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kite close it. Only the user can; do not work around it. Tell them.";
+        if (Native.IsAboveKite(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kitte close it. Only the user can; do not work around it. Tell them.";
         // To the window's close button (or its taskbar button).
         CGPoint? close = null;
         if (WindowLookup.FrontWindow(app) is { } r)
@@ -325,7 +325,7 @@ public static class AppLauncher
         if (path.Count == 0) return "No menu was named.";
         if (FrontApp.Current is not { IsKite: false, AppId: not ("desktop" or "taskbar") } app) return "No app is in front.";
         var name = app.LocalizedName ?? "The app";
-        if (Native.IsAboveKite(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kite use its menus. Only the user can; tell them.";
+        if (Native.IsAboveKite(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kitte use its menus. Only the user can; tell them.";
         var (items, ribbon) = await Uia.Run(() => MenuBar(app.Window), 1.5, ([], false));
         if (items.Count == 0) return $"{name} has no menu bar. Click its own buttons instead.";
         Entry? opened = null;
@@ -475,7 +475,7 @@ public static class AppLauncher
             var image = await new ScreenCapturer().CaptureImage(rect);
             var png = await ScreenCapturer.FileOf(image, quality: null);
             var dib = await Task.Run(() => Dib(image));
-            // Real data (not a promise), so it stays on the clipboard whatever happens to Kite.
+            // Real data (not a promise), so it stays on the clipboard whatever happens to Kitte.
             if (!await UserClipboard.SetPicture(png, dib)) return "Could not copy the area: another program is using the clipboard. Try once more.";
             ShowClick();
             return null;
@@ -510,13 +510,13 @@ public static class AppLauncher
 
     // MARK: The keyboard
 
-    /// <summary>Keys must reach the app being worked in. One of Kite's own windows can
+    /// <summary>Keys must reach the app being worked in. One of Kitte's own windows can
     /// still hold the keyboard (its line to write in was open).</summary>
     public static async Task GiveBackKeyboard()
     {
         var mine = Native.GetForegroundWindow();
         if (mine == 0 || Native.PidOf(mine) != Environment.ProcessId || (Native.ExStyleOf(mine) & Native.ExToolWindow) == 0) return;
-        VoiceLog.Write("Kite's own window had the keyboard: giving it back");
+        VoiceLog.Write("Kitte's own window had the keyboard: giving it back");
         Keyboard.ClearFocus();
         if (WindowLookup.Below() is { } below) await Task.Run(() => BringForward(below, harder: true));
         await MainActor.Sleep(0.06);
@@ -540,7 +540,7 @@ public static class AppLauncher
         [ControlType.Button, ControlType.Hyperlink, ControlType.MenuItem, ControlType.SplitButton, ControlType.ComboBox, ControlType.CheckBox, ControlType.RadioButton];
 
     /// <summary>The name of the button or link at a point: the control itself or, for text
-    /// inside a button, the nearest pressable parent. Kite's own windows step
+    /// inside a button, the nearest pressable parent. Kitte's own windows step
     /// aside for the click, so they do not count: then the window under them is
     /// asked. Holds the caller for 0.35 s at most.</summary>
     public static string? Label(CGPoint at, RunningApp? app = null) => Uia.Wait(() =>
@@ -632,7 +632,7 @@ internal static class StartMenu
             }
             catch (Exception) { lock (Gate) readAt = DateTime.UtcNow; }
             finally { done.TrySetResult(); }
-        }) { IsBackground = true, Name = "Kite: programs" };
+        }) { IsBackground = true, Name = "Kitte: programs" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         return reading = done.Task;

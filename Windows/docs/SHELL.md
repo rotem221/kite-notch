@@ -8,7 +8,7 @@ WPF, one process, one main thread. At rest there is a small capsule where the pe
 |---|---|
 | Icon by the clock (`System/TrayIcon.cs`) | `Shell_NotifyIcon`. Left click: the line to write in. Right click: the menu |
 | Capsule and its message (`UI/Bubble.cs`) | a `KiteWindow` in the place that was chosen (`Core/KiteHome.cs`). Takes the mouse only on the capsule and on the message. "Only when needed": not there at rest |
-| Kite's pointer (`UI/Overlay.cs`) | a **small** `KiteWindow` that is moved, so that nothing large is redrawn 60 times a second. Never takes the mouse |
+| Kitte's pointer (`UI/Overlay.cs`) | a **small** `KiteWindow` that is moved, so that nothing large is redrawn 60 times a second. Never takes the mouse |
 | Marks on the screen, "show it something" (`UI/Overlay.cs`) | one see-through `KiteWindow` per display, only while there is something to show |
 | Cards (`UI/Cards.cs`) | one `KiteWindow` each |
 | Settings, first run, guide, history | ordinary windows, one at a time, opened by the user |
@@ -22,18 +22,18 @@ The capsule is black with fully round ends. Its place comes from `SeatKeeper.Nex
 | State | What is there, in units of 1/96 inch |
 |---|---|
 | At rest | 84 wide, without a word: the kite, and whether the microphone listens (red: muted). In the taskbar as tall as there is room, at the top a tab. "Only when needed": nothing on the screen, only the icon |
-| Muting and unmuting | the capsule says so for 1.5 s (red when muted) and leaves. Speaking is not needed to learn that Kite is muted |
+| Muting and unmuting | the capsule says so for 1.5 s (red when muted) and leaves. Speaking is not needed to learn that Kitte is muted |
 | Left click on the icon, or the shortcut | the capsule opens as the line to write in, 420×44, with the keyboard. Esc or a click elsewhere closes it |
 | Listening, working, waiting, paused | 210×36 (in the taskbar as wide as is free, up to 250): kite on one side, the state word in the middle, and the stop, continue or microphone button on the other. The same words, colours and bars as on the Mac. The light is on the capsule itself, a line on its edge and a glow inwards, and never around it: here it stands on a light taskbar or on a page, and not on the black of a menu bar. It rises 12 units while it fades in |
 | Approval, question, message | grows upwards from the capsule, or stands above it, exactly as below the island on the Mac. Its bottom edge does not move |
 | Done | stays as long as on the Mac, then it is at rest again |
-| Another program fills the whole screen | does not come up by itself; comes when Kite is spoken to or needs an approval |
+| Another program fills the whole screen | does not come up by itself; comes when Kitte is spoken to or needs an approval |
 
 `Bubble.LetThrough()` makes the window ignore the mouse at once (`WS_EX_TRANSPARENT`) and returns an `IDisposable` that ends it. `InputController` takes it, through a hook set at the start, around every click, drag and scroll of its own.
 
 Movements: springs like the Mac's, 0.25 to 0.45 s; none when Windows' animations are off (`SystemParameters.ClientAreaAnimation`).
 
-The menu of the Mac app (menu bar) is the right click on the icon, a normal Windows menu: write to Kite, mute, settings, history, guide, check for updates (only when there is a repository), about, quit. Starting Kite again while it runs opens Settings.
+The menu of the Mac app (menu bar) is the right click on the icon, a normal Windows menu: write to Kitte, mute, settings, history, guide, check for updates (only when there is a repository), about, quit. Starting Kitte again while it runs opens Settings.
 
 ## Look
 
@@ -69,4 +69,4 @@ The interface is written in C#, not in XAML files: the Mac views are functions o
 | Locked screen | `LockState` | `WTSRegisterSessionNotification` |
 | Log | `VoiceLog` | `%APPDATA%\Kite\voice.log`, with the same privacy rules |
 
-Every call into another program can hang or fail: it has a time limit, and Kite goes on without it.
+Every call into another program can hang or fail: it has a time limit, and Kitte goes on without it.

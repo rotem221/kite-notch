@@ -1,4 +1,4 @@
-# Opens Kite on this PC, walks through its windows and takes pictures of them.
+# Opens Kitte on this PC, walks through its windows and takes pictures of them.
 # Made for a PC that nobody works on (GitHub's): it uses the mouse and the keyboard.
 #
 #   -Program  the Kite.exe that people get
@@ -39,14 +39,14 @@ function Save-Picture([string] $Name) {
 
 $desktop = [System.Windows.Automation.AutomationElement]::RootElement
 $tree = [System.Windows.Automation.TreeScope]
-Add-Type -Namespace Kite -Name Front -MemberDefinition @'
+Add-Type -Namespace Kitte -Name Front -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
 '@
 function Get-Front {
     $id = [uint32] 0
-    [Kite.Front]::GetWindowThreadProcessId([Kite.Front]::GetForegroundWindow(), [ref] $id) | Out-Null
+    [Kitte.Front]::GetWindowThreadProcessId([Kitte.Front]::GetForegroundWindow(), [ref] $id) | Out-Null
     if ($id) { (Get-Process -Id $id).ProcessName } else { 'nothing' }
 }
 function Same($Property, $Value) { New-Object System.Windows.Automation.PropertyCondition $Property, $Value }
@@ -81,7 +81,7 @@ function Read-Log([string] $Folder, [string] $Name) {
     $faults = @(Select-String -Path $log -Pattern 'Exception \(0x')
     Check ($faults.Count -eq 0) "${Name}: no faults in the log$(if ($faults.Count) { ': ' + $faults[0].Line })"
 }
-function Close-Kite($Process, [string] $Name) {
+function Close-Kitte($Process, [string] $Name) {
     if ($Process.HasExited) { Say-Bad "$Name ended by itself, code $($Process.ExitCode)"; return }
     Say-Good "$Name is still running"
     Stop-Process -Id $Process.Id -Force
@@ -96,7 +96,7 @@ Save-Picture '00-before'
 
 if (-not $Program -or -not $Hooks) { Say-Bad 'there is no program to open'; exit 1 }
 
-Add-Type -Namespace Kite -Name Hand -MemberDefinition @'
+Add-Type -Namespace Kitte -Name Hand -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
@@ -127,7 +127,7 @@ foreach ($page in 1..6) {
     Save-Picture "1$page-first-run"
     Show-Windows $kite "first run $page"
 }
-Close-Kite $kite 'the first run'
+Close-Kitte $kite 'the first run'
 Read-Log $home1 'first-run'
 
 # 3. Its other faces, from the build for checks.
@@ -138,7 +138,7 @@ function Start-Scene([string] $Name, [string] $Settings, [string[]] $Arguments, 
     New-Item $folder -ItemType Directory -Force | Out-Null
     [IO.File]::WriteAllText("$folder\settings.json", $Settings)
     $env:KITE_DATA = $folder
-    # (Nothing at all is not allowed there; Kite does not know this word.)
+    # (Nothing at all is not allowed there; Kitte does not know this word.)
     if (-not $Arguments) { $Arguments = @('--plain') }
     $p = Start-Process $Hooks -ArgumentList $Arguments -PassThru
     Start-Sleep -Milliseconds ($Wait * 1000)
@@ -146,7 +146,7 @@ function Start-Scene([string] $Name, [string] $Settings, [string[]] $Arguments, 
     Show-Windows $p $Name
     $p
 }
-function End-Scene($Process, [string] $Name) { Close-Kite $Process $Name; Read-Log "$env:TEMP\kite-$Name" $Name }
+function End-Scene($Process, [string] $Name) { Close-Kitte $Process $Name; Read-Log "$env:TEMP\kite-$Name" $Name }
 
 function Set-Dark([int] $Light) { Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' AppsUseLightTheme $Light -Type DWord }
 # Every icon, as this Windows draws it.
@@ -194,7 +194,7 @@ Push-Button $p @('English') | Out-Null; Start-Sleep 1
 Save-Picture '16-first-run-back-at-the-start'
 End-Scene $p '16-first-run-way-back'
 
-# Where Kite stays: chosen on the last page, and it goes there at once.
+# Where Kitte stays: chosen on the last page, and it goes there at once.
 foreach ($language in 'he', 'en') {
     $name = "17-first-run-place-$language"
     New-Item "$env:TEMP\kite-$name" -ItemType Directory -Force | Out-Null
@@ -218,8 +218,8 @@ foreach ($scene in @(
     @{ Name = '36-home-when-needed'; Settings = '{"setupDone":true,"language":"he","kiteHome":"whenNeeded"}' })) {
     $p = Start-Scene $scene.Name $scene.Settings @() 6
     # The shortcut opens the line to write in, at that place.
-    foreach ($k in 0x11, 0x12, 0x4B) { [Kite.Hand]::keybd_event($k, 1, 0, $none) }
-    foreach ($k in 0x4B, 0x12, 0x11) { [Kite.Hand]::keybd_event($k, 1, 2, $none) }
+    foreach ($k in 0x11, 0x12, 0x4B) { [Kitte.Hand]::keybd_event($k, 1, 0, $none) }
+    foreach ($k in 0x4B, 0x12, 0x11) { [Kitte.Hand]::keybd_event($k, 1, 2, $none) }
     Start-Sleep 2; Save-Picture "$($scene.Name)-line"; Show-Windows $p "$($scene.Name) line"
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
     Start-Sleep 2; Save-Picture "$($scene.Name)-again"
@@ -231,8 +231,8 @@ foreach ($scene in @(
 
 # Listening, by its shortcut (Ctrl+Alt+L).
 function Press-Listen {
-    foreach ($k in 0x11, 0x12, 0x4C) { [Kite.Hand]::keybd_event($k, 1, 0, $none) }
-    foreach ($k in 0x4C, 0x12, 0x11) { [Kite.Hand]::keybd_event($k, 1, 2, $none) }
+    foreach ($k in 0x11, 0x12, 0x4C) { [Kitte.Hand]::keybd_event($k, 1, 0, $none) }
+    foreach ($k in 0x4C, 0x12, 0x11) { [Kitte.Hand]::keybd_event($k, 1, 2, $none) }
     Start-Sleep 2
 }
 function Find-Text($Process, [string] $Words) { [bool] (Get-Windows $Process | Where-Object { $_.Current.Name -match $Words -or @($_.FindAll($tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match $Words }).Count }) }
@@ -245,7 +245,7 @@ Check ((Get-Content "$env:TEMP\kite-37-first-run-listen\voice.log" -Raw) -match 
 End-Scene $p '37-first-run-listen'
 # Without the files of speech it starts quietly, and tells of it when listening is turned on.
 $p = Start-Scene '38-no-speech' '{"setupDone":true,"language":"en"}' @() 8
-Check (-not (Find-Text $p 'hear you|So that Kite can hear')) 'a start without speech: nothing is said and no window opens'
+Check (-not (Find-Text $p 'hear you|So that Kitte can hear')) 'a start without speech: nothing is said and no window opens'
 End-Scene $p '38-no-speech'
 $env:KITE_ALL_GIVEN = '1'
 # Told not to look, then turned on: it looks again by itself.
@@ -270,7 +270,7 @@ foreach ($scene in @(
 }
 
 # Codex on a ChatGPT plan: drawn only, with nobody's account. (Something that is called
-# codex.exe is enough for Kite to believe that Codex is installed; it answers nothing.)
+# codex.exe is enough for Kitte to believe that Codex is installed; it answers nothing.)
 $stand = "$env:TEMP\kite-stand-in"
 New-Item $stand -ItemType Directory -Force | Out-Null
 Copy-Item "$env:SystemRoot\System32\where.exe" "$stand\codex.exe"
@@ -337,8 +337,8 @@ function Calls([string] $Json) { '```json' + "`n{""calls"": [$Json]}`n" + '```' 
 
 # The shortcut opens the line to write in.
 $p = Start-Scene '45-write' '{"setupDone":true}' @() 5
-foreach ($k in 0x11, 0x12, 0x4B) { [Kite.Hand]::keybd_event($k, 1, 0, $none) }
-foreach ($k in 0x4B, 0x12, 0x11) { [Kite.Hand]::keybd_event($k, 1, 2, $none) }
+foreach ($k in 0x11, 0x12, 0x4B) { [Kitte.Hand]::keybd_event($k, 1, 0, $none) }
+foreach ($k in 0x4B, 0x12, 0x11) { [Kitte.Hand]::keybd_event($k, 1, 2, $none) }
 Start-Sleep 2
 Save-Picture '45-write-line'; Show-Windows $p '45 after the shortcut'
 $focus = $AE::FocusedElement
@@ -352,15 +352,15 @@ End-Scene $p '45-write'
 if (-not $python -or -not $claude) { Write-Host 'No Python or no Claude Code: the whole tasks were skipped' }
 else {
     # Opens Notepad and writes in it.
-    $p = Start-Task '60-task' @((Calls '{"tool": "open_app", "name": "Notepad"}, {"tool": "type", "text": "Hello from Kite, \u05e9\u05dc\u05d5\u05dd"}, {"tool": "screenshot"}'), 'It is written.')
+    $p = Start-Task '60-task' @((Calls '{"tool": "open_app", "name": "Notepad"}, {"tool": "type", "text": "Hello from Kitte, \u05e9\u05dc\u05d5\u05dd"}, {"tool": "screenshot"}'), 'It is written.')
     foreach ($i in 1..5) { Start-Sleep 2; Save-Picture "60-task-$i" }
-    $wanted = "Hello from Kite, $([char]0x5e9)$([char]0x5dc)$([char]0x5d5)$([char]0x5dd)"
-    # (The brain may be out of reach for some seconds: Kite waits for it, and so does this.)
+    $wanted = "Hello from Kitte, $([char]0x5e9)$([char]0x5dc)$([char]0x5d5)$([char]0x5dd)"
+    # (The brain may be out of reach for some seconds: Kitte waits for it, and so does this.)
     $written = Wait-For 30 {
         foreach ($n in Get-Process notepad -ErrorAction SilentlyContinue) {
-            $page = [Kite.Hand]::FindWindowEx($n.MainWindowHandle, [IntPtr]::Zero, 'Edit', [NullString]::Value)
+            $page = [Kitte.Hand]::FindWindowEx($n.MainWindowHandle, [IntPtr]::Zero, 'Edit', [NullString]::Value)
             $text = New-Object Text.StringBuilder 300
-            [Kite.Hand]::SendMessage($page, 0x0D, [IntPtr] 300, $text) | Out-Null
+            [Kitte.Hand]::SendMessage($page, 0x0D, [IntPtr] 300, $text) | Out-Null
             if ("$text".Contains($wanted)) { "$text" }
         }
     }
@@ -385,11 +385,11 @@ else {
             # The capsule is taken to another place by its middle.
             $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
             $x = [int]($area.X + $area.Width / 2); $y = $area.Bottom - 30
-            [Kite.Hand]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 400
-            [Kite.Hand]::mouse_event(2, 0, 0, 0, $none)
-            foreach ($i in 1..20) { [Kite.Hand]::SetCursorPos($x + 25 * $i, $y - 20 * $i) | Out-Null; Start-Sleep -Milliseconds 25 }
+            [Kitte.Hand]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 400
+            [Kitte.Hand]::mouse_event(2, 0, 0, 0, $none)
+            foreach ($i in 1..20) { [Kitte.Hand]::SetCursorPos($x + 25 * $i, $y - 20 * $i) | Out-Null; Start-Sleep -Milliseconds 25 }
             Save-Picture "$name-dragging"
-            [Kite.Hand]::mouse_event(4, 0, 0, 0, $none); Start-Sleep 1
+            [Kitte.Hand]::mouse_event(4, 0, 0, 0, $none); Start-Sleep 1
             Save-Picture "$name-dragged"
         }
         # (One question for the program, and one for the command.)
@@ -419,7 +419,7 @@ else {
     $p = Start-Task '63-stop' @((Calls '{"tool": "wait", "duration": 30}, {"tool": "type", "text": "too late"}'), 'It is over.') '{"setupDone":true,"language":"he","kiteHome":"top"}'
     Start-Sleep 9
     Save-Picture '63-stop-before'
-    foreach ($i in 1..2) { [Kite.Hand]::keybd_event(0x1B, 1, 0, $none); [Kite.Hand]::keybd_event(0x1B, 1, 2, $none); Start-Sleep -Milliseconds 120 }
+    foreach ($i in 1..2) { [Kitte.Hand]::keybd_event(0x1B, 1, 0, $none); [Kitte.Hand]::keybd_event(0x1B, 1, 2, $none); Start-Sleep -Milliseconds 120 }
     Start-Sleep 1
     Save-Picture '63-stop-after'; Show-Windows $p '63 after Esc twice'
     End-Task $p '63-stop'
@@ -446,7 +446,7 @@ if ($Setup) {
     Remove-Item Env:KITE_DATA
     $place = "$env:LOCALAPPDATA\Programs"
     $quiet = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
-    # (Its own end only: it may leave Kite open.)
+    # (Its own end only: it may leave Kitte open.)
     function Wait-End([string] $File) {
         $e = Start-Process $File -ArgumentList $quiet -PassThru
         $e.Handle | Out-Null
@@ -454,11 +454,11 @@ if ($Setup) {
         $e
     }
     $done = Wait-End $Setup
-    $exe = Get-ChildItem "$place\Kite*\Kite.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $exe = Get-ChildItem "$place\Kitte*\Kite.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
     Check ($done.ExitCode -eq 0 -and [bool] $exe) "it installs (code $($done.ExitCode)): $($exe.FullName)"
     if ($exe) {
         Get-Process Kite -ErrorAction SilentlyContinue | Stop-Process -Force
-        $links = @(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'Kite*.lnk')
+        $links = @(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'Kitte*.lnk')
         Check ($links.Count -gt 0) 'it is in the Start menu'
         $p = Start-Process $exe.FullName -PassThru
         Start-Sleep 5
@@ -472,7 +472,7 @@ if ($Setup) {
         Wait-End $remover.FullName | Out-Null
         Wait-For 10 { -not (Test-Path $exe.FullName) } | Out-Null
         Check (-not (Test-Path $exe.FullName)) 'it is removed'
-        Check (Test-Path "$env:APPDATA\Kite") 'what Kite remembers stays after a quiet removal'
+        Check (Test-Path "$env:APPDATA\Kite") 'what Kitte remembers stays after a quiet removal'
     }
 }
 

@@ -83,7 +83,7 @@ public sealed class LongConversationTests
     [Test] public async Task WhatTheUserSaidOutlastsWhatWasDone()
     {
         var s = await Work(new Brain(), 45, (2, "never touch the blue row"));
-        for (var i = 0; i < 30; i++) await s.Send(new TurnInput(userText: ["[Kite]: xxxxxxxxxx" + i.Plain()]));
+        for (var i = 0; i < 30; i++) await s.Send(new TurnInput(userText: ["[Kitte]: xxxxxxxxxx" + i.Plain()]));
         Expect(s.SoFar?.Has("never touch the blue row") == true);
     }
 

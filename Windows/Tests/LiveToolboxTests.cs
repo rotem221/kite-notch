@@ -1,6 +1,6 @@
 namespace Kite.Tests;
 
-/// <summary>Every tool of Kite with each brain, on your API keys and without touching
+/// <summary>Every tool of Kitte with each brain, on your API keys and without touching
 /// the screen: a request that calls for the tool, and the call that comes back.
 /// The quick tier answers, the lightest model a request can get.
 ///   KITE_LIVE=1 dotnet run --project Windows/Tests -- LiveToolbox</summary>
@@ -49,7 +49,7 @@ public sealed class LiveToolboxTests
 
     [Test] public async Task EveryTool()
     {
-        // KITE_ENGLISH=1: as Kite runs for a person who works in English.
+        // KITE_ENGLISH=1: as Kitte runs for a person who works in English.
         if (Environment.GetEnvironmentVariable("KITE_ENGLISH") == "1") Languages.Current = AppLanguage.English;
         var shot = Shot();
         var system = SystemPrompt.Build(contextNotes: [], displays: [Display, Second], activeIndex: 0);
@@ -81,7 +81,7 @@ public sealed class LiveToolboxTests
         }
     }
 
-    /// <summary>With Kite in English the answers come in English. (The window in the picture is in Hebrew: a question about it may quote it.)</summary>
+    /// <summary>With Kitte in English the answers come in English. (The window in the picture is in Hebrew: a question about it may quote it.)</summary>
     [Test] public async Task AnswersInEnglish()
     {
         Languages.Current = AppLanguage.English;

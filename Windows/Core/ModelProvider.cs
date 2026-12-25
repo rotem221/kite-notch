@@ -16,8 +16,8 @@ public interface IModelSession
     void Use(string model, string effort) { }
 }
 
-/// <summary>The brains Kite works with: both on the person's own API key, through the
-/// maker's own program on this PC, and both with everything Kite can do.</summary>
+/// <summary>The brains Kitte works with: both on the person's own API key, through the
+/// maker's own program on this PC, and both with everything Kitte can do.</summary>
 public enum ProviderKind
 {
     /// <summary>The locally installed Claude Code CLI (<c>claude -p</c>), with a key from Anthropic.</summary>
@@ -54,8 +54,8 @@ public sealed record ProviderConfig
     public static ProviderConfig Defaults(ProviderKind @for) => @for == ProviderKind.Codex ? CodexDefault : ClaudeCodeDefault;
 }
 
-/// <summary>Settings saved by an older Kite (with other fields) still load. A brain
-/// Kite does not know is an error: the settings then take the usual one.</summary>
+/// <summary>Settings saved by an older Kitte (with other fields) still load. A brain
+/// Kitte does not know is an error: the settings then take the usual one.</summary>
 public sealed class ProviderConfigConverter : LenientConverter<ProviderConfig>
 {
     protected override ProviderConfig Start(JsonElement saved, JsonSerializerOptions options) =>

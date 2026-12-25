@@ -4,7 +4,7 @@ public sealed class GuideTests
 {
     [Test] public void TheGuideIsAskedFor()
     {
-        foreach (var t in new[] { "מה אתה יודע לעשות?", "קייט, מה אתה יכול לעשות", "תן לי הדרכה בבקשה", "אז איך משתמשים בך?", "תראה לי מה אתה יודע לעשות", "what can you do?", "Kite, give me a tour", "show me how to use you please" })
+        foreach (var t in new[] { "מה אתה יודע לעשות?", "קייט, מה אתה יכול לעשות", "תן לי הדרכה בבקשה", "אז איך משתמשים בך?", "תראה לי מה אתה יודע לעשות", "what can you do?", "Kitte, give me a tour", "show me how to use you please" })
         {
             Same(GuideTalk.Asks(t), GuideTalk.Request.All.It, t);
             Expect(Addressee.Score(t) >= 2, t);

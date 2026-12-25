@@ -1,6 +1,6 @@
 namespace Kite.App;
 
-// Speech in the background: is it for Kite, and what follows from that.
+// Speech in the background: is it for Kitte, and what follows from that.
 public sealed partial class AppModel
 {
     /// <summary>The words right after the press, unless they are plainly for someone else.</summary>
@@ -32,7 +32,7 @@ public sealed partial class AppModel
                 score: Addressee.Score(text), words: SpeechIntent.Words(text).Count)) Hear(); else Hearing = false;
         HoldForWords(text);
         JudgeInFlow(text);
-        // Talking with someone else: the brain says whether this is for Kite.
+        // Talking with someone else: the brain says whether this is for Kitte.
         // "עצור" still acts at once.
         var calledNow = wake is not null;
         if ((room.WithOthers() || InChat) && !calledNow && !utteranceCleared && SmallTalk.Kind(text) != SmallTalkKind.HearingCheck && !(IsRunning && VoiceCommands.IsStop(text)))
@@ -53,7 +53,7 @@ public sealed partial class AppModel
     }
 
     #if KITE_TEST_HOOKS
-    /// <summary>Test hook (<c>--glide-demo</c>): a card appears, then Kite moves it aside.</summary>
+    /// <summary>Test hook (<c>--glide-demo</c>): a card appears, then Kitte moves it aside.</summary>
     public void TestGlide()
     {
         var d = WorkDisplay().Frame;
@@ -179,7 +179,7 @@ public sealed partial class AppModel
                     return;
                 }
                 // Begun on its first words, in a chat or among people: is the whole
-                // sentence for Kite too?
+                // sentence for Kitte too?
                 var doubt = cleared && !named && utterance.Sent is not null && (room.WithOthers() || InChat);
                 var whole = doubt ? AskAddressee(text) : null;
                 var opening = SaysOpening;
@@ -205,7 +205,7 @@ public sealed partial class AppModel
             {
                 utterance = new UtteranceTracker();
                 Hearing = false;
-                // In a conversation with Kite (or while it works), word rules do
+                // In a conversation with Kitte (or while it works), word rules do
                 // not get the last say: the brain reads the sentence in context.
                 var n = SpeechIntent.Words(text).Count;
                 var score = Addressee.Score(text, context.AppNames);
@@ -232,14 +232,14 @@ public sealed partial class AppModel
     private string? lastForKite;
     /// <summary>The talk around the PC in the last minutes (memory only, never saved).</summary>
     private RoomTalk room = new();
-    /// <summary>The words being said now were already found to be for Kite.</summary>
+    /// <summary>The words being said now were already found to be for Kitte.</summary>
     private bool utteranceCleared;
     /// <summary>A sentence being judged while it is still said.</summary>
     private (string Text, Task<AddresseeQuestion.Answer> Answer)? early;
     private Job? earlyTimer;
 
-    /// <summary>Is this sentence for Kite? Decided by the (fast) brain from the talk
-    /// around it, what Kite is doing and the app in front, not by words.</summary>
+    /// <summary>Is this sentence for Kitte? Decided by the (fast) brain from the talk
+    /// around it, what Kitte is doing and the app in front, not by words.</summary>
     private Task<AddresseeQuestion.Answer> AskAddressee(string text)
     {
         if (early is { } e && !SpeechIntent.HasNews(sent: e.Text, now: text)) return e.Answer;
@@ -247,7 +247,7 @@ public sealed partial class AppModel
         double? ago = recent.Count > 0 ? Since(recent[^1].Date) : null;
         var app = FrontApp.Context().FrontmostAppName ?? "?";
         var dictating = CallApp is null && micApp is not null ? $". {micApp} also has the microphone open: the user may be dictating into it" : "";
-        var withKite = (ago ?? double.PositiveInfinity) < 1800 ? recent.Select(l => $"{(l.Kind == TranscriptEntryKind.User ? "User" : "Kite")}: {l.Text.First(160)}").ToList() : [];
+        var withKite = (ago ?? double.PositiveInfinity) < 1800 ? recent.Select(l => $"{(l.Kind == TranscriptEntryKind.User ? "User" : "Kitte")}: {l.Text.First(160)}").ToList() : [];
         var around = room.Described(except: text);
         var working = IsRunning ? CurrentTaskRequest : null;
         var asked = PendingQuestion ?? (PendingConfirmation is { } c ? $"an approval, yes or no: {c.Title} {c.Detail}" : null)
@@ -265,7 +265,7 @@ public sealed partial class AppModel
                 workingOn: working, kiteAsked: asked, front: front, inCall: inCall);
             var reply = await TextModel.Complete(config: FastConfig(), system: AddresseeQuestion.System, prompt: question.Prompt, timeout: 15);
             var answer = AddresseeQuestion.Parse(reply);
-            VoiceLog.Write($"addressee by the brain: {answer switch { AddresseeQuestion.Answer.Kite => "for Kite", AddresseeQuestion.Answer.Other => "not for Kite", _ => "unsure" }}");
+            VoiceLog.Write($"addressee by the brain: {answer switch { AddresseeQuestion.Answer.Kite => "for Kitte", AddresseeQuestion.Answer.Other => "not for Kitte", _ => "unsure" }}");
             return answer;
         });
     }
@@ -328,21 +328,21 @@ public sealed partial class AppModel
             if (loop != working) return;
             if (answer == AddresseeQuestion.Answer.Other || (answer == AddresseeQuestion.Answer.Unsure && began))
             {
-                VoiceLog.Write("taken back: the whole sentence was not for Kite");
+                VoiceLog.Write("taken back: the whole sentence was not for Kitte");
                 lastForKite = null;
                 if (began)
                 {
                     Stop(Say("זה לא היה בשבילי, עצרתי", "That was not for me, so I stopped"));
                     if (answer == AddresseeQuestion.Answer.Unsure) { maybeProfile = profile; AskMaybe(text); }
                 }
-                else working?.Interject($"[Kite]: The user's last words (\"{text.First(300)}\") were said to someone else, not to you. Leave them, undo nothing, and carry on with the task as it was before them.");
+                else working?.Interject($"[Kitte]: The user's last words (\"{text.First(300)}\") were said to someone else, not to you. Leave them, undo nothing, and carry on with the task as it was before them.");
             }
             if (!UserYielding) working?.EndYield();
         });
     }
 
     /// <summary>Asked once in a sentence, while it is still said without a pause: is it
-    /// for Kite? The answer comes in about a second, so the work can start
+    /// for Kitte? The answer comes in about a second, so the work can start
     /// before the sentence ends.</summary>
     private bool judgedInFlow;
     /// <summary>The words being said now were found to be for someone else.</summary>
@@ -353,7 +353,7 @@ public sealed partial class AppModel
             || Addressee.AfterWakeWord(text) is not null || SpeechIntent.Words(text).Count < 5) return;
         // In a chat (often dictation) or among people a few words are not
         // enough: those are judged at a breath, and again at the end.
-        // (While Kite works, a change to the work is likely: judged right away.)
+        // (While Kitte works, a change to the work is likely: judged right away.)
         var score = Addressee.Score(text);
         if (room.WithOthers() || InChat)
         {
@@ -376,7 +376,7 @@ public sealed partial class AppModel
     }
 
     /// <summary>In a talk with someone else, a sentence that sounds like a request is
-    /// judged at the first breath, so one for Kite starts right away.</summary>
+    /// judged at the first breath, so one for Kitte starts right away.</summary>
     private void JudgeWhileSpoken(string text)
     {
         earlyTimer?.Cancel();
@@ -399,9 +399,9 @@ public sealed partial class AppModel
         });
     }
 
-    public const string BriefSystem = "You are Kite, the user's voice assistant on their PC. The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK.";
+    public const string BriefSystem = "You are Kitte, the user's voice assistant on their PC. The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK.";
 
-    /// <summary>"Did you mean me?" in Kite's message, for a few seconds.</summary>
+    /// <summary>"Did you mean me?" in Kitte's message, for a few seconds.</summary>
     private void AskMaybe(string text)
     {
         PendingMaybe = text;
@@ -409,7 +409,7 @@ public sealed partial class AppModel
         maybeTask?.Cancel();
         maybeTask = Job.After(10, () =>
         {
-            // No answer: most likely it was not for Kite.
+            // No answer: most likely it was not for Kitte.
             if (PendingMaybe is { } t) LearnAddress(t, maybeProfile, addressed: false);
             PendingMaybe = null;
         });

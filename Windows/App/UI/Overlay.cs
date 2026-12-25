@@ -13,7 +13,7 @@ using MediaPen = System.Windows.Media.Pen;
 
 namespace Kite.App;
 
-/// <summary>What the person draws with when showing Kite something.</summary>
+/// <summary>What the person draws with when showing Kitte something.</summary>
 public enum DrawTool { Pen, Rect, Circle, Arrow, Text }
 
 public static class DrawTools
@@ -33,12 +33,12 @@ public static class DrawTools
     };
 }
 
-/// <summary>What is about to be done, where Kite's own pointer is turned off.</summary>
+/// <summary>What is about to be done, where Kitte's own pointer is turned off.</summary>
 public sealed record ActionPreview(CGPoint Point, string Label, string Symbol) { public Guid Id { get; } = Guid.NewGuid(); }
 
 /// <summary>A reply drawn right on the screen: next to the result it talks about, or
 /// (with no result to point at) in the upper middle of the screen the user is
-/// on. Never inside Kite's own windows.</summary>
+/// on. Never inside Kitte's own windows.</summary>
 /// <param name="Text">Empty: only the ring.</param>
 /// <param name="Anchor">Global rectangle of the result (a zoom region, or a small box around a point).</param>
 /// <param name="Display">The display to use when there is no anchor.</param>
@@ -56,7 +56,7 @@ public sealed record MarkClip(CGSize Offset, ValueList<CGRect> Holes, bool Hidde
     public bool Hides(CGPoint p) => Hidden || Holes.Any(h => h.Contains(p));
 }
 
-/// <summary>How Kite's pointer gets to a new place.</summary>
+/// <summary>How Kitte's pointer gets to a new place.</summary>
 /// <param name="Response">A spring that answers this fast (0: no spring).</param>
 /// <param name="Seconds">Without a spring: evenly, in this time (0: at once).</param>
 public readonly record struct CursorTravel(double Response, double Seconds)
@@ -74,7 +74,7 @@ public sealed class OverlayModel : Observable
     public AnswerStyle AnswerStyle { get => answerStyle; set => Set(ref answerStyle, value); }
     private AnswerStyle answerStyle = AnswerStyle.Dark;
 
-    /// <summary>Kite's own cursor: where it is, or is on its way to. null = none.
+    /// <summary>Kitte's own cursor: where it is, or is on its way to. null = none.
     /// Set from outside, it glides there: a short way at once (it follows the
     /// text that is written), a long one so that the eye can follow.</summary>
     public CGPoint? AgentCursor
@@ -101,7 +101,7 @@ public sealed class OverlayModel : Observable
 
     public bool CursorVisible { get => cursorVisible; set { if (Set(ref cursorVisible, value)) CursorSent?.Invoke(); } }
     private bool cursorVisible;
-    /// <summary>While Kite types: the cursor is a small dot that follows the text.</summary>
+    /// <summary>While Kitte types: the cursor is a small dot that follows the text.</summary>
     public bool Writing { get => writing; set { if (Set(ref writing, value)) CursorSent?.Invoke(); } }
     private bool writing;
     /// <summary>What the cursor is doing right now ("לחיצה", "הקלדה: …").</summary>
@@ -115,7 +115,7 @@ public sealed class OverlayModel : Observable
 
     public ValueList<Annotation> AssistantMarks { get => assistantMarks; set => Set(ref assistantMarks, value); }
     private ValueList<Annotation> assistantMarks = [];
-    /// <summary>Kite draws its marks live, one after another: when each starts, and for how long.</summary>
+    /// <summary>Kitte draws its marks live, one after another: when each starts, and for how long.</summary>
     public IReadOnlyDictionary<Guid, (DateTime Start, double Duration)> DrawSchedule { get => drawSchedule; private set => Set(ref drawSchedule, value); }
     private IReadOnlyDictionary<Guid, (DateTime Start, double Duration)> drawSchedule = noSchedule;
     private static readonly IReadOnlyDictionary<Guid, (DateTime Start, double Duration)> noSchedule = new Dictionary<Guid, (DateTime, double)>();
@@ -361,14 +361,14 @@ public sealed class OverlayModel : Observable
 /// <summary>Shows what the model says. The Mac has one transparent window over each
 /// display; here every thing has a small window of its own, which is there only
 /// while there is something in it: Windows draws a large see-through window anew
-/// as a whole. (Kite's windows are never in pictures of the screen, so the Mac's
+/// as a whole. (Kitte's windows are never in pictures of the screen, so the Mac's
 /// setting for that does not exist here.)</summary>
 public sealed partial class OverlayController
 {
     public OverlayModel Model { get; }
 
     private PointerWindow? pointer;
-    /// <summary>Per display and kind: Kite's marks, the user's, and the one being drawn (alone,
+    /// <summary>Per display and kind: Kitte's marks, the user's, and the one being drawn (alone,
     /// so that the finished ones are not drawn again with it).</summary>
     private readonly Dictionary<(nint Display, int Kind), MarksWindow> marks = [];
     private readonly List<DrawWindow> drawWindows = [];
@@ -405,7 +405,7 @@ public sealed partial class OverlayController
         Callout();
     }
 
-    // MARK: Kite's pointer
+    // MARK: Kitte's pointer
 
     private PointerWindow Pointing => pointer ??= new PointerWindow();
 
@@ -430,7 +430,13 @@ public sealed partial class OverlayController
                 marks.TryGetValue(key, out var window);
                 if (kinds[kind].Count == 0 && window is null) continue;
                 if (window is null) marks[key] = window = new MarksWindow(screen, live: kind == 2);
-                if (!window.Update(kinds[kind], Model.Clips, Model.DrawSchedule, now)) { window.Close(); marks.Remove(key); continue; }
+                if (!window.Update(kinds[kind], Model.Clips, Model.DrawSchedule, now))
+                {
+                    // Nothing of it on this display now. Kept hidden while there are marks elsewhere:
+                    // making a window for every movement of the mouse is a lot of work for nothing.
+                    if (kinds[kind].Count > 0) window.Hide(); else { window.Close(); marks.Remove(key); }
+                    continue;
+                }
                 busy |= window.IsDrawing;
             }
         }
@@ -444,14 +450,20 @@ public sealed partial class OverlayController
     }
 
     /// <summary>One frame of the marks that are being drawn; stops with the last of them.</summary>
-    private void DrawMarks(object? sender, EventArgs e)
+    private void DrawMarks(object? sender, EventArgs e) => Frames.Run(Picture, StopDrawing);
+
+    private void StopDrawing()
+    {
+        drawingMarks = false;
+        CompositionTarget.Rendering -= DrawMarks;
+    }
+
+    private void Picture()
     {
         var now = DateTime.UtcNow;
         var busy = false;
         foreach (var w in marks.Values) { if (w.IsDrawing) w.Draw(now); busy |= w.IsDrawing; }
-        if (busy) return;
-        drawingMarks = false;
-        CompositionTarget.Rendering -= DrawMarks;
+        if (!busy) StopDrawing();
     }
 
     private void TrackHover()
@@ -563,7 +575,7 @@ public sealed partial class OverlayController
 
     private void Preview()
     {
-        // (Kite's own pointer says it better, when it is there.)
+        // (Kitte's own pointer says it better, when it is there.)
         if (Model.Preview is not { } p || Model.AgentCursor is not null && Model.CursorVisible) { shownPreview = null; pulse?.Leave(); return; }
         if (shownPreview == p.Id) return;
         shownPreview = p.Id;
@@ -628,14 +640,14 @@ internal sealed class SmallWindow : KiteWindow
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
-        MainActor.Post(() => PlaceAt(wanted));
+        AfterScale(() => PlaceAt(wanted));
     }
 }
 
-// MARK: - Kite's pointer
+// MARK: - Kitte's pointer
 
-/// <summary>Kite's own cursor: an arrow with its tip on the target, and a ripple on
-/// each click; while Kite types, a dot. A small window that is moved at the
+/// <summary>Kitte's own cursor: an arrow with its tip on the target, and a ripple on
+/// each click; while Kitte types, a dot. A small window that is moved at the
 /// display's rate, and only while it is on its way.</summary>
 internal sealed class PointerWindow : KiteWindow
 {
@@ -757,7 +769,9 @@ internal sealed class PointerWindow : KiteWindow
         CompositionTarget.Rendering -= Step;
     }
 
-    private void Step(object? sender, EventArgs e)
+    private void Step(object? sender, EventArgs e) => Frames.Run(() => Picture(e), Stop);
+
+    private void Picture(EventArgs e)
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
         // (WPF may ask twice for the same frame.)
@@ -804,7 +818,7 @@ internal sealed class PointerWindow : KiteWindow
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
-        MainActor.Post(() => { if (there) Put(size: true); });
+        AfterScale(() => { if (there) Put(size: true); });
     }
 }
 
@@ -870,7 +884,7 @@ internal sealed class MarksWindow : KiteWindow
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
-        MainActor.Post(() => PlaceAt(place));
+        AfterScale(() => PlaceAt(place));
     }
 }
 
@@ -1068,7 +1082,7 @@ public static class MarkLabel
         }
         x = Math.Min(Math.Max(x, display.MinX + 8 * k), display.MaxX - width - 8 * k);
         y = Math.Min(Math.Max(y, display.MinY + 8 * k), display.MaxY - height - 8 * k);
-        // Not where Kite's capsule stands.
+        // Not where Kitte's capsule stands.
         var capsule = ScreenCard.CapsuleRoom(screen.Work, k, Surroundings.Spot);
         if (new CGRect(x, y, width, height).Intersects(capsule)) y = Seat.HangsDown(Surroundings.Spot) ? capsule.MaxY : capsule.MinY - height;
         return new CGRect(x, y, width, height);
@@ -1126,7 +1140,7 @@ internal sealed class DrawWindow : KiteWindow
         var surface = new Border { Background = Theme.Brush(Colors.Black, 0.06), Cursor = Cursors.Cross };
         surface.MouseLeftButtonDown += (_, e) => { start = Global(e); surface.CaptureMouse(); Drag(start.Value); };
         surface.MouseMove += (_, e) => { if (start is not null && e.LeftButton == MouseButtonState.Pressed) Drag(Global(e)); };
-        surface.MouseLeftButtonUp += (_, e) => { surface.ReleaseMouseCapture(); End(Global(e)); };
+        surface.MouseLeftButtonUp += (_, e) => { End(Global(e)); surface.ReleaseMouseCapture(); };
         // (Another window took the mouse in the middle of a line.)
         surface.LostMouseCapture += (_, _) => { if (start is not null) { start = null; model.InProgress = null; } };
         toolbar = new DrawToolbar(model) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 28, 0, 0) };
@@ -1211,7 +1225,7 @@ public sealed class DrawToolbar : Border
         Rectangle Divider() { var d = Ui.Divider(line, down: true); d.Height = 20; return d; }
         Child = Ui.Row(8,
         [
-            Ui.Text(Say("סמן על המסך כדי להראות לעוזר", "Mark the screen to show Kite something"), 13, weight: FontWeights.Medium, lines: 1), Divider(),
+            Ui.Text(Say("סמן על המסך כדי להראות לעוזר", "Mark the screen to show Kitte something"), 13, weight: FontWeights.Medium, lines: 1), Divider(),
             .. tools.Values, Divider(), clear,
             new SolidButton(Say("סיום", "Done"), model.EndDrawing, SolidButton.Blue) { IsDefault = true },
         ]);
@@ -1375,7 +1389,7 @@ public static class ReadingDirection
     }
 }
 
-/// <summary>Where Kite is about to act, when its own pointer is turned off.</summary>
+/// <summary>Where Kitte is about to act, when its own pointer is turned off.</summary>
 internal sealed class ActionPulse : Canvas
 {
     /// <summary>The place itself, from the top.</summary>

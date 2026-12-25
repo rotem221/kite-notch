@@ -4,7 +4,7 @@ public sealed partial class AgentLoop
 {
     private static readonly string[] Silences = ["", "-", "—", "–", "…"];
 
-    /// <summary><paramref name="said"/>: the user's own words, when Kite's notes come with them.</summary>
+    /// <summary><paramref name="said"/>: the user's own words, when Kitte's notes come with them.</summary>
     public async Task<AgentOutcome> Run(string userMessage, string? said = null, CancellationToken cancel = default)
     {
         if (IsRunning) { Interject(userMessage); return new AgentOutcome.Failed("already running"); }
@@ -78,7 +78,7 @@ public sealed partial class AgentLoop
                 Emit(new AgentEvent.Phase(AgentPhase.Thinking));
                 next = next with { UserText = next.UserText.Adding(DrainInterjections()) };
                 if (talkLeft is { } words) { talkLeft = null; next = Telling(next, FollowTalk.Left(words)); }
-                if (pendingRules && Following) { pendingRules = false; rulesJustGiven = true; next = Telling(next, "[Kite]: " + FollowTalk.How); }
+                if (pendingRules && Following) { pendingRules = false; rulesJustGiven = true; next = Telling(next, "[Kitte]: " + FollowTalk.How); }
                 if (await NewSelection() is { } newlyMarked) next = Telling(next, newlyMarked);
                 outstanding = [.. next.ToolResults];
                 if (nextBrain is { } b) { nextBrain = null; Session.Use(b.Model, b.Effort); }
@@ -166,7 +166,7 @@ public sealed partial class AgentLoop
                     {
                         progressNudges += 1;
                         FlushFinal();
-                        next = new TurnInput(userText: ["[Kite]: You wrote what you are doing but sent no action, so nothing happened and the task is not done. Carry on now with the actions (in this same reply), or, if it really is finished, give the final reply."]);
+                        next = new TurnInput(userText: ["[Kitte]: You wrote what you are doing but sent no action, so nothing happened and the task is not done. Carry on now with the actions (in this same reply), or, if it really is finished, give the final reply."]);
                         continue;
                     }
                     // Before ending a real piece of work (several steps, or words
@@ -181,14 +181,14 @@ public sealed partial class AgentLoop
                     if (silent && !handedOver && !reviewedBeforeEnd && workTurns > 0)
                     {
                         reviewedBeforeEnd = true;
-                        next = new TurnInput(userText: [$"[Kite]: You replied that there is nothing for you, in the middle of a task. The user's words in this run:\n{asked}\nWords that were not for you, or the user working in another app meanwhile, do not end the task: leave them and carry on with what is left (open the app you worked in again if it is not in front). If everything asked of you is done, or none of it was for you, reply only \"-\"."]);
+                        next = new TurnInput(userText: [$"[Kitte]: You replied that there is nothing for you, in the middle of a task. The user's words in this run:\n{asked}\nWords that were not for you, or the user working in another app meanwhile, do not end the task: leave them and carry on with what is left (open the app you worked in again if it is not in front). If everything asked of you is done, or none of it was for you, reply only \"-\"."]);
                         continue;
                     }
                     if (!reviewedBeforeEnd && !silent && (workTurns >= 4 || userWords.Count > 1 && workTurns > 0))
                     {
                         reviewedBeforeEnd = true;
                         heldFinal = turn.Text;
-                        next = new TurnInput(userText: [$"[Kite]: Before you end, look back at everything the user asked in this run:\n{asked}\nGo over it part by part: is each one done, on the screen, for every item, including what they added while you worked? If anything is left, carry on with it now (actions in this reply); a way that did not work (a search, a menu) is a reason to try another way, not to end. If it is all done, reply only \"=\" (your final reply above stands)."]);
+                        next = new TurnInput(userText: [$"[Kitte]: Before you end, look back at everything the user asked in this run:\n{asked}\nGo over it part by part: is each one done, on the screen, for every item, including what they added while you worked? If anything is left, carry on with it now (actions in this reply); a way that did not work (a search, a menu) is a reason to try another way, not to end. If it is all done, reply only \"=\" (your final reply above stands)."]);
                         continue;
                     }
                     // "=" (or nothing) after the look-back: the held reply stands.
@@ -202,7 +202,7 @@ public sealed partial class AgentLoop
                     finalText = [.. texts];
                     FlushFinal();
                     var (region, raw) = SplitAnchor(SafetyPolicy.WithoutKeys(texts.Joined("\n")));
-                    // "-": nothing for Kite (talk to someone else in the room).
+                    // "-": nothing for Kitte (talk to someone else in the room).
                     var reply = raw.Trim() is "-" or "—" or "–" or "…" ? "" : raw;
                     if (region is { } r && Geometry is { } geo) Emit(new AgentEvent.FocusRegion(geo.GlobalRect(r)));
                     return new AgentOutcome.Completed(reply);
@@ -288,7 +288,7 @@ public sealed partial class AgentLoop
             }
             await Nap(0.04, cancel);
         }
-        if (talkTrouble is { } t) { talkTrouble = null; next = TellingFirst(next, "[Kite]: Of the steps before, not done: " + t); }
+        if (talkTrouble is { } t) { talkTrouble = null; next = TellingFirst(next, "[Kitte]: Of the steps before, not done: " + t); }
         if (working?.Batch.IsDone != false)
         {
             if (working is not null)
@@ -296,7 +296,7 @@ public sealed partial class AgentLoop
                 var late = working.Batch.Results.Skip(working.Told).ToList();
                 var wrong = late.Where(r => r.IsError).Take(2).Select(Words).ToList();
                 if (late.Count > 0)
-                    next = TellingFirst(next, "[Kite]: The steps that were in hand: " + (wrong.Count == 0 ? "done." : $"{(late.Count - late.Count(r => r.IsError)).Plain()} done, then: " + wrong.Joined(" / ")));
+                    next = TellingFirst(next, "[Kitte]: The steps that were in hand: " + (wrong.Count == 0 ? "done." : $"{(late.Count - late.Count(r => r.IsError)).Plain()} done, then: " + wrong.Joined(" / ")));
             }
             inHand = null;
             if (unseen)

@@ -349,7 +349,7 @@ public sealed class MemoryTests
         Expect(!SafetyPolicy.ExplicitlyRequested(Key("ctrl+s"), a, "תשמור את הטיוטה"));
     }
 
-    /// <summary>By default Kite saves, closes a window, undoes and drags in the File Explorer without
+    /// <summary>By default Kitte saves, closes a window, undoes and drags in the File Explorer without
     /// asking; deleting and quitting still ask.</summary>
     [Test] public void Defaults()
     {

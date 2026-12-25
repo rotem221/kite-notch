@@ -45,7 +45,7 @@ public sealed class ActivityMonitor
 
 internal enum HandKind { LeftDown, LeftUp, RightDown, MiddleDown, Drag, Wheel, HorizontalWheel, KeyDown }
 
-/// <summary>Something the user did with the mouse or the keyboard, outside Kite.</summary>
+/// <summary>Something the user did with the mouse or the keyboard, outside Kitte.</summary>
 internal readonly record struct HandEvent(HandKind Kind)
 {
     public CGPoint At { get; init; }
@@ -86,9 +86,9 @@ internal readonly record struct HandEvent(HandKind Kind)
 }
 
 /// <summary>The low-level hooks, on a thread of their own that does nothing else, so
-/// that the user's mouse never waits for Kite. They are there only while
-/// somebody listens. What happens in Kite's own windows is not reported (as
-/// on the Mac), and neither are Kite's own shortcuts. Of a program that runs
+/// that the user's mouse never waits for Kitte. They are there only while
+/// somebody listens. What happens in Kitte's own windows is not reported (as
+/// on the Mac), and neither are Kitte's own shortcuts. Of a program that runs
 /// as administrator Windows tells an ordinary one nothing.</summary>
 internal static class UserInput
 {
@@ -257,7 +257,7 @@ internal static class UserInput
             Post(new(HandKind.KeyDown) { Key = (ushort)e->Key, Scan = (ushort)e->Scan, Repeat = repeat, Modifiers = held, AltGr = altGr, Caps = caps, Time = e->Time });
         }
 
-        /// <summary>The modifiers the user holds: seen going down here (so not Kite's), and still down.</summary>
+        /// <summary>The modifiers the user holds: seen going down here (so not Kitte's), and still down.</summary>
         private Modifiers Held(out bool altGr)
         {
             bool Down(int key) => downAt[key] != 0 && Native.GetAsyncKeyState(key) < 0;

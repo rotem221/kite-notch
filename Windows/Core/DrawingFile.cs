@@ -36,13 +36,13 @@ public static class DrawingFile
     private static bool Same(string a, string b) => string.Equals(Path.TrimEndingDirectorySeparator(a), Path.TrimEndingDirectorySeparator(b), StringComparison.OrdinalIgnoreCase);
     private static readonly char[] Slashes = ['/', '\\'];
 
-    /// <summary>The folder for <paramref name="name"/>: nothing (Pictures › Kite), a usual folder
+    /// <summary>The folder for <paramref name="name"/>: nothing (Pictures › Kitte), a usual folder
     /// ("desktop"), or a path. Only visible folders in the user's home (and the
     /// usual ones, where they were moved to). Throws <see cref="SaveError"/>.</summary>
     public static string Folder(string? name, string home)
     {
         var asked = (name ?? "").Trim();
-        if (asked.Lower() is "" or "pictures" or "kite") return Path.Combine(Usual("pictures", home)!, "Kite");
+        if (asked.Lower() is "" or "pictures" or "kite" or "kitte") return Path.Combine(Usual("pictures", home)!, "Kitte");
         if (Usual(asked, home) is { } usual) return usual;
 
         string path;
@@ -124,7 +124,7 @@ public static class DrawingFile
         return path;
     }
 
-    /// <summary>The path as the user knows it: "Pictures\Kite\חתול.png". (Windows has no
+    /// <summary>The path as the user knows it: "Pictures\Kitte\חתול.png". (Windows has no
     /// "~"; a path without a disk begins in the home folder, here and in <see cref="Folder"/>.)</summary>
     public static string Shown(string path, string home)
     {

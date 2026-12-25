@@ -111,7 +111,7 @@ public static class Lanes
     }
 
     /// <summary>One lane's words, each spelled as most lanes spell it. When they are divided
-    /// a name Kite knows wins ("קייט" and not "קיץ"); otherwise it stays as it was shown (<paramref name="shown"/>), so that a word already on the
+    /// a name Kitte knows wins ("קייט" and not "קיץ"); otherwise it stays as it was shown (<paramref name="shown"/>), so that a word already on the
     /// screen does not change back and forth with every lane that finishes.</summary>
     public static ValueList<HeardWord> Voted(ValueList<HeardWord> words, IReadOnlyList<ValueList<HeardWord>> others, ValueList<HeardWord> shown, IReadOnlySet<string>? names = null)
     {
@@ -155,7 +155,7 @@ public static class Lanes
         return best;
     }
 
-    /// <summary>The words of the names Kite knows, for <see cref="Voted"/>.</summary>
+    /// <summary>The words of the names Kitte knows, for <see cref="Voted"/>.</summary>
     public static IReadOnlySet<string> Names(IEnumerable<string> names) =>
         names.SelectMany(n => n.Words()).Select(Bare).Where(w => w.Length > 1).ToHashSet(StringComparer.Ordinal);
 

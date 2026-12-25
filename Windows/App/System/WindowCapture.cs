@@ -167,7 +167,7 @@ internal static class WindowCapture
 
     // MARK: The older ways
 
-    /// <summary>A part of the desktop as it is shown. Windows leaves Kite's own windows out here too.</summary>
+    /// <summary>A part of the desktop as it is shown. Windows leaves Kitte's own windows out here too.</summary>
     public static ScreenImage? Copied(CGRect place)
     {
         var screen = Native.GetDC(0);
@@ -239,7 +239,7 @@ internal sealed class CaptureStream : IDisposable
 
     private const DirectXPixelFormat Format = DirectXPixelFormat.B8G8R8A8UIntNormalized;
 
-    /// <summary>Windows would not capture this; nothing is wrong with Kite.</summary>
+    /// <summary>Windows would not capture this; nothing is wrong with Kitte.</summary>
     public static bool IsRefusal(Exception e) => e is COMException or InvalidOperationException or ArgumentException or InvalidCastException or UnauthorizedAccessException or NotSupportedException or DllNotFoundException or EntryPointNotFoundException;
 
     public static CaptureStream Open(nint target, bool isWindow, double fps, WindowCapture.FrameHandler heard, Action ended)
@@ -341,7 +341,9 @@ internal sealed class CaptureStream : IDisposable
     private async Task Read(Direct3D11CaptureFrame frame)
     {
         var now = frame.ContentSize;
-        using (var bitmap = await SoftwareBitmap.CreateCopyFromSurfaceAsync(frame.Surface, BitmapAlphaMode.Ignore))
+        // (Let go at once: it holds a picture as large as the screen in the graphics card's memory.)
+        using (var surface = frame.Surface)
+        using (var bitmap = await SoftwareBitmap.CreateCopyFromSurfaceAsync(surface, BitmapAlphaMode.Ignore))
         {
             // The window grew: what is new stands outside this picture, and comes with the next.
             int width = Math.Min(bitmap.PixelWidth, now.Width), height = Math.Min(bitmap.PixelHeight, now.Height);

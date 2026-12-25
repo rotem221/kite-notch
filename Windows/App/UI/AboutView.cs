@@ -5,15 +5,15 @@ using System.Windows.Media;
 
 namespace Kite.App;
 
-/// <summary>What Kite is and whose it is, in the words the settings page and the menu share.</summary>
+/// <summary>What Kitte is and whose it is, in the words the settings page and the menu share.</summary>
 public static class About
 {
     // (The Mac's page names a person and a site. Nothing here does.)
     public static string Made => Say("נוצר באהבה, מתוך צורך אמיתי.", "Made with love, out of a real need.");
     public static string Shared => Say("קוד פתוח, לשימוש של כולם.", "Open source, for everyone.");
-    public static string Legal => Say("© 2026 יוצרי Kite. רישיון GPL-3.0, בלי אחריות. פרויקט עצמאי, לא של Anthropic,\u200F OpenAI או Microsoft.", "© 2026 the Kite authors. GPL-3.0, without warranty. An independent project, not of Anthropic, OpenAI or Microsoft.");
+    public static string Legal => Say("© 2026 יוצרי Kitte. רישיון GPL-3.0, בלי אחריות. פרויקט עצמאי, לא של Anthropic,\u200F OpenAI או Microsoft.", "© 2026 the Kitte authors. GPL-3.0, without warranty. An independent project, not of Anthropic, OpenAI or Microsoft.");
 
-    /// <summary>Where the code is published ("owner/name" on GitHub), and Kite's site: written
+    /// <summary>Where the code is published ("owner/name" on GitHub), and Kitte's site: written
     /// into the program when it is built, or empty.</summary>
     public static string Repository { get; } = Written("KiteRepository");
     public static string Site { get; } = Written("KiteSite");
@@ -49,7 +49,7 @@ public static class About
         return System.IO.File.Exists(path) ? path : null;
     }
 
-    /// <summary>"About Kite" in the menu: the same page. (macOS has a panel of its own for this.)</summary>
+    /// <summary>"About Kitte" in the menu: the same page. (macOS has a panel of its own for this.)</summary>
     public static void ShowPanel() => AppDelegate.Shared?.ShowSettings(SettingsPage.About);
 }
 
@@ -66,7 +66,7 @@ public sealed class AboutView : Decorator
         papers.HorizontalAlignment = HorizontalAlignment.Center;
         var whole = Ui.Column(0,
             picture,
-            Forms.Text("Kite", 26, weight: FontWeights.Bold).Centered().Above(12),
+            Forms.Text("Kitte", 26, weight: FontWeights.Bold).Centered().Above(12),
             Forms.Text(Say($"גרסה {Updater.Shared.Version}", $"Version {Updater.Shared.Version}"), brush: look.Second).Centered().Above(2),
             words.Above(26),
             Forms.Text(About.Legal, Forms.Callout, look.Second).Centered().Above(34),

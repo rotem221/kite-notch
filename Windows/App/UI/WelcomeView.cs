@@ -11,7 +11,7 @@ namespace Kite.App;
 /// Windows' own: on the Mac the notch is the place, and here the person chooses one.</summary>
 public enum WelcomeStep { Talk, Work, Approve, More, Brain, Permissions, Place }
 
-/// <summary>The first time Kite opens: what it does, the brain, what it needs to hear, and
+/// <summary>The first time Kitte opens: what it does, the brain, what it needs to hear, and
 /// where it stays. One button on every screen, a way back, and the other language.
 /// It comes back at the step it stopped at.</summary>
 public sealed class WelcomeView : KitePage
@@ -102,9 +102,9 @@ public sealed class WelcomeView : KitePage
     {
         WelcomeStep.Talk => Page(new WelcomePicture(WelcomePicture.Kind.Talk),
             Say($"לוחצים \u2066{Listen}\u2069 ומדברים", $"Press {Listen} and talk"),
-            Say("הקיצור מתחיל הקשבה, ועוד פעם מפסיקה. אפשר גם לכתוב ל-Kite, בלחיצה עליו או:", "The shortcut starts listening, and again stops it. You can also write to Kite, with a click on it or:") + ListenShortcutRow.Keys(ShortcutAction.Write),
-            Say("כשההקשבה פועלת, מה שנאמר נשלח למוח של Kite כדי להבין אם פונים אליו.", "While it listens, what is said goes to Kite’s brain, to tell whether you mean Kite.")),
-        WelcomeStep.Work => Page(new WelcomePicture(WelcomePicture.Kind.Work), Say("Kite עובד מול העיניים", "Kite works in front of you"),
+            Say("הקיצור מתחיל הקשבה, ועוד פעם מפסיקה. אפשר גם לכתוב ל-Kitte, בלחיצה עליו או:", "The shortcut starts listening, and again stops it. You can also write to Kitte, with a click on it or:") + ListenShortcutRow.Keys(ShortcutAction.Write),
+            Say("כשההקשבה פועלת, מה שנאמר נשלח למוח של Kitte כדי להבין אם פונים אליו.", "While it listens, what is said goes to Kitte’s brain, to tell whether you mean Kitte.")),
+        WelcomeStep.Work => Page(new WelcomePicture(WelcomePicture.Kind.Work), Say("Kitte עובד מול העיניים", "Kitte works in front of you"),
             Say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor."),
             Say("בזמן משימה נשלחים צילומי מסך למוח שלו. בוחרים אותו עוד רגע.", "During a task, screenshots go to its brain. You choose it in a moment.")),
         WelcomeStep.Approve => Page(new WelcomePicture(WelcomePicture.Kind.Approve), Say("ההחלטה נשארת אצלך", "The decision stays yours"),
@@ -232,7 +232,7 @@ public sealed class WelcomeView : KitePage
             Brain.Missing when HasPlan => (Say("Codex עוד לא מותקן", "Codex is not installed yet"), Say("ייפתח חלון PowerShell שמתקין את Codex מהאתר של OpenAI. אחר כך מתחברים.", "A PowerShell window installs Codex from OpenAI’s site. Then you sign in.")),
             Brain.Missing => (Say($"{name} עוד לא מותקן", $"{name} is not installed yet"), Say($"ייפתח חלון PowerShell שמתקין את {program} מהאתר של {maker}. אחר כך מוסיפים מפתח.", $"A PowerShell window installs {program} from {maker}’s site. Then you add a key.")),
             Brain.Waiting => (Say("ממתין להתקנה", "Waiting for the installation"), Say("כשהיא תסתיים, המסך הזה ימשיך לבד.", "When it is done, this window goes on by itself.")),
-            Brain.NoKey when OffersPlan => (Say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), Say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kite עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kite itself is free.")),
+            Brain.NoKey when OffersPlan => (Say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), Say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kitte עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kitte itself is free.")),
             Brain.SigningIn => (Say("ממשיכים בדפדפן", "Go on in the browser"), Say("אחרי האישור בדף של OpenAI, המסך הזה ימשיך לבד.", "After you approve on OpenAI’s page, this window goes on by itself.")),
             Brain.NoKey => (Say("מדביקים מפתח API", "Paste an API key"), Say($"יוצרים אותו באתר של {maker}, ומשלמים ישירות להם לפי שימוש.", $"Make it on {maker}’s site. You pay them for what you use.")),
             Brain.Trying => (Say($"בודק ש-{name} עונה", $"Checking that {name} answers"), Say("עוד רגע.", "One moment.")),
@@ -243,7 +243,7 @@ public sealed class WelcomeView : KitePage
         };
         var asks = brain is (Brain.NoKey or Brain.Failed) && !(brain == Brain.NoKey ? OffersPlan : OnPlan);
         var page = Page(new WelcomePicture(WelcomePicture.Kind.Brain, Kind, Choose), title, text, asks ? null
-            : HasPlan && brain is Brain.NoKey or Brain.SigningIn ? Say("Kite הוא פרויקט עצמאי, ולא מוצר של OpenAI. השימוש במנוי לפי התנאים שלה.", "Kite is independent, not an OpenAI product. OpenAI’s terms apply.")
+            : HasPlan && brain is Brain.NoKey or Brain.SigningIn ? Say("Kitte הוא פרויקט עצמאי, ולא מוצר של OpenAI. השימוש במנוי לפי התנאים שלה.", "Kitte is independent, not an OpenAI product. OpenAI’s terms apply.")
             : Say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."));
         if (asks) page.Children.Add(new KeyField(Kind, pasted, now => { var was = pasted.Length > 0; pasted = now; if (connect is not null) connect.IsEnabled = now.Length > 0; else if (was != now.Length > 0) foot?.Redraw(); }, problem, Connect).Above(12));
         if (brain == Brain.NoKey && OffersPlan && signIn.Problem is { Length: > 0 } told) page.Children.Add(Forms.Text(told, Forms.Callout, Look.Now.Bad).Centered());
@@ -301,7 +301,7 @@ public sealed class WelcomeView : KitePage
         });
     }
 
-    /// <summary>While a step waits for something outside Kite, look for it.</summary>
+    /// <summary>While a step waits for something outside Kitte, look for it.</summary>
     private void Watch()
     {
         watching?.Cancel();
@@ -375,7 +375,7 @@ public sealed class WelcomeView : KitePage
     {
         var look = Look.Now;
         var missing = MissingKind;
-        heading = missing is null ? Say("Kite שומע", "Kite can hear") : Say("כדי ש-Kite ישמע", "So that Kite can hear");
+        heading = missing is null ? Say("Kitte שומע", "Kitte can hear") : Say("כדי ש-Kitte ישמע", "So that Kitte can hear");
         var rows = new List<WpfElement>();
         foreach (var kind in Permissions.AllKinds)
         {
@@ -406,7 +406,7 @@ public sealed class WelcomeView : KitePage
         }
         var page = Page(null, heading, missing is null
             ? Say("הקול הופך למילים כאן, על המחשב.", "Sound is turned into words here, on the PC.")
-            : Say("אפשר גם בלי: כותבים ל-Kite, והוא עובד אותו דבר.", "It also works without: write to Kite, and it does the same."), null);
+            : Say("אפשר גם בלי: כותבים ל-Kitte, והוא עובד אותו דבר.", "It also works without: write to Kitte, and it does the same."), null);
         page.Children.Add(((FrameworkElement)Forms.Section(null, null, [.. rows])).Above(14));
         return page;
     }
@@ -432,8 +432,8 @@ public sealed class WelcomeView : KitePage
         return Ui.Column(12, new HomeChoice(model), Forms.Section(null, null, new LoginItemToggle()));
     }
 
-    /// <summary>For an update: Kite only closes. Its installer waits for that, and opens the new
-    /// copy. (On the Mac Kite opens itself again, also after a permission; Windows closes no
+    /// <summary>For an update: Kitte only closes. Its installer waits for that, and opens the new
+    /// copy. (On the Mac Kitte opens itself again, also after a permission; Windows closes no
     /// program for a permission.)</summary>
     public static void Reopen() => MainActor.Post(() => AppDelegate.Shared?.Quit());
 }
@@ -442,7 +442,7 @@ public sealed class WelcomeView : KitePage
 /// the maker's own installer.</summary>
 public static class BrainInstaller
 {
-    public static string Script(ProviderKind kind, string last = """Write-Host "Done. No need to sign in here: close this window and go back to Kite." """)
+    public static string Script(ProviderKind kind, string last = """Write-Host "Done. No need to sign in here: close this window and go back to Kitte." """)
     {
         var (name, from, installer) = kind == ProviderKind.Codex
             ? ("Codex", "chatgpt.com", "irm https://chatgpt.com/codex/install.ps1 | iex")
@@ -470,7 +470,7 @@ public static class BrainInstaller
     {
         try
         {
-            var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Kite");
+            var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Kitte");
             System.IO.Directory.CreateDirectory(folder);
             var file = System.IO.Path.Combine(folder, name + ".ps1");
             // (Windows PowerShell reads UTF-8 only with the mark at its start.)

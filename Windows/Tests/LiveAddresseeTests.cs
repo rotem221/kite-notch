@@ -10,26 +10,26 @@ namespace Kite.Tests;
 public sealed class LiveAddresseeTests
 {
     private sealed record Case(
-        [property: JsonPropertyName("s")] string S, [property: JsonPropertyName("kite")] bool Kite,
+        [property: JsonPropertyName("s")] string S, [property: JsonPropertyName("kite")] bool Kitte,
         [property: JsonPropertyName("room")] string[]? room = null, [property: JsonPropertyName("talk")] string[]? talk = null,
         [property: JsonPropertyName("ago")] double? ago = null, [property: JsonPropertyName("asked")] string? asked = null,
         [property: JsonPropertyName("doing")] string? doing = null, [property: JsonPropertyName("front")] string? front = null);
 
     private static readonly string[] Phone = ["כן אמא אני אגיע בערב", "לא יודע אם אני אספיק לעבור בסופר"];
     private static readonly string[] Support = ["ומה כתוב לכם בהודעה שקופצת", "אז תנסו לכבות ולהדליק את המחשב שלכם"];
-    private static readonly string[] Mail = ["User: תעבור איתי על המיילים", "Kite: המייל של דנה פתוח, לטופל או להשאיר?"];
+    private static readonly string[] Mail = ["User: תעבור איתי על המיילים", "Kitte: המייל של דנה פתוח, לטופל או להשאיר?"];
 
     private static readonly string[] Viewers = ["השמש מחממת את הים והמים מתאדים ועולים למעלה", "ואז הענן נהיה כבד והגשם יורד על ההרים"];
-    private static readonly string[] Drew = ["User: תצייר על הלוח את מה שאני מסביר לצופים תוך כדי שאני מדבר", "Kite: הציור מוכן"];
+    private static readonly string[] Drew = ["User: תצייר על הלוח את מה שאני מסביר לצופים תוך כדי שאני מדבר", "Kitte: הציור מוכן"];
 
     private static readonly Case[] Made =
     [
-        // Turning to Kite in the middle of a talk with someone.
+        // Turning to Kitte in the middle of a talk with someone.
         new("רגע שנייה אמא. תפתח לי את היומן של מחר", true, room: Phone),
         new("תחפש לי באינטרנט עד מתי הסופר ברחוב הרצל פתוח", true, room: Phone),
         new("תציג לי את המייל האחרון מדנה", true, room: Support, front: "Outlook"),
         new("שומע תצייר לדני על המסך סמיילי גדול", true, room: Phone),
-        new("תגדיל את זה שיראו", true, room: Phone, talk: ["User: תציג על המסך שלום לדני", "Kite: הנה"], ago: 12),
+        new("תגדיל את זה שיראו", true, room: Phone, talk: ["User: תציג על המסך שלום לדני", "Kitte: הנה"], ago: 12),
         new("תשאיר את זה פתוח ותעבור למייל הבא", true, room: Phone, talk: Mail, ago: 25, front: "Outlook"),
         new("כן תעביר לטופל", true, room: Phone, talk: Mail, ago: 20, asked: "לטופל או להשאיר?", front: "Outlook"),
         new("לא לא את המייל השני", true, talk: Mail, ago: 6, doing: "תעביר את המייל לטופל", front: "Outlook"),
@@ -46,17 +46,17 @@ public sealed class LiveAddresseeTests
         new("מה לדעתך", false, room: ["אנחנו חושבים לעבור דירה בקיץ", "המחיר שם קצת גבוה"]),
         new("כן משהו כזה", false, room: Support),
         new("תעדכן את ההתקנה אצלך ותראה אם השגיאה חוזרת", false, room: Support),
-        // Dictated to another AI, about Kite; and a request to Kite beside a chat.
+        // Dictated to another AI, about Kitte; and a request to Kitte beside a chat.
         new("הוא עונה אבל יש המון בעיות תראה את הלוגים האחרונים ביקשתי ממנו לפתוח מיילים והוא לא מצליח תבדוק מה השתנה", false,
-            talk: ["User: תחפש את המיילים מהספק", "Kite: אני מחפש."], ago: 15, doing: "תחפש את המיילים מהספק", front: "Claude"),
+            talk: ["User: תחפש את המיילים מהספק", "Kitte: אני מחפש."], ago: 15, doing: "תחפש את המיילים מהספק", front: "Claude"),
         new("תתקן את הבאג הזה ותריץ שוב את הבדיקות", false, front: "Claude"),
         new("תפתח לי את אאוטלוק ותראה מה המיילים החדשים", true, front: "WhatsApp"),
-        // Only Kite, no one else.
+        // Only Kitte, no one else.
         new("נו אתה איתי שומע מה שאני אומר לך", true),
         new("למה אתה לא עונה לי אתה שומע", true),
         new("hello are you even listening to what I say", true),
         new("תפתח את המחשבון", true),
-        // Right after Kite worked along with a talk to viewers.
+        // Right after Kitte worked along with a talk to viewers.
         new("אז זהו חברים תודה שהייתם איתי נתראה בשידור הבא", false, room: Viewers, talk: Drew, ago: 6),
         new("תכתבו לי בתגובות מה אתם חושבים על הציור", false, room: Viewers, talk: Drew, ago: 12),
         new("אם אהבתם תעשו לייק ותירשמו לערוץ", false, room: Viewers, talk: Drew, ago: 15),
@@ -94,7 +94,7 @@ public sealed class LiveAddresseeTests
             {
                 var (a, t) = await asked;
                 times.Add(t);
-                if (a != (c.Kite ? AddresseeQuestion.Answer.Kite : AddresseeQuestion.Answer.Other)) wrong.Add($"{(c.Kite ? "for Kite" : "for others")}, answered {a}: {c.S.First(70)}");
+                if (a != (c.Kitte ? AddresseeQuestion.Answer.Kite : AddresseeQuestion.Answer.Other)) wrong.Add($"{(c.Kitte ? "for Kitte" : "for others")}, answered {a}: {c.S.First(70)}");
             }
         times.Sort();
         Console.WriteLine($"ADDRESSEE {config.Model}: {cases.Length - wrong.Count}/{cases.Length} right, median {times[times.Count / 2].Plain("0.00")} s");

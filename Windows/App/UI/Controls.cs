@@ -11,7 +11,7 @@ using System.Windows.Shapes;
 
 namespace Kite.App;
 
-/// <summary>Small pieces every window of Kite's is put together from. (The Mac's
+/// <summary>Small pieces every window of Kitte's is put together from. (The Mac's
 /// come with SwiftUI: stacks with a spacing, texts with a line limit.)</summary>
 public static class Ui
 {
@@ -131,7 +131,7 @@ public static class Ui
     }
 
     /// <summary>A field for typing starts at the side its words are read from, also
-    /// when Windows is in another language than Kite.</summary>
+    /// when Windows is in another language than Kitte.</summary>
     public static T TypedByLanguage<T>(this T field) where T : TextBox
     {
         field.FlowDirection = Theme.Direction;
@@ -301,7 +301,7 @@ public class PlainButton : Button
     }
 }
 
-/// <summary>Kite's own buttons in its windows. The main one has a colour, the
+/// <summary>Kitte's own buttons in its windows. The main one has a colour, the
 /// quiet one beside it only a light ground: "Approve" never looks like "Deny",
 /// also in a window without the keyboard.</summary>
 public sealed class SolidButton : PlainButton
@@ -428,7 +428,7 @@ public sealed class TypingBox : Grid
 // MARK: - Menu
 
 /// <summary>A menu of Windows' own. (WPF's is a window that would stay open over an
-/// app that is not Kite, and looks like no other menu on the PC.)</summary>
+/// app that is not Kitte, and looks like no other menu on the PC.)</summary>
 public sealed partial class NativeMenu
 {
     private readonly List<(string Title, Action? Action, bool Checked)> items = [];

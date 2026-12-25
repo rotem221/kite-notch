@@ -106,7 +106,7 @@ public sealed class FakeAPITests
             Expect(string.Concat(read.Select(r => r.EncodedString())).Has("web search"));
             using var client = new HttpClient();
             var log = await client.GetStringAsync(new Uri(Address + "/log"));
-            Expect(log.Has("PLAN as Kite") && !log.Has("NOT FOR A PLAN") && !log.Has("ANOTHER"), log);
+            Expect(log.Has("PLAN as Kitte") && !log.Has("NOT FOR A PLAN") && !log.Has("ANOTHER"), log);
         }
         finally { s.Stop(); w.Stop(); BrainKey.StandIn = null; }
     }

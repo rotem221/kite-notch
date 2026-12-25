@@ -262,7 +262,7 @@ public sealed partial class NewToolsTests
         Expect(Memory.Teach(m, "להוציא חשבונית", ["חשבונית חדשה ללקוח"], ["לפתוח את האתר", "לבחור <הלקוח>"]) is null);
         Expect(Memory.Routine("תוציא חשבונית", m)?.IsTaught == true || Memory.Routine("חשבונית חדשה ללקוח", m)?.IsTaught == true);
         Expect(Memory.Briefing("חשבונית חדשה ללקוח", m)?.Has("The user showed you") == true);
-        // Kite's own run of it does not write over the user's steps.
+        // Kitte's own run of it does not write over the user's steps.
         Memory.RecordRun(m, "חשבונית חדשה ללקוח", ["משהו אחר"], seconds: 9, success: true);
         Expect(m.Routines.Count == 1 && m.Routines[0].Steps.Count == 2 && m.Routines[0].Runs == 1);
         // Shown again: the new one takes its place.
@@ -304,7 +304,7 @@ public sealed partial class NewToolsTests
         Expect(Memory.Teach(m, "להוציא דוח השקיה", [], ["Open Garden", "Click Report"]) is null);
         foreach (var ask in new[] { "תוציא לי את הדוח השבועי של ההשקיה", "תוציא דוח השקיה", "אני רוצה להוציא את דוח ההשקיה" }) Expect(Memory.Likeness(m.Routines[0], ask) >= 0.5, ask);
         foreach (var ask in new[] { "תפתח את ההשקיה", "תוציא חשבונית", "מה כתוב בדוח", "תסגור את החלון" }) Expect(Memory.Likeness(m.Routines[0], ask) < 0.5, ask);
-        // What Kite learned by itself is found as before.
+        // What Kitte learned by itself is found as before.
         m.Routines[0].Taught = null;
         Expect(Memory.Likeness(m.Routines[0], "תוציא לי את הדוח השבועי של ההשקיה") < 0.5);
     }

@@ -1,6 +1,6 @@
 namespace Kite.Core;
 
-/// <summary>Where Kite can be seen (docs/PLACEMENT.md). The user chooses it in the first
+/// <summary>Where Kitte can be seen (docs/PLACEMENT.md). The user chooses it in the first
 /// run, and again in Settings. On the Mac the notch is the place.</summary>
 public enum KiteHome
 {
@@ -34,7 +34,7 @@ public static class KiteHomes
 /// <param name="ClockAtRight">Its clock is at the right end; in a right-to-left Windows it is at the left.</param>
 public sealed record TaskbarLayout(CGRect Display, CGRect Bar, double Scale, bool ClockAtRight, ValueList<CGRect> Taken);
 
-/// <summary>Kite's place in a taskbar.</summary>
+/// <summary>Kitte's place in a taskbar.</summary>
 /// <param name="Middle">The middle of the resting capsule, in physical pixels.</param>
 /// <param name="Height">Of the capsule, in units of 1/96 inch.</param>
 /// <param name="Widest">How wide it may grow, in units.</param>
@@ -42,7 +42,7 @@ public sealed record TaskbarLayout(CGRect Display, CGRect Bar, double Scale, boo
 public sealed record TaskbarSlot(CGRect Display, double Scale, CGPoint Middle, double Height, double Widest, int Grows);
 
 /// <summary>Finds the free place in a taskbar that is nearest to its clock. Windows gives
-/// programs no place there: Kite stands over an empty part of it, and never
+/// programs no place there: Kitte stands over an empty part of it, and never
 /// over a button. Where there is no such part it floats above.</summary>
 public static class TaskbarSeat
 {

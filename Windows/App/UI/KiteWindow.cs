@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace Kite.App;
 
-/// <summary>Leaves a window out of every capture, Kite's own and others'.</summary>
+/// <summary>Leaves a window out of every capture, Kitte's own and others'.</summary>
 public static partial class CaptureShield
 {
     private const uint ExcludeFromCapture = 0x11;
@@ -21,7 +21,7 @@ public static partial class CaptureShield
     public static bool Hide(nint handle)
     {
 #if KITE_TEST_HOOKS
-        // A check takes pictures of Kite itself.
+        // A check takes pictures of Kitte itself.
         if (Environment.GetEnvironmentVariable("KITE_IN_PICTURES") == "1") return true;
 #endif
         return SetWindowDisplayAffinity(handle, ExcludeFromCapture);
@@ -32,7 +32,7 @@ public static partial class CaptureShield
     private static partial bool SetWindowDisplayAffinity(nint window, uint affinity);
 }
 
-/// <summary>A floating window of Kite's: no border, always on top, not in the
+/// <summary>A floating window of Kitte's: no border, always on top, not in the
 /// taskbar, never takes the front from the user's app, not in captures.</summary>
 public partial class KiteWindow : Window
 {
@@ -91,6 +91,17 @@ public partial class KiteWindow : Window
         // On the way to a display of another scale WPF gives it another size: once more, now that it is there.
         if (GetWindowRect(Handle, out var r) && (r.Left != x || r.Top != y || r.Right - r.Left != w || r.Bottom - r.Top != h))
             SetWindowPos(Handle, Topmosts, x, y, w, h, NoActivate | NoOwnerZOrder);
+    }
+
+    private readonly FewTries tries = new();
+
+    /// <summary>It came to a display of another scale: puts it in its place again, in a moment.
+    /// Just at the edge between two displays its new size may take it back to the first
+    /// one, and so on for ever: after a few tries it stays.</summary>
+    protected void AfterScale(Action place)
+    {
+        if (!tries.Begin(Environment.TickCount64 / 1000.0)) return;
+        MainActor.Post(() => { try { place(); } finally { tries.Done(); } });
     }
 
     /// <summary>Moves it without changing its size.</summary>

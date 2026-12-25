@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Kite for Windows on a Mac (or Linux): the core's tests, and then the
+# Builds Kitte for Windows on a Mac (or Linux): the core's tests, and then the
 # program itself for Windows x64 and arm64, in out/Kite. It installs nothing.
 # The installer is made on a Windows PC only: tools\build.ps1.
 #

@@ -1,9 +1,9 @@
 namespace Kite.Core;
 
-/// <summary>Always-on listening: is this speech meant for Kite?
+/// <summary>Always-on listening: is this speech meant for Kitte?
 ///
 /// The microphone stays open, but speech only becomes a request when:
-/// - it starts with the wake word ("קייט" / "Kite"), or
+/// - it starts with the wake word ("קייט" / "Kitte"), or
 /// - the user is already talking with it (engaged: a task is running, it
 ///   asked something, or it answered a few seconds ago), or
 /// - it clearly reads as an instruction to the computer (an imperative like
@@ -23,11 +23,11 @@ public sealed record AddressContext
     public ValueList<string> AppNames { get; init; }
     /// <summary>The pending answer is an approval: only a clear yes or no settles it.</summary>
     public bool AwaitingYesNo { get; init; }
-    /// <summary>Kite finished (or answered) a task a moment ago: "תמשיך" goes on with it.</summary>
+    /// <summary>Kitte finished (or answered) a task a moment ago: "תמשיך" goes on with it.</summary>
     public bool AfterTask { get; init; }
-    /// <summary>Kite is in the middle of a task: "wait" is for it, like "stop".</summary>
+    /// <summary>Kitte is in the middle of a task: "wait" is for it, like "stop".</summary>
     public bool Working { get; init; }
-    /// <summary>The user just turned listening on by hand: what they say next is for Kite.</summary>
+    /// <summary>The user just turned listening on by hand: what they say next is for Kitte.</summary>
     public bool JustCalled { get; init; }
 
     public AddressContext(bool engaged = false, bool inCall = false, bool awaitingAnswer = false, IReadOnlyList<string>? appNames = null, bool awaitingYesNo = false, bool afterTask = false, bool working = false, bool justCalled = false)
@@ -64,6 +64,8 @@ public static class Addressee
         // How the Hebrew recognizer writes the name: "קייט" comes out as "כעת".
         "היי כעת", "הי כעת", "כעת", "היי קיץ", "קיץ",
         "hey kite", "hi kite", "hey kate", "kite", "kate",
+        // As it is written.
+        "hey kitte", "hi kitte", "kitte", "hey kitty", "hi kitty",
     ];
 
     /// <summary>How the programs of `IsChatApp` begin.</summary>
@@ -137,14 +139,14 @@ public static class Addressee
         return Contains(n, TellOpeners) && !Contains(n, TellOfAPerson);
     }
 
-    /// <summary>How a short correction to Kite starts ("לא, ההוא", "דווקא השני").</summary>
+    /// <summary>How a short correction to Kitte starts ("לא, ההוא", "דווקא השני").</summary>
     internal static readonly string[] CorrectionOpeners =
     [
         "לא", "רגע", "דווקא", "בעצם", "עכשיו", "ועכשיו", "ואז", "אחר כך", "ההוא", "ההיא", "השני", "השנייה", "הבא", "הקודם", "עוד", "פחות", "יותר", "שוב", "גם",
         "no", "wait", "actually", "the other", "next", "again", "more", "less",
     ];
 
-    /// <summary>Infinitives of things Kite does ("לבדוק", "לחפש").</summary>
+    /// <summary>Infinitives of things Kitte does ("לבדוק", "לחפש").</summary>
     internal static readonly HashSet<string> Infinitives =
     [
         "לבדוק", "לחפש", "לפתוח", "לסגור", "לכתוב", "לשלוח", "לעשות", "למצוא", "לקרוא", "להראות", "להציג", "לסכם",
@@ -263,7 +265,7 @@ public static class Addressee
 
     private static readonly HashSet<string> ForMe = ["לי", "לנו"];
     private static readonly HashSet<string> ForMeOrIt = ["לי", "לנו", "את"];
-    private static readonly HashSet<string> Callers = ["שומע", "תשמע", "תקשיב", "קייט", "kite"];
+    private static readonly HashSet<string> Callers = ["שומע", "תשמע", "תקשיב", "קייט", "kite", "kitte"];
     private static readonly HashSet<string> Directions = ["למטה", "למעלה", "ימינה", "שמאלה"];
 
     private static bool IsScreenWord(string w) => ScreenWords.Contains(w) || w.Length > 3 && "הבלמכ".Has(w[..1]) && ScreenWords.Contains(w[1..]);
@@ -390,7 +392,7 @@ public static class Addressee
         // (A sound or a filler waits for the words after it.)
         if (c.JustCalled && !c.InCall && !OnlyFillers(n) && !Contains(n, OtherPersonCues))
             return IsEnd(n) ? AddressVerdict.EndConversation.It : mine;
-        // "תמשיך", "עוד", "הלאה" right after Kite answered: for Kite.
+        // "תמשיך", "עוד", "הלאה" right after Kitte answered: for Kitte.
         if ((c.Engaged || c.AfterTask) && IsGoOn(text)) return mine;
         var s = Score(text, c.AppNames);
         if (c.Engaged)
@@ -407,7 +409,7 @@ public static class Addressee
             // request (it would change the running task).
             var correction = CorrectionOpeners.Any(o => n == o || n.Starts(o + " "));
             // An answer is short or about the work; a long sentence with nothing of
-            // a request, while Kite waits, may be for someone else (the brain reads it).
+            // a request, while Kitte waits, may be for someone else (the brain reads it).
             if (c.AwaitingAnswer && (words <= 5 || s >= 1) || words <= 3 && (s >= 1 || correction) || s >= 2) return mine;
             return Ignore($"in a conversation, but not a request (score {s})");
         }

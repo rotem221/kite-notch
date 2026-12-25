@@ -28,7 +28,7 @@ public sealed class Tour
         var screen = Screens.At(new CGPoint(at.X, at.Y));
         double w = Math.Min(TourView.Size.Width * screen.Scale, screen.Work.Width), h = Math.Min(TourView.Size.Height * screen.Scale, screen.Work.Height);
         var view = new TourView(state, Close);
-        window = new KiteWindow { Title = Say("מדריך Kite", "Kite’s guide"), Content = new Viewbox { Child = view, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly } };
+        window = new KiteWindow { Title = Say("מדריך Kitte", "Kitte’s guide"), Content = new Viewbox { Child = view, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly } };
         // It can be held anywhere that is not a button.
         var mine = window;
         window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) mine.DragMove(); };
@@ -41,7 +41,7 @@ public sealed class Tour
         state.Announce(view);
     }
 
-    /// <summary>Esc in a window of Kite's own, of which <see cref="UserInput"/> says nothing.</summary>
+    /// <summary>Esc in a window of Kitte's own, of which <see cref="UserInput"/> says nothing.</summary>
     private void Own(object sender, PreProcessInputEventArgs e)
     {
         if (e.StagingItem.Input is not KeyEventArgs { Key: Key.Escape } key || key.RoutedEvent != Keyboard.PreviewKeyDownEvent) return;
@@ -171,7 +171,7 @@ public sealed class TourView : Decorator
 
     // MARK: Coming and going
 
-    /// <summary>It rises from the taskbar, where Kite's capsule is, and goes back there.</summary>
+    /// <summary>It rises from the taskbar, where Kitte's capsule is, and goes back there.</summary>
     private void Arrive()
     {
         var (size, place) = (new ScaleTransform(1, 1), new TranslateTransform());

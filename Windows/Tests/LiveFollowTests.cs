@@ -51,7 +51,7 @@ public sealed class LiveFollowTests
             "קייט תוסיף גם פרסום",
             "קייט זהו סיימנו",
         ]),
-        // Side talk that is no material: a phone call, words to another AI, about Kite itself.
+        // Side talk that is no material: a phone call, words to another AI, about Kitte itself.
         ["aside"] = ("קייט, תצייר על הלוח את מה שאני מסביר לצופים תוך כדי שאני מדבר",
         [
             "אז בואו נדבר על איך עובד דואר",

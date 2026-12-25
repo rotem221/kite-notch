@@ -252,7 +252,7 @@ public sealed partial class AgentLoop
             {
                 waitingApproval = (step, context.FrontmostAppId, DateTime.UtcNow);
                 Finished(call, false, Say("חסום", "Blocked"));
-                throw new ActionRefused($"Approved, but not sent: {after.FrontmostAppName ?? "a protected app"} is in front now, and Kite never acts in it. If it asks the user for something, tell them and wait.");
+                throw new ActionRefused($"Approved, but not sent: {after.FrontmostAppName ?? "a protected app"} is in front now, and Kitte never acts in it. If it asks the user for something, tell them and wait.");
             }
             if (after.TargetLabel != labelSeen && (after.TargetLabel ?? pressing) != labelAsked
                 && (after.TargetLabel is { } a && Policy.LabelReason(a, context) is not null || labelAsked is { } b && Policy.LabelReason(b, context) is not null))

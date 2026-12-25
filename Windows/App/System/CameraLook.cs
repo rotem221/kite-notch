@@ -160,7 +160,7 @@ public sealed class CameraWindow : KiteWindow
         FlowDirection = FlowDirection.LeftToRight;
         Width = Wide;
         Height = High;
-        // Above the place of the capsule, which goes on showing what Kite does.
+        // Above the place of the capsule, which goes on showing what Kitte does.
         var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - Wide) / 2;
         Top = area.Bottom - High - 90;
@@ -175,7 +175,9 @@ public sealed class CameraWindow : KiteWindow
     }
 
     /// <summary>With every redrawing of the screen, when the camera has something new.</summary>
-    private void Draw(object? sender, EventArgs e)
+    private void Draw(object? sender, EventArgs e) => Frames.Run(Picture, () => CompositionTarget.Rendering -= Draw);
+
+    private void Picture()
     {
         if (grabber.Take() is not { } frame || ReferenceEquals(frame, shown)) return;
         shown = frame;

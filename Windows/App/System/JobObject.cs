@@ -3,18 +3,18 @@ using System.Runtime.InteropServices;
 
 namespace Kite.App;
 
-/// <summary>The programs Kite starts end with Kite, also when Kite crashes or is ended in
+/// <summary>The programs Kitte starts end with Kitte, also when Kitte crashes or is ended in
 /// Task Manager: Windows closes the group they are in with its last owner. (On
 /// macOS they notice by themselves that nobody writes to them any more.)</summary>
 public static partial class JobObject
 {
     private static readonly nint job = Make();
 
-    /// <summary>Puts a program, and all that it starts, into the group. Kite itself is not
-    /// in it, so the installer of an update lives on when Kite closes.</summary>
+    /// <summary>Puts a program, and all that it starts, into the group. Kitte itself is not
+    /// in it, so the installer of an update lives on when Kitte closes.</summary>
     public static void Keep(Process child)
     {
-        try { if (job == 0 || !AssignProcessToJobObject(job, child.Handle)) VoiceLog.Write("a helper program was not tied to Kite"); }
+        try { if (job == 0 || !AssignProcessToJobObject(job, child.Handle)) VoiceLog.Write("a helper program was not tied to Kitte"); }
         // It has already ended.
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }

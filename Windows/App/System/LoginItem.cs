@@ -3,7 +3,7 @@ using Microsoft.Win32;
 
 namespace Kite.App;
 
-/// <summary>Opening Kite when the PC starts. Windows keeps the choice (Settings ›
+/// <summary>Opening Kitte when the PC starts. Windows keeps the choice (Settings ›
 /// Apps › Startup), so it is always read from there, never saved here.</summary>
 public sealed class LoginItem : Observable
 {
@@ -22,7 +22,7 @@ public sealed class LoginItem : Observable
     public bool Failed { get => failed; private set => Set(ref failed, value); }
 
     public bool IsOn => Status is Standing.Enabled or Standing.RequiresApproval;
-    /// <summary>Turned off for Kite in Windows' own list: only there can it be allowed.</summary>
+    /// <summary>Turned off for Kitte in Windows' own list: only there can it be allowed.</summary>
     public bool NeedsApproval => Status == Standing.RequiresApproval;
 
     public void Refresh() => Status = Read();

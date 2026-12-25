@@ -35,7 +35,7 @@ public sealed class HotKeyCenter
         foreach (var id in handlers.Keys.ToList()) Unregister(id);
     }
 
-    /// <summary>One of Kite's own: pressing it is not work in another app.</summary>
+    /// <summary>One of Kitte's own: pressing it is not work in another app.</summary>
     internal bool Uses(int key, Modifiers modifiers) => handlers.Values.Any(h => h.Shortcut.Key == key && h.Shortcut.Modifiers.Flags() == modifiers.Flags());
 
     /// <summary>Shortcuts that other programs use now, and those that write a sign on one of
@@ -128,7 +128,7 @@ public static class ShortcutKeys
     /// <summary>What is held now, for choosing a shortcut in Settings.</summary>
     public static KeyShortcutModifiers From(ModifierKeys keys) => Pairs.Where(p => keys.HasFlag(p.Wpf)).Aggregate(KeyShortcutModifiers.None, (all, p) => all | p.Own);
 
-    /// <summary>The shortcut a key press in a window of Kite's stands for.</summary>
+    /// <summary>The shortcut a key press in a window of Kitte's stands for.</summary>
     public static KeyShortcut From(KeyEventArgs e)
     {
         // With Alt held WPF puts the key elsewhere.

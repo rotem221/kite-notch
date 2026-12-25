@@ -240,7 +240,7 @@ public sealed partial class AgentLoopTests
         Same(TextOf(session.Inputs[1].ToolResults[1]), AgentLoop.TakeoverText);
     }
 
-    /// <summary>Working together: the user's own clicks hold Kite's next action, then it
+    /// <summary>Working together: the user's own clicks hold Kitte's next action, then it
     /// carries on by itself with a fresh look, and is told the user did something.</summary>
     [Test] public async Task UserWorkingHoldsThenContinuesWithAFreshLook()
     {
@@ -369,7 +369,7 @@ public sealed partial class AgentLoopTests
     }
 }
 
-/// <summary>Another program brought Outlook forward between Kite's look
+/// <summary>Another program brought Outlook forward between Kitte's look
 /// and its click, and the typing landed in Outlook.</summary>
 public sealed partial class AgentLoopTests
 {

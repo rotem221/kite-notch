@@ -1,6 +1,6 @@
 namespace Kite.Core;
 
-/// <summary>"Tell me when the download is done": Kite looks at one place on the screen
+/// <summary>"Tell me when the download is done": Kitte looks at one place on the screen
 /// after the task ended, and says so when it happens. It costs next to nothing
 /// while nothing moves: pictures are compared on this PC, and the brain is
 /// asked only about a picture it has not seen yet, less and less often.</summary>

@@ -1,6 +1,6 @@
 namespace Kite.App;
 
-/// <summary>A live video view of one display (a few frames a second, Kite's own windows
+/// <summary>A live video view of one display (a few frames a second, Kitte's own windows
 /// left out). Windows only delivers a new frame when something on the screen
 /// changed, so the stream doubles as a change detector:
 /// - the newest frame is handed to the model at once instead of taking a

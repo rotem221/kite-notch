@@ -92,7 +92,7 @@ public sealed partial class AppModel
     }
 
     /// <summary>Said out loud on the screen, and the window to fix it opens: without
-    /// this Kite only looks deaf. (On Windows only hearing can be missing.)</summary>
+    /// this Kitte only looks deaf. (On Windows only hearing can be missing.)</summary>
     public void TellMissing(IReadOnlyList<PermissionKind> kinds)
     {
         // The window where it is given is open already.
@@ -210,8 +210,8 @@ public sealed partial class AppModel
         });
     }
 
-    /// <summary>The user pressed the microphone (or the hotkey) to talk to Kite: until
-    /// they have said something, or half a minute has passed, it is for Kite,
+    /// <summary>The user pressed the microphone (or the hotkey) to talk to Kitte: until
+    /// they have said something, or half a minute has passed, it is for Kitte,
     /// whatever was said in the room before.</summary>
     private DateTime? calledAt;
     private bool JustCalled => calledAt is { } at && Since(at) < 30;
@@ -268,7 +268,7 @@ public sealed partial class AppModel
         if (!LooksAgain()) Greet();
     }
 
-    /// <summary>Said in Kite's message only when the user turns the microphone on.</summary>
+    /// <summary>Said in Kitte's message only when the user turns the microphone on.</summary>
     public static string Greeting => Say("מה עושים היום?", "What can I do for you?");
 
     /// <summary>Told not to look, then turned off and on by the user: a fresh start, and nobody has
@@ -287,11 +287,11 @@ public sealed partial class AppModel
     }
 
     /// <summary>The kite in the capsule, or the icon's menu: play starts listening (and
-    /// stays listening, acting on what is said to Kite); stop closes the microphone.</summary>
+    /// stays listening, acting on what is said to Kitte); stop closes the microphone.</summary>
     public bool IsListeningSession => AmbientListening || Voice.IsListening || ConversationActive;
 
     /// <summary>The microphone was just turned on or off: the capsule says so for a
-    /// moment. (Only on Windows, where nothing of Kite's is on the screen at rest
+    /// moment. (Only on Windows, where nothing of Kitte's is on the screen at rest
     /// and the icon by the clock may be hidden behind the arrow.)</summary>
     public bool MicrophoneJustChanged { get => microphoneJustChanged; private set => Put(ref microphoneJustChanged, value); }
     private bool microphoneJustChanged;

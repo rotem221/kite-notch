@@ -45,7 +45,7 @@ public static class GuideTalk
     [
         "את", "לי", "לנו", "אני", "אתה", "בבקשה", "קצת", "קצרה", "קצר", "עכשיו", "שלך", "שלי", "עליך", "בך", "איתך", "על", "של", "עם", "איך", "להשתמש", "כאן", "פה", "בכלל", "הכל", "הכול", "לעשות", "אפשר", "דוגמאות", "דוגמה",
         "תגיד", "תגידי", "תראה", "תסביר", "ומה", "וגם", "כמה", "קייט", "בקייט", "הדרכה", "ההדרכה", "עוד", "לבקש", "ממך",
-        "please", "me", "with", "some", "a", "an", "the", "of", "for", "to", "how", "you", "kite", "about", "and", "your", "now", "short", "quick", "tell", "show", "here", "all", "on", "what", "can", "do", "things", "i", "use", "examples", "examples",
+        "please", "me", "with", "some", "a", "an", "the", "of", "for", "to", "how", "you", "kite", "kitte", "about", "and", "your", "now", "short", "quick", "tell", "show", "here", "all", "on", "what", "can", "do", "things", "i", "use", "examples", "examples",
     ];
 
     private static string[] Said(string text) => SpeechIntent.LettersOnly(SpeechIntent.Normalized(Addressee.AfterWakeWord(text) ?? text)).Words();

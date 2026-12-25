@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>1.0.0</Version>
-    <Product>Kite</Product>
+    <Product>Kitte</Product>
     <!-- Text is always compared letter by letter, never by the rules of the
          PC's own language: a comparison that forgets to say so is an error. -->
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
@@ -15,7 +15,7 @@
     <!-- Build output stays out of the source folder's sub-folders. -->
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Where versions are published ("owner/name" on GitHub) and the site of
-         Kite. Empty: no updates are looked for and no links are shown. -->
+         Kitte. Empty: no updates are looked for and no links are shown. -->
     <KiteRepository Condition="'$(KiteRepository)' == ''"></KiteRepository>
     <KiteSite Condition="'$(KiteSite)' == ''"></KiteSite>
     <!-- Only for checks (tools/look.ps1): launch arguments that start a task, and

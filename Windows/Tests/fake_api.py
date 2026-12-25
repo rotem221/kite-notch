@@ -1,5 +1,5 @@
 """Answers like the Anthropic and OpenAI APIs, on this PC only, so the whole way
-from Kite through the real Claude Code and Codex can be checked without a key.
+from Kitte through the real Claude Code and Codex can be checked without a key.
 In one PowerShell window:
 
     py Windows/Tests/fake_api.py
@@ -9,7 +9,7 @@ and in another:
     $env:KITE_DATA = "$env:TEMP/kite-fake"; $env:KITE_FAKE_API = "http://127.0.0.1:8798"
     dotnet run --project Windows/Tests -- FakeAPI
 
-With a file (a JSON list of texts) it plays Kite's brain in a whole task: the
+With a file (a JSON list of texts) it plays Kitte's brain in a whole task: the
 first text is its first reply, and so on (tools/look.ps1 does this).
 """
 import json

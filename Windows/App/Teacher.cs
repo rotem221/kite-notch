@@ -1,9 +1,9 @@
 namespace Kite.App;
 
 /// <summary>"תראה איך אני עושה את זה": notes what the user does (which app, which
-/// button, which keys) until they say they are done. Kite itself writes none of
+/// button, which keys) until they say they are done. Kitte itself writes none of
 /// it down; the lesson goes to the brain like any request. Nothing from
-/// password fields or from apps Kite never looks at. Nothing here runs
+/// password fields or from apps Kitte never looks at. Nothing here runs
 /// when the user is not showing something. Main thread.</summary>
 public sealed class Teacher(string topic)
 {

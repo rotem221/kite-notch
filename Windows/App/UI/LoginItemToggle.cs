@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace Kite.App;
 
-/// <summary>One switch: open Kite when the PC starts. Off until the person turns it on.</summary>
+/// <summary>One switch: open Kitte when the PC starts. Off until the person turns it on.</summary>
 public sealed class LoginItemToggle : Decorator
 {
     private readonly LoginItem item = LoginItem.Shared;

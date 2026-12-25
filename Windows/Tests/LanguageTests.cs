@@ -3,15 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace Kite.Tests;
 
-/// <summary>Kite in Hebrew and in English.</summary>
+/// <summary>Kitte in Hebrew and in English.</summary>
 public sealed class LanguageTests
 {
     private static string Windows([CallerFilePath] string me = "") => Path.GetDirectoryName(Path.GetDirectoryName(me))!;
 
-    /// <summary>Files whose Hebrew is what people say to Kite, or names it listens for.</summary>
+    /// <summary>Files whose Hebrew is what people say to Kitte, or names it listens for.</summary>
     private static readonly HashSet<string> Heard = new(StringComparer.Ordinal)
         { "Addressee", "Memory", "RequestTier", "RoomTalk", "SpeechIntent", "GuideTalk", "FollowTalk", "Teaching", "Utterance", "Voice", "Language", "Prompts", "KiteTools", "VoiceCommands" };
-    /// <summary>Lines of words Kite recognises, in files that also show texts.</summary>
+    /// <summary>Lines of words Kitte recognises, in files that also show texts.</summary>
     private static readonly string[] Recognised =
     [
         "Done = [", "Refused = [", "(כיבוי|", "Starts = [", "Says(", "Starts(", "\"he-IL\"", "\"מחק\", \"מחיקה\", \"רוקן\"",
@@ -84,7 +84,7 @@ public sealed class LanguageTests
     /// <summary>English requests are understood like Hebrew ones.</summary>
     [Test] public void CalledByName()
     {
-        foreach (var text in new[] { "Kite, open Safari", "Kite, write an email to Dana", "Kate, turn up the volume" })
+        foreach (var text in new[] { "Kitte, open Safari", "Kitte, write an email to Dana", "Kate, turn up the volume" })
         {
             if (Addressee.Decide(text, new AddressContext()) is not AddressVerdict.Addressed heard) { Fail("not heard: " + text); continue; }
             Expect(!heard.Value.Lower().Starts("k"), text);

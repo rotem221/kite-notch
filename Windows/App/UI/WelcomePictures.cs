@@ -7,8 +7,8 @@ using System.Windows.Media.Animation;
 
 namespace Kite.App;
 
-/// <summary>The pictures of the first-run screens: Kite's own interface, moving
-/// (<see cref="KiteScene"/>), and Kite beside the brains to choose from.</summary>
+/// <summary>The pictures of the first-run screens: Kitte's own interface, moving
+/// (<see cref="KiteScene"/>), and Kitte beside the brains to choose from.</summary>
 public sealed class WelcomePicture : Decorator
 {
     public enum Kind { Talk, Work, Approve, Brain }
@@ -42,7 +42,7 @@ public sealed class WelcomePicture : Decorator
         return box;
     }
 
-    // MARK: Kite and its brain
+    // MARK: Kitte and its brain
 
     private static FrameworkElement Link(ProviderKind chosen, Action<ProviderKind> choose)
     {

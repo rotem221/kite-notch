@@ -13,7 +13,7 @@ public static partial class MicUsage
 {
     private const string Store = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
 
-    /// <summary>The apps' <c>AppId</c>s ("ms-teams.exe"), without Kite and the parts of Windows.</summary>
+    /// <summary>The apps' <c>AppId</c>s ("ms-teams.exe"), without Kitte and the parts of Windows.</summary>
     public static IReadOnlyList<string> OtherAppsUsingInput()
     {
         var names = new List<string>();
@@ -36,7 +36,8 @@ public static partial class MicUsage
                 if (Holds(app)) Add(Running(name.Replace('#', '\\')));
             }
         }
-        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
+        // (Also a program that ends while it is looked at.)
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
         return names;
     }
 

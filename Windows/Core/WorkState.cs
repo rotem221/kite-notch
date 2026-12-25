@@ -1,10 +1,10 @@
 namespace Kite.Core;
 
-/// <summary>What Kite is doing right now, in a word: the only thing its capsule says
+/// <summary>What Kitte is doing right now, in a word: the only thing its capsule says
 /// while it works. Never what it thinks: the work itself shows that.</summary>
 public abstract record WorkState
 {
-    /// <summary>The user shows Kite how they do something.</summary>
+    /// <summary>The user shows Kitte how they do something.</summary>
     public sealed record Learning : WorkState { public static readonly Learning It = new(); }
     /// <summary>Works along with what the user says to others.</summary>
     public sealed record Following : WorkState { public static readonly Following It = new(); }
@@ -13,7 +13,7 @@ public abstract record WorkState
     public sealed record Stopping : WorkState { public static readonly Stopping It = new(); }
     public sealed record Listening : WorkState { public static readonly Listening It = new(); }
     public sealed record Correcting : WorkState { public static readonly Correcting It = new(); }
-    /// <summary>The brain is out of reach, and Kite keeps trying.</summary>
+    /// <summary>The brain is out of reach, and Kitte keeps trying.</summary>
     public sealed record Trouble(BrainTrouble Value) : WorkState;
     public sealed record Working(int Step, int Of) : WorkState;
 
@@ -34,7 +34,7 @@ public abstract record WorkState
     }
 
     /// <summary>Whether "listening" shows while words come in. From the first word when
-    /// it feels said to Kite: just turned to, called by name, working for the
+    /// it feels said to Kitte: just turned to, called by name, working for the
     /// user, or quiet around. Not (or no longer) once it feels said to someone
     /// else. <paramref name="score"/> is how much the words read like a request.</summary>
     public static bool ShowsListening(bool toKite, bool running, bool withOthers, bool inCall, int score, int words)
@@ -50,7 +50,7 @@ public abstract record WorkState
     public string Text => this switch
     {
         Learning => Say("מסתכל ולומד · בסוף: ״סיימתי״", "Watching and learning · at the end: “done”"),
-        Following => Say("מקשיב ומבצע · בסוף: ״קייט, סיימתי״", "Listening and working · at the end: “Kite, I'm done”"),
+        Following => Say("מקשיב ומבצע · בסוף: ״קייט, סיימתי״", "Listening and working · at the end: “Kitte, I'm done”"),
         Paused => Say("מושהה · ▶︎ להמשך", "Paused · ▶︎ to continue"),
         Yielding => Say("נותן לך רגע…", "Giving you a moment…"),
         Stopping => Say("עוצר", "Stopping"),

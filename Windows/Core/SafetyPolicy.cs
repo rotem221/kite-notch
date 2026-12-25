@@ -50,7 +50,7 @@ public sealed record RiskContext
     public string? TargetLabel { get; set; }
     /// <summary>The text goes in with one Ctrl+V: its line breaks are not Enter.</summary>
     public bool Pasting { get; set; }
-    /// <summary>The user already let Kite work in this sensitive app, for this task.</summary>
+    /// <summary>The user already let Kitte work in this sensitive app, for this task.</summary>
     public bool Admitted { get; set; }
     /// <summary>The user just approved this very thing when the model asked.</summary>
     public bool Agreed { get; set; }
@@ -79,7 +79,7 @@ public sealed record RiskContext
 public sealed partial record SafetyPolicy
 {
     public ConfirmationMode Mode { get; set; }
-    /// <summary>Apps Kite asks about before it starts to work in them, once in a task
+    /// <summary>Apps Kitte asks about before it starts to work in them, once in a task
     /// (in <c>RiskyOnly</c> mode). After that only what matters asks: sending,
     /// deleting, paying, permissions, running a command.</summary>
     public ValueList<string> SensitiveApps { get; set; }
@@ -143,7 +143,7 @@ public sealed partial record SafetyPolicy
         CredentialManager,
     };
 
-    /// <summary>Windows Credential Manager, where saved passwords and Kite's own API key
+    /// <summary>Windows Credential Manager, where saved passwords and Kitte's own API key
     /// are (what Keychain Access is on a Mac). It is a page inside File Explorer's
     /// program, so it has a name of its own here, given by the window's title.</summary>
     public const string CredentialManager = "credentialmanager";
@@ -209,7 +209,7 @@ public sealed partial record SafetyPolicy
         if (IsBlocked(context))
         {
             r.Blocked = true;
-            r.Raise(RiskLevel.Dangerous, Say($"{appName} חסומה לפעולות של העוזר", $"{appName} is blocked for Kite"));
+            r.Raise(RiskLevel.Dangerous, Say($"{appName} חסומה לפעולות של העוזר", $"{appName} is blocked for Kitte"));
             return r;
         }
         if (IsSensitive(context) && !IsHarmlessInFinder(action, context))
@@ -294,7 +294,7 @@ public sealed partial record SafetyPolicy
     internal static readonly IReadOnlySet<string> PlainReturn = new HashSet<string>(StringComparer.Ordinal)
         { "outlook.exe", "olk.exe", "hxoutlook.exe", "systemsettings.exe", "powershell_ise.exe", "explorer.exe", "desktop", "taskbar" };
 
-    /// <summary>What still asks in a sensitive app the user let Kite work in.</summary>
+    /// <summary>What still asks in a sensitive app the user let Kitte work in.</summary>
     internal static string? GuardedStep(ComputerAction action, RiskContext context)
     {
         if (Place(context) is not { } id) return null;

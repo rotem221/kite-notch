@@ -48,7 +48,7 @@ public sealed class ReadyReviewTests
         public Task<TextSelection?> Selection() => Task.FromResult(Now);
     }
 
-    /// <summary>Kite worked in Edge; now the user selects something in Word.</summary>
+    /// <summary>Kitte worked in Edge; now the user selects something in Word.</summary>
     [Test] public async Task SelectedTextIsReplacedWhereTheUserIs()
     {
         var d = new ApprovalDelegate { Opens = new RiskContext("msedge.exe", "Edge") };
@@ -65,7 +65,7 @@ public sealed class ReadyReviewTests
         Expect(loop.EndedWithStep);
     }
 
-    /// <summary>Selected while Kite works, with words about it.</summary>
+    /// <summary>Selected while Kitte works, with words about it.</summary>
     [Test] public async Task ASelectionMadeMeanwhileComesWithTheWords()
     {
         var input = new FakeInput();

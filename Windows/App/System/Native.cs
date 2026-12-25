@@ -115,7 +115,7 @@ internal static unsafe class Native
         return new string(text, 0, Math.Max(0, GetClassNameW(window, text, 257)));
     }
 
-    /// <summary>Its title, without a message to it (a program that hangs does not hold Kite up).</summary>
+    /// <summary>Its title, without a message to it (a program that hangs does not hold Kitte up).</summary>
     public static string TitleOf(nint window)
     {
         var text = stackalloc char[512];
@@ -260,7 +260,7 @@ internal static unsafe class Native
         finally { CloseHandle(process); }
     }
 
-    /// <summary>Kite's own level: 0x2000 for an ordinary program, 0x3000 as administrator.</summary>
+    /// <summary>Kitte's own level: 0x2000 for an ordinary program, 0x3000 as administrator.</summary>
     private static readonly uint OwnLevel = LevelOf(GetCurrentProcess(), out _) ?? 0x2000;
 
     private static uint? LevelOf(nint process, out bool denied)
@@ -279,8 +279,8 @@ internal static unsafe class Native
         finally { CloseHandle(token); }
     }
 
-    /// <summary>The program runs above Kite (as administrator, or part of
-    /// Windows' own protection): Windows then drops what Kite sends to it and
+    /// <summary>The program runs above Kitte (as administrator, or part of
+    /// Windows' own protection): Windows then drops what Kitte sends to it and
     /// tells nobody, so it is asked first.</summary>
     public static bool IsAboveKite(int pid)
     {
@@ -297,9 +297,9 @@ internal static unsafe class Native
     }
 }
 
-/// <summary>One window of Kite's that is never shown: it receives the
+/// <summary>One window of Kitte's that is never shown: it receives the
 /// shortcuts, the clicks on the icon by the clock and the news about a locked
-/// screen, and owns what Kite puts on the clipboard. Main thread only.</summary>
+/// screen, and owns what Kitte puts on the clipboard. Main thread only.</summary>
 internal static class HiddenWindow
 {
     private static HwndSource? source;
@@ -310,7 +310,7 @@ internal static class HiddenWindow
     /// WPF: the caller keeps the delegate.)</summary>
     public static void Listen(HwndSourceHook hook) => Source.AddHook(hook);
 
-    private static HwndSource Source => source ??= new HwndSource(new HwndSourceParameters("Kite messages")
+    private static HwndSource Source => source ??= new HwndSource(new HwndSourceParameters("Kitte messages")
     {
         // An ordinary top-level window without WS_VISIBLE: a message-only one
         // gets no broadcasts ("TaskbarCreated").

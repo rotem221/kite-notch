@@ -92,7 +92,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
     // Claude Code keeps at most 100 pictures in a conversation. Past that it
     // takes out old ones, and each time the whole conversation (hundreds of
     // thousands of tokens) is read again: 10 to 12 seconds, about every 15
-    // rounds. So Kite goes on in a new one before that: the brain first
+    // rounds. So Kitte goes on in a new one before that: the brain first
     // writes down, inside an ordinary reply, what it still needs.
 
     /// <summary>From this many pictures the brain is asked for its notes.</summary>
@@ -106,7 +106,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
     public static Action<int>? OnRenew { get; set; }
 
     private const string NoteMark = "Your notes:";
-    internal const string NoteRequest = "[Kite]: This conversation is getting long. Soon you go on without its earlier pictures and results, with only the words said and your notes. Make the first call of your next block {\"tool\": \"" + KiteTools.Notes + "\", \"text\": \"...\"}: what is already done (each item), what is left, and every name, number, text and place you read earlier and still need, with what you learned about how this app behaves. Never passwords, codes or card numbers. Then carry on with the work in the same block, as usual. If nothing is left to do, just reply as usual.";
+    internal const string NoteRequest = "[Kitte]: This conversation is getting long. Soon you go on without its earlier pictures and results, with only the words said and your notes. Make the first call of your next block {\"tool\": \"" + KiteTools.Notes + "\", \"text\": \"...\"}: what is already done (each item), what is left, and every name, number, text and place you read earlier and still need, with what you learned about how this app behaves. Never passwords, codes or card numbers. Then carry on with the work in the same block, as usual. If nothing is left to do, just reply as usual.";
 
     private void RenewIfLong(TurnInput input)
     {
@@ -154,7 +154,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
         - Computer tools: {{ComputerAction.MemberNames.Joined(", ")}}.
           Parameters: coordinate [x, y] (also on left_mouse_down / left_mouse_up: press or release at that point); start_coordinate [x, y] (left_click_drag); region [x0, y0, x1, y1] (zoom); text (type: the text; key: a combo like "ctrl+c" or "Return"; clicks: modifiers to hold); scroll_direction up/down/left/right and scroll_amount (scroll); duration in seconds (wait, hold_key).
           Coordinates are pixels in the latest full screenshot.
-        - Kite tools:
+        - Kitte tools:
         {{custom}}
         - Words before the block {{(SystemPrompt.StepNotes ? "are shown to the user on the screen:" : "are only for answering what the user just said (nearly every reply has none, and starts with the block), shown in large type:")}} at most one short sentence in the user's language written in its own script (Hebrew in Hebrew letters, never transliterated into Latin letters, and never English for a Hebrew-speaking user, also in short status lines and after tool results), never coordinates, positions or notes to yourself. Each action is carried out as soon as you have written it, so write one block only, with the calls in their final order.
         - When the task is done, or you need nothing more, reply with no json block: that ends your turn.
@@ -389,7 +389,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
         if (Has("/login", "invalid api key", "invalid x-api-key", "authentication_error"))
             return BrainKey.Refused(ProviderKind.ClaudeCode);
         if (Has("unknown option"))
-            return new ProviderError.Plain(Say("צריך גרסה חדשה יותר של Claude Code. בחלון PowerShell: claude update", "Kite needs a newer Claude Code. In a PowerShell window: claude update"));
+            return new ProviderError.Plain(Say("צריך גרסה חדשה יותר של Claude Code. בחלון PowerShell: claude update", "Kitte needs a newer Claude Code. In a PowerShell window: claude update"));
         if (Has("credit balance")) return BrainKey.Empty(ProviderKind.ClaudeCode);
         if (Has("selected model", "model_not_found"))
             return new ProviderError.Plain(Say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מתקדם › מוח.", "This model is not available in your account. Choose another in Settings › Advanced › Brain."));
@@ -912,7 +912,7 @@ public sealed partial class ClaudeCodeProcess : IClaudeCodeRunner
     }
 
     /// <summary>Claude Code keeps every session (with its screenshots) under
-    /// projects/(working folder) in its folder (<see cref="Home"/>). Kite's own sessions only matter
+    /// projects/(working folder) in its folder (<see cref="Home"/>). Kitte's own sessions only matter
     /// while a task can still be resumed, so older ones are removed. Only
     /// files from <paramref name="since"/> on are touched (older ones wait for the user).</summary>
     public static int RemoveOldSessions(string workingDirectory, DateTime since, double olderThan = 24 * 3600, DateTime? now = null)
@@ -971,15 +971,15 @@ public sealed partial class ClaudeCodeProcess : IClaudeCodeRunner
         Waiting.Clear();
     }
 
-    /// <summary>Claude Code's folder for Kite's sessions: apart from the person's own.</summary>
+    /// <summary>Claude Code's folder for Kitte's sessions: apart from the person's own.</summary>
     internal static string Home => Path.Combine(JSONFileStore.ApplicationSupport().Directory, "claude-home");
 
-    /// <summary>What the brain's process gets from Kite's own environment: the key, and
-    /// nothing else of Claude's. Kite may have been started from a Claude Code
+    /// <summary>What the brain's process gets from Kitte's own environment: the key, and
+    /// nothing else of Claude's. Kitte may have been started from a Claude Code
     /// session, whose variables would make this one act as part of it (a
     /// second model call after every reply, 1.5-2 s) or on another account.
     /// (On Windows a variable set for the whole account reaches every program,
-    /// Kite too: a key of somebody else's among them would be billed.)</summary>
+    /// Kitte too: a key of somebody else's among them would be billed.)</summary>
     internal static Dictionary<string, string> ChildEnvironment(IReadOnlyDictionary<string, string>? from, string key, string? folder = null, bool? onWindows = null)
     {
         var windows = onWindows ?? OperatingSystem.IsWindows();
@@ -1044,6 +1044,8 @@ public sealed partial class ClaudeCodeProcess : IClaudeCodeRunner
         // that says nothing must not hold up the answers of all the others.
         OnThread(() =>
         {
+            try
+            {
             var pending = new LineBuffer();
             var unread = new Once();
             // It speaks, or is gone: it has read it.
@@ -1055,7 +1057,9 @@ public sealed partial class ClaudeCodeProcess : IClaudeCodeRunner
             });
             HasRead();
             if (pending.Flush() is { } rest) channel.Writer.TryWrite(rest);
-            channel.Writer.TryComplete();
+            }
+            // Whoever waits for its answer is told in any case.
+            finally { channel.Writer.TryComplete(); }
         });
         OnThread(() =>
         {
@@ -1093,7 +1097,7 @@ public sealed partial class ClaudeCodeProcess : IClaudeCodeRunner
         }
     }
 
-    private static void OnThread(Action work) => new Thread(() => work(), 512 * 1024) { IsBackground = true, Name = "Kite brain" }.Start();
+    private static void OnThread(Action work) => new Thread(() => { try { work(); } catch (Exception e) { MainActor.Report(e); } }, 512 * 1024) { IsBackground = true, Name = "Kitte brain" }.Start();
 
     private string StderrTail()
     {

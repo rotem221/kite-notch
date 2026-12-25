@@ -96,7 +96,7 @@ public static class Program
                 var live = needs is not null;
                 if (live && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(needs!.Variable))) { skipped++; if (each) Console.WriteLine("skip " + name); continue; }
                 Check.Problems.Clear();
-                // Every test starts as a fresh Kite does: in Hebrew.
+                // Every test starts as a fresh Kitte does: in Hebrew.
                 Languages.Current = AppLanguage.Hebrew;
                 try
                 {

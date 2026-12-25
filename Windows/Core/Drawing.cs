@@ -10,7 +10,7 @@ namespace Kite.Core;
 
 /// <summary>A drawing as a list of strokes and fills, in the order they are drawn.
 /// The model writes it as SVG; <see cref="FromSvg"/> also reads one that is still
-/// being written, up to its last whole element, so Kite can draw along.</summary>
+/// being written, up to its last whole element, so Kitte can draw along.</summary>
 public sealed record Drawing
 {
     public abstract record Step

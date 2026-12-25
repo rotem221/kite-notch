@@ -23,7 +23,7 @@ public sealed class FloatingPanel : KiteWindow
         ResizeMode = ResizeMode.CanResize;
         MinWidth = 320;
         MinHeight = 220;
-        Title = "Kite";
+        Title = "Kitte";
         new WindowInteropHelper(this).EnsureHandle();
         PlaceAt(Remembered() ?? place);
         LocationChanged += (_, _) => Remember();
@@ -60,7 +60,7 @@ public sealed class FloatingPanel : KiteWindow
             : left ? 10 : right ? 11 : top ? 12 : 15;
     }
 
-    // Where it was left, also after Kite was closed.
+    // Where it was left, also after Kitte was closed.
 
     private void Remember()
     {
@@ -156,7 +156,7 @@ public sealed class PanelController
 /// them make one unit of a window's content.</summary>
 public sealed record ScreenArea(nint Handle, CGRect Frame, CGRect Work, double Scale, bool IsMain);
 
-/// <summary>The displays, for placing Kite's windows.</summary>
+/// <summary>The displays, for placing Kitte's windows.</summary>
 public static partial class Screens
 {
     private static List<ScreenArea>? known;
@@ -224,13 +224,13 @@ public static partial class Screens
 
 // MARK: - The app in front
 
-/// <summary>Which window has the front, and the last one that was not Kite's: the
+/// <summary>Which window has the front, and the last one that was not Kitte's: the
 /// keyboard goes back there. Windows tells when it changes; nothing asks.</summary>
 public static partial class Foreground
 {
     /// <summary>Another window came to the front. On the main thread.</summary>
     public static event Action? Changed;
-    /// <summary>The last window in front that was not Kite's (0: none yet).</summary>
+    /// <summary>The last window in front that was not Kitte's (0: none yet).</summary>
     public static nint Other { get; private set; }
     public static nint Window => GetForegroundWindow();
 
@@ -242,14 +242,15 @@ public static partial class Foreground
         if (heard is not null) return;
         heard = (_, _, window, _, _, _, _) =>
         {
-            if (Counts(window)) Other = window;
-            Changed?.Invoke();
+            // Windows calls this from inside its own code, where an error would end Kitte.
+            try { if (Counts(window)) Other = window; } catch (Exception e) { MainActor.Report(e); }
+            MainActor.Post(() => Changed?.Invoke());
         };
         SetWinEventHook(ForegroundChanged, ForegroundChanged, 0, Marshal.GetFunctionPointerForDelegate(heard), 0, 0, 0);
         if (Window is var now && Counts(now)) Other = now;
     }
 
-    /// <summary>A click on Kite's icon goes through the taskbar: that is no place to go back to.</summary>
+    /// <summary>A click on Kitte's icon goes through the taskbar: that is no place to go back to.</summary>
     private static bool Counts(nint window) => window != 0 && !IsKite(window) && !FrontApp.IsTaskbar(Native.ClassOf(window));
 
     public static bool IsKite(nint window)
@@ -258,7 +259,7 @@ public static partial class Foreground
         return process == Environment.ProcessId;
     }
 
-    /// <summary>When one of Kite's windows has the keyboard: back to the window that had it before.</summary>
+    /// <summary>When one of Kitte's windows has the keyboard: back to the window that had it before.</summary>
     public static void GiveBack()
     {
         if (Window is var now && now != 0 && !IsKite(now)) return;
@@ -309,7 +310,9 @@ public sealed class WindowGlide(KiteWindow window)
         CompositionTarget.Rendering -= Step;
     }
 
-    private void Step(object? sender, EventArgs e)
+    private void Step(object? sender, EventArgs e) => Frames.Run(() => Picture(e), Stop);
+
+    private void Picture(EventArgs e)
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
         began ??= now;

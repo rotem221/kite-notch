@@ -71,9 +71,9 @@ public sealed partial class AppModel
         }
         // While a task runs, what the user says goes to the brain with the
         // context, and the brain decides what it means (wait, go on, stop, a
-        // correction). Kite only held its hands while the words came in.
+        // correction). Kitte only held its hands while the words came in.
         if (IsRunning && IsPaused && PendingConfirmation is null && PendingQuestion is null) TogglePause();
-        // A few words to Kite when nothing runs ("שומע?", "תודה"): the brain
+        // A few words to Kitte when nothing runs ("שומע?", "תודה"): the brain
         // answers them in context, briefly. (During a task they go to the task's brain.)
         if (!IsRunning && PendingConfirmation is null && PendingQuestion is null && SmallTalk.Kind(text) is not null)
         {

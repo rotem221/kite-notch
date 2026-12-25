@@ -73,7 +73,7 @@ public interface IAgentDelegate
     /// <summary>The pointer moved while the button is held (drawing, dragging): the
     /// cursor follows at once, with no preview pause.</summary>
     void StrokeMoved(CGPoint to) { }
-    /// <summary>True while the user is still saying something to Kite.</summary>
+    /// <summary>True while the user is still saying something to Kitte.</summary>
     bool UserIsSpeaking() => false;
     /// <summary>After typing: true when the field with the keyboard does not hold the
     /// text, false when it does, null when it cannot tell.</summary>
@@ -86,7 +86,7 @@ public interface IAgentDelegate
     /// <summary>The app a click at <paramref name="at"/> (global points) lands in: the taskbar or
     /// another window rather than the app in front.</summary>
     RiskContext RiskContext(CGPoint? at) => RiskContext();
-    /// <summary>The normal windows on the screen, front to back (not Kite's).</summary>
+    /// <summary>The normal windows on the screen, front to back (not Kitte's).</summary>
     IReadOnlyList<WindowOwner> WindowOwners() => [];
     /// <summary>Marks the user drew on screen, in global points.</summary>
     IReadOnlyList<Annotation> UserMarks();
@@ -97,7 +97,7 @@ public interface IAgentDelegate
         Outcome<string, DrawingFile.SaveError>.Failure(new DrawingFile.SaveError("Saving is not available."));
     /// <summary>Removes one card, or all with null.</summary>
     void ClearCards(string? id) { }
-    /// <summary>Kite's own blocks now on the screen (global points). They are drawn
+    /// <summary>Kitte's own blocks now on the screen (global points). They are drawn
     /// over the screen and left out of the screenshots.</summary>
     IReadOnlyList<ScreenCardInfo> ScreenCards() => [];
     /// <summary>Where the taskbar is (global points), when it takes room on a screen.</summary>
@@ -250,7 +250,7 @@ public sealed partial class AgentLoop
     /// (The whole step, not its short title: another command that begins the
     /// same way, or another "Delete", is another step.)</summary>
     private (string Step, string? App, DateTime At)? waitingApproval;
-    /// <summary>Sensitive apps the user let Kite work in, for this task: one yes for
+    /// <summary>Sensitive apps the user let Kitte work in, for this task: one yes for
     /// each. Sending, deleting, permissions and commands still ask.</summary>
     private readonly HashSet<string> admitted = new(StringComparer.Ordinal);
     /// <summary>"Allow", "Approve"… was among the controls the brain last saw.</summary>
@@ -379,13 +379,13 @@ public sealed partial class AgentLoop
         return NoteStarts.Any(lower.Starts);
     }
 
-    /// <summary>The app Kite is working in (last opened or clicked into). Keys and
+    /// <summary>The app Kitte is working in (last opened or clicked into). Keys and
     /// typing go only to it, never to an app the user brought forward.</summary>
     private (string Id, string Name)? workApp;
 
     /// <summary>System parts that are never "the app": the taskbar and the Start menu, the
     /// search box, notifications and quick settings, the emoji and touch
-    /// keyboards, the snipping overlay, the password and permission windows, Kite.</summary>
+    /// keyboards, the snipping overlay, the password and permission windows, Kitte.</summary>
     internal static readonly IReadOnlySet<string> SystemUI = new HashSet<string>(StringComparer.Ordinal)
     {
         "taskbar", "startmenuexperiencehost.exe", "searchhost.exe", "searchapp.exe", "shellexperiencehost.exe", "shellhost.exe",
@@ -393,7 +393,7 @@ public sealed partial class AgentLoop
         "logonui.exe", "lockapp.exe", "consent.exe", "credentialuibroker.exe",
     };
 
-    /// <summary>After Kite opens or clicks into something, the app in front is the one it works in.</summary>
+    /// <summary>After Kitte opens or clicks into something, the app in front is the one it works in.</summary>
     private void NoteWorkApp()
     {
         if (Delegate?.RiskContext() is not { FrontmostAppId: { } id } ctx || SystemUI.Contains(id)) return;
@@ -423,7 +423,7 @@ public sealed partial class AgentLoop
     /// <summary>The user took over the mouse or keyboard: finish nothing else until <see cref="Resume"/>.</summary>
     public void Pause()
     {
-        // (While Kite waits for the user's hands it is held but not paused:
+        // (While Kitte waits for the user's hands it is held but not paused:
         // pausing then must last until the user resumes.)
         if (!IsRunning || IsPaused && !yieldedToUser) return;
         yieldedToUser = false;

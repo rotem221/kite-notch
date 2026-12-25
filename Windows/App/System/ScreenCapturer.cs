@@ -17,7 +17,7 @@ public abstract class CaptureError(string message) : Exception(message)
     public sealed class EncodeFailed() : CaptureError(Say("קידוד צילום המסך נכשל.", "Could not encode the screenshot."));
 }
 
-/// <summary>Screenshots. Kite's own windows are left out of every capture by Windows
+/// <summary>Screenshots. Kitte's own windows are left out of every capture by Windows
 /// (<see cref="CaptureShield"/>), so the model sees the user's work, not the assistant.</summary>
 public sealed class ScreenCapturer : IScreenProvider
 {
@@ -146,7 +146,7 @@ public sealed class ScreenCapturer : IScreenProvider
         return await Encoded(await Task.Run(() => part.Scaled(size.Width, size.Height)), JpegQuality);
     }
 
-    /// <summary>A screen area (global points) at full resolution, without Kite's own windows.</summary>
+    /// <summary>A screen area (global points) at full resolution, without Kitte's own windows.</summary>
     public async Task<ScreenImage> CaptureImage(CGRect rect)
     {
         if (!MayLook()) throw new CaptureError.NotLooking();

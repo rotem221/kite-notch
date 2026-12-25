@@ -146,7 +146,7 @@ public sealed class CardState : Observable
     private bool hovering;
     public bool Copied { get => copied; set => Set(ref copied, value); }
     private bool copied;
-    /// <summary>Kite is moving the card: a marching dashed frame while it glides.</summary>
+    /// <summary>Kitte is moving the card: a marching dashed frame while it glides.</summary>
     public bool Moving { get => moving; set => Set(ref moving, value); }
     private bool moving;
     /// <summary>When each stroke of the card's drawing is drawn, and whether the pen is at it.</summary>
@@ -371,7 +371,7 @@ public sealed partial class CardPanel : KiteWindow
 
     public bool Covers(CGPoint p) => IsVisible && Place.InsetBy(-28 * UiScale, -28 * UiScale).Contains(p);
 
-    /// <summary>Kite takes the card and moves it, so the user sees it happen: a dashed
+    /// <summary>Kitte takes the card and moves it, so the user sees it happen: a dashed
     /// frame runs around it, it glides to the new place, the frame lets go.</summary>
     private void GlideTo(CGPoint origin)
     {
@@ -418,7 +418,7 @@ public sealed partial class CardPanel : KiteWindow
         double k = screen.Scale, margin = 16 * k;
         // The whole display for what is in the middle, without the taskbar for what is at an edge.
         CGRect d = card.Display, free = screen.Work;
-        // Where Kite's capsule and its message are, nothing is put.
+        // Where Kitte's capsule and its message are, nothing is put.
         var capsule = ScreenCard.CapsuleRoom(free, k, Surroundings.Spot);
         CGPoint origin;
         switch (card.Placement)
@@ -517,7 +517,7 @@ public sealed partial class CardPanel : KiteWindow
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
-        MainActor.Post(() =>
+        AfterScale(() =>
         {
             if (IsClosing) return;
             view.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -876,7 +876,7 @@ public sealed class CardView : Grid, IDisposable
     /// <summary>True when the background is light enough to need dark text.</summary>
     private bool IsLight => Card.HasBackground && BackgroundHex is { } hex && Luminance(hex) * BackgroundOpacity + (1 - BackgroundOpacity) * 0.2 > 0.55;
 
-    /// <summary>Kite periwinkle: deeper on light bubbles, lighter on dark ones.</summary>
+    /// <summary>Kitte periwinkle: deeper on light bubbles, lighter on dark ones.</summary>
     private Color Accent => Theme.Hex(Card.BorderHex ?? (IsLight ? "#3A5BD9" : "#8FA8FF"));
 
     public static double Luminance(string hex)
@@ -936,7 +936,7 @@ public sealed class CardView : Grid, IDisposable
     }
 }
 
-/// <summary>The "picked up" look while Kite moves a card: a dashed frame that runs around it.</summary>
+/// <summary>The "picked up" look while Kitte moves a card: a dashed frame that runs around it.</summary>
 internal sealed class MovingFrame : Grid
 {
     public MovingFrame(Color color, double radius)

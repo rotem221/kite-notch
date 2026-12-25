@@ -47,7 +47,7 @@ public static class WindowLookup
 
     private static IEnumerable<Win> Others() => Windows().Where(w => !w.IsKite && !w.SeeThrough);
 
-    /// <summary>The front normal window that is not Kite's (below one of Kite's floating ones).</summary>
+    /// <summary>The front normal window that is not Kitte's (below one of Kitte's floating ones).</summary>
     internal static nint? Below() => Others().Where(w => w.Normal && w.Frame is { Width: > 80, Height: > 60 }).Select(w => (nint?)w.Id).FirstOrDefault();
 
     /// <summary>The windows a user would call windows: those of Alt+Tab, minimised ones and
@@ -86,7 +86,7 @@ public static class WindowLookup
     }
 
     /// <summary>The window the user is working in: the front window of the frontmost
-    /// app that is not Kite, exact frame.</summary>
+    /// app that is not Kitte, exact frame.</summary>
     public static CGRect? WindowInUse() => FrontOne(80, 60);
 
     private static CGRect? FrontOne(double width, double height)
@@ -99,7 +99,7 @@ public static class WindowLookup
 
     private static bool Belongs(Win w, RunningApp app) => w.Id == app.Window || w.Pid == app.ProcessIdentifier && FrontApp.Of(w.Id) is { } a && a.IsSame(app);
 
-    /// <summary>The normal window that holds <paramref name="containing"/> (not Kite), exact frame.</summary>
+    /// <summary>The normal window that holds <paramref name="containing"/> (not Kitte), exact frame.</summary>
     public static CGRect? Window(CGPoint containing)
     {
         foreach (var w in Others())
@@ -114,7 +114,7 @@ public static class WindowLookup
         return null;
     }
 
-    /// <summary>The app that owns the topmost visible window at <paramref name="at"/> (not Kite);
+    /// <summary>The app that owns the topmost visible window at <paramref name="at"/> (not Kitte);
     /// the desktop where no window is. (A process id would not do: the desktop,
     /// the taskbar and the file windows share one.)</summary>
     public static RunningApp? Owner(CGPoint at)
@@ -127,7 +127,7 @@ public static class WindowLookup
     /// <summary>The window of another program under the point, for asking its controls.</summary>
     internal static nint WindowAt(CGPoint at) => Top(at)?.Id ?? 0;
 
-    /// <summary>The normal windows on screen but Kite's, front to back, with their apps.</summary>
+    /// <summary>The normal windows on screen but Kitte's, front to back, with their apps.</summary>
     public static List<WindowOwner> Owners()
     {
         var all = new List<WindowOwner>();
@@ -150,7 +150,7 @@ public static class WindowLookup
     /// <param name="Solid">Covers what is behind it (not a see-through overlay).</param>
     public sealed record StackEntry(nint Id, CGRect Frame, bool Solid);
 
-    /// <summary>Every window on screen but Kite's, front to back.</summary>
+    /// <summary>Every window on screen but Kitte's, front to back.</summary>
     public static List<StackEntry> Stack()
     {
         var screen = CGRect.Null;
@@ -167,7 +167,7 @@ public static class WindowLookup
         return all;
     }
 
-    /// <summary>The normal window (not Kite) under <paramref name="containing"/>, with its id.</summary>
+    /// <summary>The normal window (not Kitte) under <paramref name="containing"/>, with its id.</summary>
     public static StackEntry? Entry(CGPoint containing)
     {
         foreach (var w in Others())

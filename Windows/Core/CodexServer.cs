@@ -22,7 +22,7 @@ public interface ICodexWire
 ///
 /// Codex gets none of its own tools here: no commands, files, web, plugins or
 /// connected servers, a read-only sandbox, and every request to be allowed
-/// something is refused. It only talks; Kite acts, behind its own approvals.
+/// something is refused. It only talks; Kitte acts, behind its own approvals.
 /// Threads are not saved to disk, so no screenshot stays behind. Main actor.</summary>
 public sealed class CodexServer
 {
@@ -77,7 +77,7 @@ public sealed class CodexServer
     private int nextID;
     private Dictionary<int, TaskCompletionSource<JSONValue>> waiting = [];
     private Dictionary<string, Action<JSONValue>> listeners = new(StringComparer.Ordinal);
-    /// <summary>Servers connected to Codex on this PC: turned off in Kite's threads.</summary>
+    /// <summary>Servers connected to Codex on this PC: turned off in Kitte's threads.</summary>
     private List<string> connected = [];
     /// <summary>Counts starts: a thread lives only as long as the process it began in.</summary>
     internal int Generation { get; private set; }
@@ -136,7 +136,7 @@ public sealed class CodexServer
             });
             var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1";
             await Ask("initialize", JSONValue.Object(
-                ("clientInfo", JSONValue.Object(("name", used is null ? "kite" : ChatGPTPlan.AppName), ("title", "Kite"), ("version", version))),
+                ("clientInfo", JSONValue.Object(("name", used is null ? "kite" : ChatGPTPlan.AppName), ("title", "Kitte"), ("version", version))),
                 ("capabilities", JSONValue.Object(("experimentalApi", true)))));
             Tell(JSONValue.Object(("method", "initialized"), ("params", JSONValue.Object())));
             if (secret is not null) await Ask("account/login/start", JSONValue.Object(("type", "apiKey"), ("apiKey", secret)));
@@ -252,7 +252,7 @@ public sealed class CodexServer
             if (message["method"] is not null)
             {
                 // Codex asks to be allowed something, or for a tool: never.
-                try { Tell(JSONValue.Object(("id", id), ("error", JSONValue.Object(("code", -32601), ("message", "Not available in Kite. Use only the text protocol."))))); }
+                try { Tell(JSONValue.Object(("id", id), ("error", JSONValue.Object(("code", -32601), ("message", "Not available in Kitte. Use only the text protocol."))))); }
                 catch (ProviderError) { }
             }
             else if (id.IntValue is { } n && waiting.Remove(n, out var asked))
@@ -447,7 +447,7 @@ public sealed class CodexRunner : IClaudeCodeRunner
         if (thread is not { } left) return;
         var from = server;
         try { MainActor.Post(() => from.Drop(left)); }
-        catch (Exception) { } // Kite is closing
+        catch (Exception) { } // Kitte is closing
     }
 
     public void Close()
@@ -538,7 +538,7 @@ public sealed class CodexRunner : IClaudeCodeRunner
                             {
                                 case "agentMessage": Piece(JSONValue.Object(("type", "content_block_start"), ("content_block", JSONValue.Object(("type", "text"))))); break;
                                 case "commandExecution" or "fileChange" or "mcpToolCall" or "collabAgentToolCall" or "imageGeneration":
-                                    failure = new ProviderError.Plain(Say("Codex ניסה לפעול בכלי משלו, ו-Kite עצר אותו. אפשר לבקש שוב.", "Codex tried to use a tool of its own, and Kite stopped it. You can ask again."));
+                                    failure = new ProviderError.Plain(Say("Codex ניסה לפעול בכלי משלו, ו-Kitte עצר אותו. אפשר לבקש שוב.", "Codex tried to use a tool of its own, and Kitte stopped it. You can ask again."));
                                     break;
                             }
                             break;
@@ -683,7 +683,7 @@ internal sealed class CodexProcess : ICodexWire
         (box, Lines) = ClaudeCodeProcess.Spawn(executable, flags, Path.Combine(data, "codex"), environment, "codex-stderr.log");
     }
 
-    /// <summary>Nothing of the person's own Codex, or of a Claude Code session Kite was started from.</summary>
+    /// <summary>Nothing of the person's own Codex, or of a Claude Code session Kitte was started from.</summary>
     internal static Dictionary<string, string> ChildEnvironment(IReadOnlyDictionary<string, string> from, string home, bool? onWindows = null)
     {
         var windows = onWindows ?? OperatingSystem.IsWindows();

@@ -23,7 +23,7 @@ public enum KeyCheck
 
 /// <summary>The person's own API key for each brain: made at the maker's site, billed
 /// there, kept in Windows Credential Manager and handed only to the brain's process
-/// that Kite starts. It is never written to a file, a log or a prompt, and the
+/// that Kitte starts. It is never written to a file, a log or a prompt, and the
 /// person's own sign-in to Claude Code or Codex is neither read nor changed.
 /// Used from any thread.</summary>
 public static class BrainKey

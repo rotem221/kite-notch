@@ -1,6 +1,6 @@
 namespace Kite.Tests;
 
-/// <summary>A long spoken request starts on its first words; Kite still does, and
+/// <summary>A long spoken request starts on its first words; Kitte still does, and
 /// remembers, all of it.</summary>
 public sealed class WholeRequestTests
 {

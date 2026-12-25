@@ -14,7 +14,7 @@ public sealed class LiveSpeedTests
         ("תיכנס לתיקיית ההורדות ותמצא לי את הקובץ האחרון שירד ותפתח אותו", 3),
         ("תפתח את אדג' ותבדוק לי מה מזג האוויר מחר בחיפה", 3),
     ];
-    private const double WordsPerSecond = 2.9; // measured in Kite's own log
+    private const double WordsPerSecond = 2.9; // measured in Kitte's own log
 
     // It costs money and time: not with every live run.
     public LiveSpeedTests() { if (Env("KITE_SPEED") != "1") throw new RequirementFailed("asked for with KITE_SPEED=1 only: not run"); }

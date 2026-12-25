@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace Kite.App;
 
-/// <summary>Kite's icon by the clock: all there is of Kite at rest. Red when the
+/// <summary>Kitte's icon by the clock: all there is of Kitte at rest. Red when the
 /// microphone is muted. Left click opens the line to write in, right click the
 /// menu. Windows keeps a new icon behind the arrow until the user takes it
 /// out, so nothing depends on its being seen. Main thread.</summary>
@@ -31,7 +31,7 @@ public sealed class TrayIcon : IDisposable
         this.model = model;
         hook = Heard;
         HiddenWindow.Listen(hook);
-        // Also when Kite was started as administrator: Explorer, which is not, tells of a new taskbar.
+        // Also when Kitte was started as administrator: Explorer, which is not, tells of a new taskbar.
         ChangeWindowMessageFilterEx(HiddenWindow.Handle, taskbarCreated, 1, 0);
         ChangeWindowMessageFilterEx(HiddenWindow.Handle, Callback, 1, 0);
         var line = model.Follow(() => { if (!model.BubbleExpanded) lineClosedAt = DateTime.UtcNow; }, nameof(AppModel.BubbleExpanded));
@@ -86,7 +86,7 @@ public sealed class TrayIcon : IDisposable
         get
         {
             var state = model.WorkState is null && Muted ? Say("המיקרופון מושתק", "Microphone muted") : model.StatusText;
-            return $"Kite: {state}".First(120);
+            return $"Kitte: {state}".First(120);
         }
     }
 

@@ -1,6 +1,6 @@
 namespace Kite.Tests;
 
-/// <summary>Kite's place in the taskbar, and the choice of a place (docs/PLACEMENT.md).</summary>
+/// <summary>Kitte's place in the taskbar, and the choice of a place (docs/PLACEMENT.md).</summary>
 public static class KiteHomeTests
 {
     private static readonly CGRect Display = new(0, 0, 1920, 1080);
@@ -83,7 +83,7 @@ public static class KiteHomeTests
     [Test] public static void TheTabTouchesTheUpperEdge()
     {
         var s = new SeatSurroundings(Display, new(0, 0, 1920, 1032), 1, 0, new ValueList<CGRect>([new CGRect(800, 0, 400, 60)])) { IsTab = true };
-        // Nothing moves it aside: Kite's own clicks go through it.
+        // Nothing moves it aside: Kitte's own clicks go through it.
         Expect(Seat.Place(new(210, 36), s) == new CGRect(855, 0, 210, 36));
         Expect(new SeatKeeper().Next(new(84, 28), s, 0) == new CGRect(918, 0, 84, 28));
     }

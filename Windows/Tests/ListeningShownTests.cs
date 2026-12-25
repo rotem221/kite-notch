@@ -1,6 +1,6 @@
 namespace Kite.Tests;
 
-/// <summary>"Listening" comes with the first word when Kite is spoken to, and goes away
+/// <summary>"Listening" comes with the first word when Kitte is spoken to, and goes away
 /// when it is not.</summary>
 public sealed class ListeningShownTests
 {

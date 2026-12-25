@@ -1,6 +1,6 @@
 namespace Kite.Tests;
 
-/// <summary>What the user says for the new tools reaches Kite, and the talk around does not.</summary>
+/// <summary>What the user says for the new tools reaches Kitte, and the talk around does not.</summary>
 public sealed class NewToolsSpokenTests
 {
     [Test] public void IsARequest()

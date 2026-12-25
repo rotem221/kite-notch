@@ -14,12 +14,12 @@ using MediaPen = System.Windows.Media.Pen;
 
 namespace Kite.App;
 
-// Kite is a black capsule: at its start the kite (while it works, Stop), in the
+// Kitte is a black capsule: at its start the kite (while it works, Stop), in the
 // middle a word for what it does, at its end the microphone. The user chooses
 // where it stays (KiteHome): in the taskbar beside the clock, floating above it,
 // or as a tab at the upper edge. At rest it is small, without a word; or it is
 // there only while something is going on, and at rest only the icon by the clock. A soft blue light
-// is on its edge while the user talks to Kite (with the voice's loudness) and
+// is on its edge while the user talks to Kitte (with the voice's loudness) and
 // breathes while it works, inside it and never around it. Above it stands a message with a small arrow
 // pointing down at it: longer answers, "for me?", questions and approvals.
 // The line to write in is the capsule itself, wider. Answers drawn elsewhere
@@ -34,7 +34,7 @@ public sealed partial class BubblePanel : KiteWindow
 
     public BubblePanel()
     {
-        Title = "Kite";
+        Title = "Kitte";
         new WindowInteropHelper(this).EnsureHandle();
     }
 
@@ -48,7 +48,7 @@ public sealed partial class BubblePanel : KiteWindow
     }
 
     /// <summary>The mouse goes through the window until the result is disposed of: around
-    /// Kite's own clicks. From any thread; the last one that ends gives it back.</summary>
+    /// Kitte's own clicks. From any thread; the last one that ends gives it back.</summary>
     public IDisposable LetThrough()
     {
         Interlocked.Increment(ref through);
@@ -119,7 +119,7 @@ public sealed class CapsuleState : Observable
     /// <summary>The pointer rests on the capsule: the place to write shows itself.</summary>
     public bool Near { get => near; set => Set(ref near, value); }
     private bool near;
-    /// <summary>The window has the keyboard (the user is typing to Kite).</summary>
+    /// <summary>The window has the keyboard (the user is typing to Kitte).</summary>
     public bool IsKey { get => isKey; set => Set(ref isKey, value); }
     private bool isKey;
     /// <summary>The light of arriving or leaving, while it runs.</summary>
@@ -167,9 +167,9 @@ public sealed class BubbleController
 
     /// <summary>Pixels per unit where it is now, and its size there.</summary>
     private double scale = 1;
-    /// <summary>Until then Kite is acting where the capsule was: that place is kept free.</summary>
+    /// <summary>Until then Kitte is acting where the capsule was: that place is kept free.</summary>
     private (CGPoint At, double Until)? aside;
-    /// <summary>In front of a program that fills the screen: the user turned to Kite meanwhile.</summary>
+    /// <summary>In front of a program that fills the screen: the user turned to Kitte meanwhile.</summary>
     private bool calledFor;
     private bool leavingForGood;
     /// <summary>Where it was when the user took hold of it.</summary>
@@ -220,7 +220,7 @@ public sealed class BubbleController
         else if (view.IsCalledFor) calledFor = true;
         // Its place in the taskbar is not known yet: a moment, and not first somewhere else.
         if (wanted && !State.Shown && !view.NeedsUser && Model.Settings.KiteHome == KiteHome.Taskbar && !Surroundings.InTaskbar.Known) { if (!watch.IsEnabled) watch.Start(); return; }
-        // A film, a game or a presentation: only when the user turned to Kite, or Kite needs them.
+        // A film, a game or a presentation: only when the user turned to Kitte, or Kitte needs them.
         var up = !Model.PillMinimized && !Model.PillAsKite && wanted && (!full || view.NeedsUser || calledFor);
         if (up) Rise();
         else if (State.Shown && leaveTask is null)
@@ -315,7 +315,7 @@ public sealed class BubbleController
         Home();
         if (State.Slot is { } slot)
         {
-            // In the taskbar. (Kite's own clicks go through it: nothing moves it aside.)
+            // In the taskbar. (Kitte's own clicks go through it: nothing moves it aside.)
             var other = scale != slot.Scale;
             scale = slot.Scale;
             keeper.Forget();
@@ -441,8 +441,8 @@ public sealed class BubbleController
         return new CGRect(travel.Target.X + State.Slide * scale - w / 2, State.HangsDown ? travel.Target.Y : travel.Target.Y - h, w, h);
     }
 
-    /// <summary>The kite in the capsule (global points): Kite's cursor sets off from here
-    /// and comes back here. While Kite rests: the capsule's place.</summary>
+    /// <summary>The kite in the capsule (global points): Kitte's cursor sets off from here
+    /// and comes back here. While Kitte rests: the capsule's place.</summary>
     public CGPoint? HomeQuartzPoint()
     {
         double w = State.Capsule.Width, h = State.Capsule.Height;
@@ -457,7 +457,7 @@ public sealed class BubbleController
         return new CGPoint(travel.Target.X + (State.Slide + side) * scale, travel.Target.Y + (State.HangsDown ? h : -h) / 2 * scale);
     }
 
-    /// <summary>The line takes typing: the only time Kite asks for the keyboard.</summary>
+    /// <summary>The line takes typing: the only time Kitte asks for the keyboard.</summary>
     public void Focus()
     {
         view.Refresh();
@@ -476,7 +476,7 @@ public sealed class BubbleController
         if (had) Foreground.GiveBack();
     }
 
-    /// <summary>Kite's own clicks go through the capsule: until the result is disposed of
+    /// <summary>Kitte's own clicks go through the capsule: until the result is disposed of
     /// the window does not take the mouse. From any thread.</summary>
     public IDisposable LetThrough() => Panel.LetThrough();
 
@@ -528,7 +528,9 @@ internal sealed class CapsuleTravel(Action<CGPoint> put)
         CompositionTarget.Rendering -= Step;
     }
 
-    private void Step(object? sender, EventArgs e)
+    private void Step(object? sender, EventArgs e) => Frames.Run(() => Picture(e), Stop);
+
+    private void Picture(EventArgs e)
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
         if (last == now) return;
@@ -593,7 +595,7 @@ public sealed class CapsuleView : Grid, IDisposable
     /// <summary>The line was clicked in a window that does not have the keyboard.</summary>
     public event Action? WantsKeyboard;
 
-    /// <param name="model">What Kite does now.</param>
+    /// <param name="model">What Kitte does now.</param>
     /// <param name="state">Shared with whoever shows it.</param>
     public CapsuleView(AppModel model, CapsuleState state)
     {
@@ -741,7 +743,7 @@ public sealed class CapsuleView : Grid, IDisposable
 
     private bool Listening => model.AmbientListening || model.Voice.IsListening;
     private bool HeardLive => model.Voice.IsListening && (!model.AmbientListening || model.IsEngaged);
-    /// <summary>The microphone was opened for one request: everything said is for Kite.</summary>
+    /// <summary>The microphone was opened for one request: everything said is for Kitte.</summary>
     private bool AskedToListen => model.Voice.IsListening && !model.AmbientListening;
     private bool WaitsForUser => model.PendingConfirmation is not null || model.PendingMaybe is not null || model.PendingQuestion is not null;
 
@@ -752,11 +754,11 @@ public sealed class CapsuleView : Grid, IDisposable
 
     /// <summary>In sight, and nothing goes on: the kite and the microphone, without a word.</summary>
     private bool Rests => state.Stays && !HasSomething;
-    /// <summary>Anything to say at all; else Kite rests.</summary>
+    /// <summary>Anything to say at all; else Kitte rests.</summary>
     public bool HasSomething => WaitsForUser || model.BubbleExpanded || model.WorkState is not null || model.BubbleLine is not null || model.MicrophoneJustChanged || model.NotLooking || AskedToListen;
     /// <summary>It cannot go on, or tell what it must, without being seen.</summary>
     public bool NeedsUser => WaitsForUser || model.BubbleExpanded || model.MicrophoneJustChanged;
-    /// <summary>The user turned to Kite.</summary>
+    /// <summary>The user turned to Kitte.</summary>
     public bool IsCalledFor => NeedsUser || model.Hearing || AskedToListen;
 
     /// <summary>In units: the capsule, or the capsule with its message.</summary>
@@ -791,7 +793,7 @@ public sealed class CapsuleView : Grid, IDisposable
         offering = kind == "offer";
         var draft = model.Draft.Trim().Length > 0;
         // What has no room in the taskbar stands above it, and the capsule itself needs no word.
-        var word = Rests || tall && state.Slot is not null ? "" : tall ? "Kite" : says.Text;
+        var word = Rests || tall && state.Slot is not null ? "" : tall ? "Kitte" : says.Text;
         var next = new Look(
             Start: model.IsRunning ? model.IsPaused ? "paused" : "stop" : Listening ? "kite on" : "kite",
             Middle: IsLine ? "" : $"{says.Icon}|{word}",
@@ -821,7 +823,7 @@ public sealed class CapsuleView : Grid, IDisposable
 
     private enum Sign { None, Dots, Voice, Eye, Hand, Muted }
 
-    /// <summary>The word in the capsule. Never what the user said, and never what Kite thinks.</summary>
+    /// <summary>The word in the capsule. Never what the user said, and never what Kitte thinks.</summary>
     private (Sign Icon, string Text) Says()
     {
         if (model.WorkState is WorkState.Listening heard) return (Sign.Voice, heard.Text);
@@ -840,7 +842,7 @@ public sealed class CapsuleView : Grid, IDisposable
         if (IsMutedNotice) return (Sign.Muted, Say("מושתק", "Muted"));
         if (model.BubbleLine is { } line) return (Sign.None, line);
         if (model.MicrophoneJustChanged || AskedToListen) return (Sign.Voice, WorkState.Listening.It.Text);
-        return (Sign.None, "Kite");
+        return (Sign.None, "Kitte");
     }
 
     private const double WordSize = 14;
@@ -986,7 +988,7 @@ public sealed class CapsuleView : Grid, IDisposable
         if (Window.GetWindow(this) is not KiteWindow window) return;
         var menu = new NativeMenu()
             .Add(Listening ? Say("הפסק להקשיב", "Stop Listening") : Say("התחל להקשיב", "Start Listening"), () => model.ToggleListeningSession())
-            .Add(Say("כתוב ל-Kite", "Write to Kite"), () => model.SetBubbleExpanded(true, focus: true))
+            .Add(Say("כתוב ל-Kitte", "Write to Kitte"), () => model.SetBubbleExpanded(true, focus: true))
             .Add(Say("משימה חדשה", "New Task"), model.NewTask)
             .Add(Say("סמן על המסך", "Mark the Screen"), () => model.SetDrawing(!model.OverlayModel.Drawing));
         if (model.IsRunning) menu.Add(model.IsPaused ? Say("המשך", "Continue") : Say("השהה", "Pause"), model.TogglePause);
@@ -999,7 +1001,7 @@ public sealed class CapsuleView : Grid, IDisposable
         menu.Line()
             .Add(Say("היסטוריה ופעולות", "History and Actions"), () => model.Panel?.Toggle())
             .Add(Say("הגדרות…", "Settings…"), () => AppDelegate.Shared?.ShowSettings())
-            .Add(Say("הסתר את Kite", "Hide Kite"), () => model.PillMinimized = true);
+            .Add(Say("הסתר את Kitte", "Hide Kitte"), () => model.PillMinimized = true);
         if (model.Settings.KiteHome is KiteHome.Floating or KiteHome.WhenNeeded && model.Settings.CapsuleSpot != Seat.Usual) menu.Add(Say("החזר למקום הרגיל", "Back to the Usual Place"), () => model.Settings = model.Settings with { CapsuleSpot = Seat.Usual });
         menu.Show(window);
     }
@@ -1007,7 +1009,7 @@ public sealed class CapsuleView : Grid, IDisposable
     // MARK: The message above the capsule
 
     private string Hint => model.PendingQuestion is not null ? Say("התשובה שלך…", "Your answer…")
-        : model.IsRunning ? Say("תיקון או הוראה…", "A correction or instruction…") : Say("לכתוב ל-Kite…", "Write to Kite…");
+        : model.IsRunning ? Say("תיקון או הוראה…", "A correction or instruction…") : Say("לכתוב ל-Kitte…", "Write to Kitte…");
 
     /// <summary>Which message there is, and what makes it another one.</summary>
     private (string? Kind, string Text) MessageNow((Sign Icon, string Text) says, bool tall)
@@ -1085,7 +1087,7 @@ public sealed class CapsuleView : Grid, IDisposable
         var row = Ui.Spread(8, Ui.Text(Hint, 13, quiet, FontWeights.Medium, lines: 1), Ui.Text(model.Settings.Shortcut(ShortcutAction.Write).Title, 11, quiet, FontWeights.Medium, lines: 1));
         row.Width = 250;
         row.Background = Ui.AlmostClear;
-        AutomationProperties.SetName(row, Say("כתוב ל-Kite", "Write to Kite"));
+        AutomationProperties.SetName(row, Say("כתוב ל-Kitte", "Write to Kitte"));
         return row;
     }
 
@@ -1100,7 +1102,7 @@ public sealed class CapsuleView : Grid, IDisposable
 
 // MARK: - Pieces
 
-/// <summary>The kite in the capsule, and the listening switch: blue while Kite
+/// <summary>The kite in the capsule, and the listening switch: blue while Kitte
 /// listens, dim when the microphone is off.</summary>
 internal sealed class KiteBadge : PlainButton
 {
@@ -1143,7 +1145,7 @@ internal static class Beat
     private static DispatcherTimer Made()
     {
         var t = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
-        t.Tick += (_, _) => { var now = PenClock.Now; foreach (var h in heard.ToArray()) h(now); };
+        t.Tick += (_, _) => { var now = PenClock.Now; foreach (var h in heard.ToArray()) Frames.Run(() => h(now), () => Remove(h)); };
         return t;
     }
 }
@@ -1186,7 +1188,7 @@ public abstract class LivePiece : FrameworkElement
 }
 
 /// <summary>Listening: four bars that move with the microphone, like a sound meter
-/// (brighter while the user talks to Kite).</summary>
+/// (brighter while the user talks to Kitte).</summary>
 public sealed class ListeningLight : LivePiece
 {
     private readonly Brush ink;
@@ -1195,8 +1197,8 @@ public sealed class ListeningLight : LivePiece
     private readonly bool calm;
     private int beat;
 
-    /// <param name="engaged">The user talks to Kite now.</param>
-    /// <param name="calm">Kite only rests in sight: a third of the pictures is enough.</param>
+    /// <param name="engaged">The user talks to Kitte now.</param>
+    /// <param name="calm">Kitte only rests in sight: a third of the pictures is enough.</param>
     public ListeningLight(bool engaged = false, bool calm = false)
     {
         this.calm = calm;
@@ -1236,7 +1238,7 @@ public sealed class SmoothLevel
     }
 }
 
-/// <summary>Three dots that breathe while Kite works.</summary>
+/// <summary>Three dots that breathe while Kitte works.</summary>
 internal sealed class WorkingDots : LivePiece
 {
     public WorkingDots() { Width = 18; Height = 6; }
@@ -1373,8 +1375,8 @@ public sealed class CapsuleLights : Grid
     }
 }
 
-/// <summary>While the user talks to Kite the light follows the voice (deeper and brighter as
-/// they speak); while Kite works it breathes.</summary>
+/// <summary>While the user talks to Kitte the light follows the voice (deeper and brighter as
+/// they speak); while Kitte works it breathes.</summary>
 public sealed class CapsuleGlow : LivePiece
 {
     public enum Mode { Off, Listening, Working }
@@ -1453,7 +1455,7 @@ public sealed class CapsulePulseLight : LivePiece
     }
 }
 
-/// <summary>An approval: what will be done, why Kite asks, and the two buttons.</summary>
+/// <summary>An approval: what will be done, why Kitte asks, and the two buttons.</summary>
 public sealed class CompactConfirmation : StackPanel
 {
     public CompactConfirmation(ConfirmationRequest request, AppModel model, Brush quiet)
@@ -1478,7 +1480,7 @@ public sealed class CompactConfirmation : StackPanel
         var buttons = Ui.Row(8,
             new SolidButton(Say("אשר", "Approve"), () => model.ResolveConfirmation(ConfirmationDecision.Approve.It), dangerous ? SolidButton.Red : SolidButton.Blue),
             new SolidButton(Say("דחה", "Deny"), () => model.ResolveConfirmation(new ConfirmationDecision.Deny(null))));
-        var row = Ui.Spread(8, buttons, Ui.Text(model.Following ? Say("או אמור ״קייט, כן״", "or say “Kite, yes”") : Say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”"), 10.5, quiet, lines: 1));
+        var row = Ui.Spread(8, buttons, Ui.Text(model.Following ? Say("או אמור ״קייט, כן״", "or say “Kitte, yes”") : Say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”"), 10.5, quiet, lines: 1));
         row.Margin = new Thickness(0, 8, 0, 0);
         Children.Add(row);
         AutomationProperties.SetName(this, request.Title + (why.Length > 0 ? "\n" + why : ""));

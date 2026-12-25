@@ -1,6 +1,6 @@
 # Credits
 
-Kite for Windows, © 2026 the Kite authors, is free software under the GPL-3.0. It stands on the work of others:
+Kitte for Windows, © 2026 the Kitte authors, is free software under the GPL-3.0. It stands on the work of others:
 
 | What | Whose | License |
 |---|---|---|
@@ -11,7 +11,7 @@ Kite for Windows, © 2026 the Kite authors, is free software under the GPL-3.0. 
 | [Rubik](https://github.com/googlefonts/rubik): the font | The Rubik Project Authors | [SIL Open Font License 1.1](https://openfontlicense.org) |
 | [.NET](https://github.com/dotnet/runtime) and [WPF](https://github.com/dotnet/wpf) | .NET Foundation and contributors | MIT License |
 
-The speech models are not part of Kite: they are fetched from the pages above, unchanged, when the person asks for them.
+The speech models are not part of Kitte: they are fetched from the pages above, unchanged, when the person asks for them.
 
 The Apache License 2.0 is at the end of this page. Rubik's license is in [`App/Assets/Fonts/OFL.txt`](../App/Assets/Fonts/OFL.txt), and beside the program as `Rubik-OFL.txt`.
 
@@ -19,7 +19,7 @@ The Apache License 2.0 is at the end of this page. Rubik's license is in [`App/A
 
 ONNX Runtime: Copyright (c) Microsoft Corporation. .NET and WPF: Copyright (c) .NET Foundation and Contributors.
 
-Before the first Kite was written, the public source of [Freefall](https://github.com/walidboulanouar/freefall) was read to learn how a voice-and-screen agent can start acting early: Copyright (c) 2026 Freefall contributors.
+Before the first Kitte was written, the public source of [Freefall](https://github.com/walidboulanouar/freefall) was read to learn how a voice-and-screen agent can start acting early: Copyright (c) 2026 Freefall contributors.
 
 The same license covers each of them:
 
@@ -45,9 +45,9 @@ SOFTWARE.
 
 ## The brains
 
-The brain is the Claude Code or the Codex that the person installs, from its maker's own site. Kite does not contain them and shows no logo of theirs, only plain symbols.
+The brain is the Claude Code or the Codex that the person installs, from its maker's own site. Kitte does not contain them and shows no logo of theirs, only plain symbols.
 
-Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Microsoft. Claude, Codex and Windows are names of their owners.
+Kitte is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Microsoft. Claude, Codex and Windows are names of their owners.
 
 ## Apache License 2.0
 

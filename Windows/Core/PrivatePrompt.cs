@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Kite.Core;
 
-/// <summary>What Kite tells its brain (the instructions with the memory, a request) is
+/// <summary>What Kitte tells its brain (the instructions with the memory, a request) is
 /// not put on the command line, where any program on the PC could read it. It
 /// goes in a file that only the user may open, deleted as soon as it was read.
 /// (On Windows a file in the user's own folder is closed to other users by the
@@ -16,7 +16,7 @@ internal static class PrivatePrompt
         {
             if (OperatingSystem.IsWindows()) Directory.CreateDirectory(place);
             else Directory.CreateDirectory(place, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            // Left by a Kite that was closed before its brain read them.
+            // Left by a Kitte that was closed before its brain read them.
             foreach (var old in Directory.EnumerateFiles(place))
                 if (File.GetLastWriteTimeUtc(old) is var made && (DateTime.UtcNow - made).TotalSeconds > 3600) Drop(old);
             var file = Path.Combine(place, Guid.NewGuid().ToString());

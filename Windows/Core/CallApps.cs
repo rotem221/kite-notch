@@ -4,7 +4,7 @@ namespace Kite.Core;
 
 /// <summary>Which apps that use the microphone mean a talk with another person. Others
 /// (dictation, a recorder, a work app that keeps the microphone open) do not:
-/// what the user says meanwhile may well be for Kite.</summary>
+/// what the user says meanwhile may well be for Kitte.</summary>
 public static partial class CallApps
 {
     internal static readonly HashSet<string> Names = new(StringComparer.Ordinal)

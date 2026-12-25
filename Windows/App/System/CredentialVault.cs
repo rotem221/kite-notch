@@ -20,7 +20,7 @@ public sealed partial class CredentialVault : IKeyStore
 #else
         var movable = !JSONFileStore.IsApp;
 #endif
-        return (movable && Environment.GetEnvironmentVariable("KITE_DATA") is { Length: > 0 } ? "Kite test/" : "Kite/") + name;
+        return (movable && Environment.GetEnvironmentVariable("KITE_DATA") is { Length: > 0 } ? "Kitte test/" : "Kite/") + name;
     }
 
     public string? Read(string name)

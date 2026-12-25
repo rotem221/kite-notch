@@ -64,7 +64,7 @@ public static class HearingTroubles
         }
 
         /// <summary>Later on. <paramref name="voice"/> is the seconds of voice since the last words,
-        /// <paramref name="room"/> the level between words (dB). Said to Kite it is told soon; a
+        /// <paramref name="room"/> the level between words (dB). Said to Kitte it is told soon; a
         /// video or people in the room take much longer.</summary>
         public static HearingTrouble? Later(double voice, bool toKite, double room) =>
             voice < (toKite ? 4 : 15) ? null : HearingTrouble.IsLoud(room) ? HearingTrouble.Noise : HearingTrouble.Faint;

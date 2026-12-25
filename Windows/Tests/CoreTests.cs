@@ -359,9 +359,9 @@ public sealed class CoreTests
     [Test] public void SamePromptStartIsOneSlot()
     {
         static string[] With(string system) => ["-p", "--model", "m", "--system-prompt", system];
-        var a = With("You are Kite, the user's assistant on their own PC. You see the screen through screenshots. Memory: A");
-        var b = With("You are Kite, the user's assistant on their own PC. You see the screen through screenshots. Memory: B");
-        var c = With("You are Kite, the user's voice assistant on their PC. The user said a few words to you, not a task.");
+        var a = With("You are Kitte, the user's assistant on their own PC. You see the screen through screenshots. Memory: A");
+        var b = With("You are Kitte, the user's assistant on their own PC. You see the screen through screenshots. Memory: B");
+        var c = With("You are Kitte, the user's voice assistant on their PC. The user said a few words to you, not a task.");
         Same(ClaudeCodeProcess.SlotKey(a), ClaudeCodeProcess.SlotKey(b));
         Expect(ClaudeCodeProcess.SlotKey(a) != ClaudeCodeProcess.SlotKey(c));
     }

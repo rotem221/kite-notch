@@ -1,10 +1,10 @@
-# Kite for Windows
+# Kitte for Windows
 
-**Ask out loud or in writing, and Kite does it on your PC.**
+**Ask out loud or in writing, and Kitte does it on your PC.**
 
 Version 1.0.0 · Windows 10 (2004) or later, Windows 11 is better · x64 and Arm · Open source (GPL-3.0) · [עברית](README.he.md)
 
-Kite stays in the taskbar by the clock, floats on the screen, or sits at the top: you choose. It sees what is open, clicks and types with a cursor of its own, and checks that it worked. Before sending, paying or deleting it asks you, unless you turned that off in Settings.
+Kitte stays in the taskbar by the clock, floats on the screen, or sits at the top: you choose. It sees what is open, clicks and types with a cursor of its own, and checks that it worked. Before sending, paying or deleting it asks you, unless you turned that off in Settings.
 
 What was checked, how, and what still has to be seen on a real PC: [docs/CHECKED.md](docs/CHECKED.md).
 
@@ -33,32 +33,32 @@ The first time it also downloads parts of .NET, so it takes longer. It runs the 
 
 **5. The result** is in `out\Kite`:
 
-- `Kite-Setup.exe`: the installer.
+- `Kitte-Setup.exe`: the installer.
 - `win-x64` and `win-arm64`: the program itself. `Kite.exe` in them opens without installing.
 
 Only for your own kind of PC, and faster: add `-Only win-x64`. (Without x64 no installer is made.)
 
 ## Installing
 
-Open `Kite-Setup.exe`: the one from the [latest version](https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe), or the one you built. It installs for you alone and asks for no administrator. A copy you built is not signed, so Windows may say "Windows protected your PC": click More info, then Run anyway. Do that only with a file you built yourself or got from a place you trust. Where Smart App Control is on, a program that is not signed is blocked with no such button; there you need a signed copy (`-SignCommand`).
+Open `Kitte-Setup.exe`: the one from the [latest version](https://github.com/rotem221/kite-notch/releases/latest/download/Kitte-Setup.exe), or the one you built. It installs for you alone and asks for no administrator. A copy you built is not signed, so Windows may say "Windows protected your PC": click More info, then Run anyway. Do that only with a file you built yourself or got from a place you trust. Where Smart App Control is on, a program that is not signed is blocked with no such button; there you need a signed copy (`-SignCommand`).
 
-To remove it: Settings, Apps, Installed apps, Kite. It asks whether to delete also what Kite remembers, your settings and your key. If you do not say so, they stay.
+To remove it: Settings, Apps, Installed apps, Kitte. It asks whether to delete also what Kitte remembers, your settings and your key. If you do not say so, they stay.
 
 ## The first run
 
 1. **Three short pages** show how it works. The language is the one you chose in the installer. On every page you can change it, and go back.
 2. **The brain:** Claude or Codex. If its program is not on the PC, a button opens a PowerShell window that installs it from its maker's site.
-3. **The key or the plan:** Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key or the sign-in stays in Windows Credential Manager.
-4. **Hearing:** the microphone, and one download of the files that turn speech into text (about 72 MB for each language). Sound stays on the PC. You can skip this and write to Kite.
-5. **Where Kite stays:** in the taskbar, floating, at the top, or only when needed. You can change it any time in Settings. "Start with Windows" is there too.
+3. **The key or the plan:** Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kitte itself costs nothing. The key or the sign-in stays in Windows Credential Manager.
+4. **Hearing:** the microphone, and one download of the files that turn speech into text (about 72 MB for each language). Sound stays on the PC. You can skip this and write to Kitte.
+5. **Where Kitte stays:** in the taskbar, floating, at the top, or only when needed. You can change it any time in Settings. "Start with Windows" is there too.
 
 Then press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> and talk, or click the kite and write.
 
 ## Privacy and safety
 
-- **What leaves the PC:** during a task, your request, any text you selected and screenshots go to the brain you chose. So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, the words it heard go there too, to tell whether they were meant for Kite.
+- **What leaves the PC:** during a task, your request, any text you selected and screenshots go to the brain you chose. So do pictures of a window you asked Kitte to watch, and what you do while you show it something. While Kitte listens, the words it heard go there too, to tell whether they were meant for Kitte.
 - **What stays on the PC:** sound, history, memory, settings and the activity log.
-- **Sensitive programs** (mail, terminals, Windows Settings and what you add): Kite asks once before it works in them, and again before sending, deleting or paying. In password managers it does not act at all. Both lists are in Settings.
+- **Sensitive programs** (mail, terminals, Windows Settings and what you add): Kitte asks once before it works in them, and again before sending, deleting or paying. In password managers it does not act at all. Both lists are in Settings.
 - **Stop at once:** Esc twice, the stop button, or say "stop".
 - It can make mistakes. Read before you approve.
 
@@ -68,10 +68,10 @@ Then press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> and talk, or click the ki
 - On a Mac, `tools/build.sh` runs the tests and builds the program for Windows. The installer is made only on Windows.
 - `-p:KiteRepository=owner/name` and `-p:KiteSite=example.com` turn on updates and the links on the About page. Several at once: `-p:"KiteRepository=owner/name,KiteSite=example.com"` in `build.ps1`, one `-p:` for each in `build.sh`.
 - `-SignCommand` in `build.ps1` signs the program and the installer.
-- Updates come from the public releases of that repository. The file there must be called `Kite-Setup.exe`.
+- Updates come from the public releases of that repository. The file there must be called `Kitte-Setup.exe`.
 
 ## License
 
-Copyright © 2026 the Kite authors. Kite is free software under the [GPL-3.0](LICENSE). It comes as it is, without warranty. It stands on the work of others: [credits](docs/CREDITS.md).
+Copyright © 2026 the Kitte authors. Kitte is free software under the [GPL-3.0](LICENSE). It comes as it is, without warranty. It stands on the work of others: [credits](docs/CREDITS.md).
 
-Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Microsoft.
+Kitte is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Microsoft.

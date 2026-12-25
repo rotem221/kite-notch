@@ -26,7 +26,7 @@ public sealed partial class AppModel
             // often goes on with "now send it to him").
             recap = ShortTerm.Recap();
             EndConversation();
-            loop = MakeLoop(text); // the user's own words pick the tier, not Kite's notes
+            loop = MakeLoop(text); // the user's own words pick the tier, not Kitte's notes
             NewTaskRecord(text);
         }
         else RaiseTier(text);
@@ -50,7 +50,7 @@ public sealed partial class AppModel
         Panel?.ReturnFocusToFrontApp();
         if (Settings.PauseOnUserInput || Settings.EscapeStops) activity.Start();
         // Typed or spoken, a Hebrew request gets Hebrew notes and answers;
-        // what Kite learned before (lessons, a known path) comes with it.
+        // what Kitte learned before (lessons, a known path) comes with it.
         if (runRequest is null)
         {
             ShortTerm.Begin(text);
@@ -73,7 +73,7 @@ public sealed partial class AppModel
         if (LongMemory.Briefing(text, Memory) is { } brief) message += "\n\n" + brief;
         if (recap is not null) message += "\n\n" + recap;
         if (news.Count > 0) { message += $"\n\n(Since then you told the user by yourself: {news.Joined("; ")})"; news = []; }
-        // Kite's own notes above are in English; the reply must still be in
+        // Kitte's own notes above are in English; the reply must still be in
         // the user's language, so that comes last.
         if (SpeechIntent.LanguageHint(text).Length > 0 && message.CharCount() > (modelText ?? text).CharCount() + 60)
             message += "\n\n(Anything you write to the user: in Hebrew.)";
@@ -170,7 +170,7 @@ public sealed partial class AppModel
         });
     }
 
-    /// <summary>Removes Kite's own Claude Code sessions that are more than a day old
+    /// <summary>Removes Kitte's own Claude Code sessions that are more than a day old
     /// (they hold screenshots; the user agreed).</summary>
     public void RemoveOldModelSessions()
     {
@@ -277,7 +277,7 @@ public sealed partial class AppModel
                 EndShortTerm(ShortTermOutcome.Done, reply: text);
                 LearnFromRun(success: true);
                 UpdateCurrent(t => t.Status = TaskRecordStatus.Completed);
-                // Words that were not for Kite end in silence, and the talk they
+                // Words that were not for Kitte end in silence, and the talk they
                 // belong to is remembered as a talk with someone else.
                 if (text.Length == 0 && !acted && lastForKite is { } said)
                 {
@@ -377,8 +377,8 @@ public sealed partial class AppModel
         }
     }
 
-    /// <summary>Working together: when the user clicks, scrolls or types while Kite
-    /// works, Kite gives them the moment. It holds its next action until the
+    /// <summary>Working together: when the user clicks, scrolls or types while Kitte
+    /// works, Kitte gives them the moment. It holds its next action until the
     /// user has been still for a short while, then looks at the screen again
     /// (they may have fixed or changed something) and carries on by itself.
     /// No "continue" button; Esc, "עצור" and ■ still stop it.</summary>
@@ -401,7 +401,7 @@ public sealed partial class AppModel
         });
     }
 
-    /// <summary>How long the user's hands must be still before Kite acts again.</summary>
+    /// <summary>How long the user's hands must be still before Kitte acts again.</summary>
     public const double UserQuietSeconds = 1.5;
     public bool UserYielding { get => userYielding; private set => Put(ref userYielding, value); }
     private bool userYielding;

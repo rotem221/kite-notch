@@ -99,7 +99,7 @@ public sealed class OneApprovalTests
         }
     }
 
-    // One action, in a place Kite was already let into
+    // One action, in a place Kitte was already let into
 
     private static RiskContext AdmittedIn(string id) => new(id, "A") { Admitted = true };
     private static bool Asks(ComputerAction a, RiskContext c) => withBank.NeedsConfirmation(a, withBank.Assess(a, c));

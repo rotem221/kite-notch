@@ -8,11 +8,11 @@ public sealed partial class AppModel
 {
     // MARK: Telling later, learning by watching
 
-    /// <summary>What Kite waits for on the screen (a few words each).</summary>
+    /// <summary>What Kitte waits for on the screen (a few words each).</summary>
     public IReadOnlyList<string> Watching { get => watching; private set => Put(ref watching, value); }
     private IReadOnlyList<string> watching = [];
     private ScreenWatcher? watcher;
-    /// <summary>What Kite told the user by itself since the last request.</summary>
+    /// <summary>What Kitte told the user by itself since the last request.</summary>
     private List<string> news = [];
 
     private ScreenWatcher MakeWatcher()
@@ -57,7 +57,7 @@ public sealed partial class AppModel
         news = [.. news.Append($"{text} (the user had asked to be told: {watch.Event.First(300)})").TakeLast(3)];
         Sounds.Play(InterfaceSound.Done);
         if (!IsRunning || PendingQuestion is not null) FlashLine(text, 20);
-        // A question of Kite's that waits for an answer stays on the screen.
+        // A question of Kitte's that waits for an answer stays on the screen.
         _ = MainActor.Start(async () =>
         {
             while (PendingQuestion is not null) await MainActor.Sleep(0.5);
@@ -65,7 +65,7 @@ public sealed partial class AppModel
         });
     }
 
-    /// <summary>The user is showing Kite how they do something.</summary>
+    /// <summary>The user is showing Kitte how they do something.</summary>
     public bool Teaching { get => teaching; private set => Put(ref teaching, value); }
     private bool teaching;
     private Teacher? teacher;
@@ -176,7 +176,7 @@ public sealed partial class AppModel
 
     // MARK: Working along with a talk
 
-    /// <summary>Kite works along with what the user says to others: all of it goes to
+    /// <summary>Kitte works along with what the user says to others: all of it goes to
     /// the brain while it is said, and nothing interrupts them.</summary>
     public bool Following { get => following; private set => Put(ref following, value); }
     private bool following;
@@ -225,7 +225,7 @@ public sealed partial class AppModel
         ReleaseSpeechHold();
     }
 
-    /// <summary>True: these words belong to the talk. A stop said to Kite, an answer it
+    /// <summary>True: these words belong to the talk. A stop said to Kitte, an answer it
     /// waits for and what the user says about their privacy do not.</summary>
     private bool PartOfTalk(string text, bool whole)
     {
@@ -281,7 +281,7 @@ public sealed partial class AppModel
 
     public void ShowGuide(Ability? about) => guideNext = about is { } one ? new GuideTalk.Request.One(one) : GuideTalk.Request.All.It;
 
-    /// <summary>From a menu. While Kite works it would lie where Kite clicks: it waits.</summary>
+    /// <summary>From a menu. While Kitte works it would lie where Kitte clicks: it waits.</summary>
     public void OpenGuideFromMenu()
     {
         if (!IsRunning) { OpenGuide(); return; }

@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace Kite.App;
 
-/// <summary>Small things Kite keeps between runs that are not settings (which
+/// <summary>Small things Kitte keeps between runs that are not settings (which
 /// step the first run stopped at, that the greeting was shown): the Mac's
 /// <c>UserDefaults</c>. One file, <c>%APPDATA%\Kite\preferences.json</c>, that
 /// can also be opened and changed by hand (<c>"VoiceDebug": true</c>).
@@ -64,7 +64,7 @@ public static class Preferences
             else All[key] = value;
             changed = true;
             // Several changes in a row are written once.
-            timer ??= new Timer(_ => Save());
+            timer ??= new Timer(_ => { try { Save(); } catch (Exception e) { MainActor.Report(e); } });
             timer.Change(500, Timeout.Infinite);
         }
     }

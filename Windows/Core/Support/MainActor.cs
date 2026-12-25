@@ -42,10 +42,19 @@ public static class MainActor
     }
 
     /// <summary>Runs a plain piece of work on the main thread, later. From any thread.</summary>
-    public static void Post(Action work) => Context.Post(_ => work(), null);
+    public static void Post(Action work) => Context.Post(_ =>
+    {
+        try { work(); }
+        // (Nobody listens in a test: there it is seen at once.)
+        catch (Exception e) when (Failed is not null) { Failed(e); }
+    }, null);
 
     /// <summary>A piece of work started here failed and nobody waits for it.</summary>
     public static event Action<Exception>? Failed;
+
+    /// <summary>Something failed on a thread of its own, where an error would end the whole
+    /// program: it is told, and the thread goes on or ends.</summary>
+    public static void Report(Exception e) => Failed?.Invoke(e);
 
     /// <summary>Waits without an error when it is cancelled (Swift's
     /// <c>try? await Task.sleep</c>). True when the whole time passed.</summary>
