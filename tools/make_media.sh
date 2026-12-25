@@ -5,23 +5,23 @@
 # app's own views with invented content; nothing on the screen is captured.
 #
 # Needs ffmpeg, and a build with the test entrances:
-#   swift build -c release --scratch-path "$HOME/Library/Developer/Kite Public/build-hooks" -Xswiftc -DKITE_TEST_HOOKS
+#   swift build -c release --scratch-path "$HOME/Library/Developer/Kite Public/build-hooks" -Xswiftc -DKITTE_TEST_HOOKS
 #
 # tools/media/cat.json is a drawing a brain really made, with its real timing.
 set -euo pipefail
 here=${0:A:h:h}
-bin="${KITE_BIN:-$HOME/Library/Developer/Kite Public/build-hooks/release/Kite}"
+bin="${KITTE_BIN:-$HOME/Library/Developer/Kite Public/build-hooks/release/Kitte}"
 work=$(mktemp -d /tmp/kite-media.XXXXXX)
 trap 'rm -rf "${work:?}"' EXIT
 
 # In a bundle, so that the settings show the version.
 mkdir -p "$work/Kitte.app/Contents/MacOS" "$work/Kitte.app/Contents/Resources"
-cp "$bin" "$work/Kitte.app/Contents/MacOS/Kite"; cp "$here/Info.plist.in" "$work/Kitte.app/Contents/Info.plist"
+cp "$bin" "$work/Kitte.app/Contents/MacOS/Kitte"; cp "$here/Info.plist.in" "$work/Kitte.app/Contents/Info.plist"
 cp -R "$here"/Resources/*.lproj "$work/Kitte.app/Contents/Resources/"
-bin="$work/Kitte.app/Contents/MacOS/Kite"
+bin="$work/Kitte.app/Contents/MacOS/Kitte"
 
 draw() { local name=$1; shift; mkdir -p "$work/data-$name" "$work/$name"
-  env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin TMPDIR="${TMPDIR:-/tmp}" KITE_DATA="$work/data-$name" KITE_VOICE_LOG="$work/$name.log" "$bin" "$@" > /dev/null 2>&1; }
+  env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin TMPDIR="${TMPDIR:-/tmp}" KITTE_DATA="$work/data-$name" KITTE_VOICE_LOG="$work/$name.log" "$bin" "$@" > /dev/null 2>&1; }
 gif() { ffmpeg -v error -y "${@:2}" "$1"; }  # out, then ffmpeg's inputs and filter
 palette="split[a][b];[a]palettegen=max_colors=160:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle"
 small="split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle"

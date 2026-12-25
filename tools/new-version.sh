@@ -20,7 +20,7 @@ version="${1:?which version? for example 1.0.1}"; shift
 last=$(gh release list -R "$repo" --exclude-drafts --limit 1 --json tagName -q '.[0].tagName // "v0.0.0"')
 [[ "v$version" != "$last" && "$(printf '%s\nv%s\n' "$last" "$version" | sort -V | tail -1)" == "v$version" ]] || { echo "$version is not newer than $last"; exit 1; }
 
-swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KiteKitTests > /tmp/kite-tests.$$ 2>&1 || { grep -E "✘|error:" /tmp/kite-tests.$$ | head; echo "tests failed: nothing sent"; exit 1; }
+swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KitteKitTests > /tmp/kite-tests.$$ 2>&1 || { grep -E "✘|error:" /tmp/kite-tests.$$ | head; echo "tests failed: nothing sent"; exit 1; }
 rm -f /tmp/kite-tests.$$
 
 if [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist.in)" != "$version" ]]; then

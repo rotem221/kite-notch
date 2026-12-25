@@ -91,18 +91,18 @@ Every task repeats the same four steps until it is done or you stop it.
 
 | Part | What it does | Where in the code |
 |---|---|---|
-| Loop | Runs a task from start to end | [`AgentLoop.swift`](Sources/KiteKit/AgentLoop.swift) |
-| Safety | Decides what needs approval and what is blocked | [`SafetyPolicy.swift`](Sources/KiteKit/SafetyPolicy.swift) |
-| Memory | Keeps preferences and ways that worked | [`Memory.swift`](Sources/KiteKit/Memory.swift) |
-| Brain | Talks to Claude Code or Codex, with your own key or your ChatGPT plan | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
-| Who is it for | Tells a request to Kitte from talk in the room | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
-| Eyes | Captures the screen | [`ScreenCapturer.swift`](Sources/Kite/System/ScreenCapturer.swift) |
-| Hands | Mouse and keyboard | [`InputController.swift`](Sources/Kite/System/InputController.swift) |
-| Interface | The notch, the cards and the cursor | [`UI`](Sources/Kite/UI) |
+| Loop | Runs a task from start to end | [`AgentLoop.swift`](Sources/KitteKit/AgentLoop.swift) |
+| Safety | Decides what needs approval and what is blocked | [`SafetyPolicy.swift`](Sources/KitteKit/SafetyPolicy.swift) |
+| Memory | Keeps preferences and ways that worked | [`Memory.swift`](Sources/KitteKit/Memory.swift) |
+| Brain | Talks to Claude Code or Codex, with your own key or your ChatGPT plan | [`ClaudeCodeSession.swift`](Sources/KitteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KitteKit/CodexServer.swift) |
+| Who is it for | Tells a request to Kitte from talk in the room | [`Addressee.swift`](Sources/KitteKit/Addressee.swift) |
+| Eyes | Captures the screen | [`ScreenCapturer.swift`](Sources/Kitte/System/ScreenCapturer.swift) |
+| Hands | Mouse and keyboard | [`InputController.swift`](Sources/Kitte/System/InputController.swift) |
+| Interface | The notch, the cards and the cursor | [`UI`](Sources/Kitte/UI) |
 
 This is the Mac's code. The Windows version has the same parts, in C#: [Windows](Windows/README.md).
 
-The core (`KiteKit`) does not depend on a screen or a keyboard, so it can be tested on its own, automatically.
+The core (`KitteKit`) does not depend on a screen or a keyboard, so it can be tested on its own, automatically.
 
 ## Privacy and safety
 

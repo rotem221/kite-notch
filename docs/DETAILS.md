@@ -104,7 +104,7 @@ cd Kitte
 ## בדיקות
 
 ```bash
-swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KiteKitTests
+swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KitteKitTests
 ```
 
 בדיקות (Swift Testing) על הליבה, עם מודל, מסך וקלט מזויפים: ניתוח 17 הפעולות, מיפוי מקשים, מיפוי קואורדינטות (Retina, מסך עם היסט שלילי, החלפת מסך), עצירת סבב אחרי כשל, אישור ודחייה, אפליקציה חסומה, עצירה והמשך שיחה תקין, תיקון באמצע סבב, השהיה בגלל השתלטות, כלים מותאמים, השיחה עם Claude Code ועם Codex, ציור תוך כדי קבלה, כל הטקסטים בעברית ובאנגלית, פקודות קוליות והגדרות, דיבור חלקי ושיחה קצרה ("אתה שומע אותי?"), רשימת רכיבי המסך, ופענוח כרטיסים (גודל, צבעים, מיקום, ציור, Markdown).
@@ -112,13 +112,13 @@ swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter Ki
 בדיקה חיה, עם המפתחות שב-`ANTHROPIC_API_KEY` וב-`OPENAI_API_KEY` (שולחת בקשות אמיתיות ועולה כסף): כל כלי נבחר נכון, עם Claude ועם Codex.
 
 ```bash
-KITE_LIVE=1 swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter LiveToolbox
+KITTE_LIVE=1 swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter LiveToolbox
 ```
 
 בדיקה עצמית של האפליקציה המותקנת (מסכים, מיפוי, הרשאות, מקשים, מדיניות):
 
 ```bash
-"$HOME/Applications/Kitte.app/Contents/MacOS/Kite" --selftest
+"$HOME/Applications/Kitte.app/Contents/MacOS/Kitte" --selftest
 ```
 
 ## לפרסם גרסה חדשה
@@ -147,7 +147,7 @@ tools/release.sh
 - בלי `--notarize` המקבל צריך לאשר פעם אחת: הגדרות המערכת › פרטיות ואבטחה › פתח בכל זאת.
 - כל מקבל משתמש במפתח API או במנוי ChatGPT משלו. לא מוסרים מפתח או חשבון של מישהו אחר.
 
-לבדיקות מקומיות בלבד: `./build.sh --test-hooks`. עם `KITE_DATA=<תיקייה>` Kitte עובד על נתונים נפרדים.
+לבדיקות מקומיות בלבד: `./build.sh --test-hooks`. עם `KITTE_DATA=<תיקייה>` Kitte עובד על נתונים נפרדים.
 
 ## מגבלות
 
@@ -162,9 +162,9 @@ tools/release.sh
 ראה [docs/ARCHITECTURE.md](ARCHITECTURE.md): לולאת הסוכן, מיפוי קואורדינטות ומסכים מרובים, מצב מקשים, מנגנוני השליטה של המשתמש, והמוחות.
 
 ```
-Sources/KiteKit/   ליבה בלי AppKit: לולאה, מוחות, מיפוי, מקשים, מדיניות, פרומפטים, אחסון
-Sources/Kite/      האפליקציה: לכידת מסך, קלט, פאנל, overlay, קול, הגדרות
-Tests/KiteKitTests/
+Sources/KitteKit/   ליבה בלי AppKit: לולאה, מוחות, מיפוי, מקשים, מדיניות, פרומפטים, אחסון
+Sources/Kitte/      האפליקציה: לכידת מסך, קלט, פאנל, overlay, קול, הגדרות
+Tests/KitteKitTests/
 build.sh               בנייה + התקנה ל-~/Applications
 ```
 

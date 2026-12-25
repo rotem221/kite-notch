@@ -21,9 +21,9 @@ identity=$(security find-identity -v -p codesigning | grep -m1 -o '"Apple Develo
 [[ -n "$identity" ]] || { echo "no signing certificate"; exit 1; }
 
 log=$(swift build -c release --package-path "$here" --scratch-path "$root/build" 2>&1) || { print -r -- "$log" | grep error: | head; echo "build failed"; exit 1; }
-bin="$root/build/release/Kite"
+bin="$root/build/release/Kitte"
 # The test entrances must not be in a copy people get.
-if (( $(strings -a "$bin" | grep -c KITE_UPDATE_TEST || true) > 0 )); then echo "test hooks are in this build"; exit 1; fi
+if (( $(strings -a "$bin" | grep -c KITTE_UPDATE_TEST || true) > 0 )); then echo "test hooks are in this build"; exit 1; fi
 
 mkdir -p "$out"
 stage=$(mktemp -d)
@@ -31,21 +31,21 @@ chmod 755 "$stage"  # becomes the root of the disk image
 trap 'rm -rf "${stage:?}"' EXIT
 app="$stage/Kitte.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin" "$app/Contents/MacOS/Kite"
-strip -S -x "$app/Contents/MacOS/Kite" 2>/dev/null
+cp "$bin" "$app/Contents/MacOS/Kitte"
+strip -S -x "$app/Contents/MacOS/Kitte" 2>/dev/null
 sed -e "s/__BUILD__/$(git -C "$here" show -s --format=%cd --date=format:%Y%m%d%H%M HEAD)/" "$here/Info.plist.in" > "$app/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set KiteRelease true" "$app/Contents/Info.plist"  # a copy that updates itself
+/usr/libexec/PlistBuddy -c "Set KitteRelease true" "$app/Contents/Info.plist"  # a copy that updates itself
 cp -X "$here/Resources/Assets.car" "$here/Resources/AppIcon.icns" "$app/Contents/Resources/"
 cp -RX "$here"/Resources/*.lproj "$app/Contents/Resources/"  # what macOS asks, in both languages
 cp "$here/LICENSE" "$app/Contents/Resources/LICENSE.txt"; cp "$here/docs/CREDITS.md" "$app/Contents/Resources/CREDITS.txt"  # every copy carries its license
 xattr -cr "$app"
-codesign --force --options runtime --entitlements "$here/Kite.entitlements" --sign "$identity" "$app" 2>&1 | grep -v "replacing existing" || true
+codesign --force --options runtime --entitlements "$here/Kitte.entitlements" --sign "$identity" "$app" 2>&1 | grep -v "replacing existing" || true
 codesign --verify --strict "$app"
 
 if [[ " $* " == *" --notarize "* ]]; then
   work=$(mktemp -d)
   trap 'rm -rf "${stage:?}" "${work:?}"' EXIT
-  archive="$work/Kite.xcarchive"
+  archive="$work/Kitte.xcarchive"
   mkdir -p "$archive/Products/Applications"
   ditto "$app" "$archive/Products/Applications/Kitte.app"
   team=$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')

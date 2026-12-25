@@ -7,7 +7,7 @@ Bug reports, ideas and pull requests are welcome, in English or in Hebrew.
 - **A change:** keep it small and about one thing. Every text people see is written in both languages, `say("עברית", "English")`; if you know only one, write it and say so. Run the tests first:
 
 ```bash
-swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KiteKitTests
+swift test --scratch-path "$HOME/Library/Developer/Kite Public/test" --filter KitteKitTests
 ```
 
 - Approvals and blocked apps (`SafetyPolicy`) protect people. A change that loosens them needs a good reason and a test.

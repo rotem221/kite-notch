@@ -2,7 +2,7 @@
 from Kitte through the real Claude Code and Codex can be checked without a key:
 
     python3 Tests/fake_api.py &
-    KITE_DATA=$(mktemp -d) KITE_FAKE_API=http://127.0.0.1:8798 swift test --filter FakeAPI
+    KITTE_DATA=$(mktemp -d) KITTE_FAKE_API=http://127.0.0.1:8798 swift test --filter FakeAPI
 """
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
         tools = [t.get("name") or t.get("type") for t in given]
         if "web__run" in json.dumps(given):
             tools.append("web search")  # inside Codex's "exec"
-        text = f"model={body.get('model')} turns={len(said)} pictures={pictures} system={'KITE-SYSTEM' in system} tools={tools}"
+        text = f"model={body.get('model')} turns={len(said)} pictures={pictures} system={'KITTE-SYSTEM' in system} tools={tools}"
         if not body.get("stream"):  # Claude Code asks this way whether a model is there
             return self.reply(200, json.dumps({"id": "m0", "type": "message", "role": "assistant", "model": body.get("model"), "content": [{"type": "text", "text": text}],
                                                "stop_reason": "end_turn", "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}}))

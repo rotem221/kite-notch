@@ -93,18 +93,18 @@
 
 | חלק | מה הוא עושה | איפה בקוד |
 |---|---|---|
-| לולאה | מנהלת משימה מתחילתה ועד סופה | [`AgentLoop.swift`](Sources/KiteKit/AgentLoop.swift) |
-| בטיחות | מחליטה מה דורש אישור ומה חסום | [`SafetyPolicy.swift`](Sources/KiteKit/SafetyPolicy.swift) |
-| זיכרון | שומר העדפות ודרכים שעבדו | [`Memory.swift`](Sources/KiteKit/Memory.swift) |
-| מוח | מדבר עם Claude Code או Codex, עם מפתח משלך או עם מנוי ChatGPT שלך | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
-| למי דיברו | מבדיל בין פנייה ל-Kitte לשיחה בחדר | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
-| עיניים | צילום המסך | [`ScreenCapturer.swift`](Sources/Kite/System/ScreenCapturer.swift) |
-| ידיים | עכבר ומקלדת | [`InputController.swift`](Sources/Kite/System/InputController.swift) |
-| ממשק | הנוטש, הכרטיסים והסמן | [`UI`](Sources/Kite/UI) |
+| לולאה | מנהלת משימה מתחילתה ועד סופה | [`AgentLoop.swift`](Sources/KitteKit/AgentLoop.swift) |
+| בטיחות | מחליטה מה דורש אישור ומה חסום | [`SafetyPolicy.swift`](Sources/KitteKit/SafetyPolicy.swift) |
+| זיכרון | שומר העדפות ודרכים שעבדו | [`Memory.swift`](Sources/KitteKit/Memory.swift) |
+| מוח | מדבר עם Claude Code או Codex, עם מפתח משלך או עם מנוי ChatGPT שלך | [`ClaudeCodeSession.swift`](Sources/KitteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KitteKit/CodexServer.swift) |
+| למי דיברו | מבדיל בין פנייה ל-Kitte לשיחה בחדר | [`Addressee.swift`](Sources/KitteKit/Addressee.swift) |
+| עיניים | צילום המסך | [`ScreenCapturer.swift`](Sources/Kitte/System/ScreenCapturer.swift) |
+| ידיים | עכבר ומקלדת | [`InputController.swift`](Sources/Kitte/System/InputController.swift) |
+| ממשק | הנוטש, הכרטיסים והסמן | [`UI`](Sources/Kitte/UI) |
 
 זה הקוד של המק. בגרסה ל־Windows יש אותם חלקים, ב־C#:‏ [Windows](Windows/README.he.md).
 
-הליבה (`KiteKit`) לא תלויה במסך או במקלדת, ולכן אפשר לבדוק אותה לבד, עם בדיקות אוטומטיות.
+הליבה (`KitteKit`) לא תלויה במסך או במקלדת, ולכן אפשר לבדוק אותה לבד, עם בדיקות אוטומטיות.
 
 ## פרטיות ובטיחות
 

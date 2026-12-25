@@ -2,7 +2,7 @@
 // way back to the top, and the accessibility settings. It is loaded in the head,
 // so saved settings are in place before anything is drawn.
 {
-  const html = document.documentElement, $ = s => document.querySelector(s), key = 'kite-accessibility';
+  const html = document.documentElement, $ = s => document.querySelector(s), key = 'kitte-accessibility';
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), listeners = new Set();
   const plain = { size: 0, contrast: false, gray: false, links: false, font: false, space: false, motion: false, cursor: false, guide: false };
   let set = { ...plain };
@@ -21,7 +21,7 @@
 
   // The page speaks of a Mac or of a PC with Windows: the visitor's own, unless
   // the link says otherwise (?for=windows) or the switch was used before.
-  const saved = (() => { try { return localStorage.getItem('kite-computer'); } catch {} })(), asked = new URLSearchParams(location.search).get('for');
+  const saved = (() => { try { return localStorage.getItem('kitte-computer'); } catch {} })(), asked = new URLSearchParams(location.search).get('for');
   const own = /windows/i.test(navigator.userAgentData?.platform || navigator.userAgent) ? 'win' : 'mac';
   html.dataset.os = asked ? (/^win/i.test(asked) ? 'win' : 'mac') : ['mac', 'win'].includes(saved) ? saved : own;
 

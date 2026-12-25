@@ -20,7 +20,7 @@ correct, pause or stop at any moment.
  │  VoiceController (Speech)                                                             │
  └────────────┬──────────────────────────────────────────────────────────────────────────┘
               │ protocols: ScreenProvider, InputDriver, AgentDelegate, ModelSession
- ┌────────────▼───────────── KiteKit (pure Swift, unit-tested) ──────────────────────┐
+ ┌────────────▼───────────── KitteKit (pure Swift, unit-tested) ──────────────────────┐
  │  AgentLoop          batch execution, halting, pause/stop/interject, custom tools      │
  │  ClaudeCodeSession  the user's Claude Code; CodexServer: the user's Codex             │
  │  Drawing            a picture read while the brain still writes it, in strokes        │
@@ -40,7 +40,7 @@ correct, pause or stop at any moment.
    (Kitte's own windows are excluded), send it with the request.
 2. The model answers with text and/or tool calls. Computer actions
    have the names of `computer_toolset_20260801` (`left_click`, `type`,
-   `zoom`, …); Kitte adds its own tools (`KiteTools`): `draw`, `annotate`,
+   `zoom`, …); Kitte adds its own tools (`KitteTools`): `draw`, `annotate`,
    `show_card`, `open_app`, `research_web`, `request_confirmation`, …
 3. Calls run **in order**. Before each input action:
    - coordinates are validated and mapped from screenshot pixels to global
@@ -115,12 +115,12 @@ text protocol, described below, so every tool works with both;
 
 | Path | What |
 |---|---|
-| `Sources/KiteKit/*` | Core logic (no AppKit) |
-| `Sources/Kite/App.swift` | Entry point, menus, hot keys, settings window |
-| `Sources/Kite/AppModel.swift` | App state, `AgentDelegate` |
-| `Sources/Kite/System/*` | Screen capture, input, activity monitor, permissions, voice |
-| `Sources/Kite/UI/*` | Panel, overlay, settings |
-| `Tests/KiteKitTests/*` | Swift Testing suite with fakes for model, screen, input |
+| `Sources/KitteKit/*` | Core logic (no AppKit) |
+| `Sources/Kitte/App.swift` | Entry point, menus, hot keys, settings window |
+| `Sources/Kitte/AppModel.swift` | App state, `AgentDelegate` |
+| `Sources/Kitte/System/*` | Screen capture, input, activity monitor, permissions, voice |
+| `Sources/Kitte/UI/*` | Panel, overlay, settings |
+| `Tests/KitteKitTests/*` | Swift Testing suite with fakes for model, screen, input |
 | `~/Library/Application Support/Kite/` | `settings.json`, `tasks.json` (text only, no screenshots) |
 
 
@@ -154,7 +154,7 @@ The brains are shown by name with a plain symbol (`Brand`): no company's logo is
 - On-screen replies: `AgentLoop` emits `.focusRegion` for every zoom. On completion `AppModel.showOnScreen` draws the final reply straight on the screen (`ScreenText` in the overlay, not in the bubble) under the last zoom region (or the last action point) with a thin ring around it, or in the upper middle of the work display when there is nothing to point at. `AppSettings.answerStyle`: `.dark` (white on black), `.light` (black on white), `.bare` (text with a shadow). It stays for a reading time (6 s + 70 ms a character, at most 40 s) and a global click or key press dismisses it. Interim words appear in the same style by the agent cursor. There are no spoken replies. The system prompt asks the model to zoom on the result last and keep the reply short.
 - Acting while the user speaks (`SpeechIntent`, `AppModel.heardPartial`): partial transcripts are watched; clear words start the task in the flow of the sentence (`UtteranceTracker.flow`, `AppModel.actInFlow`), and otherwise after a 0.7 s pause with at least 3 words that do not end on a hanging word ("and", "ואז", "את"…), the task starts with `SpeechIntent.earlyTask`. Later pauses and the final transcript reach the model through `AgentLoop.note` ("still speaking" / "finished speaking", each repeating everything said so far). Unlike `interject`, a note does not skip the rest of the current batch. "Stop" in a partial of up to 3 words stops at once.
 - Live screen (`System/LiveScreen.swift`): during a task an `SCStream` of the work display runs at up to 4 fps at the model's screenshot size, without the cursor and without Kitte's windows. ScreenCaptureKit delivers a frame only when the content changed, so the stream is also a change detector. `ScreenCapturer.capture` serves the newest frame when the screen has been quiet for 120 ms (no capture delay), and `waitForScreen` replaces the fixed settle delay: it returns once the screen changed and was quiet for 250 ms, or after 0.6 s without a change (max 2 s). A click that changed nothing returns `AgentLoop.noChangeText` to the model. The stream stops 30 s after the task ends. The model is still called per turn (Claude Code has no realtime video input).
-- `KiteKit/SoundDesign.swift`: open / close / done / error / listen / wait sounds, Kitte's own, one soft voice with a small reverb, made in code (no audio files). `System/SoundFX.swift` makes them in the background at launch and plays them.
+- `KitteKit/SoundDesign.swift`: open / close / done / error / listen / wait sounds, Kitte's own, one soft voice with a small reverb, made in code (no audio files). `System/SoundFX.swift` makes them in the background at launch and plays them.
 - Screen capture: all Kitte windows use `sharingType = .readOnly` by default, so they appear in screenshots, recordings and screen sharing. `ScreenCapturer` excludes the app from the model's screenshots with an `SCContentFilter`, independent of that setting.
 - `--no-takeover` (launch flag, for scripted checks) keeps the user's own clicks from pausing a task.
 
@@ -204,7 +204,7 @@ The final reply is shown as the card `answer`. If the model laid out its own car
 `Voice.startContinuous` keeps one on-device recognition running: an utterance
 ends after 1.6 s of silence, the round restarts without closing the mic, and a
 quiet round is refreshed every 40 s. Each utterance goes through
-`Addressee.decide` (KiteKit, unit-tested) with an `AddressContext`:
+`Addressee.decide` (KitteKit, unit-tested) with an `AddressContext`:
 
 1. a wake word ("קייט", "hey kite"...) in the first words: addressed, the name is removed;
 2. another app holds the microphone (`MicUsage`, Core Audio process list): only the name counts;

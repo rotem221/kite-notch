@@ -14,7 +14,7 @@
 #   SIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./build.sh
 set -euo pipefail
 here=${0:A:h}
-exe="Kite"
+exe="Kitte"
 display="Kitte"
 scratch="$HOME/Library/Developer/Kite Public/build"
 config=release
@@ -22,7 +22,7 @@ config=release
 
 hooks=()
 if [[ " $* " == *" --test-hooks "* ]]; then
-  hooks=(-Xswiftc -DKITE_TEST_HOOKS)
+  hooks=(-Xswiftc -DKITTE_TEST_HOOKS)
   scratch="$HOME/Library/Developer/Kite Public/build-hooks"
 fi
 
@@ -63,7 +63,7 @@ if [[ -d "$here/Icon/AppIcon.icon" ]]; then
   [[ -f "$car" ]] && cp -X "$car" "$here/Resources/AppIcon.icns" "$app/Contents/Resources/"
 fi
 xattr -cr "$app"
-codesign --force --options runtime --entitlements "$here/Kite.entitlements" --sign "$identity" "$app" 2>&1 | grep -v "replacing existing signature" || true
+codesign --force --options runtime --entitlements "$here/Kitte.entitlements" --sign "$identity" "$app" 2>&1 | grep -v "replacing existing signature" || true
 echo "installed $app (signed: ${identity})"
 
 if [[ " $* " == *" --open "* ]]; then

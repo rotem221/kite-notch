@@ -13,7 +13,7 @@
     for (const e of dressed) { const own = e.both[os]; if (e.getAttribute('src') === own.src) continue; if (own.poster) e.poster = own.poster; if (own.label) e.setAttribute('aria-label', own.label); e.src = own.src; }
   };
   dress();
-  const change = os => { if (document.documentElement.dataset.os === os) return; document.documentElement.dataset.os = os; try { localStorage.setItem('kite-computer', os); } catch {} dress(); dispatchEvent(new Event('computer')); dispatchEvent(new Event('resize')); };
+  const change = os => { if (document.documentElement.dataset.os === os) return; document.documentElement.dataset.os = os; try { localStorage.setItem('kitte-computer', os); } catch {} dress(); dispatchEvent(new Event('computer')); dispatchEvent(new Event('resize')); };
   pick.forEach(b => b.addEventListener('click', () => change(b.dataset.os)));
 
   // The four parts play one after the other while they can be seen.

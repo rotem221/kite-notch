@@ -41,7 +41,7 @@ jobs:
           exit $LASTEXITCODE
       - name: Program for pictures
         run: |
-          dotnet publish App\Kite.App.csproj -c Release -r win-x64 --self-contained true --artifacts-path out\build\hooks -o out\hooks -p:DebugType=none -p:KiteTestHooks=true -v q
+          dotnet publish App\Kitte.App.csproj -c Release -r win-x64 --self-contained true --artifacts-path out\build\hooks -o out\hooks -p:DebugType=none -p:KitteTestHooks=true -v q
           exit $LASTEXITCODE
       # (Its real program, with a made-up key, against a made-up brain on this PC.)
       - name: Claude Code
@@ -49,12 +49,19 @@ jobs:
       - name: Open it and walk through it
         timeout-minutes: 12
         run: |
-          & tools\look.ps1 -Program (Resolve-Path out\Kite\win-x64\Kite.exe).Path -Hooks (Resolve-Path out\hooks\Kite.exe).Path -Out out\look -Setup (Resolve-Path out\Kite\Kitte-Setup.exe).Path
+          & tools\look.ps1 -Program (Resolve-Path out\Kitte\win-x64\Kitte.exe).Path -Hooks (Resolve-Path out\hooks\Kitte.exe).Path -Out out\look -Setup (Resolve-Path out\Kitte\Kitte-Setup.exe).Path
           exit $LASTEXITCODE
       - name: Install it as a person does
-        timeout-minutes: 8
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          & tools\look-setup.ps1 -Setup out\Kite\Kitte-Setup.exe -Out out\look
+          $more = @{}
+          # (Only as long as the release still has the file from when it was called Kite.)
+          gh release download v1.0.0 -R $env:REPO -p Kite-Setup.exe -D out\old
+          if (Test-Path out\old\Kite-Setup.exe) { $more.Old = 'out\old\Kite-Setup.exe' }
+          & tools\look-setup.ps1 -Setup out\Kitte\Kitte-Setup.exe -Out out\look @more
           exit $LASTEXITCODE
       - name: The pictures
         if: always() && inputs.pictures
@@ -77,24 +84,24 @@ jobs:
         env:
           REPO: ${{ github.repository }}
         run: |
-          & tools\build.ps1 -SkipTests -p:"KiteRepository=$env:REPO,KiteSite=kitte.app"
+          & tools\build.ps1 -SkipTests -p:"KitteRepository=$env:REPO,KitteSite=kitte.app"
           exit $LASTEXITCODE
       - name: Install it, and remove it
         env:
           RELEASE: ${{ inputs.release }}
         run: |
-          $setup = Get-Item out\Kite\Kitte-Setup.exe
+          $setup = Get-Item out\Kitte\Kitte-Setup.exe
           Write-Host "$($setup.Length) bytes, SHA-256 $((Get-FileHash $setup).Hash)"
           $home1 = "$env:LOCALAPPDATA\Programs\Kitte"
           $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
-          $version = (Get-Item "$home1\Kite.exe").VersionInfo.ProductVersion -replace '\+.*'
+          $version = (Get-Item "$home1\Kitte.exe").VersionInfo.ProductVersion -replace '\+.*'
           Write-Host "installed $version"
           if ("v$version" -ne $env:RELEASE) { throw "this is $version, and the release is $env:RELEASE" }
-          Get-Process Kite -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process Kitte -ErrorAction SilentlyContinue | Stop-Process -Force
           $p = Start-Process "$home1\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           Start-Sleep 5
-          if (Test-Path "$home1\Kite.exe") { throw 'it was not removed' }
+          if (Test-Path "$home1\Kitte.exe") { throw 'it was not removed' }
           Write-Host 'removed'
       - name: Put it in the release
         env:
@@ -104,7 +111,7 @@ jobs:
           # (Not in the script itself: this PowerShell does not read Hebrew in a file.)
           LABEL: "קובץ התקנה ל-Windows · Installer for Windows: Kitte"
         run: |
-          gh release upload $env:RELEASE "out\Kite\Kitte-Setup.exe#$env:LABEL $($env:RELEASE.TrimStart('v'))" -R $env:REPO --clobber
+          gh release upload $env:RELEASE "out\Kitte\Kitte-Setup.exe#$env:LABEL $($env:RELEASE.TrimStart('v'))" -R $env:REPO --clobber
           exit $LASTEXITCODE
       - name: Publish it, once it has the files of both systems
         env:

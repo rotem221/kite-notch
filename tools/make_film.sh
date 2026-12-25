@@ -5,7 +5,7 @@
 # test entrances (see tools/make_media.sh).
 set -euo pipefail
 here=${0:A:h:h}
-bin="${KITE_BIN:-$HOME/Library/Developer/Kite Public/build-hooks/release/Kite}"
+bin="${KITTE_BIN:-$HOME/Library/Developer/Kite Public/build-hooks/release/Kitte}"
 work=$(mktemp -d /tmp/kite-film.XXXXXX)
 trap 'rm -rf "${work:?}"' EXIT
 mkdir -p "$here"/site/media/{en,he}
@@ -14,11 +14,11 @@ python3 "$here/tools/media/dunes.py" "$work"
 for l in en he; do for c in ask work approve draw boards; do
   x=(); [[ $l == en ]] && x=(--english)
   mkdir -p "$work/$l" "$work/data-$l-$c"
-  KITE_DATA="$work/data-$l-$c" KITE_VOICE_LOG="$work/$l-$c.log" "$bin" --film "$work/day.jpg" "$here/tools/media/cat.json" "$work/$l" --only $c $x > /dev/null 2>&1 &
+  KITTE_DATA="$work/data-$l-$c" KITTE_VOICE_LOG="$work/$l-$c.log" "$bin" --film "$work/day.jpg" "$here/tools/media/cat.json" "$work/$l" --only $c $x > /dev/null 2>&1 &
 done; for c in follow text tell teach; do
   x=(); [[ $l == en ]] && x=(--english)
   mkdir -p "$work/data-$l-$c"
-  KITE_DATA="$work/data-$l-$c" KITE_VOICE_LOG="$work/$l-$c.log" "$bin" --reel "$work/$l" --only $c --smooth $x > /dev/null 2>&1 &
+  KITTE_DATA="$work/data-$l-$c" KITTE_VOICE_LOG="$work/$l-$c.log" "$bin" --reel "$work/$l" --only $c --smooth $x > /dev/null 2>&1 &
 done; done; wait
 
 webp() { python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2], quality=92, method=6)' "$1" "$2"; }
