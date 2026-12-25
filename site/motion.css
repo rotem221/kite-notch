@@ -2,7 +2,7 @@
    turn this whole file off, and the page is then still and complete. */
 /* The first screen comes in once. */
 @media(prefers-reduced-motion:no-preference){
-.hero h1 span,.hero>.lead,.hero>.go,.hero>.fine,.stage,.deck{animation:come .9s var(--ease) both}.hero h1 span+span{animation-delay:.12s}.hero>.lead{animation-delay:.22s}.hero>.go{animation-delay:.3s}.hero>.fine{animation-delay:.36s}.stage{animation-delay:.28s;animation-duration:1.2s}
+.hero h1>span,.hero>.lead,.hero>.go,.hero>.fine,.stage,.deck{animation:come .9s var(--ease) both}.hero h1>span+span{animation-delay:.12s}.hero>.lead{animation-delay:.22s}.hero>.go{animation-delay:.3s}.hero>.fine{animation-delay:.36s}.stage{animation-delay:.28s;animation-duration:1.2s}
 @keyframes come{from{opacity:0;translate:0 44px}}
 .w{display:inline-block}
 @supports(animation-timeline:view()){
@@ -32,6 +32,7 @@
   .table{position:sticky;top:0;height:100vh;height:100svh;max-width:none;margin:0;border-radius:0;animation:fill linear both;animation-timeline:--pin;animation-range:entry 0% entry 100%}@keyframes fill{from{clip-path:inset(0 9% 0 9% round 80px)}to{clip-path:inset(0 0 0 0 round 0px)}}
   .says{display:block;position:absolute;inset:0 0 auto}.says p{position:absolute;top:70px;left:50%;padding:13px 24px;border-radius:24px;background:#0b0b0c;color:#fff;font-size:21px;font-weight:600;white-space:nowrap;box-shadow:0 18px 40px rgb(16 28 53/.3);opacity:0;transform:translateX(-50%);animation:asked linear both;animation-timeline:--pin}
   @keyframes asked{0%{opacity:0;transform:translateX(-50%) translateY(-26px) scale(.7)}9%,88%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.85)}}
+  [data-os=win] .says .wing{margin-top:14px}[data-os=win] .says p{top:80px}
   .says .s1{animation-range:contain 0% contain 30%}.says .s2{animation-range:contain 30% contain 60%}.says .s3{animation-range:contain 60% contain 92%}
   .c1{width:min(36vw,60vh,600px);inset-inline-start:9vw;top:25vh}.c2{width:min(33vw,54vh,540px);inset-inline-end:9vw;top:17vh}.c3{width:min(32vw,53vh,530px);inset-inline-end:13vw;top:auto;bottom:11vh}
   .card{animation:land linear both;animation-timeline:--pin}@keyframes land{0%{opacity:0;translate:var(--x) 55vh;rotate:var(--r);scale:.7}25%{opacity:1}72%{translate:0 -10px;rotate:calc(var(--r)*-.12);scale:1.02}100%{translate:0 0;rotate:0deg;scale:1}}

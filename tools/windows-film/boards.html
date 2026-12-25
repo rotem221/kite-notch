@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The frame around the Windows films</title>
+<!-- What stands around the four parts in the whole film: boards.html?of=<ask|work|approve|draw|end>&lang=<en|he>, 1920 x 1080. -->
+<style>
+@font-face{font-family:Bricolage;src:url(../../site/fonts/bricolage.woff);font-weight:200 800}
+@font-face{font-family:Rubik;src:url(../../site/fonts/rubik-600.woff);font-weight:500 600}
+@font-face{font-family:Rubik;src:url(../../site/fonts/rubik-700.woff);font-weight:700}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Bricolage,Rubik,sans-serif;color:#101c35;text-align:center;-webkit-font-smoothing:antialiased}
+[lang=he]{font-family:Rubik,sans-serif}
+.board{width:100%;height:100%;background:linear-gradient(#fff,#dce8ff)}
+.board h1{margin:0;padding-top:56px;font-size:86px;line-height:1;letter-spacing:-.03em;font-weight:700}
+.board i{position:absolute;left:288px;top:191px;width:1344px;height:858px;border-radius:44px;background:#050608;box-shadow:0 0 0 4px #7d838c,0 34px 70px rgb(34 60 130/.28)}
+.end{width:100%;height:100%;background:url(../../site/media/day.jpg) center/cover;display:flex;flex-direction:column;align-items:center}
+.end img{width:172px;margin-top:236px}.end h1{margin:52px 0 0;font-size:104px;line-height:1;letter-spacing:-.035em;font-weight:700}.end p{margin:34px 0 0;font-size:42px;font-weight:500;opacity:.75}
+[lang=he] h1{letter-spacing:-.01em}
+</style>
+<body><script>
+const q = new URLSearchParams(location.search), of = q.get('of'), he = q.get('lang') === 'he', say = (h, e) => he ? h : e;
+document.documentElement.lang = he ? 'he' : 'en'; document.documentElement.dir = he ? 'rtl' : 'ltr';
+const titles = { ask: say('שואלים בקול', 'Ask out loud'), work: say('הוא עובד על המסך', 'It works on your screen'), approve: say('ההחלטה שלך', 'You have the last word'), draw: say('ומצייר מול העיניים', 'It draws as you watch') };
+document.body.innerHTML = of === 'end' ? `<div class="end"><img src="../../docs/media/icon.png"><h1>${say('חינם, ובקוד פתוח.', 'Free, and open source.')}</h1><p>${say('העוזר שמחכה מעל שורת המשימות', 'The assistant that waits above your taskbar')}</p></div>` : `<div class="board"><h1>${titles[of]}</h1><i></i></div>`;
+window.go = document.fonts.ready;
+</script>

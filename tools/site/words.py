@@ -1,9 +1,9 @@
 """The words of the other pages: terms of use, privacy and accessibility."""
 
-updated = dict(en="Last updated: December 24, 2026", he="עודכן לאחרונה: 24 בדצמבר 2026")
+updated = dict(en="Last updated: December 25, 2026", he="עודכן לאחרונה: 25 בדצמבר 2026")
 
 docs = dict(en=dict(
-terms=dict(title="Terms of use", lead="Kite is free, it runs on your Mac, and it works with an API key of your own. This is what that means for you.", body="""
+terms=dict(title="Terms of use", lead="Kite is free, it runs on your computer, and it works with an API key of your own. This is what that means for you.", body="""
 <h2>Your rights to the software</h2>
 <p>Kite is free software under the <a href="{repo}/blob/main/LICENSE">GPL-3.0</a>. You may use it, study it, change it and share it. If you share a version of your own, share its code under the same license. This page explains how Kite is meant to be used. It takes nothing away from the rights the license gives you.</p>
 <h2>Your API key</h2>
@@ -12,11 +12,11 @@ terms=dict(title="Terms of use", lead="Kite is free, it runs on your Mac, and it
 <li>Your agreement for the brain is with the company that gave you the key, and you pay that company for what you use. Kite adds no fee and gets no share. Prices and limits are theirs, so set a spending limit on their site.</li>
 <li>Their rules apply to what you do with Kite. Anthropic: <a href="https://www.anthropic.com/legal/commercial-terms">Commercial Terms</a> and <a href="https://www.anthropic.com/legal/aup">Usage Policy</a>. OpenAI: <a href="https://openai.com/policies/services-agreement/">Services Agreement</a> and <a href="https://openai.com/policies/usage-policies/">Usage Policies</a>.</li>
 <li>Use a key that belongs to you or that you were allowed to use, and do not pass it on.</li>
-<li>Kite runs the Claude Code or Codex program that is installed on your Mac, as its maker published it. Each has terms of its own.</li>
+<li>Kite runs the Claude Code or Codex program that is installed on your computer, as its maker published it. Each has terms of its own.</li>
 </ul>
 <h2>You are in charge</h2>
 <ul>
-<li>Kite clicks and types on your Mac, in your name. What you ask for and what you approve is your responsibility, also when it is sent, bought or deleted.</li>
+<li>Kite clicks and types on your computer, in your name. What you ask for and what you approve is your responsibility, also when it is sent, bought or deleted.</li>
 <li>The brain is an AI, and it can be wrong. Check facts, amounts, names and addresses before you rely on them, and keep a backup of what matters.</li>
 <li>Do not let Kite decide alone in medical, legal, financial, insurance, work, housing or school matters. A qualified person should check, and people it affects should know that AI was used.</li>
 <li>Do not use it in an emergency, or where a mistake can hurt someone.</li>
@@ -33,7 +33,7 @@ terms=dict(title="Terms of use", lead="Kite is free, it runs on your Mac, and it
 <h2>No warranty</h2>
 <p>Kite comes as it is, at no cost and without a warranty of any kind. As far as the law allows, the people who make it are not liable for damage or loss from using it, including lost files, messages that were sent and charges for the brain. Sections 15 and 16 of the license say this in full. Rights that the law does not let anyone give up stay yours.</p>
 <h2>Names</h2>
-<p>Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Apple. Claude and Claude Code are trademarks of Anthropic. OpenAI, ChatGPT and Codex are trademarks of OpenAI. Apple, Mac and macOS are trademarks of Apple. They appear here only to say what Kite works with.</p>
+<p>Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft. Claude and Claude Code are trademarks of Anthropic. OpenAI, ChatGPT and Codex are trademarks of OpenAI. Apple, Mac and macOS are trademarks of Apple. Microsoft, Windows and Outlook are trademarks of Microsoft. They appear here only to say what Kite works with.</p>
 <h2>Changes and questions</h2>
 <p>If this page changes, the date above changes, and every earlier version stays in the project’s history. Questions: <a href="{repo}/issues">open an issue on GitHub</a>. Issues are public, so leave out private details.</p>
 """),
@@ -41,33 +41,34 @@ privacy=dict(title="Privacy", lead="Kite has no server and no accounts, and the 
 <h2>This web site</h2>
 <ul>
 <li>No cookies, no visitor counting, no ads, and no fonts or code from other companies.</li>
-<li>If you change the accessibility settings, your choice is saved in your own browser. It is not sent anywhere, and “Reset everything” clears it.</li>
+<li>If you change the accessibility settings, or choose between Mac and Windows, your choice is saved in your own browser. It is not sent anywhere. “Reset everything” clears the accessibility settings.</li>
 <li>The site is hosted by Vercel, which sees your network address and browser type when it sends you the page, as with any site. The links to GitHub lead to GitHub, under its own privacy policy.</li>
 </ul>
 <h2>What the app sends, and to whom</h2>
 <ul>
 <li><b>To the brain you chose (Claude or Codex):</b> during a task, your request, pictures of the screen, the text and buttons on it, and what Kite remembers that matters for the task. Anything visible on the screen can be in the picture. It goes with your own API key, under the terms and privacy policy of Anthropic or OpenAI.</li>
 <li><b>Text you selected:</b> when you ask for something while text is selected, that text goes with the request.</li>
-<li><b>“Tell me when…”:</b> Kite looks at the window you asked about every couple of seconds, also while another window covers it, and compares the pictures on your Mac. A picture that changed goes to the brain. This ends when it happens, when you say “stop watching”, or after the time you gave (two hours if you gave none, and 10 hours at most).</li>
+<li><b>“Tell me when…”:</b> Kite looks at the window you asked about every couple of seconds, also while another window covers it, and compares the pictures on your computer. A picture that changed goes to the brain. This ends when it happens, when you say “stop watching”, or after the time you gave (two hours if you gave none, and 10 hours at most).</li>
 <li><b>“Watch how I do it”:</b> from that moment until you say you are done, Kite notes the apps and controls you click and what you type, with small pictures where a control has no name, and sends them to the brain to learn the steps. It leaves out password fields, long numbers and the apps it never looks at. Do not show it anything secret.</li>
 <li><b>What those companies keep:</b> as their sites said in December 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">deletes what comes through an API key within 30 days</a>, and keeps it longer if it broke their rules. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">keeps its logs up to 30 days</a>. Neither trains its models on it unless you agree. Their computers may be in another country.</li>
 <li><b>Claude Code and Codex</b> are programs of those companies, and may also send them reports of their own, such as errors.</li>
 <li><b>While Kite listens:</b> the text of sentences it hears goes to that brain too, to tell whether they were meant for Kite. That can include other people in the room. Kite listens only after you turn it on.</li>
-<li><b>To Apple:</b> macOS turns speech into text. When Kite listens all the time and your Mac can do it for your language, this happens on the Mac. Otherwise the recording may be processed by Apple.</li>
+<li><b>To Apple, on a Mac:</b> macOS turns speech into text. When Kite listens all the time and your Mac can do it for your language, this happens on the Mac. Otherwise the recording may be processed by Apple.</li>
+<li><b>On Windows,</b> the sound stays on the PC. The files that turn speech into text are downloaded once for each language, from Hugging Face.</li>
 <li><b>To search and web sites:</b> when something has to be looked up, the brain searches for it. If it cannot, Kite sends the search words to DuckDuckGo and opens a few of the results.</li>
 <li><b>To GitHub:</b> a released copy of Kite asks GitHub a few times a day whether there is a new version. A copy you built yourself does not.</li>
 <li><b>The camera:</b> only when you ask to show Kite something, for a few seconds. The picture goes to the brain.</li>
 </ul>
-<h2>What stays on your Mac</h2>
+<h2>What stays on your computer</h2>
 <ul>
-<li>Your last 200 tasks, what Kite remembers, your settings and a technical log are kept in <code dir="ltr">~/Library/Application Support/Kite</code>. The history is text only. The log normally leaves out the words that were spoken.</li>
+<li>Your last 200 tasks, what Kite remembers, your settings and a technical log are kept in <code dir="ltr">~/Library/Application Support/Kite</code> on a Mac, and in <code dir="ltr">%APPDATA%\\Kite</code> on Windows. The history is text only. The log normally leaves out the words that were spoken.</li>
 <li>Claude Code and Codex keep files of their own about each conversation. Those of Claude Code can include pictures of the screen, and Kite removes the ones it created after about a day.</li>
-<li>Your API key is kept in your Mac’s Keychain, and goes only to the company that gave it to you. Remove it in Settings › Advanced › Brain.</li>
+<li>Your API key is kept in the Mac’s Keychain or in Windows Credential Manager, and goes only to the company that gave it to you. Remove it in Settings › Advanced › Brain.</li>
 <li>Kite does not store passwords, and does not act in password managers.</li>
 </ul>
 <h2>Your choices</h2>
 <ul>
-<li>Stop listening with one click on the kite. Take back a permission in System Settings › Privacy &amp; Security.</li>
+<li>Stop listening with one click on the kite in the notch, or with Ctrl+Alt+L on Windows. Take back a permission in System Settings › Privacy &amp; Security on a Mac, or in Settings › Privacy &amp; security on Windows.</li>
 <li>Tell Kite to forget something it remembers. To delete everything, remove the key in Settings, quit Kite and delete the folder above.</li>
 <li>Close or hide what you do not want sent before you start a task.</li>
 <li>What was already sent to Anthropic or OpenAI is managed in your account there.</li>
@@ -84,7 +85,7 @@ accessibility=dict(title="Accessibility", lead="This site should work for everyo
 <ul>
 <li>Everything works with the keyboard, with a clear mark on the item in focus and a link that skips to the content. The Esc key closes every window.</li>
 <li>Headings, buttons, pictures and films have names for screen readers. Decoration is hidden from them.</li>
-<li>When “Reduce motion” is on in your Mac or phone, the page is still. The films can always be paused, and have no sound.</li>
+<li>When “Reduce motion” is on in your computer or phone, the page is still. The films can always be paused, and have no sound.</li>
 <li>The page fits a phone and enlarged text without scrolling sideways.</li>
 </ul>
 <h2>The accessibility settings</h2>
@@ -102,7 +103,7 @@ accessibility=dict(title="Accessibility", lead="This site should work for everyo
 <p><a href="{repo}/issues">Tell us on GitHub</a>: which page, what you tried to do, and which browser or assistive tool you use. Kite is a volunteer project, and accessibility problems come first.</p>
 """)),
 he=dict(
-terms=dict(title="תנאי שימוש", lead="‏Kite חינם, רץ על המק שלך ועובד עם מפתח API משלך. זה מה שזה אומר מבחינתך.", body="""
+terms=dict(title="תנאי שימוש", lead="‏Kite חינם, רץ על המחשב שלך ועובד עם מפתח API משלך. זה מה שזה אומר מבחינתך.", body="""
 <h2>הזכויות שלך בתוכנה</h2>
 <p>‏Kite היא תוכנה חופשית ברישיון <a href="{repo}/blob/main/LICENSE">GPL-3.0</a>. מותר להשתמש בה, ללמוד אותה, לשנות ולהפיץ. מי שמפיץ גרסה משלו מפיץ גם את הקוד שלה, באותו רישיון. הדף הזה מסביר איך Kite אמור לשמש, ולא מצמצם שום זכות שהרישיון נותן.</p>
 <h2>מפתח ה־API שלך</h2>
@@ -111,11 +112,11 @@ terms=dict(title="תנאי שימוש", lead="‏Kite חינם, רץ על המק
 <li>ההסכם על המוח הוא בינך לבין החברה שנתנה את המפתח, והתשלום הוא אליה, לפי שימוש. Kite לא מוסיף עמלה ולא מקבל חלק. המחירים והמגבלות הם שלה, ולכן כדאי לקבוע באתר שלה מגבלת הוצאה.</li>
 <li>הכללים שלהן חלים על מה שעושים עם Kite. ‏Anthropic: ‏<a href="https://www.anthropic.com/legal/commercial-terms">התנאים המסחריים</a> ו<a href="https://www.anthropic.com/legal/aup">מדיניות השימוש</a>. ‏OpenAI: ‏<a href="https://openai.com/policies/services-agreement/">הסכם השירותים</a> ו<a href="https://openai.com/policies/usage-policies/">מדיניות השימוש</a>.</li>
 <li>משתמשים במפתח ששייך לך או שקיבלת רשות להשתמש בו, ולא מעבירים אותו הלאה.</li>
-<li>‏Kite מפעיל את התוכנה Claude Code או Codex שמותקנת במק, כמו שהחברה פרסמה אותה. לכל אחת מהן תנאים משלה.</li>
+<li>‏Kite מפעיל את התוכנה Claude Code או Codex שמותקנת במחשב, כמו שהחברה פרסמה אותה. לכל אחת מהן תנאים משלה.</li>
 </ul>
 <h2>השליטה והאחריות אצלך</h2>
 <ul>
-<li>‏Kite לוחץ ומקליד במק בשמך. מה שביקשת ומה שאישרת הוא באחריותך, גם כשמשהו נשלח, נקנה או נמחק.</li>
+<li>‏Kite לוחץ ומקליד במחשב בשמך. מה שביקשת ומה שאישרת הוא באחריותך, גם כשמשהו נשלח, נקנה או נמחק.</li>
 <li>המוח הוא בינה מלאכותית, והוא יכול לטעות. בודקים עובדות, סכומים, שמות וכתובות לפני שמסתמכים עליהם, ושומרים גיבוי של מה שחשוב.</li>
 <li>לא נותנים ל־Kite להחליט לבד בענייני רפואה, משפט, כספים, ביטוח, עבודה, דיור או לימודים. צריך שאדם מוסמך יבדוק, ושמי שמושפע מזה ידע שנעשה שימוש בבינה מלאכותית.</li>
 <li>לא משתמשים בו במצב חירום, או במקום שבו טעות יכולה לפגוע במישהו.</li>
@@ -132,7 +133,7 @@ terms=dict(title="תנאי שימוש", lead="‏Kite חינם, רץ על המק
 <h2>בלי אחריות</h2>
 <p>‏Kite ניתן כמו שהוא, בלי תשלום ובלי אחריות מכל סוג. ככל שהחוק מתיר, מי שבונה אותו לא אחראי לנזק או להפסד מהשימוש בו, כולל קבצים שאבדו, הודעות שנשלחו וחיובים על המוח. סעיפים 15 ו־16 ברישיון אומרים את זה במלואו. זכויות שהחוק לא מאפשר לוותר עליהן נשארות שלך.</p>
 <h2>שמות</h2>
-<p>‏Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI או Apple. ‏Claude ו־Claude Code הם סימני מסחר של Anthropic. ‏OpenAI,‏ ChatGPT ו־Codex הם סימני מסחר של OpenAI. ‏Apple,‏ Mac ו־macOS הם סימני מסחר של Apple. הם מופיעים כאן רק כדי לומר עם מה Kite עובד.</p>
+<p>‏Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI,‏ Apple או Microsoft. ‏Claude ו־Claude Code הם סימני מסחר של Anthropic. ‏OpenAI,‏ ChatGPT ו־Codex הם סימני מסחר של OpenAI. ‏Apple,‏ Mac ו־macOS הם סימני מסחר של Apple. ‏Microsoft,‏ Windows ו־Outlook הם סימני מסחר של Microsoft. הם מופיעים כאן רק כדי לומר עם מה Kite עובד.</p>
 <h2>שינויים ושאלות</h2>
 <p>אם הדף הזה משתנה, גם התאריך שלמעלה משתנה, וכל נוסח קודם נשאר בהיסטוריה של הפרויקט. שאלות: <a href="{repo}/issues">פותחים פנייה ב־GitHub</a>. הפניות שם פומביות, אז לא כותבים בהן פרטים אישיים.</p>
 """),
@@ -140,33 +141,34 @@ privacy=dict(title="פרטיות", lead="ל־Kite אין שרת ואין חשב�
 <h2>האתר הזה</h2>
 <ul>
 <li>אין עוגיות, אין ספירת מבקרים, אין פרסומות, ואין גופנים או קוד של חברות אחרות.</li>
-<li>שינוי בהגדרות הנגישות נשמר בדפדפן שלך בלבד. הוא לא נשלח לשום מקום, ו״איפוס הכול״ מוחק אותו.</li>
+<li>שינוי בהגדרות הנגישות, והבחירה בין Mac ל־Windows, נשמרים בדפדפן שלך בלבד ולא נשלחים לשום מקום. ״איפוס הכול״ מוחק את הגדרות הנגישות.</li>
 <li>האתר מאוחסן ב־Vercel, שרואה את כתובת הרשת ואת סוג הדפדפן שלך כשהוא שולח את הדף, כמו בכל אתר. הקישורים ל־GitHub מובילים אליו, לפי מדיניות הפרטיות שלו.</li>
 </ul>
 <h2>מה האפליקציה שולחת, ולמי</h2>
 <ul>
 <li><b>למוח שבחרת (Claude או Codex):</b> בזמן משימה נשלחים הבקשה, תמונות של המסך, הטקסט והכפתורים שעליו, ומה ש־Kite זוכר ונוגע למשימה. כל מה שרואים על המסך יכול להיכלל בתמונה. זה עובר עם מפתח ה־API שלך, לפי התנאים ומדיניות הפרטיות של Anthropic או OpenAI.</li>
 <li><b>טקסט שסימנת:</b> כשמבקשים משהו בזמן שטקסט מסומן, הטקסט הזה נשלח עם הבקשה.</li>
-<li><b>״תגיד לי כש…״:</b> ‏Kite מסתכל על החלון שביקשת כל כמה שניות, גם כשחלון אחר מכסה אותו, ומשווה את התמונות במק. תמונה שהשתנתה נשלחת למוח. זה נגמר כשהדבר קורה, כשאומרים ״תפסיק לעקוב״, או אחרי הזמן שנקבע (שעתיים אם לא נקבע, ועד 10 שעות).</li>
+<li><b>״תגיד לי כש…״:</b> ‏Kite מסתכל על החלון שביקשת כל כמה שניות, גם כשחלון אחר מכסה אותו, ומשווה את התמונות במחשב עצמו. תמונה שהשתנתה נשלחת למוח. זה נגמר כשהדבר קורה, כשאומרים ״תפסיק לעקוב״, או אחרי הזמן שנקבע (שעתיים אם לא נקבע, ועד 10 שעות).</li>
 <li><b>״תראה איך אני עושה את זה״:</b> מהרגע הזה ועד שאומרים שסיימו, Kite רושם על אילו אפליקציות וכפתורים לחצו ומה הוקלד, עם תמונות קטנות כשלכפתור אין שם, ושולח את זה למוח כדי ללמוד את הצעדים. שדות סיסמה, מספרים ארוכים ואפליקציות שהוא אף פעם לא מסתכל בהן נשארים בחוץ. לא להראות לו שום דבר סודי.</li>
 <li><b>מה החברות האלה שומרות:</b> לפי האתרים שלהן בדצמבר 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">מוחקת תוך 30 יום את מה שמגיע דרך מפתח API</a>, ושומרת לזמן ארוך יותר אם הופרו הכללים שלה. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">שומרת את היומנים שלה עד 30 יום</a>. שתיהן לא מאמנות על זה מודלים בלי הסכמה שלך. המחשבים שלהן יכולים להיות במדינה אחרת.</li>
 <li><b>‏Claude Code ו־Codex</b> הן תוכנות של החברות האלה, וייתכן שהן שולחות אליהן גם דיווחים משלהן, למשל על תקלות.</li>
 <li><b>כש־Kite מקשיב:</b> גם הטקסט של משפטים שהוא שומע נשלח למוח, כדי להבין אם פנו אליו. אלה יכולים להיות גם דברים שאנשים אחרים בחדר אומרים. Kite מקשיב רק אחרי שמדליקים אותו.</li>
-<li><b>ל־Apple:</b> ‏macOS הופך דיבור לטקסט. בהקשבה רצופה, אם המק יודע לעשות את זה בשפה שלך, זה קורה במק עצמו. אחרת ייתכן שההקלטה תעובד אצל Apple.</li>
+<li><b>ל־Apple, במק:</b> ‏macOS הופך דיבור לטקסט. בהקשבה רצופה, אם המק יודע לעשות את זה בשפה שלך, זה קורה במק עצמו. אחרת ייתכן שההקלטה תעובד אצל Apple.</li>
+<li><b>ב־Windows</b> הקול נשאר במחשב. הקבצים שהופכים דיבור לטקסט יורדים פעם אחת לכל שפה, מ־Hugging Face.</li>
 <li><b>לחיפוש ולאתרים:</b> כשצריך לברר משהו, המוח מחפש. אם הוא לא מצליח, Kite שולח את מילות החיפוש ל־DuckDuckGo ופותח כמה מהתוצאות.</li>
 <li><b>ל־GitHub:</b> גרסה שהורדה שואלת את GitHub כמה פעמים ביום אם יש גרסה חדשה. גרסה שנבנתה מהקוד לא שואלת.</li>
 <li><b>המצלמה:</b> רק כשמבקשים להראות ל־Kite משהו, לכמה שניות. התמונה נשלחת למוח.</li>
 </ul>
-<h2>מה נשאר במק</h2>
+<h2>מה נשאר במחשב</h2>
 <ul>
-<li>‏200 המשימות האחרונות, מה ש־Kite זוכר, ההגדרות ויומן טכני נשמרים בתיקייה <code dir="ltr">~/Library/Application Support/Kite</code>. ההיסטוריה היא טקסט בלבד. ביומן לא נרשמות, בדרך כלל, המילים שנאמרו.</li>
+<li>‏200 המשימות האחרונות, מה ש־Kite זוכר, ההגדרות ויומן טכני נשמרים במק בתיקייה <code dir="ltr">~/Library/Application Support/Kite</code>, וב־Windows בתיקייה <code dir="ltr">%APPDATA%\\Kite</code>. ההיסטוריה היא טקסט בלבד. ביומן לא נרשמות, בדרך כלל, המילים שנאמרו.</li>
 <li>‏Claude Code ו־Codex שומרים קבצים משלהם על כל שיחה. אצל Claude Code הם יכולים לכלול תמונות מסך, ו־Kite מוחק את אלה שהוא יצר אחרי יום בערך.</li>
-<li>מפתח ה־API שלך נשמר ב־Keychain של המק, ונשלח רק לחברה שנתנה אותו. מסירים אותו בהגדרות › מתקדם › מוח.</li>
+<li>מפתח ה־API שלך נשמר ב־Keychain של המק או ב״מנהל האישורים״ של Windows, ונשלח רק לחברה שנתנה אותו. מסירים אותו בהגדרות › מתקדם › מוח.</li>
 <li>‏Kite לא שומר סיסמאות, ולא פועל בתוך מנהלי סיסמאות.</li>
 </ul>
 <h2>מה בשליטתך</h2>
 <ul>
-<li>לחיצה אחת על העפיפון מפסיקה את ההקשבה. הרשאות מבטלים בהגדרות המערכת › פרטיות ואבטחה.</li>
+<li>לחיצה אחת על העפיפון בנוטש, או Ctrl+Alt+L ב־Windows, מפסיקה את ההקשבה. הרשאות מבטלים במק בהגדרות המערכת › פרטיות ואבטחה, וב־Windows בהגדרות › פרטיות ואבטחה.</li>
 <li>אפשר לבקש מ־Kite לשכוח משהו. כדי למחוק הכול, מסירים את המפתח בהגדרות, סוגרים את Kite ומוחקים את התיקייה שלמעלה.</li>
 <li>לפני משימה, כדאי לסגור או להסתיר מה שלא רוצים שיישלח.</li>
 <li>מה שכבר נשלח ל־Anthropic או ל־OpenAI מנוהל בחשבון שלך אצלן.</li>
@@ -183,7 +185,7 @@ accessibility=dict(title="הצהרת נגישות", lead="האתר הזה צרי
 <ul>
 <li>הכול עובד במקלדת, עם סימון ברור של הרכיב הפעיל וקישור שמדלג לתוכן. המקש Esc סוגר כל חלון.</li>
 <li>לכותרות, לכפתורים, לתמונות ולסרטונים יש שמות לקוראי מסך. קישוטים מוסתרים מהם.</li>
-<li>כש״הפחתת תנועה״ פועלת במק או בטלפון, הדף עומד במקום. את הסרטונים תמיד אפשר להשהות, ואין בהם קול.</li>
+<li>כש״הפחתת תנועה״ פועלת במחשב או בטלפון, הדף עומד במקום. את הסרטונים תמיד אפשר להשהות, ואין בהם קול.</li>
 <li>הדף מתאים לטלפון ולטקסט מוגדל בלי גלילה הצידה.</li>
 </ul>
 <h2>הגדרות הנגישות</h2>

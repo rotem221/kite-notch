@@ -4,8 +4,20 @@
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const still = window.still;   // from common.js: the Mac's setting, or the one on this page
 
+  // Every film and card has a version for the Mac and one for Windows.
+  const dressed = $$('[data-src]'), pick = $$('#pick button');
+  for (const e of dressed) e.both = { mac: { src: e.getAttribute('src'), poster: e.poster, label: e.getAttribute('aria-label') }, win: { src: e.dataset.src, poster: e.dataset.poster, label: e.dataset.label } };
+  const dress = () => {
+    const os = document.documentElement.dataset.os;
+    pick.forEach(b => { const on = b.dataset.os === os; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    for (const e of dressed) { const own = e.both[os]; if (e.getAttribute('src') === own.src) continue; if (own.poster) e.poster = own.poster; if (own.label) e.setAttribute('aria-label', own.label); e.src = own.src; }
+  };
+  dress();
+  const change = os => { if (document.documentElement.dataset.os === os) return; document.documentElement.dataset.os = os; try { localStorage.setItem('kite-computer', os); } catch {} dress(); dispatchEvent(new Event('computer')); dispatchEvent(new Event('resize')); };
+  pick.forEach(b => b.addEventListener('click', () => change(b.dataset.os)));
+
   // The four parts play one after the other while they can be seen.
-  const parts = $$('.screen video'), tabs = $$('.tabs button'), pause = $('#pause');
+  const parts = $$('.screen video'), tabs = $$('.deck .tabs button'), pause = $('#pause');
   let now = 0, wanted = !still.matches, seen = false;
   const sync = () => {
     parts.forEach((v, i) => { if (i === now && wanted && seen && !$('#film').open) v.play().catch(() => {}); else v.pause(); });
@@ -21,6 +33,7 @@
   };
   tabs.forEach((b, i) => b.addEventListener('click', () => { wanted = true; show(i); }));
   parts.forEach((v, i) => v.addEventListener('ended', () => i === now && show((i + 1) % parts.length)));
+  addEventListener('computer', () => show(0));
   pause.addEventListener('click', () => { wanted = !wanted; sync(); });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }, { threshold: .2 }).observe($('#stage'));
 
@@ -102,7 +115,9 @@
   const measure = () => {
     const s = box(screen), k = kite.offsetWidth, w = main.clientWidth, phone = innerWidth <= 760, title = box($('h1')), top = s.y;
     const scale = Math.max(s.w / 896, s.h / 560), laptop = box($('.laptop'));
-    hook.style.left = `${s.x - laptop.x + s.w / 2 + (rtl ? 1 : -1) * 94 * scale}px`; hook.style.top = `${s.y - laptop.y + 19 * scale}px`; seek();
+    // On a Mac the string is tied to the kite in the notch, and on a PC, where that is far below, to the top of the screen.
+    const pc = document.documentElement.dataset.os === 'win';
+    hook.style.left = `${s.x - laptop.x + s.w / 2 + (rtl ? 1 : -1) * (pc ? 0 : 94) * scale}px`; hook.style.top = `${s.y - laptop.y + (pc ? -8 : 19) * scale}px`; seek();
     size = { k, h: k * 290 / 350, w };
     home = phone ? { x: w * (rtl ? .30 : .70), y: top - 74 } : { x: Math.min(w - k * .75, Math.max(title.r + k * .55, w / 2 + s.w * .44)), y: Math.min(top - k * .5, title.b + k * .45) };
     long = innerWidth > 980 && !still.matches;

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kite: talk to your Mac</title>
-<meta name="description" content="An open source assistant that lives in your Mac’s notch. It sees the screen, clicks and types with a pointer of its own, and asks before it sends, pays or deletes.">
+<title>Kite: talk to your computer</title>
+<meta name="description" content="An open source assistant for Mac and Windows. It sees the screen, clicks and types with a pointer of its own, and asks before it sends, pays or deletes.">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kite.dadon.app/">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:title" content="Kite: talk to your Mac">
-<meta property="og:description" content="An open source assistant that lives in your Mac’s notch. It sees the screen, clicks and types with a pointer of its own, and asks before it sends, pays or deletes.">
+<meta property="og:title" content="Kite: talk to your computer">
+<meta property="og:description" content="An open source assistant for Mac and Windows. It sees the screen, clicks and types with a pointer of its own, and asks before it sends, pays or deletes.">
 <meta property="og:image" content="https://kite.dadon.app/media/en/share.jpg">
 <link rel="icon" type="image/svg+xml" href="media/kite.svg">
 <link rel="canonical" href="https://kite.dadon.app/">
@@ -42,21 +42,23 @@
 <svg class="fly" id="fly" aria-hidden="true"><defs><linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"></linearGradient><linearGradient id="shine" x1=".95" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1c3fb8" stop-opacity=".2"/></linearGradient></defs><path id="string"/></svg>
 <div class="kite" id="flyer" aria-hidden="true"><svg viewBox="-6 -8 350 290"><path class="fold" d="M85 216Q204 106 327 20L336 17Q213 146 88 219Z"/><use href="#kite" x="-6" y="-8" width="350" height="290"/><path fill="url(#shine)" d="M86 214 134 74Q140 61 158 54L318 2Q338-5 337 10 336 15 328 22 204 106 86 214Z"/><path fill="url(#shine)" d="M89 218Q213 144 335 18L284 160Q279 177 263 184Z"/></svg></div>
 <section class="hero">
-  <h1><span>Talk to your Mac.</span> <span>It does the work.</span></h1>
-  <p class="lead">Kite lives in the notch. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.</p>
+  <h1><span>Talk to your <span class="mac">Mac</span><span class="win">PC</span>.</span> <span>It does the work.</span></h1>
+  <p class="lead">Kite <span class="mac">lives in the notch</span><span class="win">waits just above the taskbar</span>. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.</p>
   <div class="go">
-    <a class="btn" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">Download for Mac</a>
+    <div class="tabs pick" id="pick" role="group" aria-label="Your computer"><button data-os="mac" aria-pressed="true">Mac</button><button data-os="win" aria-pressed="false">Windows</button></div>
+    <a class="btn mac" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">Download for Mac</a>
+    <span class="btn win off">Windows: coming soon</span>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">View the code</a>
   </div>
-  <p class="fine">Free and open source. macOS 26 or later, Apple silicon. Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
+  <p class="fine">Free and open source. <span class="mac">macOS 26 or later, Apple silicon.</span><span class="win">The Windows version is still being tested. Windows 10 or 11, on Intel, AMD or Arm.</span> Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
 
   <div class="stage" id="stage">
     <div class="laptop">
       <div class="screen">
-        <video muted playsinline preload="auto" poster="media/en/ask.jpg" src="media/en/ask.mp4" aria-label="Someone clicks the kite in the notch and asks out loud to split 1,240 dollars between five friends. A card answers: $248 each." class=on></video>
-        <video muted playsinline preload="none" poster="media/en/work.jpg" src="media/en/work.mp4" aria-label="Kite reads four emails with its own pointer and turns each one into a task."></video>
-        <video muted playsinline preload="none" poster="media/en/approve.jpg" src="media/en/approve.mp4" aria-label="Kite writes a message to Dana, then waits for approval before it sends."></video>
-        <video muted playsinline preload="none" poster="media/en/draw.jpg" src="media/en/draw.mp4" aria-label="Kite draws a cat, stroke by stroke."></video>
+        <video muted playsinline preload="auto" poster="media/en/ask.jpg" src="media/en/ask.mp4" aria-label="Someone clicks the kite in the notch and asks out loud to split 1,240 dollars between five friends. A card answers: $248 each." data-poster="media/en/win/ask.jpg" data-src="media/en/win/ask.mp4" data-label="Someone presses Ctrl, Alt and L and asks out loud to split 1,240 dollars between five friends. A card answers: $248 each." class=on></video>
+        <video muted playsinline preload="none" poster="media/en/work.jpg" src="media/en/work.mp4" aria-label="Kite reads four emails with its own pointer and turns each one into a task." data-poster="media/en/win/work.jpg" data-src="media/en/win/work.mp4" data-label="Kite reads four emails with its own pointer and turns each one into a task."></video>
+        <video muted playsinline preload="none" poster="media/en/approve.jpg" src="media/en/approve.mp4" aria-label="Kite writes a message to Dana, then waits for approval before it sends." data-poster="media/en/win/approve.jpg" data-src="media/en/win/approve.mp4" data-label="Kite writes a message to Dana, then waits for approval before it sends."></video>
+        <video muted playsinline preload="none" poster="media/en/draw.jpg" src="media/en/draw.mp4" aria-label="Kite draws a cat, stroke by stroke." data-poster="media/en/win/draw.jpg" data-src="media/en/win/draw.mp4" data-label="Kite draws a cat, stroke by stroke."></video>
       </div>
       <i id="hook"></i>
       <img class="shell" src="media/laptop.webp" width="1160" height="700" alt="">
@@ -72,7 +74,7 @@
     <button class="round" id="pause" aria-label="Pause" data-play="Play" data-pause="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pa" d="M8 5h3v14H8zM13 5h3v14h-3z"/><path class="pl" d="M8 5l11 7-11 7z"/></svg></button>
     <button class="btn quiet small" id="watch">Watch the film</button>
   </div>
-  <p class="fine note">Drawn from Kite’s own interface with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, at three times its speed.</p>
+  <p class="fine note"><span class="mac">Drawn from Kite’s own interface with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, at three times its speed.</span><span class="win">Drawn after Kite on Windows 11, with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, sped up.</span></p>
 </section>
 
 <section class="board" id="answers">
@@ -86,9 +88,9 @@
         <div class="wing"><svg viewBox="-6 -8 350 290"><use href="#kite"/></svg><i><b></b><b></b><b></b><b></b></i></div>
         <p class="s1">Which orders are over $500?</p><p class="s2">Sort my email</p><p class="s3">How do I add a printer?</p>
       </div>
-      <img class="card c1" src="media/en/card-table.webp" alt="A card with a table of orders over $500" draggable="false">
-      <img class="card c2" src="media/en/card-done-list.webp" alt="A card that sums up sorted emails" draggable="false">
-      <img class="card c3" src="media/en/card-steps.webp" alt="A card with three steps for adding a printer" draggable="false">
+      <img class="card c1" src="media/en/card-table.webp" data-src="media/en/win/card-table.webp" alt="A card with a table of orders over $500" draggable="false">
+      <img class="card c2" src="media/en/card-done-list.webp" data-src="media/en/win/card-done-list.webp" alt="A card that sums up sorted emails" draggable="false">
+      <img class="card c3" src="media/en/card-steps.webp" data-src="media/en/win/card-steps.webp" alt="A card with three steps for adding a printer" draggable="false">
     </div>
   </div>
 </section>
@@ -98,10 +100,10 @@
   <h2>Four more things to say</h2>
   <div class="duo">
     <div class="film" id="more-film">
-      <video muted playsinline preload="none" poster="media/en/follow.jpg" src="media/en/follow.mp4" width="1280" height="800" aria-label="Someone explains how rain is made, and Kite draws the sun, the sea and a cloud on a whiteboard while they speak." class=on></video>
-      <video muted playsinline preload="none" poster="media/en/text.jpg" src="media/en/text.mp4" width="1280" height="800" aria-label="Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated."></video>
-      <video muted playsinline preload="none" poster="media/en/tell.jpg" src="media/en/tell.mp4" width="1280" height="800" aria-label="Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done."></video>
-      <video muted playsinline preload="none" poster="media/en/teach.jpg" src="media/en/teach.mp4" width="1280" height="800" aria-label="Someone shows how they make a report with three clicks. Then Kite makes the next one by itself."></video>
+      <video muted playsinline preload="none" poster="media/en/follow.jpg" src="media/en/follow.mp4" width="1280" height="800" aria-label="Someone explains how rain is made, and Kite draws the sun, the sea and a cloud on a whiteboard while they speak." data-poster="media/en/win/follow.jpg" data-src="media/en/win/follow.mp4" data-label="Someone explains how rain is made, and Kite draws the sun, the sea and a cloud in Paint while they speak." class=on></video>
+      <video muted playsinline preload="none" poster="media/en/text.jpg" src="media/en/text.mp4" width="1280" height="800" aria-label="Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated." data-poster="media/en/win/text.jpg" data-src="media/en/win/text.mp4" data-label="Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated."></video>
+      <video muted playsinline preload="none" poster="media/en/tell.jpg" src="media/en/tell.mp4" width="1280" height="800" aria-label="Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done." data-poster="media/en/win/tell.jpg" data-src="media/en/win/tell.mp4" data-label="Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done."></video>
+      <video muted playsinline preload="none" poster="media/en/teach.jpg" src="media/en/teach.mp4" width="1280" height="800" aria-label="Someone shows how they make a report with three clicks. Then Kite makes the next one by itself." data-poster="media/en/win/teach.jpg" data-src="media/en/win/teach.mp4" data-label="Someone shows how they make a report with three clicks. Then Kite makes the next one by itself."></video>
       <button class="round" id="more-pause" aria-label="Pause" data-play="Play" data-pause="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pa" d="M8 5h3v14H8zM13 5h3v14h-3z"/><path class="pl" d="M8 5l11 7-11 7z"/></svg></button>
     </div>
     <ul>
@@ -120,7 +122,7 @@
     <div class="wing"><svg viewBox="-6 -8 350 290" aria-hidden="true"><use href="#kite"/></svg><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></div>
     <div class="bubble" aria-live="polite">
       <div class="q">
-        <p class="warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10h.6V3.9a1.5 1.5 0 0 1 3 0V10h.6V5a1.5 1.5 0 0 1 3 0v6h.5V8a1.4 1.4 0 0 1 2.8 0v6.5c0 4.4-2.8 7.5-6.9 7.5-3.3 0-5-1.6-6.6-4.4l-2.5-4.4c-.5-.9-.2-1.7.5-2.1.8-.4 1.6-.1 2 .6z"/></svg>Send the message to Dana?</p>
+        <p class="warn"><svg class="mac" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10h.6V3.9a1.5 1.5 0 0 1 3 0V10h.6V5a1.5 1.5 0 0 1 3 0v6h.5V8a1.4 1.4 0 0 1 2.8 0v6.5c0 4.4-2.8 7.5-6.9 7.5-3.3 0-5-1.6-6.6-4.4l-2.5-4.4c-.5-.9-.2-1.7.5-2.1.8-.4 1.6-.1 2 .6z"/></svg><svg class="win" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c.7 0 1.300.4 1.700 1l8.200 14.300c.7 1.300-.2 2.800-1.700 2.800H3.800c-1.500 0-2.400-1.500-1.700-2.800L10.300 4.200c.4-.6 1-1 1.700-1zm-1.100 5.600.3 6h1.600l.3-6zM12 16.300a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300z" fill-rule="evenodd"/></svg>Send the message to Dana?</p>
         <div><button class="yes" data-to="yes">Approve</button><button class="no" data-to="no">Deny</button><small>or say “yes” / “no”</small></div>
       </div>
       <p class="a yes">Sent to Dana</p>
@@ -140,7 +142,7 @@
 <section class="how" id="how">
   <div class="head">
     <h2>One loop, until it is done</h2>
-    <p>The brain thinks and the app acts. The brain never touches your Mac: it suggests a step, and Kite checks whether that step is allowed.</p>
+    <p>The brain thinks and the app acts. The brain never touches your <span class="mac">Mac</span><span class="win">PC</span>: it suggests a step, and Kite checks whether that step is allowed.</p>
   </div>
   <div class="tail">
     <svg viewBox="0 0 1240 180" aria-hidden="true"><path class="t" pathLength="1" d="M-80 40C-54 54 0 124 75 128C150 131 273 61 372 62C471 63 570 135 669 134C768 132 855 54 966 52C1076 49 1269 108 1330 120"/><g transform="translate(75 128) rotate(3)"><g class="bow"><path class="p" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g><g transform="translate(372 62) rotate(1)"><g class="bow"><path class="s" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g><g transform="translate(669 134) rotate(-1)"><g class="bow"><path class="p" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g><g transform="translate(966 52) rotate(-1)"><g class="bow"><path class="s" d="M0 0C-12-3-26-19-34-19-39-8-39 8-34 19-26 19-12 3 0 0ZM0 0C12-3 26-19 34-19 39-8 39 8 34 19 26 19 12 3 0 0Z"/><circle r="5.5"/></g></g></svg>
@@ -152,7 +154,7 @@
     </ol>
   </div>
   <div class="split">
-    <div><h3>What leaves your Mac</h3><p>During a task, your request, any text you selected and pictures of the screen go to the brain you chose. So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, sentences it hears go there too, to tell whether they were meant for Kite. <a href="privacy.html">The full list</a></p></div>
+    <div><h3>What leaves your <span class="mac">Mac</span><span class="win">PC</span></h3><p>During a task, your request, any text you selected and pictures of the screen go to the brain you chose. So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, sentences it hears go there too, to tell whether they were meant for Kite. <a href="privacy.html">The full list</a></p></div>
     <div><h3>What stays on it</h3><p>Your history, what Kite remembers, your settings and the activity log. There is no Kite server and no Kite account.</p></div>
   </div>
 </section>
@@ -163,20 +165,21 @@
     <p>Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? It works the same way with a key from OpenAI.</p>
     <ol>
       <li><b>Make a key.</b> On <a href="https://platform.claude.com/settings/keys">Anthropic’s site</a> or <a href="https://platform.openai.com/api-keys">OpenAI’s</a>. Set a spending limit there too.</li>
-      <li><b>Paste it into Kite.</b> It is kept in your Mac’s Keychain, and goes only to the company that gave it.</li>
+      <li><b>Paste it into Kite.</b> It is kept in <span class="mac">your Mac’s Keychain</span><span class="win">Windows Credential Manager</span>, and goes only to the company that gave it.</li>
       <li><b>Pay for what you use.</b> Directly to them. Nothing to Kite.</li>
     </ol>
-    <p>It speaks English and Hebrew, and starts in the language of your Mac.</p>
+    <p>It speaks English and Hebrew, and starts in the language of your <span class="mac">Mac</span><span class="win">PC</span>.</p>
   </div>
-  <img src="media/en/brain.png" width="560" height="661" loading="lazy" alt="Kite’s first-run screen, with a choice between Claude and Codex">
+  <img class="mac" src="media/en/brain.png" width="560" height="661" loading="lazy" alt="Kite’s first-run screen, with a choice between Claude and Codex">
+  <img class="win" src="media/en/win/brain.webp" width="748" height="927" loading="lazy" alt="Kite’s first-run screen, with a choice between Claude and Codex">
 </section>
 
 <section class="source" id="source">
   <h2><span>Read it.</span> <span>Change it.</span> <span>Share it.</span></h2>
-  <p class="lead">Kite started as one person’s tool for their own Mac. It may be useful on yours too. All of it is here: the interface, the safety rules, the tests, even the code that drew the film above.</p>
+  <p class="lead">Kite started as one person’s tool for their own Mac. <span class="mac">It may be useful on yours too. All of it is here</span><span class="win">The Windows code will join it here when that version is out. The rest is here already</span>: the interface, the safety rules, the tests, even the code that drew the film above.</p>
   <dl>
-    <div><dt>lines of Swift</dt><dd dir="ltr">24,000+</dd></div>
-    <div><dt>automatic tests</dt><dd dir="ltr">518</dd></div>
+    <div><dt>lines of Swift</dt><dd dir="ltr">25,000+</dd></div>
+    <div><dt>automatic tests</dt><dd dir="ltr">539</dd></div>
     <div><dt>outside libraries</dt><dd dir="ltr">0</dd></div>
     <div><dt>share your version, share its code</dt><dd dir="ltr">GPL-3.0</dd></div>
   </dl>
@@ -192,12 +195,12 @@ cd kite-notch
 <section class="faq">
   <h2>Good to know</h2>
   <div>
-    <details><summary>Is it really free?</summary><p>Yes. Kite costs nothing. The brain works with your own API key from Anthropic (Claude) or OpenAI (Codex), and you pay them for what you use. Longer tasks cost more, so set a spending limit on their site.</p></details>
-    <details><summary>Can I use my Claude or ChatGPT subscription?</summary><p>No. Kite works only with an API key, which Anthropic and OpenAI bill separately from a subscription. It never asks for your sign-in to Claude or ChatGPT.</p></details>
-    <details><summary>Will macOS block it?</summary><p>It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open.</p></details>
-    <details><summary>Which permissions does it need?</summary><p>Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one.</p></details>
-    <details><summary>Does my Mac need a notch?</summary><p>No. On a screen without one, Kite draws its own small island at the top.</p></details>
-    <details><summary>Is it always listening?</summary><p>Only when you turn it on. The bars in the notch move while it listens, and one click on the kite stops it.</p></details>
+    <details><summary><span>Is it really free?</span></summary><p>Yes. Kite costs nothing. The brain works with your own API key from Anthropic (Claude) or OpenAI (Codex), and you pay them for what you use. Longer tasks cost more, so set a spending limit on their site.</p></details>
+    <details><summary><span>Can I use my Claude or ChatGPT subscription?</span></summary><p>No. Kite works only with an API key, which Anthropic and OpenAI bill separately from a subscription. It never asks for your sign-in to Claude or ChatGPT.</p></details>
+    <details><summary><span>Will <span class="mac">macOS</span><span class="win">Windows</span> block it?</span></summary><p><span class="mac">It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open.</span><span class="win">It may show “Windows protected your PC”, because the installer is not signed yet. If you got it from the link on this page, choose More info, then Run anyway. Where Smart App Control is on, Windows blocks it with no such button.</span></p></details>
+    <details><summary><span>Which permissions does it need?</span></summary><p><span class="mac">Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one.</span><span class="win">Only the microphone, and only if you want to talk. To understand speech, Kite downloads about 72 MB once for each language, and the sound stays on your PC. You can also just write.</span></p></details>
+    <details><summary><span><span class="mac">Does my Mac need a notch?</span><span class="win">Where is Kite on the screen?</span></span></summary><p><span class="mac">No. On a screen without one, Kite draws its own small island at the top.</span><span class="win">In a small black capsule above the taskbar, and you can drag it somewhere else. Between tasks only its icon by the clock stays. Ctrl+Alt+L turns the microphone on, and Ctrl+Alt+K opens a line to write in.</span></p></details>
+    <details><summary><span>Is it always listening?</span></summary><p>Only when you turn it on. The bars in the <span class="mac">notch</span><span class="win">capsule</span> move while it listens, and <span class="mac">one click on the kite</span><span class="win">Ctrl+Alt+L</span> stops it.</p></details>
   </div>
 </section>
 
@@ -205,19 +208,20 @@ cd kite-notch
   <div class="land" id="land" aria-hidden="true"><svg viewBox="-6 -8 350 290"><path class="fold" d="M85 216Q204 106 327 20L336 17Q213 146 88 219Z"/><use href="#kite" x="-6" y="-8" width="350" height="290"/><path fill="url(#shine)" d="M86 214 134 74Q140 61 158 54L318 2Q338-5 337 10 336 15 328 22 204 106 86 214Z"/><path fill="url(#shine)" d="M89 218Q213 144 335 18L284 160Q279 177 263 184Z"/></svg></div>
   <h2>Give it some string</h2>
   <div class="go">
-    <a class="btn" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">Download for Mac</a>
+    <a class="btn mac" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg">Download for Mac</a>
+    <span class="btn win off">Windows: coming soon</span>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">View the code</a>
   </div>
-  <p class="fine">Free and open source. macOS 26 or later, Apple silicon. Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
+  <p class="fine">Free and open source. <span class="mac">macOS 26 or later, Apple silicon.</span><span class="win">The Windows version is still being tested. Windows 10 or 11, on Intel, AMD or Arm.</span> Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
   <footer>
     <p class="legal"><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="accessibility.html">Accessibility</a><button type="button" data-ease>Accessibility settings</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">License</a></p>
-    <p>Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.</p>
+    <p>Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft.</p>
   </footer>
 </section>
 </main>
 
 <dialog id="film" aria-label="Watch the film">
-  <video controls playsinline preload="none" poster="media/en/film.jpg" src="media/en/kite-film.mp4"></video>
+  <video controls playsinline preload="none" poster="media/en/film.jpg" src="media/en/kite-film.mp4" data-src="media/en/win/kite-film.mp4" data-poster="media/en/film.jpg"></video>
   <button class="round" id="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </dialog>
 <button class="float" id="ease-open" type="button" data-ease aria-haspopup="dialog" aria-label="Accessibility settings" title="Accessibility settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 6c-2.61.7-5.67 1-8.5 1s-5.89-.3-8.5-1L3 8c1.86.5 4 .83 6 1v13h2v-6h2v6h2V9c2-.17 4.14-.5 6-1l-.5-2zM12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></button>

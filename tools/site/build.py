@@ -5,6 +5,10 @@ The words of the page live here and those of the other two in words.py. The page
 is in page.html, the other two in doc.html, and what they share in parts.html.
 The look is in site/style.css, the motion in site/motion.css and site/app.js, and
 the menu and the accessibility settings in site/common.js. The pictures and the film come from tools/make_film.sh.
+
+What differs between a Mac and a PC is written once, side by side: [[for the Mac|for Windows]].
+The visitor's own computer is chosen in site/common.js, and the switch in the first screen changes it.
+The Windows films come from tools/windows-film.
 """
 import html, pathlib, re, shutil, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -16,6 +20,8 @@ site = root / "site"
 repo = "https://github.com/rotem221/kite-notch"
 address = "https://kite.dadon.app/"  # the public address of the site: the only place to change it
 
+windows_ready = False  # True once the releases have a Kite-Setup.exe and its code is in this repository
+
 tests = sum(len(re.findall(r"@Test\b", f.read_text(encoding="utf8"), re.M)) for f in (root / "Tests").rglob("*.swift"))
 lines = sum(len(f.read_text(encoding="utf8").splitlines()) for f in (root / "Sources").rglob("*.swift")) // 1000 * 1000
 
@@ -26,16 +32,16 @@ en = dict(
     size="Text size", size_names=["Regular text", "Large text", "Very large text"],
     switch_words=[("High contrast", "Black on white, clear edges"), ("Shades of gray", "The page without color"), ("Highlight links", "Every link stands out"), ("Readable font", "A plain, simple typeface"), ("Text spacing", "More room between letters and lines"), ("Stop motion", "No animation, and the films wait"), ("Large pointer", "A bigger mouse pointer"), ("Reading guide", "A bar that follows the pointer")],
     lang="en", dir="ltr", font="bricolage", root="", other_lang="he", other_href="he/index.html", other_name="עברית", details="docs/DETAILS.en.md",
-    title="Kite: talk to your Mac",
-    description="An open source assistant that lives in your Mac’s notch. It sees the screen, clicks and types with a pointer of its own, and asks before it sends, pays or deletes.",
+    title="Kite: talk to your computer",
+    description="An open source assistant for Mac and Windows. It sees the screen, clicks and types with a pointer of its own, and asks before it sends, pays or deletes.",
     skip="Skip to the content", nav_safety="Safety", nav_how="How it works", nav_source="Open source",
-    h1="<span>Talk to your Mac.</span> <span>It does the work.</span>",
-    lead="Kite lives in the notch. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.",
-    download="Download for Mac", view_code="View the code",
-    needs="Free and open source. macOS 26 or later, Apple silicon. Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.",
+    h1="<span>Talk to your [[Mac|PC]].</span> <span>It does the work.</span>",
+    lead="Kite [[lives in the notch|waits just above the taskbar]]. It sees what is open, clicks and types with a pointer of its own, and checks that it worked.",
+    computer="Your computer", download="Download for Mac", download_win="Download for Windows", soon="Windows: coming soon", view_code="View the code",
+    needs="Free and open source. [[macOS 26 or later, Apple silicon.|" + ("" if windows_ready else "The Windows version is still being tested. ") + "Windows 10 or 11, on Intel, AMD or Arm.]] Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.",
     tabs_label="Parts of the film", pause="Pause", play="Play", watch="Watch the film", close="Close",
-    film_note="Drawn from Kite’s own interface with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, at three times its speed.",
-    chapters=[("Ask", "Someone clicks the kite in the notch and asks out loud to split 1,240 dollars between five friends. A card answers: $248 each."),
+    film_note="[[Drawn from Kite’s own interface with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, at three times its speed.|Drawn after Kite on Windows 11, with made-up content, and faster than real life. The cat is a real drawing by the Claude brain, sped up.]]",
+    chapters=[("Ask", "Someone [[clicks the kite in the notch|presses Ctrl, Alt and L]] and asks out loud to split 1,240 dollars between five friends. A card answers: $248 each."),
               ("Work", "Kite reads four emails with its own pointer and turns each one into a task."),
               ("Approve", "Kite writes a message to Dana, then waits for approval before it sends."),
               ("Draw", "Kite draws a cat, stroke by stroke.")],
@@ -49,31 +55,31 @@ en = dict(
         ("Make it shorter", "Select some text first. The new version takes its place. Fixing and translating work the same way."),
           ("Tell me when the download is done", "Go on with your work. Kite keeps an eye on that window and tells you when it happens."),
           ("Watch how I make a report", "Do it once while Kite watches, then say “I’m done”. Next time, just ask for it.")],
-    more_films=["Someone explains how rain is made, and Kite draws the sun, the sea and a cloud on a whiteboard while they speak.", "Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated.", "Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done.", "Someone shows how they make a report with three clicks. Then Kite makes the next one by itself."],
+    more_films=["Someone explains how rain is made, and Kite draws the sun, the sea and a cloud [[on a whiteboard|in Paint]] while they speak.", "Text is selected, someone says “make it shorter”, and a shorter version takes its place. Then it is translated.", "Someone asks to be told when a download is done, writes a shopping list meanwhile, and a card says the download is done.", "Someone shows how they make a report with three clicks. Then Kite makes the next one by itself."],
     more_p="Not sure what to ask? Say “What can you do?” and Kite plays a short guide on your screen.",
     safe_h="It asks first",
     safe_p="Before it sends, pays or deletes, Kite stops and waits for you. Answer with a click or out loud. How often it asks is up to you, in Settings.",
     safe=[("Stop it any time", "Press Esc twice, click the stop button, or say “stop”."), ("Its own pointer", "You always see where Kite is and what it is about to click."),
           ("Passwords are yours", "Kite is not meant to type them, and it stays out of password managers."), ("It can be wrong", "It is an AI. Read before you approve.")],
-    how_h="One loop, until it is done", how_p="The brain thinks and the app acts. The brain never touches your Mac: it suggests a step, and Kite checks whether that step is allowed.",
+    how_h="One loop, until it is done", how_p="The brain thinks and the app acts. The brain never touches your [[Mac|PC]]: it suggests a step, and Kite checks whether that step is allowed.",
     steps=[("Sees", "A picture of the screen, and the buttons on it."), ("Decides", "The brain picks one next step."), ("Acts", "Kite clicks and types."), ("Checks", "Did it work? If not, it tries another way.")],
-    leaves_h="What leaves your Mac", leaves_p="During a task, your request, any text you selected and pictures of the screen go to the brain you chose. So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, sentences it hears go there too, to tell whether they were meant for Kite. <a href=\"privacy.html\">The full list</a>",
+    leaves_h="What leaves your [[Mac|PC]]", leaves_p="During a task, your request, any text you selected and pictures of the screen go to the brain you chose. So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, sentences it hears go there too, to tell whether they were meant for Kite. <a href=\"privacy.html\">The full list</a>",
     stays_h="What stays on it", stays_p="Your history, what Kite remembers, your settings and the activity log. There is no Kite server and no Kite account.",
     brain_h="Works with your Anthropic API key", brain_p="Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? It works the same way with a key from OpenAI.",
-    keys=[("Make a key", "On <a href=\"https://platform.claude.com/settings/keys\">Anthropic’s site</a> or <a href=\"https://platform.openai.com/api-keys\">OpenAI’s</a>. Set a spending limit there too."), ("Paste it into Kite", "It is kept in your Mac’s Keychain, and goes only to the company that gave it."), ("Pay for what you use", "Directly to them. Nothing to Kite.")],
-    brain_p2="It speaks English and Hebrew, and starts in the language of your Mac.", brain_alt="Kite’s first-run screen, with a choice between Claude and Codex",
-    src_h="<span>Read it.</span> <span>Change it.</span> <span>Share it.</span>", src_p="Kite started as one person’s tool for their own Mac. It may be useful on yours too. All of it is here: the interface, the safety rules, the tests, even the code that drew the film above.",
+    keys=[("Make a key", "On <a href=\"https://platform.claude.com/settings/keys\">Anthropic’s site</a> or <a href=\"https://platform.openai.com/api-keys\">OpenAI’s</a>. Set a spending limit there too."), ("Paste it into Kite", "It is kept in [[your Mac’s Keychain|Windows Credential Manager]], and goes only to the company that gave it."), ("Pay for what you use", "Directly to them. Nothing to Kite.")],
+    brain_p2="It speaks English and Hebrew, and starts in the language of your [[Mac|PC]].", brain_alt="Kite’s first-run screen, with a choice between Claude and Codex",
+    src_h="<span>Read it.</span> <span>Change it.</span> <span>Share it.</span>", src_p="Kite started as one person’s tool for their own Mac. [[It may be useful on yours too. All of it is here|" + ("It now runs on Windows too, and all of it is here" if windows_ready else "The Windows code will join it here when that version is out. The rest is here already") + "]]: the interface, the safety rules, the tests, even the code that drew the film above.",
     stats=[(f"{lines:,}+", "lines of Swift"), (f"{tests}", "automatic tests"), ("0", "outside libraries"), ("GPL-3.0", "share your version, share its code")],
     copy="Copy", copied="Copied", link_arch="Read the architecture", link_help="Help build it", link_guide="The full guide",
     faq_h="Good to know",
     faq=[("Is it really free?", "Yes. Kite costs nothing. The brain works with your own API key from Anthropic (Claude) or OpenAI (Codex), and you pay them for what you use. Longer tasks cost more, so set a spending limit on their site."),
          ("Can I use my Claude or ChatGPT subscription?", "No. Kite works only with an API key, which Anthropic and OpenAI bill separately from a subscription. It never asks for your sign-in to Claude or ChatGPT."),
-         ("Will macOS block it?", "It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open."),
-         ("Which permissions does it need?", "Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one."),
-         ("Does my Mac need a notch?", "No. On a screen without one, Kite draws its own small island at the top."),
-         ("Is it always listening?", "Only when you turn it on. The bars in the notch move while it listens, and one click on the kite stops it.")],
+         ("Will [[macOS|Windows]] block it?", "[[It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open.|It may show “Windows protected your PC”, because the installer is not signed yet. If you got it from the link on this page, choose More info, then Run anyway. Where Smart App Control is on, Windows blocks it with no such button.]]"),
+         ("Which permissions does it need?", "[[Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one.|Only the microphone, and only if you want to talk. To understand speech, Kite downloads about 72 MB once for each language, and the sound stays on your PC. You can also just write.]]"),
+         ("[[Does my Mac need a notch?|Where is Kite on the screen?]]", "[[No. On a screen without one, Kite draws its own small island at the top.|In a small black capsule above the taskbar, and you can drag it somewhere else. Between tasks only its icon by the clock stays. Ctrl+Alt+L turns the microphone on, and Ctrl+Alt+K opens a line to write in.]]"),
+         ("Is it always listening?", "Only when you turn it on. The bars in the [[notch|capsule]] move while it listens, and [[one click on the kite|Ctrl+Alt+L]] stops it.")],
     end_h="Give it some string",
-    footer="Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.",
+    footer="Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft.",
 )
 
 he = dict(
@@ -81,16 +87,16 @@ he = dict(
     size="גודל הטקסט", size_names=["טקסט רגיל", "טקסט גדול", "טקסט גדול מאוד"],
     switch_words=[("ניגודיות גבוהה", "שחור על לבן, עם קווים ברורים"), ("גווני אפור", "הדף בלי צבע"), ("הדגשת קישורים", "כל קישור בולט"), ("גופן קריא", "אותיות פשוטות וברורות"), ("ריווח טקסט", "יותר מקום בין אותיות ושורות"), ("עצירת תנועה", "בלי אנימציות, והסרטונים ממתינים"), ("סמן גדול", "סמן עכבר מוגדל"), ("סרגל קריאה", "פס שזז עם הסמן")],
     lang="he", dir="rtl", font="rubik-700", root="../", other_lang="en", other_href="../index.html", other_name="English", details="docs/DETAILS.md",
-    title="Kite: מדברים עם המק",
-    description="עוזר בקוד פתוח שחי בנוטש של המק. הוא רואה את המסך, לוחץ ומקליד עם סמן משלו, ומבקש אישור לפני שליחה, תשלום או מחיקה.",
+    title="Kite: מדברים עם המחשב",
+    description="עוזר בקוד פתוח למק ול־Windows. הוא רואה את המסך, לוחץ ומקליד עם סמן משלו, ומבקש אישור לפני שליחה, תשלום או מחיקה.",
     skip="דילוג לתוכן", nav_safety="בטיחות", nav_how="איך זה עובד", nav_source="קוד פתוח",
-    h1="<span>מדברים עם המק.</span> <span>הוא עושה את העבודה.</span>",
-    lead="‏Kite חי בנוטש. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח.",
-    download="הורדה למק", view_code="לקוד",
-    needs="חינם ובקוד פתוח. ‏macOS 26 ומעלה, Apple silicon. עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.",
+    h1="<span>מדברים עם [[המק|המחשב]].</span> <span>הוא עושה את העבודה.</span>",
+    lead="‏Kite [[חי בנוטש|מחכה מעל שורת המשימות]]. הוא רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח.",
+    computer="המחשב שלך", download="הורדה למק", download_win="הורדה ל־Windows", soon="‏Windows: בקרוב", view_code="לקוד",
+    needs="חינם ובקוד פתוח. [[‏macOS 26 ומעלה, Apple silicon.|" + ("" if windows_ready else "הגרסה ל־Windows עדיין בבדיקות. ") + "‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.]] עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.",
     tabs_label="חלקי הסרטון", pause="השהיה", play="הפעלה", watch="לסרטון המלא", close="סגירה",
-    film_note="מצויר מתוך הממשק של Kite עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, במהירות פי שלושה.",
-    chapters=[("שואלים", "לחיצה על העפיפון בנוטש ובקשה בקול לחלק 1,240 שקל בין חמישה חברים. כרטיס עונה: 248 ₪ לכל אחד."),
+    film_note="[[מצויר מתוך הממשק של Kite עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, במהירות פי שלושה.|מצויר לפי Kite ב־Windows 11 עם תוכן מומצא, ומהיר מהמציאות. החתול הוא ציור אמיתי של המוח Claude, בהילוך מהיר.]]",
+    chapters=[("שואלים", "[[לחיצה על העפיפון בנוטש|לחיצה על Ctrl,‏ Alt ו־L]] ובקשה בקול לחלק 1,240 שקל בין חמישה חברים. כרטיס עונה: 248 ₪ לכל אחד."),
               ("עובד", "‏Kite קורא ארבעה מיילים עם סמן משלו והופך כל אחד מהם למשימה."),
               ("מאשרים", "‏Kite כותב הודעה לדנה, ומחכה לאישור לפני שהוא שולח."),
               ("מצייר", "‏Kite מצייר חתול, קו אחרי קו.")],
@@ -104,31 +110,31 @@ he = dict(
         ("תקצר", "קודם מסמנים טקסט. הנוסח החדש נכנס במקומו, וכך גם תיקון ותרגום."),
           ("תגיד לי כשההורדה נגמרת", "ממשיכים לעבוד. ‏Kite שם עין על החלון הזה ומודיע כשזה קורה."),
           ("תראה איך אני מכין דוח", "עושים את זה פעם אחת מול Kite ואומרים ״סיימתי״. בפעם הבאה רק מבקשים.")],
-    more_films=["מישהו מסביר איך נוצר גשם, ו־Kite מצייר על לוח שמש, ים וענן תוך כדי ההסבר.", "טקסט מסומן, מישהו אומר ״תקצר״, ונוסח קצר נכנס במקומו. אחר כך הוא מתורגם.", "מישהו מבקש לדעת מתי ההורדה נגמרת, כותב בינתיים רשימת קניות, וכרטיס מודיע שההורדה הסתיימה.", "מישהו מראה איך הוא מכין דוח בשלוש לחיצות. אחר כך Kite מכין את הבא בעצמו."],
+    more_films=["מישהו מסביר איך נוצר גשם, ו־Kite מצייר [[על לוח|בצייר]] שמש, ים וענן תוך כדי ההסבר.", "טקסט מסומן, מישהו אומר ״תקצר״, ונוסח קצר נכנס במקומו. אחר כך הוא מתורגם.", "מישהו מבקש לדעת מתי ההורדה נגמרת, כותב בינתיים רשימת קניות, וכרטיס מודיע שההורדה הסתיימה.", "מישהו מראה איך הוא מכין דוח בשלוש לחיצות. אחר כך Kite מכין את הבא בעצמו."],
     more_p="לא יודעים מה לבקש? אומרים ״מה אתה יודע לעשות?״, ו־Kite מריץ על המסך הדרכה קצרה.",
     safe_h="קודם הוא שואל",
     safe_p="לפני שליחה, תשלום או מחיקה, Kite עוצר ומחכה. עונים בלחיצה או בקול. כמה פעמים הוא ישאל, זה נקבע בהגדרות.",
     safe=[("עוצרים בכל רגע", "‏Esc פעמיים, כפתור העצירה, או פשוט להגיד ״עצור״."), ("סמן משלו", "תמיד רואים איפה Kite נמצא ועל מה הוא עומד ללחוץ."),
           ("הסיסמאות שלך", "‏Kite לא אמור להקליד אותן, והוא לא נכנס למנהלי סיסמאות."), ("הוא יכול לטעות", "זו בינה מלאכותית. כדאי לקרוא לפני שמאשרים.")],
-    how_h="לולאה אחת, עד שזה גמור", how_p="המוח חושב, האפליקציה פועלת. המוח לא נוגע במק: הוא מציע צעד, ו־Kite בודק אם הצעד מותר.",
+    how_h="לולאה אחת, עד שזה גמור", how_p="המוח חושב, האפליקציה פועלת. המוח לא נוגע [[במק|במחשב]]: הוא מציע צעד, ו־Kite בודק אם הצעד מותר.",
     steps=[("רואה", "תמונה של המסך, והכפתורים שעליו."), ("מחליט", "המוח בוחר צעד אחד."), ("פועל", "‏Kite לוחץ ומקליד."), ("בודק", "זה הצליח? אם לא, הוא מנסה דרך אחרת.")],
-    leaves_h="מה יוצא מהמק", leaves_p="בזמן משימה, הבקשה, הטקסט שסימנת ותמונות של המסך נשלחים למוח שבחרת. כך גם תמונות של חלון שביקשת לעקוב אחריו, ומה שעושים בזמן שמראים ל־Kite משהו. כש־Kite מקשיב, גם משפטים שהוא שומע נשלחים לשם, כדי להבין אם פנו אליו. <a href=\"privacy.html\">הרשימה המלאה</a>",
+    leaves_h="מה יוצא [[מהמק|מהמחשב]]", leaves_p="בזמן משימה, הבקשה, הטקסט שסימנת ותמונות של המסך נשלחים למוח שבחרת. כך גם תמונות של חלון שביקשת לעקוב אחריו, ומה שעושים בזמן שמראים ל־Kite משהו. כש־Kite מקשיב, גם משפטים שהוא שומע נשלחים לשם, כדי להבין אם פנו אליו. <a href=\"privacy.html\">הרשימה המלאה</a>",
     stays_h="מה נשאר בו", stays_p="ההיסטוריה, מה ש־Kite זוכר, ההגדרות ויומן הפעילות. אין שרת של Kite ואין חשבון של Kite.",
     brain_h="עובד עם מפתח API של Anthropic", brain_p="‏Kite חושב עם Claude, דרך מפתח API שיוצרים אצל Anthropic. מעדיפים Codex? זה עובד אותו דבר, עם מפתח של OpenAI.",
-    keys=[("יוצרים מפתח", "ב<a href=\"https://platform.claude.com/settings/keys\">אתר של Anthropic</a> או ב<a href=\"https://platform.openai.com/api-keys\">אתר של OpenAI</a>. כדאי לקבוע שם גם מגבלת הוצאה."), ("מדביקים ב־Kite", "הוא נשמר ב־Keychain של המק, ונשלח רק לחברה שנתנה אותו."), ("משלמים לפי שימוש", "ישירות להם. ל־Kite לא משלמים כלום.")],
-    brain_p2="הוא מדבר עברית ואנגלית, ומתחיל בשפה של המק.", brain_alt="מסך ההפעלה הראשונה של Kite, עם בחירה בין Claude ל־Codex",
-    src_h="<span>לקרוא.</span> <span>לשנות.</span> <span>לשתף.</span>", src_p="‏Kite התחיל ככלי אישי של אדם אחד, ואולי יועיל גם לך. הכול כאן: הממשק, כללי הבטיחות, הבדיקות, ואפילו הקוד שצייר את הסרטון למעלה.",
+    keys=[("יוצרים מפתח", "ב<a href=\"https://platform.claude.com/settings/keys\">אתר של Anthropic</a> או ב<a href=\"https://platform.openai.com/api-keys\">אתר של OpenAI</a>. כדאי לקבוע שם גם מגבלת הוצאה."), ("מדביקים ב־Kite", "הוא נשמר [[ב־Keychain של המק|ב״מנהל האישורים״ של Windows]], ונשלח רק לחברה שנתנה אותו."), ("משלמים לפי שימוש", "ישירות להם. ל־Kite לא משלמים כלום.")],
+    brain_p2="הוא מדבר עברית ואנגלית, ומתחיל בשפה של [[המק|המחשב]].", brain_alt="מסך ההפעלה הראשונה של Kite, עם בחירה בין Claude ל־Codex",
+    src_h="<span>לקרוא.</span> <span>לשנות.</span> <span>לשתף.</span>", src_p="‏Kite התחיל ככלי אישי של אדם אחד, ואולי יועיל גם לך. [[הכול כאן|" + ("הוא עובד עכשיו גם ב־Windows, והכול כאן" if windows_ready else "הקוד של Windows יצטרף לכאן כשהגרסה תצא. כל השאר כבר כאן") + "]]: הממשק, כללי הבטיחות, הבדיקות, ואפילו הקוד שצייר את הסרטון למעלה.",
     stats=[(f"{lines:,}+", "שורות Swift"), (f"{tests}", "בדיקות אוטומטיות"), ("0", "ספריות חיצוניות"), ("GPL-3.0", "משתפים גרסה, משתפים את הקוד שלה")],
     copy="העתקה", copied="הועתק", link_arch="הארכיטקטורה", link_help="לעזור לבנות", link_guide="המדריך המלא",
     faq_h="כדאי לדעת",
     faq=[("זה באמת חינם?", "כן. Kite לא עולה כלום. המוח עובד עם מפתח API משלך, של Anthropic (Claude) או של OpenAI (Codex), ומשלמים להם לפי שימוש. משימות ארוכות עולות יותר, ולכן כדאי לקבוע אצלם מגבלת הוצאה."),
          ("אפשר להשתמש במנוי Claude או ChatGPT שלי?", "לא. Kite עובד רק עם מפתח API, ש־Anthropic ו־OpenAI מחייבות עליו בנפרד מהמנוי. הוא אף פעם לא מבקש את ההתחברות שלך ל־Claude או ל־ChatGPT."),
-         ("macOS יחסום את ההתקנה?", "לא אמור לקרות. Apple בדקה את Kite לתוכנות זדוניות ואישרה אותו. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט, ובוחרים ״פתח״."),
-         ("אילו הרשאות צריך?", "הקלטת מסך כדי לראות, נגישות כדי ללחוץ ולהקליד, ומיקרופון וזיהוי דיבור כדי לשמוע. Kite מלווה בכל אחת מהן."),
-         ("צריך מק עם נוטש?", "לא. במסך בלי נוטש, Kite מצייר לעצמו אי קטן בראש המסך."),
-         ("הוא מקשיב תמיד?", "רק כשמדליקים אותו. הפסים בנוטש זזים כשהוא מקשיב, ולחיצה על העפיפון עוצרת אותו.")],
+         ("[[macOS|Windows]] יחסום את ההתקנה?", "[[לא אמור לקרות. Apple בדקה את Kite לתוכנות זדוניות ואישרה אותו. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט, ובוחרים ״פתח״.|אולי יופיע חלון כחול של Windows שמגן על המחשב, כי קובץ ההתקנה עדיין לא חתום. אם הקובץ הגיע מהקישור בדף הזה, לוחצים על ״מידע נוסף״ ואז על ״הפעל בכל זאת״. במחשב שבו Smart App Control פועל, Windows חוסם בלי כפתור כזה.]]"),
+         ("אילו הרשאות צריך?", "[[הקלטת מסך כדי לראות, נגישות כדי ללחוץ ולהקליד, ומיקרופון וזיהוי דיבור כדי לשמוע. Kite מלווה בכל אחת מהן.|רק מיקרופון, ורק אם רוצים לדבר. כדי להבין דיבור, Kite מוריד פעם אחת כ־72 מ״ב לכל שפה, והקול נשאר במחשב. אפשר גם רק לכתוב.]]"),
+         ("[[צריך מק עם נוטש?|איפה Kite נמצא על המסך?]]", "[[לא. במסך בלי נוטש, Kite מצייר לעצמו אי קטן בראש המסך.|בקפסולה שחורה קטנה מעל שורת המשימות, ואפשר לגרור אותה למקום אחר. בין משימות נשאר רק הסמל שלו ליד השעון. ‏Ctrl+Alt+L מדליק את המיקרופון, ו־Ctrl+Alt+K פותח שורה לכתיבה.]]"),
+         ("הוא מקשיב תמיד?", "רק כשמדליקים אותו. הפסים [[בנוטש|בקפסולה]] זזים כשהוא מקשיב, [[ולחיצה על העפיפון עוצרת|ו־Ctrl+Alt+L עוצר]] אותו.")],
     end_h="תנו לו קצת חוט",
-    footer="זכויות יוצרים 2026, יוצרי Kite. פרויקט עצמאי ברישיון GPL-3.0, בלי אחריות. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI או Apple.",
+    footer="זכויות יוצרים 2026, יוצרי Kite. פרויקט עצמאי ברישיון GPL-3.0, בלי אחריות. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI,‏ Apple או Microsoft.",
 )
 
 parts = dict(re.findall(r"^=== (\w+)\n(.*?)\n?(?=^=== |\Z)", (here / "parts.html").read_text(encoding="utf8"), re.M | re.S))
@@ -138,6 +144,13 @@ switches = [("contrast", '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 
             ("space", '<path d="M4 5v14M20 5v14M8 12h8M10.5 9.5 8 12l2.5 2.5M13.5 9.5 16 12l-2.5 2.5"/>'), ("motion", '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'),
             ("cursor", '<path d="M6 4v14l3.7-3.4 2.3 5.4 2.5-1.1-2.3-5.2H17z"/>'), ("guide", '<path d="M4 6h16M4 18h16"/><rect x="3" y="10" width="18" height="4" rx="1.5"/>')]
 
+two = re.compile(r"\[\[(.*?)\|(.*?)\]\]", re.S)
+def one(text, windows): return two.sub(lambda m: m[1 + windows], text)
+def film(media, name, words, size, first, load="none"):
+    """A film with the names of both versions: app.js puts on the one that fits."""
+    a, b = (html.escape(one(words, w)) for w in (False, True))
+    return f'<video muted playsinline preload="{load}" poster="{media}{name}.jpg" src="{media}{name}.mp4"{size} aria-label="{a}" data-poster="{media}win/{name}.jpg" data-src="{media}win/{name}.mp4" data-label="{b}"{" class=on" if first else ""}></video>'
+
 def write(template, v, out):
     # Search engines and shared links need whole addresses.
     path = lambda f: f.relative_to(site).as_posix().removesuffix("index.html")
@@ -146,6 +159,7 @@ def write(template, v, out):
     pages.append((v["here"], v["other_full"], v["lang"], v["other_lang"]))
     page = (here / template).read_text(encoding="utf8")
     while "{{" in page: page = re.sub(r"\{\{(>?)(\w+)\}\}", lambda m: parts[m[2]] if m[1] else v[m[2]], page)
+    page = two.sub(r'<span class="mac">\1</span><span class="win">\2</span>', page)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf8")
 
@@ -154,17 +168,20 @@ def build(w):
     media = f"{w['root']}media/{w['lang']}/"
     v = {k: x for k, x in w.items() if isinstance(x, str)}
     v |= dict(repo=repo, repo_name=repo.rsplit("/", 1)[1], media=media)
+    v |= dict(brain_w="748", brain_h2="927")
     v["share"] = f'<meta property="og:image" content="{address}media/{w["lang"]}/share.jpg">\n'
-    v["videos"] = "\n".join(f'        <video muted playsinline preload="{"auto" if i == 0 else "none"}" poster="{media}{c}.jpg" src="{media}{c}.mp4" aria-label="{html.escape(w["chapters"][i][1])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(chapters))
+    v["videos"] = "\n".join("        " + film(media, c, w["chapters"][i][1], "", i == 0, "auto" if i == 0 else "none") for i, c in enumerate(chapters))
+    get = f'<a class="btn mac" href="{repo}/releases/latest/download/Kite.dmg">{w["download"]}</a>\n    '
+    v["get"] = get + (f'<a class="btn win" href="{repo}/releases/latest/download/Kite-Setup.exe">{w["download_win"]}</a>' if windows_ready else f'<span class="btn win off">{w["soon"]}</span>')
     v["tabs"] = "\n".join(f'      <button{" class=on aria-current=true" if i == 0 else ""}><span>{t}</span></button>' for i, (t, _) in enumerate(w["chapters"]))
-    v["more_videos"] = "\n".join(f'      <video muted playsinline preload="none" poster="{media}{c}.jpg" src="{media}{c}.mp4" width="1280" height="800" aria-label="{html.escape(w["more_films"][i])}"{" class=on" if i == 0 else ""}></video>' for i, c in enumerate(["follow", "text", "tell", "teach"]))
+    v["more_videos"] = "\n".join("      " + film(media, c, w["more_films"][i], ' width="1280" height="800"', i == 0) for i, c in enumerate(["follow", "text", "tell", "teach"]))
     quote = "״{}״" if w["lang"] == "he" else "“{}”"
     v["more"] = "\n".join(f'      <li{" class=on" if i == 0 else ""}><h3><button aria-pressed="{"true" if i == 0 else "false"}">{quote.format(a)}</button></h3><p><span>{b}</span></p></li>' for i, (a, b) in enumerate(w["more"]))
     v["safe"] = "\n".join(f"    <li><b>{a}</b> {b}</li>" for a, b in w["safe"])
     v["steps"] = "\n".join(f"      <li><h3>{a}</h3><p>{b}</p></li>" for a, b in w["steps"])
     v["keys"] = "\n".join(f"      <li><b>{a}.</b> {b}</li>" for a, b in w["keys"])
     v["stats"] = "\n".join(f'    <div><dt>{b}</dt><dd dir="ltr">{a}</dd></div>' for a, b in w["stats"])
-    v["faq"] = "\n".join(f"    <details><summary>{a}</summary><p>{b}</p></details>" for a, b in w["faq"])
+    v["faq"] = "\n".join(f"    <details><summary><span>{a}</span></summary><p>{b}</p></details>" for a, b in w["faq"])
     v["sizes"] = "".join(f'<button type="button" data-size aria-pressed="{"true" if i == 0 else "false"}" aria-label="{n}">{"א" if w["lang"] == "he" else "A"}</button>' for i, n in enumerate(w["size_names"]))
     v["switches"] = "\n".join(f'  <button class="switch" type="button" role="switch" aria-checked="false" data-set="{k}"><svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg><span><b>{a}</b><small>{b}</small></span><i></i></button>' for (k, icon), (a, b) in zip(switches, w["switch_words"]))
     write("page.html", v, folder / "index.html")

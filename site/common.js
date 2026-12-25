@@ -19,6 +19,12 @@
   };
   html.classList.add('js'); apply();
 
+  // The page speaks of a Mac or of a PC with Windows: the visitor's own, unless
+  // the link says otherwise (?for=windows) or the switch was used before.
+  const saved = (() => { try { return localStorage.getItem('kite-computer'); } catch {} })(), asked = new URLSearchParams(location.search).get('for');
+  const own = /windows/i.test(navigator.userAgentData?.platform || navigator.userAgent) ? 'win' : 'mac';
+  html.dataset.os = asked ? (/^win/i.test(asked) ? 'win' : 'mac') : ['mac', 'win'].includes(saved) ? saved : own;
+
   addEventListener('DOMContentLoaded', () => {
     // The menu becomes a small glass block, and goes back to its full size at the top.
     // While the answers fill the screen it steps aside; scrolling up brings it back.

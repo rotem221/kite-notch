@@ -32,37 +32,38 @@
 <main id="main" class="doc">
 <h1>Privacy</h1>
 <p class="lead">Kite has no server and no accounts, and the people who make it receive nothing about you.</p>
-<p class="fine">Last updated: December 24, 2026</p>
+<p class="fine">Last updated: December 25, 2026</p>
 <h2>This web site</h2>
 <ul>
 <li>No cookies, no visitor counting, no ads, and no fonts or code from other companies.</li>
-<li>If you change the accessibility settings, your choice is saved in your own browser. It is not sent anywhere, and “Reset everything” clears it.</li>
+<li>If you change the accessibility settings, or choose between Mac and Windows, your choice is saved in your own browser. It is not sent anywhere. “Reset everything” clears the accessibility settings.</li>
 <li>The site is hosted by Vercel, which sees your network address and browser type when it sends you the page, as with any site. The links to GitHub lead to GitHub, under its own privacy policy.</li>
 </ul>
 <h2>What the app sends, and to whom</h2>
 <ul>
 <li><b>To the brain you chose (Claude or Codex):</b> during a task, your request, pictures of the screen, the text and buttons on it, and what Kite remembers that matters for the task. Anything visible on the screen can be in the picture. It goes with your own API key, under the terms and privacy policy of Anthropic or OpenAI.</li>
 <li><b>Text you selected:</b> when you ask for something while text is selected, that text goes with the request.</li>
-<li><b>“Tell me when…”:</b> Kite looks at the window you asked about every couple of seconds, also while another window covers it, and compares the pictures on your Mac. A picture that changed goes to the brain. This ends when it happens, when you say “stop watching”, or after the time you gave (two hours if you gave none, and 10 hours at most).</li>
+<li><b>“Tell me when…”:</b> Kite looks at the window you asked about every couple of seconds, also while another window covers it, and compares the pictures on your computer. A picture that changed goes to the brain. This ends when it happens, when you say “stop watching”, or after the time you gave (two hours if you gave none, and 10 hours at most).</li>
 <li><b>“Watch how I do it”:</b> from that moment until you say you are done, Kite notes the apps and controls you click and what you type, with small pictures where a control has no name, and sends them to the brain to learn the steps. It leaves out password fields, long numbers and the apps it never looks at. Do not show it anything secret.</li>
 <li><b>What those companies keep:</b> as their sites said in December 2026, Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">deletes what comes through an API key within 30 days</a>, and keeps it longer if it broke their rules. OpenAI <a href="https://developers.openai.com/api/docs/guides/your-data">keeps its logs up to 30 days</a>. Neither trains its models on it unless you agree. Their computers may be in another country.</li>
 <li><b>Claude Code and Codex</b> are programs of those companies, and may also send them reports of their own, such as errors.</li>
 <li><b>While Kite listens:</b> the text of sentences it hears goes to that brain too, to tell whether they were meant for Kite. That can include other people in the room. Kite listens only after you turn it on.</li>
-<li><b>To Apple:</b> macOS turns speech into text. When Kite listens all the time and your Mac can do it for your language, this happens on the Mac. Otherwise the recording may be processed by Apple.</li>
+<li><b>To Apple, on a Mac:</b> macOS turns speech into text. When Kite listens all the time and your Mac can do it for your language, this happens on the Mac. Otherwise the recording may be processed by Apple.</li>
+<li><b>On Windows,</b> the sound stays on the PC. The files that turn speech into text are downloaded once for each language, from Hugging Face.</li>
 <li><b>To search and web sites:</b> when something has to be looked up, the brain searches for it. If it cannot, Kite sends the search words to DuckDuckGo and opens a few of the results.</li>
 <li><b>To GitHub:</b> a released copy of Kite asks GitHub a few times a day whether there is a new version. A copy you built yourself does not.</li>
 <li><b>The camera:</b> only when you ask to show Kite something, for a few seconds. The picture goes to the brain.</li>
 </ul>
-<h2>What stays on your Mac</h2>
+<h2>What stays on your computer</h2>
 <ul>
-<li>Your last 200 tasks, what Kite remembers, your settings and a technical log are kept in <code dir="ltr">~/Library/Application Support/Kite</code>. The history is text only. The log normally leaves out the words that were spoken.</li>
+<li>Your last 200 tasks, what Kite remembers, your settings and a technical log are kept in <code dir="ltr">~/Library/Application Support/Kite</code> on a Mac, and in <code dir="ltr">%APPDATA%\Kite</code> on Windows. The history is text only. The log normally leaves out the words that were spoken.</li>
 <li>Claude Code and Codex keep files of their own about each conversation. Those of Claude Code can include pictures of the screen, and Kite removes the ones it created after about a day.</li>
-<li>Your API key is kept in your Mac’s Keychain, and goes only to the company that gave it to you. Remove it in Settings › Advanced › Brain.</li>
+<li>Your API key is kept in the Mac’s Keychain or in Windows Credential Manager, and goes only to the company that gave it to you. Remove it in Settings › Advanced › Brain.</li>
 <li>Kite does not store passwords, and does not act in password managers.</li>
 </ul>
 <h2>Your choices</h2>
 <ul>
-<li>Stop listening with one click on the kite. Take back a permission in System Settings › Privacy &amp; Security.</li>
+<li>Stop listening with one click on the kite in the notch, or with Ctrl+Alt+L on Windows. Take back a permission in System Settings › Privacy &amp; Security on a Mac, or in Settings › Privacy &amp; security on Windows.</li>
 <li>Tell Kite to forget something it remembers. To delete everything, remove the key in Settings, quit Kite and delete the folder above.</li>
 <li>Close or hide what you do not want sent before you start a task.</li>
 <li>What was already sent to Anthropic or OpenAI is managed in your account there.</li>
@@ -74,7 +75,7 @@
 </main>
 <footer>
     <p class="legal"><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="accessibility.html">Accessibility</a><button type="button" data-ease>Accessibility settings</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">License</a></p>
-    <p>Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.</p>
+    <p>Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft.</p>
   </footer>
 <button class="float" id="ease-open" type="button" data-ease aria-haspopup="dialog" aria-label="Accessibility settings" title="Accessibility settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 6c-2.61.7-5.67 1-8.5 1s-5.89-.3-8.5-1L3 8c1.86.5 4 .83 6 1v13h2v-6h2v6h2V9c2-.17 4.14-.5 6-1l-.5-2zM12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></button>
 <button class="float" id="up" type="button" aria-label="Back to the top" title="Back to the top"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22.5" pathLength="1"/><path d="M25 33V18M18.5 24 25 17.5 31.5 24"/></svg></button>
