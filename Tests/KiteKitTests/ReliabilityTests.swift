@@ -78,7 +78,7 @@ struct ReliabilityTests {
         ])
         delegate.context = terminal
         _ = await loop.run("run it")
-        #expect(delegate.confirmations.count == 3)
+        #expect(delegate.confirmations.count == 2) // the command and the app; then the Return, which runs another line
     }
 
     @Test func aSecondReturnAsks() async {

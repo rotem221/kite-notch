@@ -46,7 +46,9 @@ correct, pause or stop at any moment.
    - coordinates are validated and mapped from screenshot pixels to global
      points (`ScreenshotGeometry`);
    - `SafetyPolicy` classifies the action (blocked app → refused; sensitive
-     or dangerous → the user confirms in the panel or by voice);
+     or dangerous → the user confirms in the panel or by voice). Working in a
+     sensitive app is approved once per task; sending, deleting, permissions
+     and commands there still ask each time;
    - the overlay shows where the action will land, the panel moves out of
      the way, and there is a short preview delay;
    - stop / pause / a new instruction from the user halts the rest of the batch.

@@ -329,7 +329,7 @@ private struct SafetySections: View {
             } header: {
                 Text(say("אפליקציות רגישות", "Sensitive apps"))
             } footer: {
-                Text(say("כל פעולה בהן מחכה לאישור שלך.", "Every action in them waits for your approval.")).font(.caption).foregroundStyle(.secondary)
+                Text(say("Kite שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kite asks once before it works in them, and again before sending, deleting or paying.")).font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 AppList(ids: $model.settings.policy.blockedApps)

@@ -268,6 +268,26 @@ public final class AgentLoop {
     /// (The whole step, not its short title: another command that begins the
     /// same way, or another "Delete", is another step.)
     private var waitingApproval: (step: String, app: String?, at: Date)?
+    /// Sensitive apps the user let Kite work in, for this task: one yes for
+    /// each. Sending, deleting, permissions and commands still ask.
+    private var admitted: Set<String> = []
+    /// "Allow", "Approve"… was among the controls the brain last saw.
+    private var questionShown = false
+    /// The window and the switches the brain last saw.
+    private var lastWindow: String?
+    private var lastSwitches: [CGRect] = []
+    private func placed(_ c: RiskContext) -> RiskContext {
+        var c = c
+        c.admitted = c.frontmostBundleID.map(admitted.contains) ?? false
+        c.questionShown = questionShown
+        if let id = c.frontmostBundleID, ["com.apple.systempreferences", "com.apple.Settings"].contains(id) { c.securityPane = SafetyPolicy.isSecurityPane(lastWindow) }
+        return c
+    }
+    private func admit(_ c: RiskContext) {
+        if policy.mode == .riskyOnly, policy.isSensitive(c), let id = c.frontmostBundleID { admitted.insert(id) }
+    }
+    private static func entryTitle(_ app: String?) -> String { say("לעבוד ב־\(app ?? "אפליקציה")?", "Work in \(app ?? "the app")?") }
+    private static var entryDetail: String { say("אישור אחד לכל המשימה. לפני שליחה, מחיקה או תשלום אשאל שוב.", "One yes for the whole task. I ask again before sending, deleting or paying.") }
     private static func key(_ action: ComputerAction, _ label: String?) -> String { "\(action) · \(label ?? "")" }
     private func approvedAlready(_ step: String, in app: String?) -> Bool {
         defer { waitingApproval = nil }
@@ -555,6 +575,7 @@ public final class AgentLoop {
         shownCards = false
         modelApproval = nil
         waitingApproval = nil
+        admitted = []; questionShown = false
         typedCommand = nil
         missedTyping = 0
         beginFollowing(said)
@@ -1223,6 +1244,9 @@ public final class AgentLoop {
         let blocks = cardsText(geo)
         guard let snap else { return blocks.isEmpty ? nil : blocks }
         lastElementFrames = snap.elements.map(\.frame)
+        questionShown = SafetyPolicy.questionWaits(snap.elements.filter { $0.role == "button" }.map(\.label))
+        lastWindow = snap.window
+        lastSwitches = snap.elements.filter { ["switch", "checkbox"].contains($0.role) }.map(\.frame)
         guard let described = ElementText.describe(snap, geometry: geo) else { return blocks.isEmpty ? nil : blocks }
         return described + blocks
     }
@@ -1514,11 +1538,12 @@ public final class AgentLoop {
         case .drag(let from, _, _): clickPoint = geo.landing(from)
         default: break
         }
-        var context = delegate?.riskContext(at: clickPoint) ?? RiskContext()
+        var context = placed(delegate?.riskContext(at: clickPoint) ?? RiskContext())
+        if context.securityPane, let clickPoint { context.onSwitch = lastSwitches.contains { $0.insetBy(dx: -6, dy: -6).contains(clickPoint) } }
         // Pressed by its name: judged by that name, also when the app does not
         // say what is under the point.
         let labelSeen = context.targetLabel
-        if let pressing, labelSeen == nil || labelSeen.flatMap(SafetyPolicy.commitReason) == nil && SafetyPolicy.commitReason(pressing) != nil { context.targetLabel = pressing }
+        if let pressing, labelSeen == nil || labelSeen.flatMap({ policy.labelReason($0, in: context) }) == nil && policy.labelReason(pressing, in: context) != nil { context.targetLabel = pressing }
         context.pasting = pastingOver != nil
         // Another app came to the front since the model looked (the user or
         // another program switched): the click or keys would land elsewhere.
@@ -1580,11 +1605,18 @@ public final class AgentLoop {
         // that carries it out ("Pay", "Send") need not ask a second time. Another
         // button ("Delete account") was not part of that answer.
         let labelAsked = context.targetLabel
+        var usesApproval: String?
         if let approved = modelApproval, Date().timeIntervalSince(approved.at) < 120,
-           let label = context.targetLabel?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), SafetyPolicy.commitReason(label) != nil,
+           let label = context.targetLabel?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), policy.labelReason(label, in: context) != nil,
            approved.button == label || (approved.button == nil && SafetyPolicy.approval(approved.summary, covers: label)) {
             modelApproval?.button = label
             context.targetLabel = nil
+            context.agreed = true
+        } else if let approved = modelApproval, Date().timeIntervalSince(approved.at) < 120, approved.button == nil || approved.button == "delete",
+                  let word = SafetyPolicy.keyWord(action, in: context), SafetyPolicy.approval(approved.summary, covers: word) {
+            // The key that does it (Return in a chat). One yes sends one message.
+            context.agreed = true
+            usesApproval = word
         }
         // A weak model (a small local one) can click the same spot again and
         // again: the third identical input in a row is not sent.
@@ -1621,11 +1653,13 @@ public final class AgentLoop {
            !(line?.approved ?? false), !approvedBefore,
            !SafetyPolicy.explicitlyRequested(action, assessment: assessment, words: userWords.joined(separator: " ")) {
             emit(.phase(.awaitingConfirmation))
+            // Only the app itself is the reason: the question is about working there.
+            let entering = policy.mode == .riskyOnly && line == nil && assessment.reasons == [SafetyPolicy.entryReason(context)]
             // A command is approved once, as a whole, when it is typed (or,
             // when typing did not ask, before the Return that runs it).
             let request = ConfirmationRequest(
-                title: line.map { say("להריץ במסוף: \($0.text)", "Run in Terminal: \($0.text)") } ?? summary,
-                detail: context.frontmostAppName.map { say("ב-\($0)", "in \($0)") } ?? "",
+                title: line.map { say("להריץ במסוף: \($0.text)", "Run in Terminal: \($0.text)") } ?? (entering ? Self.entryTitle(context.frontmostAppName) : summary),
+                detail: entering ? Self.entryDetail : context.frontmostAppName.map { say("ב-\($0)", "in \($0)") } ?? "",
                 reasons: assessment.reasons,
                 risk: assessment.level,
                 source: .policy,
@@ -1640,6 +1674,7 @@ public final class AgentLoop {
                 modelApproval = nil
                 throw ActionRefused(message: "The user denied this action\(reason.map { ": \($0)" } ?? ""). Do not retry it; ask the user how to proceed.")
             }
+            admit(context)
             // The question can stay open for minutes. The answer was about this
             // app: if another one is there now, the click or keys would land in it.
             if isPaused {
@@ -1653,7 +1688,7 @@ public final class AgentLoop {
                 emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
                 throw ActionRefused(message: "Approved, but not sent: \(after.frontmostAppName ?? "a protected app") is in front now, and Kite never acts in it. If it asks the user for something, tell them and wait.")
             }
-            if after.targetLabel != labelSeen, (after.targetLabel ?? pressing) != labelAsked, [after.targetLabel, labelAsked].contains(where: { $0.flatMap(SafetyPolicy.commitReason) != nil }) {
+            if after.targetLabel != labelSeen, (after.targetLabel ?? pressing) != labelAsked, [after.targetLabel, labelAsked].contains(where: { $0.flatMap { policy.labelReason($0, in: context) } != nil }) {
                 waitingApproval = (step, context.frontmostBundleID, Date())
                 emit(.actionFinished(id: call.id, success: false, message: say("המסך השתנה", "The screen changed")))
                 throw ActionFailed(message: "Approved, but not clicked: what is under that place changed while the user was answering. Take a screenshot, find the button they approved, and click it.")
@@ -1695,6 +1730,9 @@ public final class AgentLoop {
             throw error
         }
         emit(.actionFinished(id: call.id, success: true, message: nil))
+        // New text is a new message: the button that sent the last one asks again.
+        if case .type = action, let used = modelApproval?.button, SafetyPolicy.commitReason(used) != nil, SafetyPolicy.approval("send", covers: used) { modelApproval = nil }
+        if let usesApproval { modelApproval = usesApproval == "delete" ? modelApproval.map { ModelApproval(summary: $0.summary, at: $0.at, button: "delete") } : nil }
         if let landsIn { clickedOwner = landsIn }
         switch action {
         case .leftMouseDown:
@@ -1923,17 +1961,22 @@ public final class AgentLoop {
             emit(.actionStarted(id: call.id, summary: say("תפריט: \(path.joined(separator: " › "))", "Menu: \(path.joined(separator: " › "))"), symbol: "filemenu.and.selection", risk: .none))
             guard let delegate else { return .text(call, "Not available.", isError: true) }
             // The same rules as a click in that app.
-            let app = delegate.riskContext()
+            let app = placed(delegate.riskContext())
+            if policy.mode == .riskyOnly, policy.labelReason(path.last ?? "", in: app) != nil {
+                emit(.actionFinished(id: call.id, success: false, message: nil))
+                return .text(call, "This menu item asks the user first: click it yourself so they can approve it.", isError: true)
+            }
             if policy.isBlocked(app) {
                 emit(.actionFinished(id: call.id, success: false, message: say("חסום", "Blocked")))
                 throw ActionRefused(message: "Blocked by the user's safety settings. Do not try to work around this; tell the user.")
             }
             let step = "menu " + path.joined(separator: " › ")
-            if policy.mode == .everyAction || (policy.mode == .riskyOnly && policy.isSensitive(app)), !approvedAlready(step, in: app.frontmostBundleID) {
+            if policy.mode == .everyAction || (policy.mode == .riskyOnly && policy.isSensitive(app) && !app.admitted), !approvedAlready(step, in: app.frontmostBundleID) {
                 let name = app.frontmostAppName ?? say("האפליקציה", "the app")
                 emit(.phase(.awaitingConfirmation))
                 let decision = await delegate.confirm(ConfirmationRequest(
-                    title: say("תפריט: \(path.joined(separator: " › "))", "Menu: \(path.joined(separator: " › "))"), detail: say("ב-\(name)", "in \(name)"),
+                    title: policy.mode == .everyAction ? say("תפריט: \(path.joined(separator: " › "))", "Menu: \(path.joined(separator: " › "))") : Self.entryTitle(app.frontmostAppName),
+                    detail: policy.mode == .everyAction ? say("ב-\(name)", "in \(name)") : Self.entryDetail,
                     reasons: policy.isSensitive(app) ? [say("\(name) מוגדרת כאפליקציה רגישה", "\(name) is set as a sensitive app")] : [], risk: .sensitive, source: .policy))
                 try checkStop()
                 emit(.phase(.acting))
@@ -1941,6 +1984,7 @@ public final class AgentLoop {
                     emit(.actionFinished(id: call.id, success: false, message: say("נדחה", "Denied")))
                     throw ActionRefused(message: "The user denied this menu item\(reason.map { ": \($0)" } ?? ""). Do not retry it.")
                 }
+                admit(app)
                 let after = delegate.riskContext()
                 if after.frontmostBundleID != app.frontmostBundleID, after.frontmostBundleID.map(Self.systemUI.contains) != true || policy.isBlocked(after) {
                     waitingApproval = (step, app.frontmostBundleID, Date())
@@ -1977,7 +2021,7 @@ public final class AgentLoop {
         case KiteTools.quitApp:
             let name = call.input["name"]?.stringValue ?? ""
             guard let delegate else { return .text(call, "Not available.", isError: true) }
-            guard let ctx = delegate.runningAppContext(named: name) else {
+            guard let ctx = delegate.runningAppContext(named: name).map(placed) else {
                 return .text(call, "\(name) is not running (nothing to close).")
             }
             let shown = ctx.frontmostAppName ?? name

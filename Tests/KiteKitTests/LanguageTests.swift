@@ -11,7 +11,7 @@ import Testing
     /// Files whose Hebrew is what people say to Kite, or names it listens for.
     static let heard: Set<String> = ["Addressee.swift", "Memory.swift", "RequestTier.swift", "RoomTalk.swift", "SpeechIntent.swift", "GuideTalk.swift", "FollowTalk.swift", "Teaching.swift", "Utterance.swift", "Voice.swift", "Language.swift", "Prompts.swift"]
     /// Lines of words Kite recognises, in files that also show texts.
-    static let recognised = ["let done = [", "let refused = [", "(כיבוי|", "let starts = [", "says([", "hasPrefix(", "tag(\"he-IL\")", "\"מחק\", \"מחיקה\", \"רוקן\"", "\"K\": \"כ\"", "\"S\": \"ס\"", "\"P\": \"פ\"", "\"A\": \"א\"", #"(#"("#, "\\u{200F}", "|לשל|שלם|", "|שליח|לשלוח|", "|מחיק|למחוק|"]
+    static let recognised = ["let done = [", "let refused = [", "(כיבוי|", "let starts = [", "says([", "hasPrefix(", "tag(\"he-IL\")", "\"מחק\", \"מחיקה\", \"רוקן\"", "\"K\": \"כ\"", "\"S\": \"ס\"", "\"P\": \"פ\"", "\"A\": \"א\"", #"(#"("#, "\\u{200F}", "|לשל|שלם|", "|שליח|לשלוח|", "|מחיק|למחוק|", #"(#"^("#, #"#"allow|approv"#, #"#"\brun|"#, #"#"turn|"#, #"(copy|show|reveal)"#, #"#"password|"#, #"String(#""#]
 
     /// No text on the screen is in Hebrew alone, and no English text has Hebrew in it.
     @Test func everyTextIsInBothLanguages() throws {

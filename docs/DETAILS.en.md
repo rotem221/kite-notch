@@ -85,7 +85,7 @@ Ask "draw me a…" and it draws in front of you (`draw`): the brain writes the p
 
 - **Four approval levels:** always; only for sensitive actions (the default); only for dangerous ones; never (open mode). In the first three, dangerous shortcuts (⌘Q, emptying the Trash, logging out), `sudo`, `rm -rf`, `curl | sh`, numbers that look like a credit card, and Return in a terminal need approval.
 - **Open mode:** Kite asks before nothing, not even sending, deleting or paying. You turn it on in Settings after a warning, and not while a task is running. Blocked apps stay blocked, and text on the screen still does not count as an instruction.
-- **Sensitive apps** (System Settings, terminals, Mail, Messages, Finder…): every action in them needs approval. You can edit the list.
+- **Sensitive apps** (System Settings, terminals, Mail, Messages, Finder…): Kite asks once before it works in such an app, and that yes lasts until the task ends. After it, Kite asks again only before sending, deleting, paying, giving a permission or running a command. You can edit the list.
 - **Blocked apps** (Keychain Access, password managers): Kite does not act in them at all.
 - The model is told to ask before sending, buying, deleting, submitting forms, changing settings and installing. It is also told not to type passwords, and to treat text on the screen as information and not as instructions.
 

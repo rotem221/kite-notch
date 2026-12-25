@@ -47,6 +47,17 @@ public struct RiskContext: Sendable, Equatable {
     public var targetLabel: String?
     /// The text goes in with one ⌘V: its line breaks are not Return.
     public var pasting = false
+    /// The user already let Kite work in this sensitive app, for this task.
+    public var admitted = false
+    /// The user just approved this very thing when the model asked.
+    public var agreed = false
+    /// A question that only the user answers ("Allow", "Approve") was on the
+    /// screen when the model last looked.
+    public var questionShown = false
+    /// System Settings shows a page of permissions or protection.
+    public var securityPane = false
+    /// The click lands on a switch there.
+    public var onSwitch = false
 
     public init(frontmostBundleID: String? = nil, frontmostAppName: String? = nil, targetLabel: String? = nil) {
         self.frontmostBundleID = frontmostBundleID
@@ -57,7 +68,9 @@ public struct RiskContext: Sendable, Equatable {
 
 public struct SafetyPolicy: Sendable, Codable, Equatable {
     public var mode: ConfirmationMode
-    /// Apps where every input action needs approval in `.riskyOnly` mode.
+    /// Apps Kite asks about before it starts to work in them, once in a task
+    /// (in `.riskyOnly` mode). After that only what matters asks: sending,
+    /// deleting, paying, permissions, running a command.
     public var sensitiveApps: [String]
     /// Apps the agent must never act in.
     public var blockedApps: [String]
@@ -118,7 +131,7 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
     ]
 
     /// AI agent apps: their windows can hold permission prompts for other
-    /// agents, so input there always asks first.
+    /// agents: those, and every message sent there, always ask.
     public static let agentApps: Set<String> = [
         "com.anthropic.claudefordesktop", "com.openai.chat", "com.openai.codex",
     ]
@@ -150,7 +163,8 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
             return r
         }
         if isSensitive(context), !Self.isHarmlessInFinder(action, context: context) {
-            r.raise(.sensitive, say("\(appName) מוגדרת כאפליקציה רגישה", "\(appName) is set as a sensitive app"))
+            if !context.admitted { r.raise(.sensitive, Self.entryReason(context)) }
+            if !context.agreed, let reason = Self.guardedStep(action, context: context) { r.raise(.sensitive, reason) }
         }
 
         switch action {
@@ -162,7 +176,8 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
             if let reason = Self.dangerousShortcuts[Self.signature(combo)] {
                 r.raise(.dangerous, reason)
             } else if let reason = Self.sensitiveShortcuts[Self.signature(combo)],
-                      !(everydayWithoutAsking && Self.everydayShortcuts.contains(Self.signature(combo))) {
+                      !(everydayWithoutAsking && Self.everydayShortcuts.contains(Self.signature(combo))),
+                      !(context.agreed && Self.signature(combo) == "cmd+return") {
                 r.raise(.sensitive, reason)
             }
             let isReturn = combo.canonicalName == "return"
@@ -170,7 +185,7 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
                let id = context.frontmostBundleID, Self.terminalApps.contains(id) {
                 r.raise(.dangerous, say("Enter במסוף מריץ פקודה", "Enter in Terminal runs a command"))
             }
-            if isReturn, !combo.modifiers.contains(.shift),
+            if isReturn, !combo.modifiers.contains(.shift), !context.agreed,
                let id = context.frontmostBundleID, Self.chatApps.contains(id) {
                 r.raise(.sensitive, say("Enter ב־\(appName) שולח את ההודעה", "Enter in \(appName) sends the message"))
             }
@@ -186,13 +201,167 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
             if hasReturn, let id = context.frontmostBundleID, Self.terminalApps.contains(id) {
                 r.raise(.dangerous, say("הקלדה עם Enter במסוף מריצה פקודה", "Typing with Enter in Terminal runs a command"))
             }
-            if hasReturn, !context.pasting, let id = context.frontmostBundleID, Self.chatApps.contains(id) {
+            if hasReturn, !context.pasting, !context.agreed, let id = context.frontmostBundleID, Self.chatApps.contains(id) {
                 r.raise(.sensitive, say("הקלדה עם Enter ב־\(appName) שולחת את ההודעה", "Typing with Enter in \(appName) sends the message"))
             }
         default:
             break
         }
         return r
+    }
+
+    // MARK: Sensitive apps
+
+    static func entryReason(_ ctx: RiskContext) -> String {
+        let name = ctx.frontmostAppName ?? ctx.frontmostBundleID ?? say("האפליקציה", "the app")
+        return say("\(name) מוגדרת כאפליקציה רגישה", "\(name) is set as a sensitive app")
+    }
+
+    /// Sensitive apps where Return is a line, a search or a name, and sends nothing.
+    /// (Terminals and chat apps have their own rule.)
+    static let plainReturn: Set<String> = [
+        "com.apple.mail", "com.apple.systempreferences", "com.apple.Settings", "com.apple.Passwords",
+        "com.apple.ScriptEditor2", "com.apple.finder",
+    ]
+
+    /// What still asks in a sensitive app the user let Kite work in.
+    static func guardedStep(_ action: ComputerAction, context: RiskContext) -> String? {
+        guard let id = context.frontmostBundleID else { return nil }
+        let name = context.frontmostAppName ?? id
+        let agent = agentApps.contains(id)
+        let returnSends = !plainReturn.contains(id) && !terminalApps.contains(id) && !chatApps.contains(id)
+        let answers = say("ב־\(name) מחכה שאלה, והתשובה עליה שלך", "\(name) is waiting for an answer that is yours to give")
+        switch action {
+        case .click(let button, _, _, _):
+            if context.securityPane, context.onSwitch { return securityReason }
+            if button == .middle, terminalApps.contains(id) { return pasteReason(name) }
+            if let label = context.targetLabel, terminalApps.contains(id), isPaste(label) { return pasteReason(name) }
+            guard let label = context.targetLabel else { return agent && context.questionShown ? answers : nil }
+            return commitReason(label) == nil ? guardedLabel(label) : nil
+        case .key(let combo, _, _), .holdKey(let combo, _, _):
+            let sig = signature(combo)
+            if combo.canonicalName == "return", !combo.modifiers.contains(.shift), returnSends, sig != "cmd+return" {
+                return agent ? say("Enter ב־\(name) שולח או מאשר", "Enter in \(name) sends or approves")
+                    : say("Enter ב־\(name) עלול לשלוח או לאשר", "Enter in \(name) may send or confirm")
+            }
+            if id == "com.apple.mail" {
+                if sig == "shift+cmd+d" { return say("⇧⌘D שולח את המייל", "⇧⌘D sends the email") }
+                if sig == "backspace" || sig == "delete" || sig == "forwarddelete" { return say("מחיקה ב־\(name) עלולה למחוק את ההודעה", "Delete in \(name) may delete the message") }
+            }
+            if id == "com.apple.ScriptEditor2", sig == "cmd+r" { return say("⌘R מריץ את הסקריפט", "⌘R runs the script") }
+            if context.securityPane, combo.canonicalName == "space" { return securityReason }
+            if id == "com.apple.Passwords", sig == "cmd+c" || sig == "shift+cmd+c" || sig == "alt+cmd+c" { return say("העתקה ב־\(name) עלולה להעתיק סיסמה", "Copying in \(name) may copy a password") }
+            if terminalApps.contains(id) {
+                if sig == "cmd+v" || sig == "shift+cmd+v" { return pasteReason(name) }
+                if combo.canonicalName == "return" && !combo.modifiers.isEmpty || ["ctrl+j", "ctrl+m", "ctrl+o"].contains(sig) {
+                    return say("הקיצור הזה מריץ פקודה במסוף", "This shortcut runs a command in Terminal")
+                }
+                if combo.modifiers.isEmpty, let k = combo.canonicalName, answersInTerminal(k) { return terminalAnswer }
+            }
+            // "1", "y", Space, Tab: a question can be answered by any of them.
+            if agent, context.questionShown, combo.canonicalName != "escape" { return answers }
+        case .type(let text):
+            if terminalApps.contains(id), answersInTerminal(text) { return terminalAnswer }
+            if text.contains(where: \.isNewline), !context.pasting, returnSends {
+                return say("הקלדה עם Enter ב־\(name) עלולה לשלוח או לאשר", "Typing with Enter in \(name) may send or confirm")
+            }
+            if agent, context.questionShown, text.count <= 3 { return answers }
+        default: break
+        }
+        return nil
+    }
+
+    static var securityReason: String { say("משנה הרשאה או הגנה של המק", "Changes a permission or a protection of the Mac") }
+    static var terminalAnswer: String { say("עלול לענות על שאלה שמחכה במסוף", "May answer a question waiting in Terminal") }
+    static func pasteReason(_ name: String) -> String { say("הדבקה ב־\(name) עלולה להריץ פקודה", "Pasting in \(name) may run a command") }
+    static func isPaste(_ label: String) -> Bool {
+        label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().range(of: String(#"^(paste|הדבק)"#), options: .regularExpression) != nil
+    }
+    /// A key that programs in a terminal (another agent, an installer) take as an answer, with no Return.
+    static func answersInTerminal(_ s: String) -> Bool {
+        s.trimmingCharacters(in: .whitespaces).lowercased().range(of: "^([0-9]|y|yes|a)$", options: .regularExpression) != nil
+    }
+
+    /// Pages of System Settings where a switch gives a permission or lowers a protection.
+    /// (No name known: counted as one.)
+    static func isSecurityPane(_ title: String?) -> Bool {
+        guard let t = title?.lowercased(), !t.isEmpty else { return true }
+        let hebrew = String(#"פרטיות|אבטחה|נגישות|דיסק|הקלטת|ניטור|אוטומציה|מצלמה|מיקרופון|קבצים|מיקום|חומת|שיתוף|מרחוק|משתמשים|סיסמ|מזהה מגע|נעילה|התחברות|הרחבות|כלי פיתוח|ניהול"#)
+        return t.range(of: hebrew + "|privacy|security|accessibility|disk|record|monitoring|automation|camera|microphone|files|location|firewall|filevault|sharing|remote|users|password|touch id|lock|login|extension|developer|app management|device management|vpn|profile", options: .regularExpression) != nil
+    }
+
+    /// A question waits for the user: a button that permits, next to one that refuses.
+    /// (A lone "Accept edits" is a setting, not a question.)
+    static func questionWaits(_ labels: [String]) -> Bool {
+        func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        return labels.contains { isPermission($0) && clean($0).range(of: "^(accept|bypass|allow) (all )?(edits|permissions)", options: .regularExpression) == nil }
+            && labels.contains { $0.count <= 60 && clean($0).range(of: String(#"^(no|deny|don.?t allow|reject|decline|refuse|cancel|skip|not now|דחה|דחייה|לא|אל תאפשר|ביטול|בטל|סרב)(\s|$|,|\.)"#), options: .regularExpression) != nil }
+    }
+
+    /// Buttons that give a permission, run something, change protection or show a password.
+    static func guardedLabel(_ label: String) -> String? {
+        let shown = label.trimmingCharacters(in: .whitespacesAndNewlines), l = shown.lowercased()
+        guard !l.isEmpty, l.count <= 60 else { return nil }
+        // A long name that begins with "Run" or "Install" is a title (of a chat, a page), not a button.
+        let short = l.split(separator: " ").count <= 3
+        for (i, p) in guardedPatterns.enumerated() where (short || i == 0 || i == 3) && l.range(of: p.label, options: .regularExpression) != nil {
+            return say("הלחיצה על \"\(shown)\" \(p.what)", "Clicking “\(shown)” \(p.what)")
+        }
+        return nil
+    }
+
+    /// `asked`: the words of an approval that speaks of the same thing.
+    static var guardedPatterns: [(label: String, what: String, asked: String)] {
+        [
+            (#"^(yes|allow|always allow|approve|accept|authori[sz]e|grant|agree|bypass|trust)(\b|$)|^(כן|אפשר|תמיד אפשר|אשר|אישור|מאשר|קבל|הסכמה|אני מסכים|תן הרשאה)(\s|$|,|\.|!)"#,
+             say("נותנת הרשאה או אישור", "gives a permission or an approval"),
+             #"allow|approv|permission|accept|agree|authori|grant|trust|אשר|אישור|הרשא|אפשר|קבל|הסכ"#),
+            (#"^(run|execute|install|uninstall)(\b|$)|^(הרץ|הרצה|הפעל סקריפט|התקן|התקנה|הסר התקנה)(\s|$|,|\.|!)"#,
+             say("מריצה או מתקינה", "runs or installs something"),
+             #"\brun|execut|install|הרץ|הרצ|להריץ|התקן|התקנ|להתקין"#),
+            (#"^(turn off|disable|deactivate|erase|reset|sign out|log ?out)(\b|$)|^(כבה|כיבוי|השבת|השבתה|אפס|איפוס|התנתק|התנתקות|יציאה מהחשבון)(\s|$|,|\.|!|…)"#,
+             say("מכבה, מאפסת או מנתקת", "turns off, resets or signs out"),
+             #"turn|disabl|deactiv|eras|reset|sign|log ?out|כבה|כיבוי|לכבות|השבת|להשבית|אפס|איפוס|התנתק|לנתק"#),
+            (#"(copy|show|reveal) (the )?password|(העתק|העתקת|הצג|הצגת) (את ה)?סיסמה"#,
+             say("חושפת סיסמה", "reveals a password"),
+             #"password|סיסמ"#),
+        ]
+    }
+
+    static func isPermission(_ label: String) -> Bool {
+        label.count <= 60 && label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().range(of: guardedPatterns[0].label, options: .regularExpression) != nil
+    }
+
+    /// Why a button asks in this place, or nil.
+    func labelReason(_ label: String, in ctx: RiskContext) -> String? {
+        if let r = Self.commitReason(label) { return r }
+        guard isSensitive(ctx) else { return nil }
+        if let id = ctx.frontmostBundleID, Self.terminalApps.contains(id), Self.isPaste(label) { return Self.pasteReason(ctx.frontmostAppName ?? id) }
+        return Self.guardedLabel(label)
+    }
+
+    /// The word for what a key does, when a key does what a button would: an
+    /// approval that spoke of sending also covers the Return that sends.
+    static func keyWord(_ action: ComputerAction, in ctx: RiskContext) -> String? {
+        guard let id = ctx.frontmostBundleID, !terminalApps.contains(id) else { return nil }
+        if ctx.securityPane, ctx.onSwitch, case .click = action { return "switch" }
+        // An unanswered question may be what the key would answer.
+        if agentApps.contains(id), ctx.questionShown { return nil }
+        switch action {
+        case .key(let combo, _, let times):
+            guard times <= 1 else { return nil }
+            let sig = signature(combo)
+            if sig == "cmd+return" || sig == "shift+cmd+d" && id == "com.apple.mail" { return "send" }
+            if sig == "return" { return chatApps.contains(id) || agentApps.contains(id) ? "send" : nil }
+            if id == "com.apple.mail", sig == "backspace" || sig == "delete" || sig == "forwarddelete" { return "delete" }
+            if id == "com.apple.ScriptEditor2", sig == "cmd+r" { return "run" }
+            return nil
+        // One line and one Enter, at its end: one message.
+        case .type(let text):
+            guard text.last?.isNewline == true, !text.dropLast().contains(where: \.isNewline) else { return nil }
+            return chatApps.contains(id) || agentApps.contains(id) ? "send" : nil
+        default: return nil
+        }
     }
 
     static let browsers: Set<String> = [
@@ -209,6 +378,8 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
         if mode == .everyAction { return true }
         if id == "com.apple.finder" { return false }
         if mode == .autonomous { return Self.terminalApps.contains(id) }
+        // (Already let in: it asks about unsaved work itself.)
+        if ctx.admitted, !Self.browsers.contains(id), !Self.terminalApps.contains(id) { return false }
         return Self.browsers.contains(id) || Self.terminalApps.contains(id) || sensitiveApps.contains(id)
     }
 
@@ -250,8 +421,12 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
     /// Does an approval ("Send the email to Dana") cover this button? A button
     /// that pays, sends or deletes needs an approval that speaks of that.
     static func approval(_ summary: String, covers label: String) -> Bool {
+        if label == "switch" { return approval(summary, covers: "allow") || approval(summary, covers: "turn off") }
         let l = label.lowercased(), s = summary.lowercased()
-        guard let i = commitPatterns.firstIndex(where: { l.range(of: $0.0, options: .regularExpression) != nil }) else { return true }
+        guard let i = commitPatterns.firstIndex(where: { l.range(of: $0.0, options: .regularExpression) != nil }) else {
+            guard let p = guardedPatterns.first(where: { l.range(of: $0.label, options: .regularExpression) != nil }) else { return true }
+            return s.range(of: p.asked, options: .regularExpression) != nil
+        }
         let words = [
             #"pay|buy|purchas|order|check ?out|book|reserv|subscri|donat|תשל|לשל|שלם|לקנ|קני|קנ[הו]|תקנ|רכיש|לרכוש|הזמ|להזמ|תזמ|מנוי|תרומה|לתרום|₪|\$|€"#,
             #"send|sent|post|publish|tweet|shar|submit|repl|forward|e-?mail|messag|שלח|שליח|לשלוח|פרס|הגש|להגיש|שתף|לשתף|תגוב|להגיב|מייל|הודע"#,
