@@ -1,6 +1,6 @@
 # What was checked, and what was not
 
-Kitte for Windows was written and built on a Mac. It was then run on a real Windows, a rented computer at GitHub, by a check that takes pictures. **On a person's own PC it was installed and opened, and little more yet.** So this page keeps apart what was run and seen to work, and what was not.
+Kitte for Windows was written and built on a Mac. It was then run on a real Windows, a rented computer at GitHub, by a check that takes pictures. **On a person's own PC it was installed and used for short times. A crash that was met there is fixed, and that was not yet tried again on the same PC.** So this page keeps apart what was run and seen to work, and what was not.
 
 ## Run on Windows, and works
 
@@ -18,6 +18,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 | The first run | Every page opens, in Hebrew and in English, and nothing is cut |
 | The settings | The first page, in Hebrew, in English, and in dark |
 | Writing | Ctrl+Alt+K opens the line, and it has the keyboard; Esc closes it |
+| A long use | `tools/long.ps1`: eight minutes of work without a pause (237 rounds: Notepad, a long web page, drawing, a plan, cards) and eight minutes of mouse, keyboard, windows and changes of resolution (319 rounds). Kitte stayed open and its memory did not grow without end. This is how a crash that a person met on a real PC was found and fixed: the text of a rectangle told itself without end |
 | Not in pictures | A picture taken by another program does not show Kitte's windows |
 | Reading a window | The controls of Notepad and of the taskbar were read by name |
 | Speech | The files came down and opened in both languages, and a recording of an English computer voice was understood, though not word for word: "open the calculator and write hello world" came out as "Opened the calculator and right hello world" |

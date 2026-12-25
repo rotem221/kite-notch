@@ -177,3 +177,6 @@ html.a-space :is(p,li,h1,h2,h3,summary,dt,b,a,button,footer){letter-spacing:.12e
 /* The page for an address that does not exist */
 .lost{min-height:100vh;box-sizing:border-box;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;padding:24px}
 .lost p{margin:0}
+
+/* A finger needs room on a tablet too. */
+@media(pointer:coarse){.more .duo li h3 button{min-height:44px}}
