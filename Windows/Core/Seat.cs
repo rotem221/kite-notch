@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>What is around the capsule, in physical pixels (y grows downwards).</summary>
 /// <param name="Display">The whole display.</param>

@@ -17,7 +17,7 @@ Someone who had dragged Kitte to a place of their own, before there was a choice
 
 Windows 11 has no supported way for a program to draw inside the taskbar, and Kitte does not break in: it puts a window of its own, always on top, over a part of the taskbar where nothing is.
 
-- **Which part:** beside the clock and the icons, on the side of the open programs. What is there is read by UI Automation, once a second at rest. The rules are in `Core/KiteHome.cs`, without any Windows call, and are tested; also for a right-to-left Windows, where all of it is mirrored.
+- **Which part:** beside the clock and the icons, on the side of the open programs. What is there is read by UI Automation, once a second at rest. The rules are in `Core/KitteHome.cs`, without any Windows call, and are tested; also for a right-to-left Windows, where all of it is mirrored.
 - **It widens only into what is free.** When the open programs come too near, it stays small, and what it has to say stands above.
 - **When there is no room at all,** when the taskbar hides itself, is at a side (Windows 10), or cannot be read: it floats above, until there is room.
 - **The taskbar comes over it** when it is clicked. Kitte comes up again at once.

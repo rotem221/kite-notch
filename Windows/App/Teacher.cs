@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>"תראה איך אני עושה את זה": notes what the user does (which app, which
 /// button, which keys) until they say they are done. Kitte itself writes none of
@@ -28,7 +28,7 @@ public sealed class Teacher(string topic)
         Foreground.Watch();
         Foreground.Changed += FrontChanged;
         timer = Job.After(Demonstration.MaxMinutes * 60, () => OnFull?.Invoke());
-        if (FrontApp.Current is { IsKite: false, LocalizedName: { } name }) Add(new Demonstration.Act.App(name), app: name);
+        if (FrontApp.Current is { IsKitte: false, LocalizedName: { } name }) Add(new Demonstration.Act.App(name), app: name);
     }
 
     public void Stop()
@@ -70,7 +70,7 @@ public sealed class Teacher(string topic)
     private void FrontChanged()
     {
         // (The taskbar and Alt+Tab are only the way to another program.)
-        if (Foreground.Window is var now && now != 0 && !Foreground.IsKite(now) && FrontApp.Of(now) is { AppId: not "taskbar" } app) Take(new(null, app));
+        if (Foreground.Window is var now && now != 0 && !Foreground.IsKitte(now) && FrontApp.Of(now) is { AppId: not "taskbar" } app) Take(new(null, app));
     }
 
     private void Heard(HandEvent e)

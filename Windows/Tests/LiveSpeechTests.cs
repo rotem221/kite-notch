@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Speech that comes in while it is said. (Named as on the Mac; no brain is asked, so these always run.)</summary>
 public sealed class LiveSpeechTests

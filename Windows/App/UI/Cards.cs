@@ -11,7 +11,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The cards on the screen, one small window each, so the user can select
 /// their text, drag them anywhere, pin them, make the text bigger or
@@ -186,7 +186,7 @@ public sealed class CardState : Observable
     }
 }
 
-public sealed partial class CardPanel : KiteWindow
+public sealed partial class CardPanel : KitteWindow
 {
     public CardState State { get; }
     public Action<string> OnClose { get; set; } = _ => { };
@@ -313,7 +313,7 @@ public sealed partial class CardPanel : KiteWindow
     {
         if (hold is not null) { hold = null; ReleaseMouseCapture(); return; }
         // Pressed on words without selecting any: the keyboard goes back.
-        if (IsActive) MainActor.Post(() => { if (IsActive && !view.HasSelection) Kite.App.Foreground.GiveBack(); });
+        if (IsActive) MainActor.Post(() => { if (IsActive && !view.HasSelection) Kitte.App.Foreground.GiveBack(); });
     }
 
     // MARK: Coming, changing, moving
@@ -549,7 +549,7 @@ public sealed partial class CardPanel : KiteWindow
         timer.Stop();
         slide.Stop();
         State.Shown = false;
-        if (IsActive) Kite.App.Foreground.GiveBack();
+        if (IsActive) Kitte.App.Foreground.GiveBack();
         Job.After(0.22, () =>
         {
             OnClose(State.Card.Id);

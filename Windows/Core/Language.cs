@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>The language Kitte speaks: its windows, its messages and its answers.</summary>
 public enum AppLanguage { Hebrew, English }

@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>A live video view of one display (a few frames a second, Kitte's own windows
 /// left out). Windows only delivers a new frame when something on the screen

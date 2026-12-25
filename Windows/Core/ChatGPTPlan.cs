@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>The person's own ChatGPT plan, for Codex, through OpenAI's "Sign in with
 /// ChatGPT" for open-source apps that run on the person's own computer:
@@ -20,9 +20,9 @@ public sealed class ChatGPTPlan
     private static ChatGPTPlan? shared;
     /// <summary>(Made when it is first asked for: <c>BrainKey.Use</c> says where secrets are.)</summary>
     public static ChatGPTPlan Shared => shared ??=
-        #if KITE_TEST_HOOKS
+        #if KITTE_TEST_HOOKS
         // For drawing the screens, with nobody's account.
-        Environment.GetEnvironmentVariable("KITE_PLAN_SHOWN") is { Length: > 0 } shown ? Drawn(shown == "on") :
+        Environment.GetEnvironmentVariable("KITTE_PLAN_SHOWN") is { Length: > 0 } shown ? Drawn(shown == "on") :
         #endif
         new(QuietWeb.Send, () => LongSecret.Read(BrainKey.Kept, Name), text => LongSecret.Write(BrainKey.Keep, BrainKey.Kept, text, Name));
 

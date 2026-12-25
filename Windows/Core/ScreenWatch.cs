@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>"Tell me when the download is done": Kitte looks at one place on the screen
 /// after the task ended, and says so when it happens. It costs next to nothing

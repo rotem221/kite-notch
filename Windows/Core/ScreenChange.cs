@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>A coarse brightness grid of one video frame, for telling where the
 /// screen changed between frames.</summary>

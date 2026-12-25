@@ -1,6 +1,6 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
-/// <summary>With the real brain, on made-up mail (KITE_LIVE=1; touches no screen).</summary>
+/// <summary>With the real brain, on made-up mail (KITTE_LIVE=1; touches no screen).</summary>
 [Live]
 public sealed class LiveWholeRequestTests
 {
@@ -10,7 +10,7 @@ public sealed class LiveWholeRequestTests
         var choice = tier.Choice(c);
         var display = new DisplayInfo(1, "Main", new CGRect(0, 0, 1800, 1169), scaleFactor: 1, isMain: true);
         return Require(SessionFactory.Make(c with { Model = choice.Model, Effort = choice.Effort }, SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0),
-            KiteTools.All, Path.Combine(Path.GetTempPath(), "kite-live-whole")) as IEarlyModelSession);
+            KitteTools.All, Path.Combine(Path.GetTempPath(), "kite-live-whole")) as IEarlyModelSession);
     }
 
     [Test] public async Task TheStrongBrainTakesOverInTheMiddle()

@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>What Kitte is doing right now, in a word: the only thing its capsule says
 /// while it works. Never what it thinks: the work itself shows that.</summary>
@@ -37,9 +37,9 @@ public abstract record WorkState
     /// it feels said to Kitte: just turned to, called by name, working for the
     /// user, or quiet around. Not (or no longer) once it feels said to someone
     /// else. <paramref name="score"/> is how much the words read like a request.</summary>
-    public static bool ShowsListening(bool toKite, bool running, bool withOthers, bool inCall, int score, int words)
+    public static bool ShowsListening(bool toKitte, bool running, bool withOthers, bool inCall, int score, int words)
     {
-        if (toKite) return true;
+        if (toKitte) return true;
         if (inCall) return false;
         if (score >= 1) return true;
         if (withOthers || words >= 3 && score < 0) return false;

@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>What Kitte is and whose it is, in the words the settings page and the menu share.</summary>
 public static class About
@@ -15,8 +15,8 @@ public static class About
 
     /// <summary>Where the code is published ("owner/name" on GitHub), and Kitte's site: written
     /// into the program when it is built, or empty.</summary>
-    public static string Repository { get; } = Written("KiteRepository");
-    public static string Site { get; } = Written("KiteSite");
+    public static string Repository { get; } = Written("KitteRepository");
+    public static string Site { get; } = Written("KitteSite");
 
     private static string Written(string name) =>
         (typeof(About).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == name)?.Value ?? "").Trim().TrimEnd('/');
@@ -59,7 +59,7 @@ public sealed class AboutView : Decorator
     public AboutView()
     {
         var look = Look.Now;
-        var picture = KiteScene.Icon(88);
+        var picture = KitteScene.Icon(88);
         picture.HorizontalAlignment = HorizontalAlignment.Center;
         var words = Ui.Column(4, Forms.Text(About.Made, Forms.Title3, weight: FontWeights.Medium).Centered(), Forms.Text(About.Shared, Forms.Title3, look.Second).Centered());
         var papers = Ui.Row(18, [.. About.Papers.Select(p => Forms.Link(p.Title, p.Address))]);

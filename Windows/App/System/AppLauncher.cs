@@ -4,7 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Input;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Opens, brings forward and closes programs, opens addresses, chooses from
 /// menus: what <c>AppModel</c> asks for on behalf of the brain. Main thread;
@@ -108,7 +108,7 @@ public static class AppLauncher
         static double Since(DateTime t) => (DateTime.UtcNow - t).TotalSeconds;
         for (var i = 0; i < 60; i++)
         {
-            var now = FrontApp.Current is { IsKite: false } f && isIt(f) ? f : null;
+            var now = FrontApp.Current is { IsKitte: false } f && isIt(f) ? f : null;
             front = now is null ? null : front ?? DateTime.UtcNow;
             var hasWindow = now is not null && WindowLookup.HasWindow(now);
             var since = front is { } at ? Since(at) : (double?)null;
@@ -129,7 +129,7 @@ public static class AppLauncher
                 await Task.Run(() => BringForward(made, harder: i == 40));
             await MainActor.Sleep(0.05);
         }
-        return FrontApp.Current is { IsKite: false } last && isIt(last);
+        return FrontApp.Current is { IsKitte: false } last && isIt(last);
     }
 
     // MARK: To the front
@@ -213,7 +213,7 @@ public static class AppLauncher
     {
         if (RunningApp(named) is not { } app) return $"{named} is not running (it has no open window).";
         var name = app.LocalizedName ?? named;
-        if (Native.IsAboveKite(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kitte close it. Only the user can; do not work around it. Tell them.";
+        if (Native.IsAboveKitte(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kitte close it. Only the user can; do not work around it. Tell them.";
         // To the window's close button (or its taskbar button).
         CGPoint? close = null;
         if (WindowLookup.FrontWindow(app) is { } r)
@@ -323,9 +323,9 @@ public static class AppLauncher
     public static async Task<string?> ChooseMenu(IReadOnlyList<string> path)
     {
         if (path.Count == 0) return "No menu was named.";
-        if (FrontApp.Current is not { IsKite: false, AppId: not ("desktop" or "taskbar") } app) return "No app is in front.";
+        if (FrontApp.Current is not { IsKitte: false, AppId: not ("desktop" or "taskbar") } app) return "No app is in front.";
         var name = app.LocalizedName ?? "The app";
-        if (Native.IsAboveKite(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kitte use its menus. Only the user can; tell them.";
+        if (Native.IsAboveKitte(app.ProcessIdentifier)) return $"{name} runs as administrator, so Windows does not let Kitte use its menus. Only the user can; tell them.";
         var (items, ribbon) = await Uia.Run(() => MenuBar(app.Window), 1.5, ([], false));
         if (items.Count == 0) return $"{name} has no menu bar. Click its own buttons instead.";
         Entry? opened = null;
@@ -552,7 +552,7 @@ public static class AppLauncher
         if (top != 0 && Native.PidOf(top) != Environment.ProcessId) e = AutomationElement.FromPoint(new System.Windows.Point(point.X, point.Y));
         else
         {
-            var under = WindowLookup.WindowAt(at) is var w and not 0 ? w : app is { IsKite: false } a ? a.Window : 0;
+            var under = WindowLookup.WindowAt(at) is var w and not 0 ? w : app is { IsKitte: false } a ? a.Window : 0;
             e = under == 0 ? null : Deepest(AutomationElement.FromHandle(under), at);
         }
         string? fallback = null;

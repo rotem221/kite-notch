@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Made-up brains. On the Mac they are shell scripts; here this very program
 /// plays them when it is started with <c>--fake-brain name</c>, so the same tests
@@ -16,7 +16,7 @@ internal static class FakeBrain
     public static (string Executable, string[] Arguments) Of(string name)
     {
         var program = Environment.ProcessPath ?? "";
-        // (Started as "dotnet Kite.Tests.dll" the program is dotnet.)
+        // (Started as "dotnet Kitte.Tests.dll" the program is dotnet.)
         return Path.GetFileNameWithoutExtension(program).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
             ? (program, [typeof(FakeBrain).Assembly.Location, Flag, name]) : (program, [Flag, name]);
     }

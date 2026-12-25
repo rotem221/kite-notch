@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Plays Codex: answers what it is asked, and tells the events of each turn.</summary>
 internal sealed class FakeCodex : ICodexWire

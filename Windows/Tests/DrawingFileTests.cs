@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class DrawingFileTests
 {
@@ -64,6 +64,6 @@ public sealed class DrawingFileTests
         var save = @delegate.Saves[0];
         Expect(save.Id is null && save.Name == "cat" && save.Folder == "desktop");
         Expect(@delegate.Confirmations.Count == 0);
-        Expect(KiteTools.All.Any(t => t.Name == KiteTools.SaveDrawing));
+        Expect(KitteTools.All.Any(t => t.Name == KitteTools.SaveDrawing));
     }
 }

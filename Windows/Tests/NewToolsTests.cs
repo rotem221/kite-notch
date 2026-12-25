@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 internal sealed class Marked(TextSelection? now) : IElementProvider
 {
@@ -24,7 +24,7 @@ internal sealed class Marked(TextSelection? now) : IElementProvider
     }
 
     public static ModelTurn Replace(string text, bool? last = true) =>
-        ToolTurn(Tool(KiteTools.ReplaceSelection, last is { } l ? Obj(("text", text), ("last", l)) : Obj(("text", text))));
+        ToolTurn(Tool(KitteTools.ReplaceSelection, last is { } l ? Obj(("text", text), ("last", l)) : Obj(("text", text))));
 
     /// <summary>The app took the paste: nothing is selected any more.</summary>
     public Action<InputOperation> Takes => op => { if (op is InputOperation.Paste) Now = null; };
@@ -37,7 +37,7 @@ public sealed partial class NewToolsTests
     {
         foreach (var (about, page) in new (string, Ability?)[] { ("all", null), ("tell", Ability.Tell) })
         {
-            var (loop, session, input, @delegate) = Marked.MakeLoop([ToolTurn(Tool(KiteTools.ShowGuide, Obj(("about", about))))], new Marked(null));
+            var (loop, session, input, @delegate) = Marked.MakeLoop([ToolTurn(Tool(KitteTools.ShowGuide, Obj(("about", about))))], new Marked(null));
             Same<AgentOutcome>(await loop.Run("explain how to work with you"), new AgentOutcome.Completed(""));
             Same<IReadOnlyList<Ability?>>(@delegate.Guides, [page]);
             Expect(session.Inputs.Count == 1 && input.Ops.Count == 0);

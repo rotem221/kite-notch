@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Where looking for a new version, or installing it, stands. (The Mac's <c>Updater.Phase</c>.)</summary>
 public abstract record UpdatePhase
@@ -29,9 +29,9 @@ public abstract record UpdatePhase
 public sealed partial class Updater : Observable
 {
     public static readonly Updater Shared = new();
-    /// <summary>"owner/name", from the build (<c>KiteRepository</c>). Empty in a copy built
+    /// <summary>"owner/name", from the build (<c>KitteRepository</c>). Empty in a copy built
     /// from the code: it is updated from the code, and nothing is looked for.</summary>
-    public static readonly string Repo = Metadata("KiteRepository");
+    public static readonly string Repo = Metadata("KitteRepository");
     public static bool IsAvailable => Repo.Length > 0;
     /// <summary>A copy that the installer put in its place. Any other one is not touched.</summary>
     public static readonly bool IsRelease = IsAvailable && Installed;

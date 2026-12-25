@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 // `TranscriptEntry.Kind` and `TaskRecord.Status` of the Mac: in C# a type
 // cannot hold an inner type and a property with one name.
@@ -166,7 +166,7 @@ public sealed record AppSettings
     /// <summary>The message of the capsule: "glass" or "black" (<c>notchLook</c> on the Mac).</summary>
     public string CapsuleLook { get; set; } = "glass";
     /// <summary>Where Kitte can be seen. (Only on Windows: on the Mac the notch is the place.)</summary>
-    public KiteHome KiteHome { get; set; }
+    [JsonPropertyName("kiteHome")] public KitteHome KitteHome { get; set; }
     /// <summary>Where the floating capsule is, as a part of the display (<see cref="Seat.Named"/>).</summary>
     public CGPoint CapsuleSpot { get; set; } = Seat.Usual;
     /// <summary>The first-time setup was seen. Settings saved before it existed count as done.</summary>
@@ -191,7 +191,7 @@ public sealed class AppSettingsConverter : LenientConverter<AppSettings>
         var start = new AppSettings { SetupDone = true };
         try
         {
-            if (saved.TryGetProperty("capsuleSpot", out var spot) && spot.Deserialize<CGPoint>(options) is var at && Seat.IsSpot(at)) start.KiteHome = KiteHomes.After(at);
+            if (saved.TryGetProperty("capsuleSpot", out var spot) && spot.Deserialize<CGPoint>(options) is var at && Seat.IsSpot(at)) start.KitteHome = KitteHomes.After(at);
         }
         catch (JsonException) { }
         return start;
@@ -291,12 +291,12 @@ public sealed class JSONFileStore(string directory)
     public static JSONFileStore ApplicationSupport(string appName = "Kite")
     {
         // Checks use a folder of their own.
-#if KITE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
         const bool movable = true;
 #else
         var movable = !IsApp;
 #endif
-        if (movable && Environment.GetEnvironmentVariable("KITE_DATA") is { Length: > 0 } path) return new(path);
+        if (movable && Environment.GetEnvironmentVariable("KITTE_DATA") is { Length: > 0 } path) return new(path);
         // The tests also run on a Mac, where this would be the folder of the Mac's own Kitte.
         if (!OperatingSystem.IsWindows()) return new(Path.Combine(Path.GetTempPath(), appName + " for Windows"));
         var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);

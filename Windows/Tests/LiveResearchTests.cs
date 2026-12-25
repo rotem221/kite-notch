@@ -1,10 +1,10 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
-/// <summary>Real network and a real model; runs only with KITE_LIVE=1.</summary>
+/// <summary>Real network and a real model; runs only with KITTE_LIVE=1.</summary>
 [Live]
 public sealed class LiveResearchTests
 {
-    [Test] public async Task PagesReadByKite()
+    [Test] public async Task PagesReadByKitte()
     {
         var q = "איך מגדלים עגבניות שרי במרפסת בישראל, מה צריך ומתי לשתול";
         var start = DateTime.UtcNow;

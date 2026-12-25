@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Signing in with ChatGPT, from the first run or from Settings: the browser
 /// opens, and Kitte waits until the person comes back from it.</summary>

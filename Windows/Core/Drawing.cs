@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 // Names here that could not follow the Swift ones (a C# type cannot hold an
 // inner type and a member with one name): `Drawing.Words.Anchor` is

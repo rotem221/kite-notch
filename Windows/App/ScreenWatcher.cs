@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>"תגיד לי כש…": looks at a place on the screen every couple of seconds, on
 /// this PC, and asks the brain only about a picture that is new. The window

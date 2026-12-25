@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Which apps that use the microphone mean a talk with another person. Others
 /// (dictation, a recorder, a work app that keeps the microphone open) do not:

@@ -3,14 +3,14 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Leaves a window out of every capture, Kitte's own and others'.</summary>
 public static partial class CaptureShield
 {
     private const uint ExcludeFromCapture = 0x11;
 
-    /// <summary>For an ordinary window; a <see cref="KiteWindow"/> does it by itself.</summary>
+    /// <summary>For an ordinary window; a <see cref="KitteWindow"/> does it by itself.</summary>
     public static void Hide(Window window)
     {
         var helper = new WindowInteropHelper(window);
@@ -20,9 +20,9 @@ public static partial class CaptureShield
 
     public static bool Hide(nint handle)
     {
-#if KITE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
         // A check takes pictures of Kitte itself.
-        if (Environment.GetEnvironmentVariable("KITE_IN_PICTURES") == "1") return true;
+        if (Environment.GetEnvironmentVariable("KITTE_IN_PICTURES") == "1") return true;
 #endif
         return SetWindowDisplayAffinity(handle, ExcludeFromCapture);
     }
@@ -34,7 +34,7 @@ public static partial class CaptureShield
 
 /// <summary>A floating window of Kitte's: no border, always on top, not in the
 /// taskbar, never takes the front from the user's app, not in captures.</summary>
-public partial class KiteWindow : Window
+public partial class KitteWindow : Window
 {
     /// <summary>A click on it gives it the keyboard (a place to write).</summary>
     public bool TakesKeyboard
@@ -55,7 +55,7 @@ public partial class KiteWindow : Window
     public nint Handle { get; private set; }
     private CGRect? waiting;
 
-    public KiteWindow()
+    public KitteWindow()
     {
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;

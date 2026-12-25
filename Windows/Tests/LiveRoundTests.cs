@@ -1,9 +1,9 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Where the time of one round of a long task goes, with the real brain on
-/// drawn, made-up screens (KITE_ROUNDS=1). Nothing on the real screen is read
-/// or clicked. KITE_ARMS: "model/effort/edge", comma separated.</summary>
-[Live("KITE_ROUNDS")]
+/// drawn, made-up screens (KITTE_ROUNDS=1). Nothing on the real screen is read
+/// or clicked. KITTE_ARMS: "model/effort/edge", comma separated.</summary>
+[Live("KITTE_ROUNDS")]
 public sealed class LiveRoundTests
 {
     private static string? Env(string name) => Environment.GetEnvironmentVariable(name);
@@ -47,16 +47,16 @@ public sealed class LiveRoundTests
 
     [Test] public async Task WhereARoundGoes()
     {
-        if (Env("KITE_TASK") is not null) return;
-        var arms = (Env("KITE_ARMS") ?? "claude-opus-5-6/medium/1920,claude-opus-5-6/low/1920,claude-opus-5-6/low/1440,claude-sonnet-5-6/low/1920").Split(',').Select(a => a.Split('/')).ToList();
-        for (var pass = 1; pass <= (Env("KITE_PASSES")?.Whole() ?? 2); pass++)
+        if (Env("KITTE_TASK") is not null) return;
+        var arms = (Env("KITTE_ARMS") ?? "claude-opus-5-6/medium/1920,claude-opus-5-6/low/1920,claude-opus-5-6/low/1440,claude-sonnet-5-6/low/1920").Split(',').Select(a => a.Split('/')).ToList();
+        for (var pass = 1; pass <= (Env("KITTE_PASSES")?.Whole() ?? 2); pass++)
             foreach (var arm in pass % 2 == 1 ? arms : Enumerable.Reverse(arms))
             {
                 var edge = arm[2].Whole()!.Value;
-                var system = SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0) + ClaudeCodeSession.ProtocolPrompt(KiteTools.All);
+                var system = SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0) + ClaudeCodeSession.ProtocolPrompt(KitteTools.All);
                 var c = ProviderConfig.ClaudeCodeDefault with { Model = arm[0], Effort = arm[1] };
                 var runner = new Stopwatch(Claude(c, system));
-                using var s = new ClaudeCodeSession(c, KiteTools.All, runner);
+                using var s = new ClaudeCodeSession(c, KitteTools.All, runner);
                 const string ask = "תעבור על כל השורות ברשימה: בכל שורה תלחץ Edit, תשנה את הכמות ל-12, תשמור, ותבדוק שנשמר לפני השורה הבאה.";
                 var input = new TurnInput(userText: [ask + SpeechIntent.LanguageHint(ask), Controls(edge, 0)], images: [Screen(edge, 0)]);
                 for (var round = 0; round < 6; round++)
@@ -73,22 +73,22 @@ public sealed class LiveRoundTests
     }
 
     /// <summary>A whole task in a made-up app, with and without the steps by name.
-    /// KITE_TASK: amounts or pictures. KITE_NAMED: 1 or 0.</summary>
+    /// KITTE_TASK: amounts or pictures. KITTE_NAMED: 1 or 0.</summary>
     [Test] public async Task WholeTask()
     {
-        if (Env("KITE_TASK") is not { } task) return;
-        var named = Env("KITE_NAMED") != "0";
+        if (Env("KITTE_TASK") is not { } task) return;
+        var named = Env("KITTE_NAMED") != "0";
         SystemPrompt.NamedSteps = named;
         try
         {
-            IReadOnlyList<CustomToolSpec> tools = named ? KiteTools.All : [.. KiteTools.All.Where(t => t.Name is not (KiteTools.Press or KiteTools.Expect))];
+            IReadOnlyList<CustomToolSpec> tools = named ? KitteTools.All : [.. KitteTools.All.Where(t => t.Name is not (KitteTools.Press or KitteTools.Expect))];
             var ask = task == "amounts" ? "תעבור על כל השורות ברשימה ותשנה בכל אחת את הכמות ל-12 ותשמור" : "תעבור על כל השקופיות ובכל אחת תמרכז את התמונה לגובה דרך התפריט Arrange";
             var system = SystemPrompt.Build(contextNotes: [], displays: [PretendApp.Display], activeIndex: 0);
-            var c = ProviderConfig.ClaudeCodeDefault with { Model = Env("KITE_MODELS") ?? "claude-opus-5-6", Effort = Env("KITE_EFFORT") ?? "medium" };
+            var c = ProviderConfig.ClaudeCodeDefault with { Model = Env("KITTE_MODELS") ?? "claude-opus-5-6", Effort = Env("KITTE_EFFORT") ?? "medium" };
             var runner = new Stopwatch(Claude(c, system + ClaudeCodeSession.ProtocolPrompt(tools)));
             var app = new PretendApp(task == "amounts" ? PretendApp.Kind.Amounts : PretendApp.Kind.Pictures);
             IModelSession brain = new ClaudeCodeSession(c, tools, runner);
-            if (Env("KITE_LIVE_KIND") == "codex")
+            if (Env("KITTE_LIVE_KIND") == "codex")
             {
                 c = ProviderConfig.CodexDefault;
                 brain = SessionFactory.Make(c, system, tools, Path.Combine(folder, "codex"));
@@ -98,7 +98,7 @@ public sealed class LiveRoundTests
             var t = DateTime.UtcNow;
             var end = await loop.Run(ask);
             Console.WriteLine($"TASK {task} {(named ? "named " : "before")} {c.Model} {c.Effort} all {(DateTime.UtcNow - t).TotalSeconds.Plain("0.0")}s brain {runner.Total.Plain("0.0")}s rounds {runner.Rounds} looks {app.Captures} clicks {app.Clicks} " + $"done {app.Done} errors [{app.Errors.Joined(", ")}] | {end}".First(160));
-            if (Env("KITE_SHOW") == "1") foreach (var l in runner.Replies) Console.WriteLine("  > " + l.With("\n", " ").First(1500));
+            if (Env("KITTE_SHOW") == "1") foreach (var l in runner.Replies) Console.WriteLine("  > " + l.With("\n", " ").First(1500));
             Expect(app.Done);
             runner.Close();
         }
@@ -106,10 +106,10 @@ public sealed class LiveRoundTests
     }
 
     /// <summary>Amounts that show only in the first picture, copied one by one while
-    /// the conversation passes the point where it is renewed. KITE_COPY=1.</summary>
+    /// the conversation passes the point where it is renewed. KITTE_COPY=1.</summary>
     [Test] public async Task WhatWasReadEarlyIsStillKnown()
     {
-        if (Env("KITE_COPY") != "1") return;
+        if (Env("KITTE_COPY") != "1") return;
         string[] items = ["tomato", "cucumber", "carrot", "pepper", "onion", "potato", "lettuce", "radish", "beet", "leek", "corn", "pumpkin", "garlic", "celery", "fennel", "turnip"];
         var amounts = items.Select(_ => Random.Shared.Next(1000, 10000).Plain()).ToList();
         static ImagePayload Page(string title, IEnumerable<string> lines)
@@ -118,10 +118,10 @@ public sealed class LiveRoundTests
             foreach (var (i, l) in lines.Prepend(title).Index()) on.Text(l, 200, 70 + i * 62, 30);
             return on.Image();
         }
-        var system = SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0) + ClaudeCodeSession.ProtocolPrompt(KiteTools.All);
+        var system = SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0) + ClaudeCodeSession.ProtocolPrompt(KitteTools.All);
         var c = ProviderConfig.ClaudeCodeDefault with { Model = "claude-opus-5-6", Effort = "medium" };
         var runner = new Stopwatch(Claude(c, system));
-        using var s = new ClaudeCodeSession(c, KiteTools.All, runner);
+        using var s = new ClaudeCodeSession(c, KitteTools.All, runner);
         ImagePayload Form(int i) => i < items.Length
             ? Page("Stock form", ["", $"Item: {items[i]}", "", "Amount: [ the field has the focus ]", "", "Type the amount and press Enter. The next item then shows by itself.", "(The list is closed and cannot be opened again.)"])
             : Page("Stock form", ["", "All items are saved. Nothing is left to do."]);
@@ -131,7 +131,7 @@ public sealed class LiveRoundTests
         {
             var turn = await s.Send(input, _ => { });
             Console.WriteLine($"COPY round {round} {runner.Last.Result.Plain("0.0")} s calls {turn.ToolCalls.Select(t => t.Name).Joined(",")} in {turn.Usage?.InputTokens ?? 0} cached {turn.Usage?.CacheReadTokens ?? 0}");
-            foreach (var n in turn.ToolCalls.Where(t => t.Name == KiteTools.Notes)) Console.WriteLine("NOTES " + (n.Input["text"]?.StringValue ?? ""));
+            foreach (var n in turn.ToolCalls.Where(t => t.Name == KitteTools.Notes)) Console.WriteLine("NOTES " + (n.Input["text"]?.StringValue ?? ""));
             if (turn.ToolCalls.IsEmpty) break;
             // One amount for each look: the form moves on only then.
             if (turn.ToolCalls.FirstOrDefault(t => t.Name == "type")?.Input["text"]?.StringValue is { } text) typed.Add(text.Trim());

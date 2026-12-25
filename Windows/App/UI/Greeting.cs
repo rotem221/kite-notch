@@ -7,7 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>"Welcome", once, when the first run is over: a card that rises beside the
 /// clock, shows where Kitte lives and what to say first, and leaves by itself.
@@ -16,7 +16,7 @@ public sealed class Greeting
 {
     public static readonly Greeting Shared = new();
     private const string Seen = "Greeted";
-    private KiteWindow? window;
+    private KitteWindow? window;
 
     public void ShowOnce(double after)
     {
@@ -29,7 +29,7 @@ public sealed class Greeting
     {
         if (window is not null) return;
         var view = new GreetingView(Close);
-        window = new KiteWindow { Title = "Kitte", Content = view };
+        window = new KitteWindow { Title = "Kitte", Content = view };
         window.PlaceAt(Corner.Place(GreetingView.Size, gap: 0));
         window.Show();
         window.Raise();
@@ -72,10 +72,10 @@ public sealed class GreetingView : Decorator
         {
             var s = AppDelegate.Shared?.Model.Settings ?? new AppSettings();
             var keys = s.Shortcut(ShortcutAction.Listen).Title;
-            var here = s.KiteHome switch
+            var here = s.KitteHome switch
             {
-                KiteHome.Floating => Say("אני כאן, על המסך.", "I live here, on the screen."),
-                KiteHome.Top => Say("אני כאן, למעלה באמצע.", "I live here, at the top."),
+                KitteHome.Floating => Say("אני כאן, על המסך.", "I live here, on the screen."),
+                KitteHome.Top => Say("אני כאן, למעלה באמצע.", "I live here, at the top."),
                 _ => Say("אני כאן, ליד השעון.", "I live here, by the clock."),
             };
             return here + Say($" לוחצים \u2066{keys}\u2069 ומדברים.", $" Press {keys} and talk.");
@@ -102,7 +102,7 @@ public sealed class GreetingView : Decorator
         var ink = Theme.Brush(Theme.Ink);
         TextElement.SetForeground(this, ink);
 
-        kite = Ui.Kite(62, 52, ink);
+        kite = Ui.Kitte(62, 52, ink);
         // (Its own transform puts the shape in its box: it sways in a box around it.)
         var sways = new Border { Child = kite, HorizontalAlignment = HorizontalAlignment.Center, RenderTransformOrigin = new Point(0.5, 0.5) };
         place = Forms.Text(Place, 15, Theme.Brush(Theme.Ink, 0.78)).Centered();

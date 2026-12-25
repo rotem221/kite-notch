@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Listening: one request at a time, or always on. An utterance ends
 /// after a short silence. The words come from <see cref="SpeechEngine"/>. (The
@@ -207,8 +207,8 @@ public sealed class VoiceController : Observable
         }
     }
     /// <summary>Words came before, and now a voice is heard and none come.</summary>
-    public HearingTrouble? LaterTrouble(bool toKite) =>
-        !IsListening || engine.IsLoading || !wordsSinceOpened || Partial.Length > 0 ? null : HearingTrouble.Later(voice: sink.VoiceSinceWords, toKite: toKite, room: MicLevel.Shared.Room);
+    public HearingTrouble? LaterTrouble(bool toKitte) =>
+        !IsListening || engine.IsLoading || !wordsSinceOpened || Partial.Length > 0 ? null : HearingTrouble.Later(voice: sink.VoiceSinceWords, toKitte: toKitte, room: MicLevel.Shared.Room);
     public bool IsNoisy => HearingTrouble.IsLoud(MicLevel.Shared.Room);
     /// <summary>The recognition begins afresh, when nothing is being said to it.</summary>
     public void Refresh() { if (IsListening && Partial.Length == 0 && !ending) engine.Restart(); }

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>While a task runs, the user may ask something unrelated ("מה השעה?",
 /// "כמה זה 20 דולר?"). Such a question is answered on the side and the task

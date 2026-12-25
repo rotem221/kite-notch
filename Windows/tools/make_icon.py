@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws App/Assets/Kite.ico from the two layers of the Mac icon.
+"""Draws App/Assets/Kitte.ico from the two layers of the Mac icon.
 
 python3 Windows/tools/make_icon.py [--png folder]
 
@@ -154,7 +154,7 @@ def main():
     for size, data in pictures:
         head += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(data), at)
         at += len(data)
-    out = HERE / "App" / "Assets" / "Kite.ico"
+    out = HERE / "App" / "Assets" / "Kitte.ico"
     out.write_bytes(head + b"".join(data for _, data in pictures))
     print(f"{out} ({out.stat().st_size} bytes, {len(pictures)} sizes)")
 

@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>A long conversation goes on in a new one before Claude Code starts taking
 /// old pictures out of it (each time, all of it is read again).</summary>
@@ -22,7 +22,7 @@ public sealed class LongConversationTests
         public Task<IReadOnlyList<JSONValue>> Exchange(string line, CancellationToken cancel = default)
         {
             Lines.Add(line);
-            var note = Notes && line.Has(KiteTools.Notes) ? "{\"tool\":\"keep_notes\",\"text\":\"row 7 of 12 is done; total 1480\"}," : "";
+            var note = Notes && line.Has(KitteTools.Notes) ? "{\"tool\":\"keep_notes\",\"text\":\"row 7 of 12 is done; total 1480\"}," : "";
             return Task.FromResult(FakeClaudeRunner.Reply("```json\n{\"calls\":[" + note + "{\"tool\":\"left_click\",\"coordinate\":[" + Lines.Count.Plain() + ",2]},{\"tool\":\"screenshot\"}]}\n```"));
         }
     }
@@ -47,7 +47,7 @@ public sealed class LongConversationTests
     {
         var brain = new Brain();
         var s = await Work(brain, 60, (20, "skip the last row"));
-        Same(brain.Lines.FindIndex(l => l.Has(KiteTools.Notes)), ClaudeCodeSession.NotesFrom - 1);
+        Same(brain.Lines.FindIndex(l => l.Has(KitteTools.Notes)), ClaudeCodeSession.NotesFrom - 1);
         Same(brain.Lines.Count(l => l.Has("getting long")), 1);
         Same(brain.Ready, 1);
         Same(brain.RenewedAt, [ClaudeCodeSession.NotesFrom + 1]);
@@ -67,7 +67,7 @@ public sealed class LongConversationTests
     {
         var brain = new Brain { Renews = false };
         await Work(brain, 100);
-        Expect(brain.RenewedAt.Count == 0 && brain.Ready == 0 && !brain.Lines.Any(l => l.Has(KiteTools.Notes)));
+        Expect(brain.RenewedAt.Count == 0 && brain.Ready == 0 && !brain.Lines.Any(l => l.Has(KitteTools.Notes)));
     }
 
     [Test] public async Task ANewOneNeedsToSeeTheScreen()

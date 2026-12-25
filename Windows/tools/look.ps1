@@ -1,8 +1,8 @@
 # Opens Kitte on this PC, walks through its windows and takes pictures of them.
 # Made for a PC that nobody works on (GitHub's): it uses the mouse and the keyboard.
 #
-#   -Program  the Kite.exe that people get
-#   -Hooks    a Kite.exe built with -p:KiteTestHooks=true
+#   -Program  the Kitte.exe that people get
+#   -Hooks    a Kitte.exe built with -p:KitteTestHooks=true
 #   -Out      where the pictures and the logs go
 #   -Print    only writes what is in -Out as text, for a log
 #   -Setup    the installer: it is installed, opened and removed
@@ -131,13 +131,13 @@ Close-Kitte $kite 'the first run'
 Read-Log $home1 'first-run'
 
 # 3. Its other faces, from the build for checks.
-$env:KITE_IN_PICTURES = '1'
-$env:KITE_ALL_GIVEN = '1'
+$env:KITTE_IN_PICTURES = '1'
+$env:KITTE_ALL_GIVEN = '1'
 function Start-Scene([string] $Name, [string] $Settings, [string[]] $Arguments, [double] $Wait) {
     $folder = "$env:TEMP\kite-$Name"
     New-Item $folder -ItemType Directory -Force | Out-Null
     [IO.File]::WriteAllText("$folder\settings.json", $Settings)
-    $env:KITE_DATA = $folder
+    $env:KITTE_DATA = $folder
     # (Nothing at all is not allowed there; Kitte does not know this word.)
     if (-not $Arguments) { $Arguments = @('--plain') }
     $p = Start-Process $Hooks -ArgumentList $Arguments -PassThru
@@ -168,11 +168,11 @@ Check ($i -gt 35) "the icons are drawn ($i, $family)"
 
 # The first run in Hebrew.
 $next = @((-join [char[]] (0x5d4, 0x5de, 0x5e9, 0x5da)), (-join [char[]] (0x5d0, 0x5d7, 0x5e8, 0x20, 0x5db, 0x5da)))
-$env:KITE_ALL_GIVEN = '0'
+$env:KITTE_ALL_GIVEN = '0'
 $p = Start-Scene '18-first-run-hebrew' '{"setupDone":false,"language":"he"}' @() 6
 foreach ($i in 1..6) { if (-not (Push-Button $p $next)) { break }; Start-Sleep 2; Save-Picture "18-first-run-hebrew-$i" }
 End-Scene $p '18-first-run-hebrew'
-$env:KITE_ALL_GIVEN = '1'
+$env:KITTE_ALL_GIVEN = '1'
 
 # A wrong choice at the start: back, and the other language, in the middle of the first run.
 $hebrew = -join [char[]] (0x5e2, 0x5d1, 0x5e8, 0x5d9, 0x5ea)
@@ -236,7 +236,7 @@ function Press-Listen {
     Start-Sleep 2
 }
 function Find-Text($Process, [string] $Words) { [bool] (Get-Windows $Process | Where-Object { $_.Current.Name -match $Words -or @($_.FindAll($tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match $Words }).Count }) }
-$env:KITE_ALL_GIVEN = '0'
+$env:KITTE_ALL_GIVEN = '0'
 # In the first run it says what comes first, and tells of no trouble with hearing.
 $p = Start-Scene '37-first-run-listen' '{"setupDone":false,"language":"en"}' @() 6
 Press-Listen; Save-Picture '37-first-run-listen-pressed'; Show-Windows $p '37 pressed'
@@ -247,7 +247,7 @@ End-Scene $p '37-first-run-listen'
 $p = Start-Scene '38-no-speech' '{"setupDone":true,"language":"en"}' @() 8
 Check (-not (Find-Text $p 'hear you|So that Kitte can hear')) 'a start without speech: nothing is said and no window opens'
 End-Scene $p '38-no-speech'
-$env:KITE_ALL_GIVEN = '1'
+$env:KITTE_ALL_GIVEN = '1'
 # Told not to look, then turned on: it looks again by itself.
 $p = Start-Scene '39-look-again' '{"setupDone":true,"language":"en"}' @('--heard', '2', '"stop looking"') 6
 Press-Listen; Save-Picture '39-look-again-on'; Show-Windows $p '39 turned on'
@@ -282,11 +282,11 @@ foreach ($scene in @(
     @{ Name = '24-settings-plan-on'; Settings = "{`"setupDone`":true,$codex}"; Shown = 'on' },
     @{ Name = '25-settings-plan-ended'; Settings = "{`"setupDone`":true,`"language`":`"en`",$codex}"; Shown = 'ended' },
     @{ Name = '26-settings-plan-english'; Settings = "{`"setupDone`":true,`"language`":`"en`",$codex}"; Shown = '' })) {
-    $env:KITE_PLAN_SHOWN = $scene.Shown
+    $env:KITTE_PLAN_SHOWN = $scene.Shown
     $p = Start-Scene $scene.Name $scene.Settings @('--settings', '--advanced') 7
     End-Scene $p $scene.Name
 }
-$env:KITE_PLAN_SHOWN = ''
+$env:KITTE_PLAN_SHOWN = ''
 foreach ($language in 'he', 'en') {
     $name = "27-first-run-plan-$language"
     New-Item "$env:TEMP\kite-$name" -ItemType Directory -Force | Out-Null
@@ -320,14 +320,14 @@ function Start-Task([string] $Name, [object[]] $Replies, [string] $Settings = '{
     [IO.File]::WriteAllText($script, (ConvertTo-Json @($Replies)))
     $script:server = Start-Process $python -ArgumentList @("$PSScriptRoot\..\Tests\fake_api.py", $script) -PassThru -WindowStyle Hidden
     Start-Sleep 2
-    $env:KITE_FAKE_API = 'http://127.0.0.1:8798'
+    $env:KITTE_FAKE_API = 'http://127.0.0.1:8798'
     Start-Scene $Name $Settings @('--no-takeover', '--task-delay', '3', '--task', '"write hello"') 2
 }
 function End-Task($Process, [string] $Name) {
     try { [IO.File]::WriteAllText("$Out\$Name-brain.txt", (New-Object Net.WebClient).DownloadString('http://127.0.0.1:8798/log')) } catch { Say-Bad "${Name}: the made-up brain is gone" }
     End-Scene $Process $Name
     Stop-Process -Id $script:server.Id -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:KITE_FAKE_API
+    Remove-Item Env:KITTE_FAKE_API
 }
 function Wait-For([double] $Seconds, [scriptblock] $What) {
     $until = (Get-Date).AddSeconds($Seconds)
@@ -408,12 +408,12 @@ else {
     }
 
     # The brain is out of reach: long words stand whole above the taskbar.
-    $env:KITE_FAKE_API = 'http://127.0.0.1:8799'
+    $env:KITTE_FAKE_API = 'http://127.0.0.1:8799'
     $p = Start-Scene '64-offline' '{"setupDone":true,"language":"en"}' @('--no-takeover', '--task-delay', '3', '--task', '"write hello"') 9
     foreach ($i in 1..3) { Save-Picture "64-offline-$i"; Start-Sleep 2 }
     Show-Windows $p '64 out of reach'
     End-Scene $p '64-offline'
-    Remove-Item Env:KITE_FAKE_API
+    Remove-Item Env:KITTE_FAKE_API
 
     # Esc twice stops it at once.
     $p = Start-Task '63-stop' @((Calls '{"tool": "wait", "duration": 30}, {"tool": "type", "text": "too late"}'), 'It is over.') '{"setupDone":true,"language":"he","kiteHome":"top"}'
@@ -434,8 +434,8 @@ $format = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo 16000, Sixt
 $speaker.SetOutputToWaveFile("$voices\english.wav", $format)
 $speaker.Speak('Open the calculator and write hello world')
 $speaker.Dispose()
-$env:KITE_DATA = "$env:TEMP\kite-70-speech"
-New-Item $env:KITE_DATA -ItemType Directory -Force | Out-Null
+$env:KITTE_DATA = "$env:TEMP\kite-70-speech"
+New-Item $env:KITTE_DATA -ItemType Directory -Force | Out-Null
 $heard = & cmd.exe /c "`"$Hooks`" --hear `"$voices`" 2>&1"
 $heard | ForEach-Object { Write-Host "      $_" }
 Check (-not ($heard -match '^FAIL') -and @($heard -match '^PASS').Count -eq 4) 'the files of speech come down and open, in both languages'
@@ -443,7 +443,7 @@ Check ([bool] ($heard -match '^HEARD en .*calculator')) 'English is understood'
 
 # 7. The installer.
 if ($Setup) {
-    Remove-Item Env:KITE_DATA
+    Remove-Item Env:KITTE_DATA
     $place = "$env:LOCALAPPDATA\Programs"
     $quiet = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
     # (Its own end only: it may leave Kitte open.)
@@ -454,10 +454,10 @@ if ($Setup) {
         $e
     }
     $done = Wait-End $Setup
-    $exe = Get-ChildItem "$place\Kitte*\Kite.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $exe = Get-ChildItem "$place\Kitte*\Kitte.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
     Check ($done.ExitCode -eq 0 -and [bool] $exe) "it installs (code $($done.ExitCode)): $($exe.FullName)"
     if ($exe) {
-        Get-Process Kite -ErrorAction SilentlyContinue | Stop-Process -Force
+        Get-Process Kitte -ErrorAction SilentlyContinue | Stop-Process -Force
         $links = @(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'Kitte*.lnk')
         Check ($links.Count -gt 0) 'it is in the Start menu'
         $p = Start-Process $exe.FullName -PassThru
@@ -466,7 +466,7 @@ if ($Setup) {
         # (Over itself, while it runs.)
         $again = Wait-End $Setup
         Check ($again.ExitCode -eq 0) "it installs over the one that runs (code $($again.ExitCode))"
-        Get-Process Kite -ErrorAction SilentlyContinue | Stop-Process -Force
+        Get-Process Kitte -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep 1
         $remover = Get-ChildItem "$($exe.DirectoryName)\unins*.exe" | Select-Object -First 1
         Wait-End $remover.FullName | Out-Null

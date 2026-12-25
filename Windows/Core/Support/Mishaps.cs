@@ -1,4 +1,4 @@
-namespace Kite.Core.Support;
+namespace Kitte.Core.Support;
 
 /// <summary>What to do about an error that nothing caught, so that one thing that fails
 /// does not close Kitte, and one that fails without end does not leave it broken.</summary>
@@ -48,7 +48,7 @@ public sealed class Mishaps
     public static string KindOf(Exception e)
     {
         var lines = (e.StackTrace ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return e.GetType().Name + " " + (lines.FirstOrDefault(l => l.Contains("Kite.", StringComparison.Ordinal)) ?? lines.FirstOrDefault() ?? "");
+        return e.GetType().Name + " " + (lines.FirstOrDefault(l => l.Contains("Kitte.", StringComparison.Ordinal)) ?? lines.FirstOrDefault() ?? "");
     }
 
     /// <summary>Whether to open again after a mishap: three times in ten minutes, and then

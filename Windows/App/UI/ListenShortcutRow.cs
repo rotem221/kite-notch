@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The shortcut of listening, in Settings: a click on it, then the new keys.</summary>
 public sealed class ListenShortcutRow : Decorator

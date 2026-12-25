@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Whether Kitte ended by itself the last time, and opening again when it did not.
 ///
@@ -79,7 +79,7 @@ internal static partial class LastRun
             var from = DateTimeOffset.FromUnixTimeSeconds((long)since).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.000Z", CultureInfo.InvariantCulture);
             var ask = new EventLogQuery("Application", PathType.LogName,
                 $"*[System[Provider[@Name='Application Error' or @Name='Application Hang' or @Name='.NET Runtime'] and TimeCreated[@SystemTime>='{from}']]]") { ReverseDirection = true };
-            var program = Path.GetFileName(Environment.ProcessPath) ?? "Kite.exe";
+            var program = Path.GetFileName(Environment.ProcessPath) ?? "Kitte.exe";
             var told = 0;
             using var reader = new EventLogReader(ask);
             for (var read = 0; read < 200 && told < 3; read++)

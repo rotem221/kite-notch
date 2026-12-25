@@ -13,7 +13,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 // The ordinary windows (settings, first run) are put together from these: rows,
 // switches, choices, fields and buttons, light and dark. (The Mac's come with
@@ -108,13 +108,13 @@ public sealed class Look
 /// <summary>A page of an ordinary window: a function of the state, drawn again when the
 /// language or Windows' colours change, and when the page asks for it. It keeps
 /// the place in a long page and the control the keyboard is on.</summary>
-public abstract class KitePage : Decorator
+public abstract class KittePage : Decorator
 {
     private readonly AppModel? model;
     private readonly List<IDisposable> following = [];
     private AppLanguage shown;
 
-    protected KitePage(AppModel? model)
+    protected KittePage(AppModel? model)
     {
         this.model = model;
         Loaded += (_, _) => Begin();
@@ -230,7 +230,7 @@ public static partial class Forms
     /// again, after the language or the colours changed.</summary>
     public static void Dress(Window window)
     {
-        if (window is KiteWindow) return;
+        if (window is KitteWindow) return;
         var look = Look.Now;
         window.Background = look.Page;
         window.Foreground = look.Text;
@@ -242,7 +242,7 @@ public static partial class Forms
             window.FontSize = Body;
             window.UseLayoutRounding = true;
             TextOptions.SetTextFormattingMode(window, TextFormattingMode.Ideal);
-            try { window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Kite.ico")); }
+            try { window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Kitte.ico")); }
             catch (Exception e) when (e is System.IO.IOException or NotSupportedException or System.IO.FileFormatException) { VoiceLog.Write($"no window icon: {e.GetType().Name}"); }
             CaptureShield.Hide(window);
             window.SourceInitialized += (_, _) => TitleBar(window);

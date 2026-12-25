@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The Win32 calls that more than one file needs. Structures are laid
 /// out for 64-bit Windows (x64 and arm64 are the same here). Every text is
@@ -282,7 +282,7 @@ internal static unsafe class Native
     /// <summary>The program runs above Kitte (as administrator, or part of
     /// Windows' own protection): Windows then drops what Kitte sends to it and
     /// tells nobody, so it is asked first.</summary>
-    public static bool IsAboveKite(int pid)
+    public static bool IsAboveKitte(int pid)
     {
         if (pid <= 0 || pid == Environment.ProcessId) return false;
         var process = OpenProcess(QueryLimited, false, (uint)pid);

@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 public enum MouseButton { Left, Right, Middle }
 

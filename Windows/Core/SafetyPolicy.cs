@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ConfirmationMode>))]
 public enum ConfirmationMode

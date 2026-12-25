@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 
-namespace Kite.Core.Support;
+namespace Kitte.Core.Support;
 
 /// <summary>A list that is compared by what is in it and never changes: what
 /// a Swift array is inside a struct. Records hold their lists in one, so that

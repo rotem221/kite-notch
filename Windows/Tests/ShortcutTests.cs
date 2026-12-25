@@ -1,6 +1,6 @@
-using static Kite.Core.KeyShortcutModifiers;
+using static Kitte.Core.KeyShortcutModifiers;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class ShortcutTests
 {

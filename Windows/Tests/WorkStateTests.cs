@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The capsule says what Kitte does, in a word, and never what it thinks.</summary>
 public sealed class WorkStateTests

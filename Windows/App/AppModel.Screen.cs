@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 // The live view of the screen, and what Kitte shows on it.
 public sealed partial class AppModel
@@ -100,8 +100,8 @@ public sealed partial class AppModel
     private void ShowStatus(string text) => StatusLine = ShortStatus(text);
 
     /// <summary>The capsule is folded into a circle holding the kite (arriving or leaving).</summary>
-    public bool PillAsKite { get => pillAsKite; set => Put(ref pillAsKite, value); }
-    private bool pillAsKite;
+    public bool PillAsKitte { get => pillAsKitte; set => Put(ref pillAsKitte, value); }
+    private bool pillAsKitte;
 
     /// <summary>Plays minimise / restore.</summary>
     public Action<bool>? MinimizeAnimation { get; set; }

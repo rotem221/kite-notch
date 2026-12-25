@@ -3,7 +3,9 @@
 # Once in Hebrew on a light Windows, and once in English on a dark one.
 #
 #   tools\look-setup.ps1 -Setup Kitte-Setup.exe -Out folder
-param([Parameter(Mandatory)] [string] $Setup, [Parameter(Mandatory)] [string] $Out)
+#
+# -Old: an installer from when Kitte was called Kite. The new one goes over it.
+param([Parameter(Mandatory)] [string] $Setup, [Parameter(Mandatory)] [string] $Out, [string] $Old)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 New-Item $Out -ItemType Directory -Force | Out-Null
@@ -77,9 +79,9 @@ function Set-Dark([bool] $On) {
     $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
     Set-ItemProperty $key AppsUseLightTheme ([int] (-not $On)) -Type DWord
 }
-# -Again: over the one that is there, and open.
-function Walk([string] $Language, [switch] $Again) {
-    $called = if ($Again) { "$Language-again" } else { $Language }
+# -Again: over the one that is there, and open. -Kept: it had an icon on the desktop, and started with Windows.
+function Walk([string] $Language, [switch] $Again, [switch] $Kept, [string] $Folder = "$env:LOCALAPPDATA\Programs\Kitte") {
+    $called = if ($Kept) { "$Language-old-name" } elseif ($Again) { "$Language-again" } else { $Language }
     if (-not $Again) { Remove-Item "$env:PUBLIC\Desktop\Kitte.lnk", "$([Environment]::GetFolderPath('Desktop'))\Kitte.lnk" -ErrorAction SilentlyContinue }
     Get-Process -Name 'Kitte*Setup*' -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep 1
@@ -111,15 +113,15 @@ function Walk([string] $Language, [switch] $Again) {
     }
     $script:pages = $seen
     Check $ended "$called`: the wizard goes to its end: $($seen -join ', ')"
-    $exe = "$env:LOCALAPPDATA\Programs\Kitte\Kite.exe"
+    $exe = "$Folder\Kitte.exe"
     Check (Test-Path $exe) "$Language`: Kitte is where the page of the folder said"
     # (Taken off by the person since: it does not come back.)
-    Check ((Test-Path "$([Environment]::GetFolderPath('Desktop'))\Kitte.lnk") -ne [bool] $Again) "$called`: the desktop, as it was chosen"
+    Check ((Test-Path "$([Environment]::GetFolderPath('Desktop'))\Kitte.lnk") -eq ($Kept -or -not $Again)) "$called`: the desktop, as it was chosen"
     Check (Test-Path "$([Environment]::GetFolderPath('Programs'))\Kitte.lnk") "$Language`: it is in the Start menu"
     $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Kite -ErrorAction SilentlyContinue
-    Check (-not $run) "$Language`: it does not start with Windows, because nobody asked"
+    if (-not $Kept) { Check (-not $run) "$called`: it does not start with Windows, because nobody asked" }
     Start-Sleep 5
-    $kite = @(Get-Process Kite -ErrorAction SilentlyContinue)
+    $kite = @(Get-Process Kitte -ErrorAction SilentlyContinue)
     Check ($kite.Count -eq 1) "$Language`: Finish opens Kitte"
     $names = @($AE::RootElement.FindAll($tree::Children, $all) | Where-Object { @($kite.Id) -contains $_.Current.ProcessId } | ForEach-Object { $_.FindAll($tree::Descendants, $all) } | ForEach-Object { $_.Current.Name })
     Check ($names -contains $(if ($Language -eq 'he') { 'English' } else { Word 0x5e2, 0x5d1, 0x5e8, 0x5d9, 0x5ea })) "$Language`: and Kitte opens in the language of the installer"
@@ -135,7 +137,7 @@ function Remove-Kitte([string] $Folder) {
     $remover = "$Folder\unins000.exe"
     if (-not (Test-Path $remover)) { return }
     Start-Process $remover '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
-    foreach ($i in 1..20) { if (-not (Test-Path "$Folder\Kite.exe")) { break }; Start-Sleep -Milliseconds 500 }
+    foreach ($i in 1..20) { if (-not (Test-Path "$Folder\Kitte.exe")) { break }; Start-Sleep -Milliseconds 500 }
 }
 
 Set-Dark $false
@@ -150,12 +152,12 @@ Walk 'he'
 # Opened again by somebody who has it, while it runs: nothing is asked twice, and what is theirs stays.
 $first = $pages.Count
 $mine = "$env:APPDATA\Kite\mine.txt"; New-Item (Split-Path $mine) -ItemType Directory -Force | Out-Null; Set-Content $mine 'mine'
-$program = "$env:LOCALAPPDATA\Programs\Kitte\Kite.exe"
+$program = "$env:LOCALAPPDATA\Programs\Kitte\Kitte.exe"
 Set-Content "$env:LOCALAPPDATA\Programs\Kitte\old.dll" 'of an older version'
 Remove-Item "$([Environment]::GetFolderPath('Desktop'))\Kitte.lnk"
 $before = Start-Process $program -PassThru; Start-Sleep 6
 Walk 'he' -Again
-$now = @(Get-Process Kite -ErrorAction SilentlyContinue)
+$now = @(Get-Process Kitte -ErrorAction SilentlyContinue)
 Check ($pages.Count -lt $first) "over another one: $($pages.Count) presses and not $first"
 Check ($before.HasExited -and $now.Count -eq 1 -and $now[0].Path -eq $program) 'over another one: the open one closed, and one is open, from the same folder'
 Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\Kitte\old.dll")) 'over another one: files of the older version are gone'
@@ -164,8 +166,26 @@ $listed = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Unins
 Check ($listed.Count -eq 1) "over another one: Windows lists it once ($($listed.Count))"
 $now | Stop-Process -Force; Start-Sleep 1; Remove-Item $mine
 Remove-Kitte "$env:LOCALAPPDATA\Programs\Kitte"
-Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\Kitte\Kite.exe")) 'it is removed'
+Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\Kitte\Kitte.exe")) 'it is removed'
 Check (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Kitte.lnk")) 'and also from the desktop'
+if ($Old) {
+    # From when it was called Kite: the same person, the same folder, the new name.
+    $folder = "$env:LOCALAPPDATA\Programs\Kite"
+    $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    $desktop = [Environment]::GetFolderPath('Desktop'); $menu = [Environment]::GetFolderPath('Programs')
+    $p = Start-Process (Resolve-Path $Old).Path '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktop,startup' -Wait -PassThru
+    Check ($p.ExitCode -eq 0 -and (Test-Path "$folder\Kite.exe") -and (Test-Path "$desktop\Kite.lnk")) 'the old name: it is there'
+    $before = Start-Process "$folder\Kite.exe" -PassThru; Start-Sleep 6
+    Walk 'he' -Again -Kept -Folder $folder
+    Check $before.HasExited 'the old name: the open one closed'
+    Check (-not (Test-Path "$folder\Kite*.exe") -and -not (Test-Path "$folder\Kite*.dll")) 'the old name: its files are gone'
+    Check (-not (Test-Path "$desktop\Kite.lnk") -and -not (Test-Path "$menu\Kite.lnk")) 'the old name: and its icons'
+    $starts = (Get-ItemProperty $run -Name Kite -ErrorAction SilentlyContinue).Kite
+    Check ($starts -eq "`"$folder\Kitte.exe`"") "the old name: it still starts with Windows, as Kitte: $starts"
+    Get-Process Kitte -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    Remove-Kitte $folder
+    Check (-not (Test-Path "$folder\Kitte.exe")) 'the old name: it is removed'
+}
 Set-Dark $true
 Walk 'en'
 Remove-Kitte "$env:LOCALAPPDATA\Programs\Kitte"
@@ -177,26 +197,26 @@ New-Item $own -ItemType Directory -Force | Out-Null
 Set-Content "$own\mine.txt" 'mine'; Set-Content "$own\mine.dll" 'mine'
 $quiet = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
 $p = Start-Process $Setup "$quiet /DIR=`"$own`" /TASKS=startup" -Wait -PassThru
-Check ($p.ExitCode -eq 0 -and (Test-Path "$own\Kite.exe")) "a folder of one's own"
+Check ($p.ExitCode -eq 0 -and (Test-Path "$own\Kitte.exe")) "a folder of one's own"
 Check ((Test-Path "$own\mine.txt") -and (Test-Path "$own\mine.dll")) 'and what was there stays'
 $name = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-Check ((Get-ItemProperty $name -Name Kite -ErrorAction SilentlyContinue).Kite -eq "`"$own\Kite.exe`"") 'it starts with Windows when asked'
+Check ((Get-ItemProperty $name -Name Kite -ErrorAction SilentlyContinue).Kite -eq "`"$own\Kitte.exe`"") 'it starts with Windows when asked'
 Remove-ItemProperty $name -Name Kite -ErrorAction SilentlyContinue
 $p = Start-Process $Setup "$quiet /WaitFor=999999" -PassThru
 $p.Handle | Out-Null; $p.WaitForExit(90000) | Out-Null
 Start-Sleep 4
-$kite = @(Get-Process Kite -ErrorAction SilentlyContinue)
-Check ($p.ExitCode -eq 0 -and $kite.Count -eq 1 -and $kite[0].Path -eq "$own\Kite.exe") "an update goes to the same folder, and opens Kitte: $($kite.Path)"
+$kite = @(Get-Process Kitte -ErrorAction SilentlyContinue)
+Check ($p.ExitCode -eq 0 -and $kite.Count -eq 1 -and $kite[0].Path -eq "$own\Kitte.exe") "an update goes to the same folder, and opens Kitte: $($kite.Path)"
 Check (-not (Get-ItemProperty $name -Name Kite -ErrorAction SilentlyContinue)) 'an update does not turn on again what was turned off'
 $kite | Stop-Process -Force; Start-Sleep 1
 Remove-Kitte $own
-Check (-not (Test-Path "$own\Kite.exe")) 'it is removed from there'
+Check (-not (Test-Path "$own\Kitte.exe")) 'it is removed from there'
 
 # For everyone on the PC.
 $p = Start-Process $Setup "$quiet /ALLUSERS" -Wait -PassThru
-Check ($p.ExitCode -eq 0 -and (Test-Path "$env:ProgramFiles\Kitte\Kite.exe")) 'for everyone, in Program Files'
-Get-Process Kite -ErrorAction SilentlyContinue | Stop-Process -Force
+Check ($p.ExitCode -eq 0 -and (Test-Path "$env:ProgramFiles\Kitte\Kitte.exe")) 'for everyone, in Program Files'
+Get-Process Kitte -ErrorAction SilentlyContinue | Stop-Process -Force
 Remove-Kitte "$env:ProgramFiles\Kitte"
-Check (-not (Test-Path "$env:ProgramFiles\Kitte\Kite.exe")) 'and it is removed'
+Check (-not (Test-Path "$env:ProgramFiles\Kitte\Kitte.exe")) 'and it is removed'
 Write-Host "$($script:bad) failed"
 exit [int] ($script:bad -gt 0)

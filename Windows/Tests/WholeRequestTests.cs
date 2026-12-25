@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>A long spoken request starts on its first words; Kitte still does, and
 /// remembers, all of it.</summary>

@@ -5,7 +5,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The steps of the first run (<c>WelcomeView.Step</c> on the Mac). The last one is
 /// Windows' own: on the Mac the notch is the place, and here the person chooses one.</summary>
@@ -14,7 +14,7 @@ public enum WelcomeStep { Talk, Work, Approve, More, Brain, Permissions, Place }
 /// <summary>The first time Kitte opens: what it does, the brain, what it needs to hear, and
 /// where it stays. One button on every screen, a way back, and the other language.
 /// It comes back at the step it stopped at.</summary>
-public sealed class WelcomeView : KitePage
+public sealed class WelcomeView : KittePage
 {
     public enum Brain { Checking, Missing, Waiting, NoKey, SigningIn, Trying, Ready, Failed }
 
@@ -547,7 +547,7 @@ public sealed class MoreAbilities : Decorator
     private void Play()
     {
         var old = picture.Children.Count > 0 ? picture.Children[^1] : null;
-        var now = new KiteScenePlayer(Shown[at].Scene(), WelcomePicture.Size.Width) { HorizontalAlignment = HorizontalAlignment.Center };
+        var now = new KitteScenePlayer(Shown[at].Scene(), WelcomePicture.Size.Width) { HorizontalAlignment = HorizontalAlignment.Center };
         picture.Children.Add(now);
         if (old is null) return;
         now.Opacity = 0;

@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>What Kitte can do, as it is shown to someone new: in the first-run screens
 /// and in the guide that runs on the screen.</summary>

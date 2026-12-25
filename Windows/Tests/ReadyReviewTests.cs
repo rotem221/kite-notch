@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>What the last review before the trial found.</summary>
 public sealed class ReadyReviewTests
@@ -54,7 +54,7 @@ public sealed class ReadyReviewTests
         var d = new ApprovalDelegate { Opens = new RiskContext("msedge.exe", "Edge") };
         var input = new FakeInput();
         var marked = new Selected();
-        var s = new FakeSession([ToolTurn(Tool(KiteTools.OpenApp, Obj(("name", "Edge")))), EndTurn("ok"), ToolTurn(Tool(KiteTools.ReplaceSelection, Obj(("text", "short"), ("last", true))))]);
+        var s = new FakeSession([ToolTurn(Tool(KitteTools.OpenApp, Obj(("name", "Edge")))), EndTurn("ok"), ToolTurn(Tool(KitteTools.ReplaceSelection, Obj(("text", "short"), ("last", true))))]);
         var loop = new AgentLoop(s, new FakeScreen(), input, d, new SafetyPolicy(), QuickWithLooks) { Elements = marked };
         await loop.Run("open Edge");
         d.Context = new RiskContext("winword.exe", "Word");

@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>(Swift's <c>SmallTalk.Kind</c>; in C# that name is the method's.)</summary>
 public enum SmallTalkKind { HearingCheck, Greeting, Thanks }

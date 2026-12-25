@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class CardTests
 {
@@ -122,7 +122,7 @@ public sealed class CardTests
         Expect(@delegate.Moves.Count == 0);
     }
 
-    [Test] public void ToolIsListed() => Expect(KiteTools.All.Any(t => t.Name == "move_card"));
+    [Test] public void ToolIsListed() => Expect(KitteTools.All.Any(t => t.Name == "move_card"));
 
     // Long answers
 

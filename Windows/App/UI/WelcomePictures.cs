@@ -5,10 +5,10 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The pictures of the first-run screens: Kitte's own interface, moving
-/// (<see cref="KiteScene"/>), and Kitte beside the brains to choose from.</summary>
+/// (<see cref="KitteScene"/>), and Kitte beside the brains to choose from.</summary>
 public sealed class WelcomePicture : Decorator
 {
     public enum Kind { Talk, Work, Approve, Brain }
@@ -24,9 +24,9 @@ public sealed class WelcomePicture : Decorator
         Height = kind is Kind.Brain ? Low : Size.Height;
         Child = kind switch
         {
-            Kind.Talk => new KiteScenePlayer(KiteScene.Kind.Talk, Size.Width),
-            Kind.Work => new KiteScenePlayer(KiteScene.Kind.Work, Size.Width),
-            Kind.Approve => new KiteScenePlayer(KiteScene.Kind.Approve, Size.Width),
+            Kind.Talk => new KitteScenePlayer(KitteScene.Kind.Talk, Size.Width),
+            Kind.Work => new KitteScenePlayer(KitteScene.Kind.Work, Size.Width),
+            Kind.Approve => new KitteScenePlayer(KitteScene.Kind.Approve, Size.Width),
             _ => Ground(Link(chosen, choose ?? (_ => { }))),
         };
     }
@@ -46,7 +46,7 @@ public sealed class WelcomePicture : Decorator
 
     private static FrameworkElement Link(ProviderKind chosen, Action<ProviderKind> choose)
     {
-        var kite = Ui.Kite(74, 62, Theme.Brush(Theme.Ink));
+        var kite = Ui.Kitte(74, 62, Theme.Brush(Theme.Ink));
         kite.HorizontalAlignment = HorizontalAlignment.Center;
         kite.VerticalAlignment = VerticalAlignment.Center;
         var home = Ui.Box(kite, Theme.Brush(Colors.White, 0.75), 26);

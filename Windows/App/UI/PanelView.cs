@@ -5,11 +5,11 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The full panel: the task and its plan, the whole conversation, the tasks before
 /// it, and a line to write in. Light or dark with Windows.</summary>
-public sealed class PanelView : KitePage
+public sealed class PanelView : KittePage
 {
     private readonly AppModel model;
     /// <summary>One for the life of the page: what is written in it is not lost when the page is drawn again.</summary>
@@ -65,7 +65,7 @@ public sealed class PanelView : KitePage
     private WpfElement Header()
     {
         var look = Look.Now;
-        var kite = Ui.Kite(24, 20, look.Accent);
+        var kite = Ui.Kitte(24, 20, look.Accent);
         kite.VerticalAlignment = VerticalAlignment.Center;
         var status = Ui.Row(4, Ui.Dot(7, StatusColor()), Forms.Text(model.StatusText, Forms.Detail, look.Second, lines: 1), model.IsDryRun ? Forms.Text(Say("· הדמיה", "· Simulation"), Forms.Detail, look.Warn, lines: 1) : null);
         foreach (FrameworkElement e in status.Children) e.VerticalAlignment = VerticalAlignment.Center;

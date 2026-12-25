@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Finds the window an action lands on, so "did the screen react?" can
 /// watch that window instead of the whole display.</summary>
@@ -6,7 +6,7 @@ public static class WindowLookup
 {
     private readonly record struct Win(nint Id, int Pid, string Class, CGRect Frame, bool Normal, double Alpha, bool SeeThrough)
     {
-        public bool IsKite => Pid == Environment.ProcessId;
+        public bool IsKitte => Pid == Environment.ProcessId;
     }
 
     /// <summary>What Windows itself and programs put over the windows (menus, tips, the
@@ -45,7 +45,7 @@ public static class WindowLookup
         return all;
     }
 
-    private static IEnumerable<Win> Others() => Windows().Where(w => !w.IsKite && !w.SeeThrough);
+    private static IEnumerable<Win> Others() => Windows().Where(w => !w.IsKitte && !w.SeeThrough);
 
     /// <summary>The front normal window that is not Kitte's (below one of Kitte's floating ones).</summary>
     internal static nint? Below() => Others().Where(w => w.Normal && w.Frame is { Width: > 80, Height: > 60 }).Select(w => (nint?)w.Id).FirstOrDefault();
@@ -91,7 +91,7 @@ public static class WindowLookup
 
     private static CGRect? FrontOne(double width, double height)
     {
-        if (FrontApp.Current is not { IsKite: false } front) return null;
+        if (FrontApp.Current is not { IsKitte: false } front) return null;
         foreach (var w in Others())
             if (w.Normal && w.Frame.Width > width && w.Frame.Height > height && Belongs(w, front)) return w.Frame;
         return null;
@@ -158,7 +158,7 @@ public static class WindowLookup
         var all = new List<StackEntry>();
         foreach (var w in Windows())
         {
-            if (w.IsKite || w.Frame.Width <= 4 || w.Frame.Height <= 4) continue;
+            if (w.IsKitte || w.Frame.Width <= 4 || w.Frame.Height <= 4) continue;
             // Big windows above the normal ones are see-through overlays
             // (other programs' pointer or drawing layers): they hide nothing.
             var overlay = w.SeeThrough || !w.Normal && w.Frame.Area > 0.6 * screen.Area;
@@ -191,7 +191,7 @@ public static class WindowLookup
     /// <summary>Small windows of other programs that are always on top, for the capsule to
     /// stand aside: the volume sign, voice typing, a video in a small window.</summary>
     internal static List<CGRect> AlwaysOnTop(CGRect display) => Windows()
-        .Where(w => !w.IsKite && !w.SeeThrough && w.Alpha > 0.05 && !FrontApp.IsTaskbar(w.Class) && (Native.ExStyleOf(w.Id) & Native.ExTopmost) != 0
+        .Where(w => !w.IsKitte && !w.SeeThrough && w.Alpha > 0.05 && !FrontApp.IsTaskbar(w.Class) && (Native.ExStyleOf(w.Id) & Native.ExTopmost) != 0
             && w.Frame.Intersects(display) && Seat.Counts(w.Frame, display))
         .Select(w => w.Frame).ToList();
 
@@ -202,7 +202,7 @@ public static class WindowLookup
         foreach (var w in Windows())
         {
             if (w.Id == window) break;
-            if (w.IsKite || w.SeeThrough || w.Alpha <= 0.05 || w.Frame.Width < 8 || w.Frame.Height < 8 || w.Class is "tooltips_class32" or "SysShadow" || FrontApp.IsTaskbar(w.Class)) continue;
+            if (w.IsKitte || w.SeeThrough || w.Alpha <= 0.05 || w.Frame.Width < 8 || w.Frame.Height < 8 || w.Class is "tooltips_class32" or "SysShadow" || FrontApp.IsTaskbar(w.Class)) continue;
             var owned = Native.GetAncestor(w.Id, Native.GaRootOwner) == Native.GetAncestor(window, Native.GaRootOwner);
             // Other windows of the same program are not the focus.
             if (w.Class == "#32768" || owned || w.Pid == pid && !w.Normal) all.Add(w.Id);

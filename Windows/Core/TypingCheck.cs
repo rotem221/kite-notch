@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Did typed text reach the field that has the keyboard? A field that shows
 /// something else means the keys went elsewhere (or the app dropped them), and

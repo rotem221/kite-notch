@@ -1,7 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary><c>Kitte --selftest</c>: checks the parts that can be checked without a
 /// model or a user. Prints PASS/FAIL/WARN per check; exit code 1 on FAIL.</summary>
@@ -40,7 +40,7 @@ public static partial class SelfTest
         return failed ? 1 : 0;
     }
 
-#if KITE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
     /// <summary><c>--hear &lt;folder&gt;</c>: downloads the files of speech and says what it
     /// understands in every recording there (16 kHz, 16 bit, one channel).</summary>
     public static int Hear(string folder)

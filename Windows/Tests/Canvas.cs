@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The drawn screens of the live tests. (AppKit draws them on the Mac; the tests
 /// of Core run without Windows too, so this draws point by point, with small

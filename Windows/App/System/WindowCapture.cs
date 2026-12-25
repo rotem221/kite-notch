@@ -7,7 +7,7 @@ using Windows.Graphics.Imaging;
 using Windows.Security.Authorization.AppCapabilityAccess;
 using WinRT;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>A picture in memory: four bytes a pixel (blue, green, red, nothing), rows from
 /// the top with nothing between them. (<c>CGImage</c> on the Mac.)</summary>

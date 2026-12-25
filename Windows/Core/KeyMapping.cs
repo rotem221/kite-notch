@@ -1,6 +1,6 @@
 using System.Collections.Frozen;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Modifier keys, independent of the flag types of Win32 and WPF.
 /// (The Mac's Command and Option are Win and Alt; there is no fn: on a PC that

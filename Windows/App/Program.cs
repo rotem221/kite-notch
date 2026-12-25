@@ -5,12 +5,12 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Where Kitte starts.</summary>
 public static partial class Program
 {
-    private const string OneKite = "KiteForWindows";
+    private const string OneKitte = "KiteForWindows";
 
     [STAThread]
     public static int Main(string[] args)
@@ -24,16 +24,16 @@ public static partial class Program
         // (The installer opens Kitte in its own language.)
         const string language = "--language=";
         Languages.Installed = Languages.From(args.FirstOrDefault(a => a.StartsWith(language, StringComparison.Ordinal))?[language.Length..]);
-        #if KITE_TEST_HOOKS
+        #if KITTE_TEST_HOOKS
         if (Array.IndexOf(args, "--hear") is >= 0 and var hear && hear + 1 < args.Length) return SelfTest.Hear(args[hear + 1]);
-        Permissions.DrawAllGiven = Environment.GetEnvironmentVariable("KITE_ALL_GIVEN") == "1";
+        Permissions.DrawAllGiven = Environment.GetEnvironmentVariable("KITTE_ALL_GIVEN") == "1";
         if (args.Contains("--english")) Languages.Current = AppLanguage.English;
         #endif
 
         // One Kitte at a time: two would both listen, and both move the mouse.
         var again = args.Contains(LastRun.Argument);
-        using var mine = new Mutex(false, OneKite);
-        using var open = new EventWaitHandle(false, EventResetMode.AutoReset, OneKite + ".Open");
+        using var mine = new Mutex(false, OneKitte);
+        using var open = new EventWaitHandle(false, EventResetMode.AutoReset, OneKitte + ".Open");
         // (After a mishap the one before may take a moment to be gone, and nobody asked for Settings.)
         if (again) { if (!Taken(mine, 15)) return 0; }
         else if (!Taken(mine, 0))
@@ -50,15 +50,16 @@ public static partial class Program
         {
             // The brain's programs, asked for by anything below, start with the person's own key.
             BrainKey.Use(CredentialVault.Shared);
-            #if KITE_TEST_HOOKS
+            #if KITTE_TEST_HOOKS
             // A made-up brain on this very PC (Tests/fake_api.py), with a made-up key.
-            if (Environment.GetEnvironmentVariable("KITE_FAKE_API") is { } made && made.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
+            if (Environment.GetEnvironmentVariable("KITTE_FAKE_API") is { } made && made.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))
             {
                 BrainKey.StandIn = made;
                 BrainKey.Save("sk-ant-api03-made-up-for-tests-000000", ProviderKind.ClaudeCode);
             }
             #endif
             LastRun.Begin(args);
+            LoginItem.Mend();
             // What this PC is, read from Windows itself.
             PCInfo.Reader = new PCFacts();
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -199,13 +200,13 @@ public sealed class AppDelegate
         Job.After(2, Model.StartPrewarming);
         // The files of speech, too: the first word does not wait for them.
         Job.After(1, () => VoiceController.Warm(Model.Settings.VoiceLocale));
-        #if KITE_TEST_HOOKS
+        #if KITTE_TEST_HOOKS
         RunLaunchTask();
         #endif
     }
 
-    #if KITE_TEST_HOOKS
-    /// <summary>Only in test builds (the constant KITE_TEST_HOOKS): in the app people use,
+    #if KITTE_TEST_HOOKS
+    /// <summary>Only in test builds (the constant KITTE_TEST_HOOKS): in the app people use,
     /// no other program can hand Kitte a task through its launch arguments.
     /// <c>--dry-run</c> shows actions without performing them for this launch only;
     /// <c>--task "&lt;text&gt;"</c> starts a task right away (for scripts and checks);

@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The user turns listening on and talks: Kitte answers, and "do you hear me?"
 /// in any wording gets a yes.</summary>
@@ -24,7 +24,7 @@ public sealed class CalledTests
                                    "שמעתי שהוא לא שומע אותי טוב" }) Expect(SmallTalk.Kind(t) != SmallTalkKind.HearingCheck, t);
     }
 
-    [Test] public void TheFirstWordsAfterThePressAreForKite()
+    [Test] public void TheFirstWordsAfterThePressAreForKitte()
     {
         foreach (var t in new[] { "מה המצב איתך היום חבר", "יש לי פגישה מחר בבוקר", "what about the weather tomorrow" })
         {

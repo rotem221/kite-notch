@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 internal sealed class FakeClaudeRunner : IClaudeCodeRunner
 {
@@ -62,7 +62,7 @@ public sealed class ClaudeCodeTests
         var runner = new FakeClaudeRunner(
             FakeClaudeRunner.Reply("```json\n{\"calls\":[{\"tool\":\"left_click\",\"coordinate\":[5,6]},{\"tool\":\"update_plan\",\"steps\":[]}]}\n```"),
             FakeClaudeRunner.Reply("סיימתי."));
-        var session = new ClaudeCodeSession(ProviderConfig.ClaudeCodeDefault, KiteTools.All, runner);
+        var session = new ClaudeCodeSession(ProviderConfig.ClaudeCodeDefault, KitteTools.All, runner);
         var img = new ImagePayload("AAAA", "image/jpeg", 100, 50);
         var turn = await session.Send(new TurnInput(userText: ["task"], images: [img]));
         Same(turn.StopReason, StopReason.ToolUse.It);
@@ -139,7 +139,7 @@ public sealed class ClaudeCodeTests
 
     // MARK: Going on after an answer
 
-    [Test] public void ContinueAfterTaskIsForKite()
+    [Test] public void ContinueAfterTaskIsForKitte()
     {
         var c = new AddressContext(afterTask: true);
         foreach (var t in new[] { "תמשיך", "אוקיי תמשיך הלאה", "continue" }) Same(Addressee.Decide(t, c), new AddressVerdict.Addressed(t));
@@ -272,7 +272,7 @@ public sealed class ClaudeCodeTests
             Same(ClaudeCodeProcess.ProjectFolderName("/Users/me/Library/Application Support/Kite/claude-code"), "-Users-me-Library-Application-Support-Kite-claude-code");
     }
 
-    [Test] public void OnlyOldSessionsOfKiteGo()
+    [Test] public void OnlyOldSessionsOfKitteGo()
     {
         var keys = new MemoryKeys();
         keys.Write("made-up", ProviderKind.ClaudeCode.RawValue());

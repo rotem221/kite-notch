@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Plays OpenAI's sign-in, with a key pair made for the test. Nothing leaves this
 /// PC, and no real account is near it.</summary>

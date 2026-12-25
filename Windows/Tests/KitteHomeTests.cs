@@ -1,7 +1,7 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Kitte's place in the taskbar, and the choice of a place (docs/PLACEMENT.md).</summary>
-public static class KiteHomeTests
+public static class KitteHomeTests
 {
     private static readonly CGRect Display = new(0, 0, 1920, 1080);
     private static readonly CGRect Bar = new(0, 1032, 1920, 48);
@@ -64,20 +64,20 @@ public static class KiteHomeTests
 
     [Test] public static void TheChoiceIsKept()
     {
-        var kept = JSONFileStore.Decode<AppSettings>(JSONFileStore.Encode(new AppSettings { KiteHome = KiteHome.Top }));
-        Expect(kept.KiteHome == KiteHome.Top);
-        Expect(System.Text.Encoding.UTF8.GetString(JSONFileStore.Encode(new AppSettings { KiteHome = KiteHome.WhenNeeded })).Has("\"whenNeeded\""));
-        Expect(AppSettings.FirstRun.KiteHome == KiteHome.Taskbar);
-        Expect(JSONFileStore.Decode<AppSettings>("{\"kiteHome\":\"moon\"}").KiteHome == KiteHome.Taskbar);
+        var kept = JSONFileStore.Decode<AppSettings>(JSONFileStore.Encode(new AppSettings { KitteHome = KitteHome.Top }));
+        Expect(kept.KitteHome == KitteHome.Top);
+        Expect(System.Text.Encoding.UTF8.GetString(JSONFileStore.Encode(new AppSettings { KitteHome = KitteHome.WhenNeeded })).Has("\"whenNeeded\""));
+        Expect(AppSettings.FirstRun.KitteHome == KitteHome.Taskbar);
+        Expect(JSONFileStore.Decode<AppSettings>("{\"kiteHome\":\"moon\"}").KitteHome == KitteHome.Taskbar);
     }
 
     [Test] public static void SettingsFromBeforeTheChoice()
     {
-        Expect(JSONFileStore.Decode<AppSettings>("{\"setupDone\":true}").KiteHome == KiteHome.Taskbar);
+        Expect(JSONFileStore.Decode<AppSettings>("{\"setupDone\":true}").KitteHome == KitteHome.Taskbar);
         // Dragged to a place of its own: there it stays.
         var dragged = JSONFileStore.Decode<AppSettings>("{\"setupDone\":true,\"capsuleSpot\":[0.2,0.7]}");
-        Expect(dragged.KiteHome == KiteHome.Floating && dragged.CapsuleSpot == new CGPoint(0.2, 0.7));
-        Expect(JSONFileStore.Decode<AppSettings>("{\"capsuleSpot\":[0.2,0.7],\"kiteHome\":\"taskbar\"}").KiteHome == KiteHome.Taskbar);
+        Expect(dragged.KitteHome == KitteHome.Floating && dragged.CapsuleSpot == new CGPoint(0.2, 0.7));
+        Expect(JSONFileStore.Decode<AppSettings>("{\"capsuleSpot\":[0.2,0.7],\"kiteHome\":\"taskbar\"}").KitteHome == KitteHome.Taskbar);
     }
 
     [Test] public static void TheTabTouchesTheUpperEdge()

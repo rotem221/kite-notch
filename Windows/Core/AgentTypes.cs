@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 // Names here that could not follow the Swift ones, because in C# a type cannot
 // hold an inner type and a member with one name: `PlanStep.Status` is
@@ -258,13 +258,13 @@ public abstract record AgentEvent
     public sealed record Plan(ValueList<PlanStep> Value) : AgentEvent;
     public sealed record Screenshot(string Display, int Width, int Height) : AgentEvent;
     public sealed record DisplaySwitched(DisplayInfo Value) : AgentEvent;
-    public sealed record Usage(Kite.Core.Usage Value) : AgentEvent;
+    public sealed record Usage(Kitte.Core.Usage Value) : AgentEvent;
     public sealed record Notice(string Value) : AgentEvent;
     /// <summary>The model zoomed into this region (global points): usually where the
     /// answer or result is, so the app can show its reply next to it.</summary>
     public sealed record FocusRegion(CGRect Value) : AgentEvent;
     /// <summary>The brain is out of reach and keeps trying; null: it answers again.</summary>
-    public sealed record BrainTrouble(Kite.Core.BrainTrouble? Value) : AgentEvent;
+    public sealed record BrainTrouble(Kitte.Core.BrainTrouble? Value) : AgentEvent;
     /// <summary>Works along with what the user says to others, or no longer.</summary>
     public sealed record Following(bool Value) : AgentEvent;
 }

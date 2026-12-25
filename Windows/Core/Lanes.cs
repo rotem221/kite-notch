@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 // Only on Windows. The Hebrew recogniser there works in steps of 1.28 seconds,
 // so one of them alone gives new words that seldom. Four of them hear the same

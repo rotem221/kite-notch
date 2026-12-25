@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The programs Kitte starts end with Kitte, also when Kitte crashes or is ended in
 /// Task Manager: Windows closes the group they are in with its last owner. (On

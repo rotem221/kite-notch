@@ -2,12 +2,12 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Asks the real brain for drawings and keeps what it wrote, and when, in
-/// the folder KITE_DRAWINGS (uses the key, touches no screen), only on request:
-/// KITE_LIVE=1 and that folder.</summary>
-[Live("KITE_DRAWINGS")]
+/// the folder KITTE_DRAWINGS (uses the key, touches no screen), only on request:
+/// KITTE_LIVE=1 and that folder.</summary>
+[Live("KITTE_DRAWINGS")]
 public sealed class LiveDrawingTests
 {
     private static readonly (string Name, string Wish)[] Wishes = [("cat", "תצייר לי חתול יושב"), ("house", "תצייר לי בית כפרי עם עץ ושמש"), ("diagram", "תצייר לי תרשים שמסביר איך מים מתאדים ויורדים כגשם")];
@@ -50,15 +50,15 @@ public sealed class LiveDrawingTests
     [Test] public async Task Draws()
     {
         static string? Env(string name) => Environment.GetEnvironmentVariable(name);
-        if (Env("KITE_DRAWINGS") is not { } folder) { Console.WriteLine("LiveDrawing: set KITE_DRAWINGS to a folder"); return; }
-        bool old = Env("KITE_DRAWINGS_OLD") == "1", codex = Env("KITE_DRAWINGS_CODEX") == "1";
+        if (Env("KITTE_DRAWINGS") is not { } folder) { Console.WriteLine("LiveDrawing: set KITTE_DRAWINGS to a folder"); return; }
+        bool old = Env("KITTE_DRAWINGS_OLD") == "1", codex = Env("KITTE_DRAWINGS_CODEX") == "1";
         foreach (var (name, wish) in Wishes)
         {
             var config = codex ? ProviderConfig.CodexDefault : ProviderConfig.ClaudeCodeDefault;
             var choice = RequestTier.Classify(wish).Choice(config);
-            config = config with { Model = Env("KITE_DRAWINGS_MODEL") ?? choice.Model, Effort = Env("KITE_DRAWINGS_EFFORT") ?? choice.Effort };
+            config = config with { Model = Env("KITTE_DRAWINGS_MODEL") ?? choice.Model, Effort = Env("KITTE_DRAWINGS_EFFORT") ?? choice.Effort };
             var screen = new ImagePayload(Convert.ToBase64String(Empty(1440, 900)), "image/png", 1440, 900);
-            var tools = old ? KiteTools.All.Where(t => t.Name != KiteTools.Draw).ToList() : [.. KiteTools.All];
+            var tools = old ? KitteTools.All.Where(t => t.Name != KitteTools.Draw).ToList() : [.. KitteTools.All];
             var session = (IEarlyModelSession)SessionFactory.Make(config, SystemPrompt.Build(contextNotes: [], displays: [], activeIndex: 0), tools);
             var start = DateTime.UtcNow;
             double Since() => (DateTime.UtcNow - start).TotalSeconds;
@@ -70,7 +70,7 @@ public sealed class LiveDrawingTests
             if (turn.ToolCalls.FirstOrDefault()?.Name == "screenshot")
                 turn = await session.Send(new TurnInput(toolResults: [.. turn.ToolCalls.Select(c => new ToolResult(c.Id, c.Toolset, [new ResultContent.Image(screen)]))]));
             var end = Since();
-            foreach (var c in turn.ToolCalls.Where(c => c.Name == KiteTools.Draw)) steps.Add(JSONValue.Object(("at", end), ("svg", c.Input["svg"] ?? ""), ("done", true)));
+            foreach (var c in turn.ToolCalls.Where(c => c.Name == KitteTools.Draw)) steps.Add(JSONValue.Object(("at", end), ("svg", c.Input["svg"] ?? ""), ("done", true)));
             var all = JSONValue.Object(("model", config.Model + " " + config.Effort), ("steps", new JSONValue.Array([.. steps])),
                                        ("calls", new JSONValue.Array([.. turn.ToolCalls.Select(c => JSONValue.Object(("name", c.Name), ("input", c.Input)))])));
             await File.WriteAllTextAsync(Path.Combine(folder, name + ".json"), all.ToString());

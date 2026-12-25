@@ -1,7 +1,7 @@
-using LongMemory = Kite.Core.Memory;
-using Talk = Kite.Core.FollowTalk;
+using LongMemory = Kitte.Core.Memory;
+using Talk = Kitte.Core.FollowTalk;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 // Telling later, learning by watching, working along with a talk, the guide.
 public sealed partial class AppModel
@@ -212,7 +212,7 @@ public sealed partial class AppModel
         if (!IsListeningSession) FlashLine(Say($"ההאזנה כבויה · {key} מפעיל", $"Listening is off · {key} turns it on"), 8);
         else if (!AmbientListening) ConversationActive = true; // not only until the first pause
         // What was said to others since they asked was not heard yet.
-        foreach (var line in room.Lines) if (line.At > runBegan && line.Side != RoomTalkSide.Kite) working.Heard(line.Text);
+        foreach (var line in room.Lines) if (line.At > runBegan && line.Side != RoomTalkSide.Kitte) working.Heard(line.Text);
         // The sentence that asked for it goes on into the talk itself.
         var now = Voice.Partial;
         if (Voice.IsListening && SpeechIntent.Words(now).Count > 0) working.Hear(now, after: utterance.Sent ?? "");

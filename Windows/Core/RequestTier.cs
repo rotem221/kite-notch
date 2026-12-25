@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>How much model a request needs. Short, single-step requests ("תלחץ על
 /// שמור", "תחשב 12 כפול 7", "כמה סוללה יש לי") go to a faster model with

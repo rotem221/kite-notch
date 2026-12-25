@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 // Names here that could not follow the Swift ones (a C# type cannot hold an
 // inner type and a member with one name): `MemoryItem.Kind` is
@@ -270,7 +270,7 @@ public static partial class Memory
     {
         var names = state.Routines.Where(r => r.IsTaught).OrderByDescending(r => r.LastRun).Take(40).Select(r => $"\"{r.Request}\"").ToList();
         return names.Count == 0 ? null
-            : $"The user showed you how they do these; when a request is one of them, follow their way (its steps come with the request, or read them with {KiteTools.RecallWay}): " + names.Joined(", ");
+            : $"The user showed you how they do these; when a request is one of them, follow their way (its steps come with the request, or read them with {KitteTools.RecallWay}): " + names.Joined(", ");
     }
 
     internal static string Numbered(IReadOnlyList<string> steps) => steps.Select((s, i) => $"{i + 1}. {s}").Joined("\n");

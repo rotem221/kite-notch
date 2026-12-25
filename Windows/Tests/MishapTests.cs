@@ -1,6 +1,6 @@
-using Kite.Core.Support;
+using Kitte.Core.Support;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>An error that nothing caught: Kitte goes on, and only what never ends closes and opens it again.</summary>
 public sealed class MishapTests

@@ -31,10 +31,10 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 
 The first time it also downloads parts of .NET, so it takes longer. It runs the tests, then builds. If something is missing or fails, it stops and says what. It installs nothing. If only a test failed, copy what it wrote, and add `-SkipTests` to try the program anyway.
 
-**5. The result** is in `out\Kite`:
+**5. The result** is in `out\Kitte`:
 
 - `Kitte-Setup.exe`: the installer.
-- `win-x64` and `win-arm64`: the program itself. `Kite.exe` in them opens without installing.
+- `win-x64` and `win-arm64`: the program itself. `Kitte.exe` in them opens without installing.
 
 Only for your own kind of PC, and faster: add `-Only win-x64`. (Without x64 no installer is made.)
 
@@ -66,7 +66,7 @@ Then press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> and talk, or click the ki
 
 - The core (`Core`) and its tests (`Tests`) run on any computer: `dotnet run --project Tests`.
 - On a Mac, `tools/build.sh` runs the tests and builds the program for Windows. The installer is made only on Windows.
-- `-p:KiteRepository=owner/name` and `-p:KiteSite=example.com` turn on updates and the links on the About page. Several at once: `-p:"KiteRepository=owner/name,KiteSite=example.com"` in `build.ps1`, one `-p:` for each in `build.sh`.
+- `-p:KitteRepository=owner/name` and `-p:KitteSite=example.com` turn on updates and the links on the About page. Several at once: `-p:"KitteRepository=owner/name,KitteSite=example.com"` in `build.ps1`, one `-p:` for each in `build.sh`.
 - `-SignCommand` in `build.ps1` signs the program and the installer.
 - Updates come from the public releases of that repository. The file there must be called `Kitte-Setup.exe`.
 

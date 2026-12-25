@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class MemoryTests
 {
@@ -106,7 +106,7 @@ public sealed class MemoryTests
         Same(s.Recap(t0.AddMinutes(31)), null);
     }
 
-    [Test] public void ATaskCutByClosingKiteIsRemembered()
+    [Test] public void ATaskCutByClosingKitteIsRemembered()
     {
         var s = new ShortTermMemory();
         var t0 = DateTime.UtcNow;
@@ -233,7 +233,7 @@ public sealed class MemoryTests
         PCInfo.Reader = before;
         Expect(s.Has("Windows"));
         Expect(s.Has("free of"));
-        Expect(KiteTools.All.Any(t => t.Name == KiteTools.PCInfo));
+        Expect(KitteTools.All.Any(t => t.Name == KitteTools.PCInfo));
     }
 
     // Buttons that commit
@@ -268,7 +268,7 @@ public sealed class MemoryTests
         Expect(p.QuitNeedsConfirmation(new("outlook.exe", "Outlook")));
     }
 
-    [Test] public void TheToolIsOffered() => Expect(KiteTools.All.Any(t => t.Name == KiteTools.QuitApp));
+    [Test] public void TheToolIsOffered() => Expect(KitteTools.All.Any(t => t.Name == KitteTools.QuitApp));
 
     // The system's own windows
 

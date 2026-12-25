@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Always-on listening: is this speech meant for Kitte?
 ///

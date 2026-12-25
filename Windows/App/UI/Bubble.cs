@@ -12,11 +12,11 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MediaPen = System.Windows.Media.Pen;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 // Kitte is a black capsule: at its start the kite (while it works, Stop), in the
 // middle a word for what it does, at its end the microphone. The user chooses
-// where it stays (KiteHome): in the taskbar beside the clock, floating above it,
+// where it stays (KitteHome): in the taskbar beside the clock, floating above it,
 // or as a tab at the upper edge. At rest it is small, without a word; or it is
 // there only while something is going on, and at rest only the icon by the clock. A soft blue light
 // is on its edge while the user talks to Kitte (with the voice's loudness) and
@@ -28,7 +28,7 @@ namespace Kite.App;
 
 /// <summary>The window of the capsule and its message. It is never closed, takes the
 /// mouse only where something is drawn, and the keyboard only for writing.</summary>
-public sealed partial class BubblePanel : KiteWindow
+public sealed partial class BubblePanel : KitteWindow
 {
     private int through;
 
@@ -210,18 +210,18 @@ public sealed class BubbleController
     private void Follow()
     {
         if (leavingForGood) return;
-        State.Stays = Model.Settings.KiteHome != KiteHome.WhenNeeded;
+        State.Stays = Model.Settings.KitteHome != KitteHome.WhenNeeded;
         var something = view.HasSomething || State.Shown && (State.Hover || State.Near || held is not null);
         var wanted = State.Stays || something;
         Surroundings.Resting = !something;
-        if (something && Model.Settings.KiteHome == KiteHome.Taskbar) Greeting.Shared.MakeRoom();
+        if (something && Model.Settings.KitteHome == KitteHome.Taskbar) Greeting.Shared.MakeRoom();
         var full = wanted && Surroundings.FullScreen;
         if (!something) calledFor = false;
         else if (view.IsCalledFor) calledFor = true;
         // Its place in the taskbar is not known yet: a moment, and not first somewhere else.
-        if (wanted && !State.Shown && !view.NeedsUser && Model.Settings.KiteHome == KiteHome.Taskbar && !Surroundings.InTaskbar.Known) { if (!watch.IsEnabled) watch.Start(); return; }
+        if (wanted && !State.Shown && !view.NeedsUser && Model.Settings.KitteHome == KitteHome.Taskbar && !Surroundings.InTaskbar.Known) { if (!watch.IsEnabled) watch.Start(); return; }
         // A film, a game or a presentation: only when the user turned to Kitte, or Kitte needs them.
-        var up = !Model.PillMinimized && !Model.PillAsKite && wanted && (!full || view.NeedsUser || calledFor);
+        var up = !Model.PillMinimized && !Model.PillAsKitte && wanted && (!full || view.NeedsUser || calledFor);
         if (up) Rise();
         else if (State.Shown && leaveTask is null)
         {
@@ -356,8 +356,8 @@ public sealed class BubbleController
     /// opens right above it. It goes from one to the other from where it is seen.</summary>
     private void Home()
     {
-        State.IsTab = Model.Settings.KiteHome == KiteHome.Top;
-        var slot = Model.Settings.KiteHome == KiteHome.Taskbar ? Surroundings.InTaskbar.Slot : null;
+        State.IsTab = Model.Settings.KitteHome == KitteHome.Top;
+        var slot = Model.Settings.KitteHome == KitteHome.Taskbar ? Surroundings.InTaskbar.Slot : null;
         if (view.IsLine) slot = null;
         if (slot == State.Slot) return;
         var before = State.Slide;
@@ -398,18 +398,18 @@ public sealed class BubbleController
         Follow();
     }
 
-    public void PrepareArrival() => Model.PillAsKite = true;
+    public void PrepareArrival() => Model.PillAsKitte = true;
 
     public void Arrive(Action completion) => Job.After(0.05, () =>
     {
-        Model.PillAsKite = false;
+        Model.PillAsKitte = false;
         Follow();
         Job.After(0.5, completion);
     });
 
     public void Depart(Action completion)
     {
-        Model.PillAsKite = true;
+        Model.PillAsKitte = true;
         var length = Fold();
         Job.After(length, completion);
     }
@@ -887,7 +887,7 @@ public sealed class CapsuleView : Grid, IDisposable
 
     private FrameworkElement StartSide(bool line)
     {
-        if (!model.IsRunning) return Side(new KiteBadge(Listening, () => model.ToggleListeningSession()), line);
+        if (!model.IsRunning) return Side(new KitteBadge(Listening, () => model.ToggleListeningSession()), line);
         var stop = new CircleButton("stop.fill", Say("עצור", "Stop") + (model.IsPaused ? "" : Keys(ShortcutAction.Stop)), Colors.White, Colors.Black, () => model.Stop(Say("נעצר", "Stopped")));
         if (!model.IsPaused) return Side(stop, line);
         return Side(Ui.Row(6, new CircleButton("play.fill", Say("המשך", "Continue"), Theme.Blue, Colors.White, model.TogglePause), stop), line);
@@ -985,7 +985,7 @@ public sealed class CapsuleView : Grid, IDisposable
 
     private void Menu()
     {
-        if (Window.GetWindow(this) is not KiteWindow window) return;
+        if (Window.GetWindow(this) is not KitteWindow window) return;
         var menu = new NativeMenu()
             .Add(Listening ? Say("הפסק להקשיב", "Stop Listening") : Say("התחל להקשיב", "Start Listening"), () => model.ToggleListeningSession())
             .Add(Say("כתוב ל-Kitte", "Write to Kitte"), () => model.SetBubbleExpanded(true, focus: true))
@@ -1002,7 +1002,7 @@ public sealed class CapsuleView : Grid, IDisposable
             .Add(Say("היסטוריה ופעולות", "History and Actions"), () => model.Panel?.Toggle())
             .Add(Say("הגדרות…", "Settings…"), () => AppDelegate.Shared?.ShowSettings())
             .Add(Say("הסתר את Kitte", "Hide Kitte"), () => model.PillMinimized = true);
-        if (model.Settings.KiteHome is KiteHome.Floating or KiteHome.WhenNeeded && model.Settings.CapsuleSpot != Seat.Usual) menu.Add(Say("החזר למקום הרגיל", "Back to the Usual Place"), () => model.Settings = model.Settings with { CapsuleSpot = Seat.Usual });
+        if (model.Settings.KitteHome is KitteHome.Floating or KitteHome.WhenNeeded && model.Settings.CapsuleSpot != Seat.Usual) menu.Add(Say("החזר למקום הרגיל", "Back to the Usual Place"), () => model.Settings = model.Settings with { CapsuleSpot = Seat.Usual });
         menu.Show(window);
     }
 
@@ -1104,9 +1104,9 @@ public sealed class CapsuleView : Grid, IDisposable
 
 /// <summary>The kite in the capsule, and the listening switch: blue while Kitte
 /// listens, dim when the microphone is off.</summary>
-internal sealed class KiteBadge : PlainButton
+internal sealed class KitteBadge : PlainButton
 {
-    public KiteBadge(bool listening, Action toggle) : base(Mark(listening),
+    public KitteBadge(bool listening, Action toggle) : base(Mark(listening),
         listening ? Say("הפסק להקשיב (המיקרופון נסגר)", "Stop listening (the microphone closes)") : Say("התחל להקשיב", "Start Listening"), toggle)
     {
         Width = 28;
@@ -1115,7 +1115,7 @@ internal sealed class KiteBadge : PlainButton
 
     private static FrameworkElement Mark(bool listening)
     {
-        var kite = Ui.Kite(22, 19, listening ? Theme.Brush(Theme.Glow) : Theme.Brush(Colors.White, 0.6));
+        var kite = Ui.Kitte(22, 19, listening ? Theme.Brush(Theme.Glow) : Theme.Brush(Colors.White, 0.6));
         if (listening) kite.Effect = Ui.Shadow(5, 0, 0.8, Theme.Halo); // (no wider than the black around it)
         return kite;
     }

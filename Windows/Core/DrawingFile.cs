@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Where a drawing the user wants to keep is saved: a picture file, never
 /// over another file, in the user's own folders.</summary>

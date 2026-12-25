@@ -1,8 +1,8 @@
 using System.IO;
 using System.Windows.Threading;
-using LongMemory = Kite.Core.Memory;
+using LongMemory = Kitte.Core.Memory;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 // Running a task: starting it, which brain it gets, its end, stopping and waiting.
 public sealed partial class AppModel
@@ -198,7 +198,7 @@ public sealed partial class AppModel
                 return Settings.Provider with { Model = choice.Model, Effort = choice.Effort };
             })];
         }
-        foreach (var c in configs) SessionFactory.Prewarm(c, system, KiteTools.All);
+        foreach (var c in configs) SessionFactory.Prewarm(c, system, KitteTools.All);
         // The quick questions (who was that for? a few words back): ready too.
         TextModel.Prewarm(FastConfig(), AddresseeQuestion.System);
         TextModel.Prewarm(FastConfig(), BriefSystem);
@@ -217,7 +217,7 @@ public sealed partial class AppModel
             dryInput.Reset();
             system += "\n\nDRY RUN: the user is previewing you. Mouse and keyboard actions are shown on the screen but NOT performed, so screenshots will not change after them. Do not retry an action because the screen did not change; carry out the plan once and say what you would have done.";
         }
-        var session = SessionFactory.Make(provider, system, KiteTools.All);
+        var session = SessionFactory.Make(provider, system, KitteTools.All);
         var options = new AgentOptions(limits: limits, maxSteps: Settings.MaxSteps, settleDelay: 0.25);
         return new AgentLoop(
             session: session,
@@ -279,13 +279,13 @@ public sealed partial class AppModel
                 UpdateCurrent(t => t.Status = TaskRecordStatus.Completed);
                 // Words that were not for Kitte end in silence, and the talk they
                 // belong to is remembered as a talk with someone else.
-                if (text.Length == 0 && !acted && lastForKite is { } said)
+                if (text.Length == 0 && !acted && lastForKitte is { } said)
                 {
                     room.Add(said, RoomTalkSide.Others);
                     engageTask?.Cancel();
                     Engaged = false;
                 }
-                lastForKite = null;
+                lastForKitte = null;
                 if (text.Length > 0 || acted) Sounds.Play(InterfaceSound.Done);
                 if (loop?.EndedWithStep == true && text.Length > 0)
                 {

@@ -2,9 +2,9 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Windows.Threading;
-using LongMemory = Kite.Core.Memory;
+using LongMemory = Kitte.Core.Memory;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>App state and the bridge between the agent loop and the UI.
 /// (One class in several files, by subject; the order inside each is the one
@@ -167,7 +167,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
             int At(PlanStepStatus status) { for (var i = 0; i < plan.Count; i++) if (plan[i].Status == status) return i; return -1; }
             var at = At(PlanStepStatus.InProgress);
             if (at < 0) at = At(PlanStepStatus.Pending);
-            return Kite.Core.WorkState.Now(running: IsRunning, paused: IsPaused, yielding: UserYielding, handsHeld: HandsHeld,
+            return Kitte.Core.WorkState.Now(running: IsRunning, paused: IsPaused, yielding: UserYielding, handsHeld: HandsHeld,
                 hearing: Hearing, correcting: Correcting, learning: Teaching, following: Following, trouble: BrainTrouble, step: at < 0 ? 0 : at + 1, of: plan.Count);
         }
     }
@@ -438,7 +438,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
             if (locked) CheckPasswordField(); else ReleaseKeys(); // (what Windows did not take while it was locked)
             LookAgain();
         };
-        OverlayModel.KiteEndDrawing += () => SetDrawing(false);
+        OverlayModel.KitteEndDrawing += () => SetDrawing(false);
         Sounds.Enabled = settings.SoundsEnabled;
         realInput.ReturnCursor = settings.ReturnCursor;
         // Whether the microphone is open is part of what windows show.

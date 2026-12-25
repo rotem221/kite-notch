@@ -1,7 +1,7 @@
 using System.Windows.Threading;
-using LongMemory = Kite.Core.Memory;
+using LongMemory = Kitte.Core.Memory;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 // What was said, on its way into the work: while it is still being said and
 // when it ended; not looking at passwords; short answers.
@@ -253,8 +253,8 @@ public sealed partial class AppModel
     private bool ToldAboutLooking(string text, bool whole)
     {
         if (Teaching) return false;
-        var toKite = Addressee.AfterWakeWord(text) is not null || !AmbientListening || JustCalled || IsEngaged && CallApp is null && !room.WithOthers();
-        if (VoiceCommands.IsStopLooking(text, plainly: !toKite))
+        var toKitte = Addressee.AfterWakeWord(text) is not null || !AmbientListening || JustCalled || IsEngaged && CallApp is null && !room.WithOthers();
+        if (VoiceCommands.IsStopLooking(text, plainly: !toKitte))
         {
             if (!NotLooking) { stoppedInFlow = text; StopLooking(); }
             if (whole) stoppedInFlow = null;
@@ -360,7 +360,7 @@ public sealed partial class AppModel
         }
     }
 
-    #if KITE_TEST_HOOKS
+    #if KITTE_TEST_HOOKS
     /// <summary>Test hook: the first words of a spoken request, then the whole of it.</summary>
     public void TestSpoken(string first, string full, double after)
     {

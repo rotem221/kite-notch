@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The drawing tool is general: a smiley is circles and a curved path in the
 /// colours asked for, not a special case. The log holds no words. A free place on the screen.</summary>

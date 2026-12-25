@@ -1,8 +1,8 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Where Kitte can be seen (docs/PLACEMENT.md). The user chooses it in the first
 /// run, and again in Settings. On the Mac the notch is the place.</summary>
-public enum KiteHome
+public enum KitteHome
 {
     /// <summary>In the taskbar, beside the clock.</summary>
     Taskbar,
@@ -14,19 +14,19 @@ public enum KiteHome
     WhenNeeded,
 }
 
-public static class KiteHomes
+public static class KitteHomes
 {
-    public static string Title(this KiteHome home) => home switch
+    public static string Title(this KitteHome home) => home switch
     {
-        KiteHome.Taskbar => Say("בשורת המשימות", "In the taskbar"),
-        KiteHome.Floating => Say("צף על המסך", "Floating"),
-        KiteHome.Top => Say("בראש המסך", "At the top"),
+        KitteHome.Taskbar => Say("בשורת המשימות", "In the taskbar"),
+        KitteHome.Floating => Say("צף על המסך", "Floating"),
+        KitteHome.Top => Say("בראש המסך", "At the top"),
         _ => Say("רק כשצריך", "Only when needed"),
     };
 
     /// <summary>What settings of before there was a choice go on with: whoever took the capsule
     /// to a place of their own keeps it there.</summary>
-    public static KiteHome After(CGPoint spot) => spot == Seat.Usual ? KiteHome.Taskbar : KiteHome.Floating;
+    public static KitteHome After(CGPoint spot) => spot == Seat.Usual ? KitteHome.Taskbar : KitteHome.Floating;
 }
 
 /// <summary>A taskbar at the lower edge of a display, in physical pixels.</summary>

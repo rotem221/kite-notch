@@ -16,10 +16,10 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Where versions are published ("owner/name" on GitHub) and the site of
          Kitte. Empty: no updates are looked for and no links are shown. -->
-    <KiteRepository Condition="'$(KiteRepository)' == ''"></KiteRepository>
-    <KiteSite Condition="'$(KiteSite)' == ''"></KiteSite>
+    <KitteRepository Condition="'$(KitteRepository)' == ''"></KitteRepository>
+    <KitteSite Condition="'$(KitteSite)' == ''"></KitteSite>
     <!-- Only for checks (tools/look.ps1): launch arguments that start a task, and
          a data folder of its own. Never in a program that people get. -->
-    <DefineConstants Condition="'$(KiteTestHooks)' == 'true'">$(DefineConstants);KITE_TEST_HOOKS</DefineConstants>
+    <DefineConstants Condition="'$(KitteTestHooks)' == 'true'">$(DefineConstants);KITTE_TEST_HOOKS</DefineConstants>
   </PropertyGroup>
 </Project>

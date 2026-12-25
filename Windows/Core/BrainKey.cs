@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Where the keys are kept. (Tests have a place of their own.)</summary>
 public interface IKeyStore

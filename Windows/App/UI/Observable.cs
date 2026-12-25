@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>State that windows follow: says which property changed.
 /// (Swift's <c>@Observable</c>.) Main thread only.</summary>

@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Working along with what the user says to others, while they say it.</summary>
 public sealed class FollowTalkTests
@@ -20,7 +20,7 @@ public sealed class FollowTalkTests
         public List<string> Heard => [.. Inputs.Select(i => i.UserText.Where(t => t.Starts("[Heard]")).Joined("|"))];
     }
 
-    private static ToolCall Follow(bool on = true) => Tool(KiteTools.FollowTalk, Obj(("on", on)));
+    private static ToolCall Follow(bool on = true) => Tool(KitteTools.FollowTalk, Obj(("on", on)));
     private static ToolCall Click(double x) => At("left_click", x, 50);
     private static AgentLoop Make(IModelSession brain, FakeDelegate? @delegate = null, FakeInput? input = null) =>
         new(brain, new FakeScreen(), input ?? new FakeInput(), @delegate ?? new FakeDelegate(), new SafetyPolicy(), QuickWithLooks);
@@ -93,7 +93,7 @@ public sealed class FollowTalkTests
 
     [Test] public async Task NothingIsAskedInTheMiddleOfATalk()
     {
-        var brain = new Brain(ToolTurn(Follow()), ToolTurn(Tool(KiteTools.AskUser, Obj(("question", "באיזו אפליקציה?")))), ToolTurn(Follow(false)), EndTurn("סיימתי"));
+        var brain = new Brain(ToolTurn(Follow()), ToolTurn(Tool(KitteTools.AskUser, Obj(("question", "באיזו אפליקציה?")))), ToolTurn(Follow(false)), EndTurn("סיימתי"));
         var l = Make(brain, new FakeDelegate { Answer = "ASKED" });
         var run = Start(l, "תראה להם");
         await Until(() => brain.Inputs.Count == 2);

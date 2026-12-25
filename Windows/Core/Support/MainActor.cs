@@ -1,4 +1,4 @@
-namespace Kite.Core.Support;
+namespace Kitte.Core.Support;
 
 /// <summary>The one thread the agent loop, the app's state and the windows
 /// live on (the dispatcher thread in the app, a small pump in the tests).

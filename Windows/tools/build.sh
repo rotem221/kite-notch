@@ -1,11 +1,11 @@
 #!/bin/bash
 # Builds Kitte for Windows on a Mac (or Linux): the core's tests, and then the
-# program itself for Windows x64 and arm64, in out/Kite. It installs nothing.
+# program itself for Windows x64 and arm64, in out/Kitte. It installs nothing.
 # The installer is made on a Windows PC only: tools\build.ps1.
 #
 #   tools/build.sh                              the tests and both programs
 #   tools/build.sh --only win-x64               one of them
-#   tools/build.sh -p:KiteRepository=owner/name what the build should know
+#   tools/build.sh -p:KitteRepository=owner/name what the build should know
 #   DOTNET=/path/to/dotnet tools/build.sh       another .NET than the one in PATH
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 fail() { echo "" >&2; echo "Stopped: $1" >&2; exit 1; }
 
 DOTNET="${DOTNET:-dotnet}"
-name="Kite"
+name="Kitte"
 targets=(win-x64 win-arm64)
 properties=()
 while [ $# -gt 0 ]; do
@@ -42,11 +42,11 @@ echo "== The core's tests"
 for target in "${targets[@]}"; do
     echo "== $name for $target"
     rm -rf "${out:?}/$target"
-    "$DOTNET" publish App/Kite.App.csproj -c Release -r "$target" --self-contained true --artifacts-path "$work" -o "$out/$target" \
+    "$DOTNET" publish App/Kitte.App.csproj -c Release -r "$target" --self-contained true --artifacts-path "$work" -o "$out/$target" \
         -p:PublishReadyToRun=true -p:PublishSingleFile=false -p:DebugType=none ${properties[@]+"${properties[@]}"} || fail "the program for $target did not build."
-    [ -f "$out/$target/Kite.exe" ] || fail "there is no Kite.exe in $out/$target."
+    [ -f "$out/$target/Kitte.exe" ] || fail "there is no Kitte.exe in $out/$target."
     # (The folder it was built in, which may hold a person's name.)
-    if grep -qF "$PWD" "$out/$target/Kite.Core.dll" "$out/$target/Kite.dll"; then fail "the program holds the name of the folder it was built in."; fi
+    if grep -qF "$PWD" "$out/$target/Kitte.Core.dll" "$out/$target/Kitte.dll"; then fail "the program holds the name of the folder it was built in."; fi
     cp LICENSE "$out/$target/LICENSE.txt"
     cp docs/CREDITS.md "$out/$target/CREDITS.txt"
     cp App/Assets/Fonts/OFL.txt "$out/$target/Rubik-OFL.txt"
@@ -54,4 +54,4 @@ done
 
 echo ""
 echo "Done: $out"
-echo "Copy the folder win-x64 (most PCs) or win-arm64 to a Windows PC and open Kite.exe in it."
+echo "Copy the folder win-x64 (most PCs) or win-arm64 to a Windows PC and open Kitte.exe in it."

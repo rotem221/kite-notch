@@ -1,9 +1,9 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Every tool of Kitte with each brain, on your API keys and without touching
 /// the screen: a request that calls for the tool, and the call that comes back.
 /// The quick tier answers, the lightest model a request can get.
-///   KITE_LIVE=1 dotnet run --project Windows/Tests -- LiveToolbox</summary>
+///   KITTE_LIVE=1 dotnet run --project Windows/Tests -- LiveToolbox</summary>
 [Live]
 public sealed class LiveToolboxTests
 {
@@ -17,23 +17,23 @@ public sealed class LiveToolboxTests
         ("תקליד: שלום לכולם", ["type"]),
         ("תלחץ ctrl+f", ["key"]),
         ("תעשה זום על הכפתורים ותבדוק מה כתוב בהם", ["zoom"]),
-        ("תפתח את Edge", [KiteTools.OpenApp]),
-        ("Quit the Notepad app", [KiteTools.QuitApp]),
-        ("תיכנס לאתר example.com", [KiteTools.OpenURL]),
-        ("תחקור באינטרנט איזה עציץ מתאים לחדר חשוך", [KiteTools.Research]),
-        ("תבחר בתפריט View את Status bar", [KiteTools.ChooseMenu]),
-        ("תסמן לי בחץ איפה כפתור השמירה", [KiteTools.Annotate]),
-        ("Draw me a small red apple", [KiteTools.Draw]),
-        ("תשמור לי על שולחן העבודה את הציור של החתול שציירת קודם", [KiteTools.SaveDrawing]),
-        ("Save the drawing you just made", [KiteTools.SaveDrawing]),
-        ("תציג לי כרטיס עם רשימת קניות: חלב, לחם, ביצים", [KiteTools.ShowCard]),
-        ("תזכור שאני שותה קפה בלי סוכר", [KiteTools.Remember]),
-        ("Remember that my standing meeting is on Tuesday", [KiteTools.Remember]),
-        ("תשנה את הבועות שלך ללבן", [KiteTools.SetBubbleStyle]),
-        ("תסתכל במצלמה ותגיד מה אני מחזיק", [KiteTools.LookCamera]),
-        ("תעתיק ללוח את התמונה של אזור הכפתורים", [KiteTools.CopyScreenArea]),
-        ("כמה סוללה נשארה במחשב?", [KiteTools.PCInfo]),
-        ("תעבור למסך השני", [KiteTools.SwitchDisplay, KiteTools.ListDisplays]),
+        ("תפתח את Edge", [KitteTools.OpenApp]),
+        ("Quit the Notepad app", [KitteTools.QuitApp]),
+        ("תיכנס לאתר example.com", [KitteTools.OpenURL]),
+        ("תחקור באינטרנט איזה עציץ מתאים לחדר חשוך", [KitteTools.Research]),
+        ("תבחר בתפריט View את Status bar", [KitteTools.ChooseMenu]),
+        ("תסמן לי בחץ איפה כפתור השמירה", [KitteTools.Annotate]),
+        ("Draw me a small red apple", [KitteTools.Draw]),
+        ("תשמור לי על שולחן העבודה את הציור של החתול שציירת קודם", [KitteTools.SaveDrawing]),
+        ("Save the drawing you just made", [KitteTools.SaveDrawing]),
+        ("תציג לי כרטיס עם רשימת קניות: חלב, לחם, ביצים", [KitteTools.ShowCard]),
+        ("תזכור שאני שותה קפה בלי סוכר", [KitteTools.Remember]),
+        ("Remember that my standing meeting is on Tuesday", [KitteTools.Remember]),
+        ("תשנה את הבועות שלך ללבן", [KitteTools.SetBubbleStyle]),
+        ("תסתכל במצלמה ותגיד מה אני מחזיק", [KitteTools.LookCamera]),
+        ("תעתיק ללוח את התמונה של אזור הכפתורים", [KitteTools.CopyScreenArea]),
+        ("כמה סוללה נשארה במחשב?", [KitteTools.PCInfo]),
+        ("תעבור למסך השני", [KitteTools.SwitchDisplay, KitteTools.ListDisplays]),
     ];
 
     private static readonly DisplayInfo Display = new(1, "Built-in", new CGRect(0, 0, 1440, 900), scaleFactor: 1, isMain: true);
@@ -49,8 +49,8 @@ public sealed class LiveToolboxTests
 
     [Test] public async Task EveryTool()
     {
-        // KITE_ENGLISH=1: as Kitte runs for a person who works in English.
-        if (Environment.GetEnvironmentVariable("KITE_ENGLISH") == "1") Languages.Current = AppLanguage.English;
+        // KITTE_ENGLISH=1: as Kitte runs for a person who works in English.
+        if (Environment.GetEnvironmentVariable("KITTE_ENGLISH") == "1") Languages.Current = AppLanguage.English;
         var shot = Shot();
         var system = SystemPrompt.Build(contextNotes: [], displays: [Display, Second], activeIndex: 0);
         foreach (var kind in Enum.GetValues<ProviderKind>())
@@ -58,7 +58,7 @@ public sealed class LiveToolboxTests
             async Task<string?> Ask(int i)
             {
                 var (ask, tools) = Requests[i];
-                var session = SessionFactory.Make(Config(kind), system, KiteTools.All);
+                var session = SessionFactory.Make(Config(kind), system, KitteTools.All);
                 try
                 {
                     var turn = await session.Send(new TurnInput(userText: [SystemPrompt.TaskMessage(ask, Geometry)], images: [shot]));
@@ -90,7 +90,7 @@ public sealed class LiveToolboxTests
         foreach (var kind in Enum.GetValues<ProviderKind>())
             foreach (var ask in new[] { "How many days are there in a leap year?", "Give me three short tips for a tidy desk" })
             {
-                var session = SessionFactory.Make(Config(kind), system, KiteTools.All);
+                var session = SessionFactory.Make(Config(kind), system, KitteTools.All);
                 var turn = await session.Send(new TurnInput(userText: [SystemPrompt.TaskMessage(ask, Geometry)], images: [shot]));
                 var shown = turn.Text.Joined(" ") + turn.ToolCalls.Select(c => $"{c.Name} {c.Input.EncodedString()}").Joined();
                 Console.WriteLine($"LIVE {kind} says: {shown.First(400)}");

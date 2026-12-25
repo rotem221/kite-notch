@@ -1,11 +1,11 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>"Listening" comes with the first word when Kitte is spoken to, and goes away
 /// when it is not.</summary>
 public sealed class ListeningShownTests
 {
-    private static bool Shows(string text, bool toKite = false, bool running = false, bool withOthers = false, bool inCall = false) =>
-        WorkState.ShowsListening(toKite, running, withOthers, inCall, score: Addressee.Score(text), words: SpeechIntent.Words(text).Count());
+    private static bool Shows(string text, bool toKitte = false, bool running = false, bool withOthers = false, bool inCall = false) =>
+        WorkState.ShowsListening(toKitte, running, withOthers, inCall, score: Addressee.Score(text), words: SpeechIntent.Words(text).Count());
 
     [Test] public void FromTheFirstWord()
     {
@@ -13,7 +13,7 @@ public sealed class ListeningShownTests
         {
             Expect(Shows(t), t);
             Expect(Shows(t, running: true), t);
-            Expect(Shows(t, toKite: true, withOthers: true, inCall: true), t);
+            Expect(Shows(t, toKitte: true, withOthers: true, inCall: true), t);
         }
         Same(WorkState.Now(running: true, hearing: true, step: 2, of: 3), WorkState.Listening.It);
     }

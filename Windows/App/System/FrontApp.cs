@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>A program with a window, as the user sees it: what
 /// <c>NSRunningApplication</c> is on the Mac. The file windows, the desktop and
@@ -21,7 +21,7 @@ public sealed record RunningApp
     /// <summary>Its id in the Start menu's list, when the window or the process says one.</summary>
     internal string? UserModelId { get; init; }
 
-    public bool IsKite => ProcessIdentifier == Environment.ProcessId;
+    public bool IsKitte => ProcessIdentifier == Environment.ProcessId;
     /// <summary>Where a risk is judged.</summary>
     public RiskContext Context => new(AppId, LocalizedName);
 
@@ -69,7 +69,7 @@ public static class FrontApp
     {
         var all = new List<RunningApp>();
         foreach (var window in WindowLookup.AppWindows())
-            if (Of(window) is { IsKite: false, AppId: not ("desktop" or "taskbar") } app && !all.Any(app.IsSame)) all.Add(app);
+            if (Of(window) is { IsKitte: false, AppId: not ("desktop" or "taskbar") } app && !all.Any(app.IsSame)) all.Add(app);
         return all;
     }
 

@@ -1,6 +1,6 @@
-using LongMemory = Kite.Core.Memory;
+using LongMemory = Kitte.Core.Memory;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 // What the agent loop tells and asks.
 public sealed partial class AppModel
@@ -11,21 +11,21 @@ public sealed partial class AppModel
     {
         switch (e)
         {
-            case Kite.Core.AgentEvent.BrainTrouble(var trouble):
+            case Kitte.Core.AgentEvent.BrainTrouble(var trouble):
                 if (BrainTrouble != trouble) VoiceLog.Write($"brain out of reach: {trouble?.RawValue() ?? "answers again"}");
                 BrainTrouble = trouble;
                 break;
-            case Kite.Core.AgentEvent.Following(var on): FollowTalk(on); break;
-            case Kite.Core.AgentEvent.Phase(var p):
+            case Kitte.Core.AgentEvent.Following(var on): FollowTalk(on); break;
+            case Kitte.Core.AgentEvent.Phase(var p):
                 Phase = p;
                 BrainTrouble = null;
                 if (p == AgentPhase.Thinking) VoiceLog.Write("brain asked");
                 break;
-            case Kite.Core.AgentEvent.AssistantText(var raw): Told(raw); break;
-            case Kite.Core.AgentEvent.Thinking(var t):
+            case Kitte.Core.AgentEvent.AssistantText(var raw): Told(raw); break;
+            case Kitte.Core.AgentEvent.Thinking(var t):
                 if (Settings.Provider.ShowThinking) Append(new(TranscriptEntryKind.Thinking, t));
                 break;
-            case Kite.Core.AgentEvent.ActionStarted(var id, var summary, var symbol, var risk):
+            case Kitte.Core.AgentEvent.ActionStarted(var id, var summary, var symbol, var risk):
                 if (symbol != "hourglass") // not only a wait
                 {
                     acted = true;
@@ -47,27 +47,27 @@ public sealed partial class AppModel
                 VoiceLog.Write($"action: {LogPrivacy.Action(summary, debug: VoiceLog.Debug)}");
                 Append(new(TranscriptEntryKind.Action, summary, symbol: symbol, risk: (int)risk, @ref: id));
                 break;
-            case Kite.Core.AgentEvent.ActionFinished(var id, var success, var message):
+            case Kitte.Core.AgentEvent.ActionFinished(var id, var success, var message):
                 UpdateEntry(x => x.Ref == id, x => x with { Success = success, Text = message is null ? x.Text : x.Text + $" – {message}" });
                 break;
-            case Kite.Core.AgentEvent.Plan(var steps):
+            case Kitte.Core.AgentEvent.Plan(var steps):
                 UpdateCurrent(t => t.Plan = steps);
                 break;
-            case Kite.Core.AgentEvent.Screenshot(var display, _, _):
+            case Kitte.Core.AgentEvent.Screenshot(var display, _, _):
                 VoiceLog.Write("looked");
                 ActiveDisplay = display;
                 break;
-            case Kite.Core.AgentEvent.DisplaySwitched(var d):
+            case Kitte.Core.AgentEvent.DisplaySwitched(var d):
                 Append(new(TranscriptEntryKind.Notice, Say($"עובר למסך: {d.Name}", $"Switching to display: {d.Name}")));
                 if (Settings.LiveScreen) _ = MainActor.Start(() => Live.Start(d, loopLimits ?? Settings.ImageLimits));
                 break;
-            case Kite.Core.AgentEvent.Usage(var u):
+            case Kitte.Core.AgentEvent.Usage(var u):
                 UpdateCurrent(t => { t.InputTokens = u.InputTokens; t.OutputTokens = u.OutputTokens; });
                 break;
-            case Kite.Core.AgentEvent.Notice(var t):
+            case Kitte.Core.AgentEvent.Notice(var t):
                 Append(new(TranscriptEntryKind.Notice, t));
                 break;
-            case Kite.Core.AgentEvent.FocusRegion(var rect):
+            case Kitte.Core.AgentEvent.FocusRegion(var rect):
                 lastFocus = rect;
                 break;
         }

@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>One clear voice out of a microphone with several channels. A microphone
 /// array hands over its raw channels, quieter while another app has it in call
@@ -66,8 +66,8 @@ public static class HearingTroubles
         /// <summary>Later on. <paramref name="voice"/> is the seconds of voice since the last words,
         /// <paramref name="room"/> the level between words (dB). Said to Kitte it is told soon; a
         /// video or people in the room take much longer.</summary>
-        public static HearingTrouble? Later(double voice, bool toKite, double room) =>
-            voice < (toKite ? 4 : 15) ? null : HearingTrouble.IsLoud(room) ? HearingTrouble.Noise : HearingTrouble.Faint;
+        public static HearingTrouble? Later(double voice, bool toKitte, double room) =>
+            voice < (toKitte ? 4 : 15) ? null : HearingTrouble.IsLoud(room) ? HearingTrouble.Noise : HearingTrouble.Faint;
 
         /// <summary>Louder than a fan or a quiet street.</summary>
         public static bool IsLoud(double room) => room > -42;

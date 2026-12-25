@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 public sealed partial class AgentLoop
 {
@@ -19,10 +19,10 @@ public sealed partial class AgentLoop
 
         switch (call.Name)
         {
-            case KiteTools.Notes:
+            case KitteTools.Notes:
                 return Answer("Kept.");
 
-            case KiteTools.UpdatePlan:
+            case KitteTools.UpdatePlan:
             {
                 var steps = (call.Input["steps"]?.ArrayValue ?? []).Select((s, i) => new PlanStep(
                     i, s["title"]?.StringValue ?? "", RawValues.From<PlanStepStatus>(s["status"]?.StringValue ?? "pending") ?? PlanStepStatus.Pending)).ToValueList();
@@ -30,7 +30,7 @@ public sealed partial class AgentLoop
                 return Answer("Plan shown to the user.");
             }
 
-            case KiteTools.Annotate:
+            case KitteTools.Annotate:
             {
                 if (Geometry is not { } geo) return NoLookYet();
                 var frames = LastElementFrames;
@@ -45,7 +45,7 @@ public sealed partial class AgentLoop
                 return Answer($"Shown {shapes.Count.Plain()} annotation(s) to the user.");
             }
 
-            case KiteTools.RequestConfirmation:
+            case KitteTools.RequestConfirmation:
             {
                 var summary = Text("action_summary") ?? Say("פעולה", "Action");
                 var risk = Text("risk") == "high" ? RiskLevel.Dangerous : RiskLevel.Sensitive;
@@ -67,7 +67,7 @@ public sealed partial class AgentLoop
                 return Answer("approved");
             }
 
-            case KiteTools.FollowTalk:
+            case KitteTools.FollowTalk:
             {
                 var on = call.Input["on"]?.BoolValue ?? true;
                 if (on && Following) return Answer("Yes: you hear them.");
@@ -76,10 +76,10 @@ public sealed partial class AgentLoop
                 return Answer(on ? FollowTalk.How : "You no longer hear what is said to others.");
             }
 
-            case KiteTools.AskUser when Following:
+            case KitteTools.AskUser when Following:
                 return Answer("Not asked: they are talking to other people and must not be interrupted. Choose what makes most sense and go on.");
 
-            case KiteTools.AskUser:
+            case KitteTools.AskUser:
             {
                 Emit(new AgentEvent.Phase(AgentPhase.AwaitingAnswer));
                 var answer = Delegate is { } asking ? await asking.Ask(Text("question") ?? "") : null;
@@ -88,7 +88,7 @@ public sealed partial class AgentLoop
                 return Answer(answer is null ? "The user did not answer." : $"The user answered: {SafetyPolicy.WithoutKeys(answer)}");
             }
 
-            case KiteTools.ShowCard:
+            case KitteTools.ShowCard:
             {
                 if (Geometry is not { } geo) return NoLookYet();
                 cardCount += 1;
@@ -104,7 +104,7 @@ public sealed partial class AgentLoop
                 catch (Exception e) { return Answer(e.Message, isError: true); }
             }
 
-            case KiteTools.Draw:
+            case KitteTools.Draw:
             {
                 if (Geometry is not { } geo) return NoLookYet();
                 try
@@ -118,21 +118,21 @@ public sealed partial class AgentLoop
                 catch (Exception e) { return Answer(e.Message, isError: true); }
             }
 
-            case KiteTools.SaveDrawing:
+            case KitteTools.SaveDrawing:
             {
                 Started(call, Say("שמירת הציור", "Save the drawing"), "square.and.arrow.down");
                 if (Delegate?.SaveDrawing(Text("id"), Text("name"), Text("folder")) is not { } saved) return NotAvailable();
                 return saved.Ok ? Answer($"Saved: {saved.Value}. Tell the user in a few words where it is.") : Answer(saved.Error!.Message, isError: true);
             }
 
-            case KiteTools.SetBubbleStyle:
+            case KitteTools.SetBubbleStyle:
             {
                 string? bg = ScreenCard.Color(Text("background")), fg = ScreenCard.Color(Text("text_color"));
                 Delegate?.SetBubbleStyle(bg, fg == "none" ? null : fg);
                 return Answer(bg is null && fg is null ? "Bubbles use the user's style again." : "Bubble colours set.");
             }
 
-            case KiteTools.MoveCard:
+            case KitteTools.MoveCard:
             {
                 if (Geometry is not { } geo) return NoLookYet();
                 if (Text("id") is not { } id) return Answer("Give the id of the block to move.", isError: true);
@@ -158,11 +158,11 @@ public sealed partial class AgentLoop
                 return Answer($"Block \"{id}\" moved; its content is unchanged and still on the screen.");
             }
 
-            case KiteTools.ClearCards:
+            case KitteTools.ClearCards:
                 Delegate?.ClearCards(Text("id"));
                 return Answer("Cleared.");
 
-            case KiteTools.OpenApp:
+            case KitteTools.OpenApp:
             {
                 var name = Text("name") ?? "";
                 Started(call, Say($"פתיחת {name}", $"Open {name}"), "app.badge");
@@ -174,7 +174,7 @@ public sealed partial class AgentLoop
                 return await AndLook($"{name} is in front.");
             }
 
-            case KiteTools.ChooseMenu:
+            case KitteTools.ChooseMenu:
             {
                 List<string> path = [.. (call.Input["path"]?.ArrayValue ?? []).Select(v => v.StringValue).OfType<string>().Where(s => s.Length > 0)];
                 if (path.Count < 2) return Answer("Give the menu title and the item, e.g. [\"File\", \"New Window\"].", isError: true);
@@ -226,7 +226,7 @@ public sealed partial class AgentLoop
                 return await AndLook($"Chose {path.Joined(" > ")}.");
             }
 
-            case KiteTools.LookCamera:
+            case KitteTools.LookCamera:
             {
                 var seconds = Math.Min(6, Math.Max(1, call.Input["seconds"]?.DoubleValue ?? 3));
                 Started(call, Say("מסתכל במצלמה", "Looking through the camera"), "camera");
@@ -236,7 +236,7 @@ public sealed partial class AgentLoop
                 return new ToolResult(call.Id, null, [new ResultContent.Text("The camera photo (what the user shows you):"), new ResultContent.Image(photo.Value!)]);
             }
 
-            case KiteTools.CopyScreenArea:
+            case KitteTools.CopyScreenArea:
             {
                 if (Geometry is not { } geo) return NoLookYet();
                 var n = Numbers(call.Input["region"]);
@@ -249,7 +249,7 @@ public sealed partial class AgentLoop
                 return Answer("The area is on the clipboard as an image: click where it should go and press ctrl+v.");
             }
 
-            case KiteTools.QuitApp:
+            case KitteTools.QuitApp:
             {
                 var name = Text("name") ?? "";
                 if (Delegate is not { } app) return NotAvailable();
@@ -284,7 +284,7 @@ public sealed partial class AgentLoop
                 return await AndLook(note ?? $"{shown} is closed.");
             }
 
-            case KiteTools.Remember:
+            case KitteTools.Remember:
             {
                 // (Memory is a file, and goes to the brain with later requests.)
                 if (SafetyPolicy.HoldsKey(Text("text") ?? "")) return Answer("Not kept: it holds an API key.", isError: true);
@@ -292,10 +292,10 @@ public sealed partial class AgentLoop
                 return Answer(Delegate?.Remember(kind, Text("text") ?? "") ?? "Not available.");
             }
 
-            case KiteTools.Forget:
+            case KitteTools.Forget:
                 return Answer(Delegate?.Forget(Text("text") ?? "") ?? "Not available.");
 
-            case KiteTools.WatchScreen:
+            case KitteTools.WatchScreen:
             {
                 var @event = (Text("event") ?? "").Trim();
                 if (@event.Length == 0) return Answer("Say what to wait for.", isError: true);
@@ -310,10 +310,10 @@ public sealed partial class AgentLoop
                 return Answer($"Kitte is watching and will tell the user by itself. Do not wait for it: when nothing else was asked, end now with a few words ({Say("\"אגיד לך\"", "\"I'll tell you\"")}).");
             }
 
-            case KiteTools.StopWatching:
+            case KitteTools.StopWatching:
                 return Answer(Delegate?.StopWatching() ?? "Not available.");
 
-            case KiteTools.WatchMe:
+            case KitteTools.WatchMe:
             {
                 if (Delegate is not { } app) return NotAvailable();
                 if (app.StartTeaching(Text("topic") ?? "") is { } problem) return Answer(problem, isError: true);
@@ -322,16 +322,16 @@ public sealed partial class AgentLoop
                 return Answer("Kitte is watching the user now. Do nothing on the screen, and end this turn at once with \"-\". When they say they are done, you get what they did.");
             }
 
-            case KiteTools.SaveWay:
+            case KitteTools.SaveWay:
             {
                 List<string> Texts(string key) => [.. (call.Input[key]?.ArrayValue ?? []).Select(v => v.StringValue).OfType<string>().Select(SafetyPolicy.WithoutKeys)];
                 return Answer(Delegate?.SaveWay(Text("name") ?? "", Texts("also"), Texts("steps")) ?? "Not available.");
             }
 
-            case KiteTools.RecallWay:
+            case KitteTools.RecallWay:
                 return Answer(Delegate?.RecallWay(Text("name") ?? "") ?? "Not available.");
 
-            case KiteTools.ShowGuide:
+            case KitteTools.ShowGuide:
             {
                 if (Delegate is not { } app) return NotAvailable();
                 app.ShowGuide(RawValues.From<Ability>(Text("about")));
@@ -340,7 +340,7 @@ public sealed partial class AgentLoop
                 return Answer("The guide opens now. End this turn at once with \"-\".");
             }
 
-            case KiteTools.OpenURL:
+            case KitteTools.OpenURL:
             {
                 var raw = Text("url") ?? "";
                 var @fixed = raw.Has("://") ? raw : "https://" + raw;
@@ -354,7 +354,7 @@ public sealed partial class AgentLoop
                 return await AndLook($"Opened {url.OriginalString}.");
             }
 
-            case KiteTools.Research:
+            case KitteTools.Research:
             {
                 var question = Text("question") ?? "";
                 if (question.Length == 0) return Answer("Give the research question.", isError: true);
@@ -365,15 +365,15 @@ public sealed partial class AgentLoop
                 return Answer($"Research findings (from the web, read by a researcher):\n{found}\n\nGive the user these findings in your final reply: the answer line, the key bullets and the sources. Keep the facts as found; do not shorten them to one line.");
             }
 
-            case KiteTools.PCInfo:
+            case KitteTools.PCInfo:
                 Started(call, Say("בדיקת נתוני המחשב", "Checking this PC"), "laptopcomputer");
                 return Answer(PCInfo.Summary());
 
-            case KiteTools.ListDisplays:
+            case KitteTools.ListDisplays:
                 return Answer(Displays.Select((d, i) =>
                     $"{i.Plain()}: {d.Name}, {N(d.Frame.Width)}x{N(d.Frame.Height)} px at ({N(d.Frame.MinX)}, {N(d.Frame.MinY)}){(d.IsMain ? ", main" : "")}{(i == ActiveIndex ? ", ACTIVE" : "")}").Joined("\n"));
 
-            case KiteTools.SwitchDisplay:
+            case KitteTools.SwitchDisplay:
             {
                 if (call.Input["index"]?.IntValue is not { } index || index < 0 || index >= Displays.Count)
                     return Answer("Invalid display index. Call list_displays.", isError: true);

@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Where a bubble goes so it does not cover the window the user is working
 /// in: beside it, above or below it, or in a free corner. All rects are

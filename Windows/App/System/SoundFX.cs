@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Plays Kitte's interface sounds (<c>SoundDesign</c>). They are made once, in the
 /// background, when Kitte starts. A small mixer on a thread of its own: Windows'

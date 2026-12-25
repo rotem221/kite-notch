@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class ApprovalDelegate : IAgentDelegate
 {

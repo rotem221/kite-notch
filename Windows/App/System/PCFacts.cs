@@ -2,7 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>What <see cref="PCInfo"/> tells about this PC, asked from Windows directly.
 /// Quick, from any thread, and never throws.</summary>

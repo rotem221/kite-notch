@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class RoomTalkTests
 {
@@ -18,11 +18,11 @@ public sealed class RoomTalkTests
         Expect(!r.WithOthers(At(100)));
     }
 
-    [Test] public void ARequestToKiteEndsIt()
+    [Test] public void ARequestToKitteEndsIt()
     {
         var r = new RoomTalk();
         r.Add("כן אמא אני אגיע בערב", RoomTalkSide.Others, At(0));
-        r.Add("תפתח לי את היומן", RoomTalkSide.Kite, At(10));
+        r.Add("תפתח לי את היומן", RoomTalkSide.Kitte, At(10));
         Expect(!r.WithOthers(At(11)));
         // The brain found it was not for Kitte after all.
         r.Add("תפתח לי את היומן", RoomTalkSide.Others, At(14));
@@ -51,14 +51,14 @@ public sealed class RoomTalkTests
         var r = new RoomTalk();
         r.Add("כן אמא אני אגיע בערב", RoomTalkSide.Others, At(0));
         r.Add("תבדוק את זה", RoomTalkSide.Unclear, At(5));
-        var q = new AddresseeQuestion(sentence: "תבדוק את זה", withKite: ["User: תפתח מייל"], secondsSinceKite: 40,
-                                      room: r.Described(At(6), except: "תבדוק את זה"), kiteAsked: "לשלוח?", inCall: true).Prompt;
+        var q = new AddresseeQuestion(sentence: "תבדוק את זה", withKitte: ["User: תפתח מייל"], secondsSinceKitte: 40,
+                                      room: r.Described(At(6), except: "תבדוק את זה"), kitteAsked: "לשלוח?", inCall: true).Prompt;
         Expect(q.Has("6 s ago, to someone else: כן אמא"));
         Expect(q.Has("the last of it 40 s ago"));
         Expect(q.Has("waiting for an answer to: לשלוח?"));
         Expect(q.Has("on a call"));
         Same(q.Parts("תבדוק את זה").Length, 2);
-        Same(AddresseeQuestion.Parse("KITE."), AddresseeQuestion.Answer.Kite);
+        Same(AddresseeQuestion.Parse("KITE."), AddresseeQuestion.Answer.Kitte);
         Same(AddresseeQuestion.Parse("other"), AddresseeQuestion.Answer.Other);
         Same(AddresseeQuestion.Parse(null), AddresseeQuestion.Answer.Unsure);
     }

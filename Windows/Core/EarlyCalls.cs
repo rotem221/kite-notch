@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>A part of the model's reply that can be acted on before the rest is written.</summary>
 public abstract record EarlyPart

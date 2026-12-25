@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Web research when the brain's own search did not work: Kitte searches the
 /// web, reads the top pages itself and gives the brain their text to answer from.</summary>

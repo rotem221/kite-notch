@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>What may be written to the local voice log. By default no words the user
 /// (or the room) said, and no text from the screen or the model: only lengths,

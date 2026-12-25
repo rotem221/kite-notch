@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 public static class InLanguageExtensions
 {

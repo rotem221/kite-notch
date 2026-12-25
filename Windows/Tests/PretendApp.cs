@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>A small made-up app that answers clicks and keys, so that a whole task can
 /// run with the real brain without touching the real screen.</summary>

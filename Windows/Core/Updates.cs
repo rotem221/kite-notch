@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>A version such as 1.2.0, compared number by number.</summary>
 public sealed class AppVersion : IComparable<AppVersion>, IEquatable<AppVersion>

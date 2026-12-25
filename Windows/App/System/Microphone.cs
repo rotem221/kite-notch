@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Windows.Media.Devices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The microphone Windows is set to, as 16,000 numbers a second (Windows itself
 /// brings any device to that), in two channels when the device has more than one.

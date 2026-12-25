@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.Json.Serialization;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>The modifiers of a <see cref="KeyShortcut"/> (<c>KeyShortcut.Modifiers</c> on the
 /// Mac). Saved as a number.</summary>

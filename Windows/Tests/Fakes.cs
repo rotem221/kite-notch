@@ -1,8 +1,8 @@
 // `Call`, `ToolTurn`, `EndTurn` and `Obj` are plain functions in every test file, as on the Mac.
-global using static Kite.Tests.Fakes;
+global using static Kitte.Tests.Fakes;
 using System.Net;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public static class Fakes
 {
@@ -176,7 +176,7 @@ public sealed class FakeDelegate : IAgentDelegate
     public IReadOnlyList<Annotation> UserMarks() => Marks;
 
     public List<(string? Id, string? Name, string? Folder)> Saves = [];
-    public Outcome<string, DrawingFile.SaveError> Saved = Outcome<string, DrawingFile.SaveError>.Success(@"Pictures\Kite\cat.png");
+    public Outcome<string, DrawingFile.SaveError> Saved = Outcome<string, DrawingFile.SaveError>.Success(@"Pictures\Kitte\cat.png");
     public Outcome<string, DrawingFile.SaveError> SaveDrawing(string? id, string? name, string? folder)
     {
         Saves.Add((id, name, folder));

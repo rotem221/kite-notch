@@ -37,10 +37,10 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 
 בפעם הראשונה יורדים גם חלקים של ‎.NET, ולכן זה לוקח יותר זמן. הפקודה מריצה את הבדיקות ואז בונה. אם משהו חסר או נכשל, היא נעצרת ואומרת מה. היא לא מתקינה כלום. אם רק בדיקה נכשלה, מעתיקים את מה שהיא כתבה, ומוסיפים `-SkipTests` כדי לנסות את התוכנה בכל זאת.
 
-**5. התוצאה** נמצאת בתיקייה `out\Kite`:
+**5. התוצאה** נמצאת בתיקייה `out\Kitte`:
 
 - `Kitte-Setup.exe`: קובץ ההתקנה.
-- `win-x64` ו-`win-arm64`: התוכנה עצמה. `Kite.exe` שבתוכן נפתח גם בלי התקנה.
+- `win-x64` ו-`win-arm64`: התוכנה עצמה. `Kitte.exe` שבתוכן נפתח גם בלי התקנה.
 
 רק לסוג המחשב שלכם, ומהר יותר: מוסיפים `-Only win-x64`. (בלי x64 לא נוצר קובץ התקנה.)
 
@@ -72,7 +72,7 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 
 - הליבה (`Core`) והבדיקות שלה (`Tests`) רצות על כל מחשב: `dotnet run --project Tests`.
 - במק, `tools/build.sh` מריץ את הבדיקות ובונה את התוכנה ל-Windows. קובץ ההתקנה נוצר רק ב-Windows.
-- `-p:KiteRepository=owner/name` ו-`-p:KiteSite=example.com` מפעילים את העדכונים ואת הקישורים בדף ״אודות״. כמה יחד: ב-`build.ps1` כותבים `-p:"KiteRepository=owner/name,KiteSite=example.com"`, וב-`build.sh` כותבים `-p:` לכל אחד.
+- `-p:KitteRepository=owner/name` ו-`-p:KitteSite=example.com` מפעילים את העדכונים ואת הקישורים בדף ״אודות״. כמה יחד: ב-`build.ps1` כותבים `-p:"KitteRepository=owner/name,KitteSite=example.com"`, וב-`build.sh` כותבים `-p:` לכל אחד.
 - `-SignCommand` ב-`build.ps1` חותם על התוכנה ועל קובץ ההתקנה.
 - העדכונים מגיעים מהגרסאות הציבוריות של אותו מאגר. שם הקובץ שם חייב להיות `Kitte-Setup.exe`.
 

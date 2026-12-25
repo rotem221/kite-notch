@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Who is a sentence for? Real answers of the fast brain on made-up talk
-/// (KITE_LIVE=1). KITE_ADDRESS_SET=&lt;file&gt; adds cases kept outside the project;
-/// KITE_LIVE_MODEL picks the model.</summary>
+/// (KITTE_LIVE=1). KITTE_ADDRESS_SET=&lt;file&gt; adds cases kept outside the project;
+/// KITTE_LIVE_MODEL picks the model.</summary>
 [Live]
 public sealed class LiveAddresseeTests
 {
@@ -71,10 +71,10 @@ public sealed class LiveAddresseeTests
     [Test] public async Task WhoIsItFor()
     {
         static string? Env(string name) => Environment.GetEnvironmentVariable(name);
-        var cases = Env("KITE_ADDRESS_SET") is { } p ? Require(JsonSerializer.Deserialize<Case[]>(await File.ReadAllTextAsync(p))) : Made;
-        var codex = Env("KITE_LIVE_KIND") == "codex";
+        var cases = Env("KITTE_ADDRESS_SET") is { } p ? Require(JsonSerializer.Deserialize<Case[]>(await File.ReadAllTextAsync(p))) : Made;
+        var codex = Env("KITTE_LIVE_KIND") == "codex";
         var config = codex ? ProviderConfig.CodexDefault : new ProviderConfig(ProviderKind.ClaudeCode);
-        config = config with { Model = Env("KITE_LIVE_MODEL") ?? (codex ? config.QuickModel : "claude-sonnet-5-5"), Effort = "low" };
+        config = config with { Model = Env("KITTE_LIVE_MODEL") ?? (codex ? config.QuickModel : "claude-sonnet-5-5"), Effort = "low" };
         var now = DateTime.UtcNow;
         List<string> wrong = [];
         List<double> times = [];
@@ -82,8 +82,8 @@ public sealed class LiveAddresseeTests
         {
             var room = new RoomTalk();
             foreach (var (i, l) in (c.room ?? []).Index()) room.Add(l, RoomTalkSide.Others, now.AddSeconds(i * 8 - 24));
-            var q = new AddresseeQuestion(sentence: c.S, withKite: c.talk ?? [], secondsSinceKite: c.ago, room: room.Described(now),
-                                          workingOn: c.doing, kiteAsked: c.asked, front: c.front ?? "Google Chrome");
+            var q = new AddresseeQuestion(sentence: c.S, withKitte: c.talk ?? [], secondsSinceKitte: c.ago, room: room.Described(now),
+                                          workingOn: c.doing, kitteAsked: c.asked, front: c.front ?? "Google Chrome");
             var t = DateTime.UtcNow;
             var r = await TextModel.Complete(config, AddresseeQuestion.System, q.Prompt, timeout: 30);
             return (AddresseeQuestion.Parse(r), (DateTime.UtcNow - t).TotalSeconds);
@@ -94,7 +94,7 @@ public sealed class LiveAddresseeTests
             {
                 var (a, t) = await asked;
                 times.Add(t);
-                if (a != (c.Kitte ? AddresseeQuestion.Answer.Kite : AddresseeQuestion.Answer.Other)) wrong.Add($"{(c.Kitte ? "for Kitte" : "for others")}, answered {a}: {c.S.First(70)}");
+                if (a != (c.Kitte ? AddresseeQuestion.Answer.Kitte : AddresseeQuestion.Answer.Other)) wrong.Add($"{(c.Kitte ? "for Kitte" : "for others")}, answered {a}: {c.S.First(70)}");
             }
         times.Sort();
         Console.WriteLine($"ADDRESSEE {config.Model}: {cases.Length - wrong.Count}/{cases.Length} right, median {times[times.Count / 2].Plain("0.00")} s");

@@ -1,4 +1,4 @@
-namespace Kite.Core.Support;
+namespace Kitte.Core.Support;
 
 // Points, sizes and rectangles with the names and the exact behaviour they
 // have in the Mac code. On Windows a "global point" is a physical pixel of the

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Input;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>System-wide shortcuts through <c>RegisterHotKey</c> (needs no permission and
 /// works while other apps are active). Main thread only.</summary>

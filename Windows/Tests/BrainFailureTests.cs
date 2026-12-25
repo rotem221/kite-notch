@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Brains that die, hang, are out of reach or refuse. (The made-up ones: <see cref="FakeBrain"/>.)</summary>
 public sealed class BrainFailureTests
@@ -31,7 +31,7 @@ public sealed class BrainFailureTests
 
     /// <summary>(On the Mac a program of its own does this, because the signal would end the
     /// tests. Here Kitte not dying means that the tests go on.)</summary>
-    [Test] public async Task BrainThatExitsBeforeReadingDoesNotKillKite()
+    [Test] public async Task BrainThatExitsBeforeReadingDoesNotKillKitte()
     {
         var folder = FakeBrain.NewFolder();
         var p = FakeBrain.Quick("dying", folder);

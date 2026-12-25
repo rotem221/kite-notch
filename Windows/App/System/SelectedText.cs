@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using System.Windows.Automation.Text;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>What the user has selected, in any program: through UI Automation, and in the
 /// few fields that do not tell it there, with one Ctrl+C after which the
@@ -68,7 +68,7 @@ internal static class SelectedText
     /// <summary>The second way. Main thread.</summary>
     public static async Task<TextSelection?> ThroughClipboard(RunningApp app)
     {
-        if (app.AppId is not { } id || NotThere.Contains(id) || Native.IsAboveKite(app.ProcessIdentifier) || await WindowLookup.FocusedIsSecureNow()) return null;
+        if (app.AppId is not { } id || NotThere.Contains(id) || Native.IsAboveKitte(app.ProcessIdentifier) || await WindowLookup.FocusedIsSecureNow()) return null;
         // With a key of the user's held it would be another shortcut.
         if (InputController.UserHolds(Modifiers.Shift | Modifiers.Control | Modifiers.Alt | Modifiers.Win)) return null;
         if (UserClipboard.Keep() is not { } was) return null;

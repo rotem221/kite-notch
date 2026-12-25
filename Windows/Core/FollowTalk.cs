@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>The words the user says while Kitte works along with their talk: what
 /// is new since the brain last heard goes on in small pieces, before the
@@ -118,7 +118,7 @@ public static partial class FollowTalk
     }
 
     internal static readonly string How = $"""
-    From now on you hear what the user says while they say it, in small pieces ("[Heard]: …"), until you call {KiteTools.FollowTalk} with "on": false.
+    From now on you hear what the user says while they say it, in small pieces ("[Heard]: …"), until you call {KitteTools.FollowTalk} with "on": false.
     - They talk to other people (viewers, a class, a meeting). Their words are the material you work from, not questions or requests to you, whatever they sound like: never ask, never answer, write no words. Pieces come in the middle of a sentence and may be misheard: go by what they most likely mean.
     - Act on each piece at once, in the app, with the mouse and the keyboard: the heart of it first, details as they tell more. Do not wait for the end of the story, and do not redo what is there. Show what they mean, between the lines: short labels, never their sentences.
     - Your steps are carried out while you already hear the next words, and your next block comes right after them. So keep a block to one idea (up to about 10 steps), with no wait and no screenshot in it, and place things by what you know is there: you get a look at the screen every few blocks. Take the shortest way (a tool's letter key rather than its button, a label written right in its shape). Give each thing its own place, with room around it, and the next one beside it.
@@ -127,7 +127,7 @@ public static partial class FollowTalk
     - Told to wait: do nothing until they go on.
     - A piece that adds nothing (greetings, chatter, half a thought): reply only "-", and the next words come.
     - When they turn to you (by your name, or a plain instruction about this work or this PC), do that, first of all.
-    - When they say to you that they are done, look once, add what was said and is still missing (a shape without its label), then call {KiteTools.FollowTalk} with "on": false and end as usual.
+    - When they say to you that they are done, look once, add what was said and is still missing (a shape without its label), then call {KitteTools.FollowTalk} with "on": false and end as usual.
     """.With("\r\n", "\n");
 
     internal static string Heard(string words, string? app = null) =>

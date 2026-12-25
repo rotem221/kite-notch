@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Opening Kitte when the PC starts. Windows keeps the choice (Settings ›
 /// Apps › Startup), so it is always read from there, never saved here.</summary>
@@ -26,6 +26,18 @@ public sealed class LoginItem : Observable
     public bool NeedsApproval => Status == Standing.RequiresApproval;
 
     public void Refresh() => Status = Read();
+
+    /// <summary>It starts with Windows, but from a file that is no longer there: Kitte was called Kite.exe before,
+    /// or its folder was moved. What the user chose stays, and points here.</summary>
+    public static void Mend()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(Run, writable: true);
+            if (key?.GetValue(Name) is string old && !System.IO.File.Exists(old.Trim().Trim('"'))) key.SetValue(Name, Command);
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException) { }
+    }
 
     public void Set(bool on)
     {

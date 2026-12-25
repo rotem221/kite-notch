@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Is the brain (Claude Code or Codex) on this PC, and is there a key (or a ChatGPT plan) for it?</summary>
 public enum BrainStatus

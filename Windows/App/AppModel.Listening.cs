@@ -1,6 +1,6 @@
 using System.Windows.Threading;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 // The microphone: always-on listening, turning it on and off, and telling the
 // user when it does not hear.
@@ -168,12 +168,12 @@ public sealed partial class AppModel
     /// afresh, and if that does not help it is said, once in a while.</summary>
     private void CheckHardToHear()
     {
-        var toKite = JustCalled || IsEngaged && !IsRunning || PendingQuestion is not null || PendingConfirmation is not null;
-        if (Voice.LaterTrouble(toKite) is not { } trouble) { hardChecks = 0; return; }
+        var toKitte = JustCalled || IsEngaged && !IsRunning || PendingQuestion is not null || PendingConfirmation is not null;
+        if (Voice.LaterTrouble(toKitte) is not { } trouble) { hardChecks = 0; return; }
         hardChecks += 1;
         if (hardChecks == 1) { Voice.Refresh(); return; }
         // Music or a video in the room: once, until the microphone is opened again.
-        if (toKite ? hardToldAt is { } at && Since(at) < 60 : hardTold) return;
+        if (toKitte ? hardToldAt is { } at && Since(at) < 60 : hardTold) return;
         hardTold = true;
         VoiceLog.Write($"hard to hear ({trouble})");
         TellHardToHear(trouble);

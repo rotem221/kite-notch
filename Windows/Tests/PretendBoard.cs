@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>A made-up drawing site that works like the common ones (tools with letter
 /// keys, drag to draw, Return to write inside a box) at the pace of Kitte's
@@ -201,8 +201,8 @@ internal sealed class PretendBoard : IScreenProvider, IInputDriver, IElementProv
     {
         switch (@event)
         {
-            case Kite.Core.AgentEvent.AssistantText(var t): Said.Add(t); Note($"KITE SAYS: {t}"); break;
-            case Kite.Core.AgentEvent.Following(var on): Note(on ? "following" : "no longer following"); break;
+            case Kitte.Core.AgentEvent.AssistantText(var t): Said.Add(t); Note($"KITTE SAYS: {t}"); break;
+            case Kitte.Core.AgentEvent.Following(var on): Note(on ? "following" : "no longer following"); break;
         }
     }
     public Task<ConfirmationDecision> Confirm(ConfirmationRequest request) { Asked.Add(request.Title); return Task.FromResult<ConfirmationDecision>(ConfirmationDecision.Approve.It); }

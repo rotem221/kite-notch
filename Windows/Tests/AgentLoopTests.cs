@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed partial class AgentLoopTests
 {
@@ -162,7 +162,7 @@ public sealed partial class AgentLoopTests
         return (input, session);
     }
 
-    private static ToolCall Search(string q, string id) => new(id, KiteTools.OpenURL, null, Obj(("url", $"https://example.com/search?q={q}")));
+    private static ToolCall Search(string q, string id) => new(id, KitteTools.OpenURL, null, Obj(("url", $"https://example.com/search?q={q}")));
 
     [Test] public async Task AStepChosenAgainIsNotPutOffAgain()
     {
@@ -192,7 +192,7 @@ public sealed partial class AgentLoopTests
     {
         foreach (var (url, putOff) in new[] { ("www.example.com", false), ("https://example.com/a", false), ("https://example.com/search?q=half", true), ("mailto:a@example.com", true) })
         {
-            var (_, session) = await SameStepTwice(new ToolCall("a", KiteTools.OpenURL, null, Obj(("url", url))), Call("wait", Obj(("duration", 0)), "b"), then: "ותבדוק מה חדש");
+            var (_, session) = await SameStepTwice(new ToolCall("a", KitteTools.OpenURL, null, Obj(("url", url))), Call("wait", Obj(("duration", 0)), "b"), then: "ותבדוק מה חדש");
             Expect(PutOff(session, 1) == putOff, url);
         }
     }

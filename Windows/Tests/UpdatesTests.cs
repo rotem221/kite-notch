@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class UpdatesTests
 {

@@ -5,7 +5,7 @@ using System.Windows.Automation;
 using System.Windows.Media;
 using MediaPen = System.Windows.Media.Pen;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The time the pen goes by, in seconds: it never jumps when the PC's clock is set.</summary>
 public static class PenClock

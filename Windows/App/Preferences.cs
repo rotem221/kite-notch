@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Small things Kitte keeps between runs that are not settings (which
 /// step the first run stopped at, that the greeting was shown): the Mac's

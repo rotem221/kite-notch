@@ -1,7 +1,7 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>To whom something was said (Swift's <c>RoomTalk.Side</c>).</summary>
-public enum RoomTalkSide { Kite, Others, Unclear }
+public enum RoomTalkSide { Kitte, Others, Unclear }
 
 /// <summary>What was said near the PC in the last minutes and to whom, so a sentence
 /// is read as part of the talk it belongs to: on the phone or with someone in
@@ -35,7 +35,7 @@ public sealed class RoomTalk
         var t = now ?? DateTime.UtcNow;
         for (var i = lines.Count - 1; i >= 0; i--)
         {
-            if ((t - lines[i].At).TotalSeconds > TalkLasts || lines[i].Side == RoomTalkSide.Kite) return false;
+            if ((t - lines[i].At).TotalSeconds > TalkLasts || lines[i].Side == RoomTalkSide.Kitte) return false;
             if (lines[i].Side == RoomTalkSide.Others && lines[i].Text.Words().Length >= 3) return true;
         }
         return false;
@@ -47,7 +47,7 @@ public sealed class RoomTalk
         var t = now ?? DateTime.UtcNow;
         return lines.Where(l => (t - l.At).TotalSeconds <= Keep && l.Text != except).TakeLast(6).Select(l =>
         {
-            var who = l.Side switch { RoomTalkSide.Kite => "to Kitte", RoomTalkSide.Others => "to someone else", _ => "unclear to whom" };
+            var who = l.Side switch { RoomTalkSide.Kitte => "to Kitte", RoomTalkSide.Others => "to someone else", _ => "unclear to whom" };
             return $"- {(int)Math.Max(0, (t - l.At).TotalSeconds)} s ago, {who}: {l.Text.Last(200)}";
         }).Joined("\n");
     }
@@ -56,30 +56,30 @@ public sealed class RoomTalk
 /// <summary>The question "is this sentence for Kitte?" as the fast brain gets it.</summary>
 public sealed record AddresseeQuestion
 {
-    public enum Answer { Kite, Other, Unsure }
+    public enum Answer { Kitte, Other, Unsure }
 
     public string Sentence { get; init; }
     /// <summary>The last exchange with Kitte, oldest first ("User: …" / "Kitte: …").</summary>
-    public ValueList<string> WithKite { get; init; }
-    public double? SecondsSinceKite { get; init; }
+    public ValueList<string> WithKitte { get; init; }
+    public double? SecondsSinceKitte { get; init; }
     public string Room { get; init; }
     /// <summary>What Kitte is doing: null when idle.</summary>
     public string? WorkingOn { get; init; }
     /// <summary>The question Kitte is waiting on.</summary>
-    public string? KiteAsked { get; init; }
+    public string? KitteAsked { get; init; }
     public string Front { get; init; }
     /// <summary>Another app uses the microphone (a call).</summary>
     public bool InCall { get; init; }
 
-    public AddresseeQuestion(string sentence, IReadOnlyList<string>? withKite = null, double? secondsSinceKite = null, string room = "", string? workingOn = null,
-                             string? kiteAsked = null, string front = "?", bool inCall = false)
+    public AddresseeQuestion(string sentence, IReadOnlyList<string>? withKitte = null, double? secondsSinceKitte = null, string room = "", string? workingOn = null,
+                             string? kitteAsked = null, string front = "?", bool inCall = false)
     {
         Sentence = sentence;
-        WithKite = (withKite ?? []).ToValueList();
-        SecondsSinceKite = secondsSinceKite;
+        WithKitte = (withKitte ?? []).ToValueList();
+        SecondsSinceKitte = secondsSinceKitte;
         Room = room;
         WorkingOn = workingOn;
-        KiteAsked = kiteAsked;
+        KitteAsked = kitteAsked;
         Front = front;
         InCall = inCall;
     }
@@ -101,15 +101,15 @@ public sealed record AddresseeQuestion
         get
         {
             List<string> p = [];
-            if (WithKite.Count > 0)
+            if (WithKitte.Count > 0)
             {
-                var ago = SecondsSinceKite is { } s ? $" (the last of it {(s < 90 ? $"{(int)s} s" : $"{(int)(s / 60)} min")} ago)" : "";
-                p.Add($"Recent conversation with Kitte{ago}:\n" + WithKite.Joined("\n"));
+                var ago = SecondsSinceKitte is { } s ? $" (the last of it {(s < 90 ? $"{(int)s} s" : $"{(int)(s / 60)} min")} ago)" : "";
+                p.Add($"Recent conversation with Kitte{ago}:\n" + WithKitte.Joined("\n"));
             }
             else p.Add("No recent conversation with Kitte.");
             if (Room.Length > 0) p.Add("Heard just before:\n" + Room);
             if (InCall) p.Add("Another app is using the microphone: the user is probably on a call.");
-            if (KiteAsked is not null) p.Add("Kitte is waiting for an answer to: " + KiteAsked.First(300));
+            if (KitteAsked is not null) p.Add("Kitte is waiting for an answer to: " + KitteAsked.First(300));
             p.Add($"Kitte is {(WorkingOn is null ? "idle" : "working on: " + WorkingOn.First(200))}. App in front: {Front}.");
             p.Add("The sentence: " + Sentence);
             return p.Joined("\n\n");
@@ -119,6 +119,6 @@ public sealed record AddresseeQuestion
     public static Answer Parse(string? reply)
     {
         var r = (reply ?? "").Upper();
-        return r.Has("KITE") ? Answer.Kite : r.Has("OTHER") ? Answer.Other : Answer.Unsure;
+        return r.Has("KITE") ? Answer.Kitte : r.Has("OTHER") ? Answer.Other : Answer.Unsure;
     }
 }

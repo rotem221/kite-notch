@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The real brain with a clock on it: when each reply began and ended.</summary>
 internal sealed class Timed(IEarlyModelSession inner) : IEarlyModelSession
@@ -23,8 +23,8 @@ internal sealed class Timed(IEarlyModelSession inner) : IEarlyModelSession
 }
 
 /// <summary>Working along with a made-up talk, said at a person's pace, with the real
-/// brain on a pretend drawing site (KITE_FOLLOW=water,…). Nothing on the real screen.</summary>
-[Live("KITE_FOLLOW")]
+/// brain on a pretend drawing site (KITTE_FOLLOW=water,…). Nothing on the real screen.</summary>
+[Live("KITTE_FOLLOW")]
 public sealed class LiveFollowTests
 {
     private static string? Env(string name) => Environment.GetEnvironmentVariable(name);
@@ -67,9 +67,9 @@ public sealed class LiveFollowTests
 
     [Test] public async Task ATalk()
     {
-        var codex = Env("KITE_LIVE_KIND") == "codex";
+        var codex = Env("KITTE_LIVE_KIND") == "codex";
         // Side by side ("water", "water/model-name"): each is mostly waiting.
-        await Task.WhenAll((Env("KITE_FOLLOW") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select((one, i) => Run(one, codex, i)));
+        await Task.WhenAll((Env("KITTE_FOLLOW") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select((one, i) => Run(one, codex, i)));
     }
 
     private static async Task Run(string one, bool codex, int number)
@@ -82,10 +82,10 @@ public sealed class LiveFollowTests
         var (ask, talk) = chosen;
         var c = codex ? ProviderConfig.CodexDefault : ProviderConfig.ClaudeCodeDefault;
         var choice = RequestTier.Standard.Choice(c); // as the app does for a talk
-        c = c with { Model = slash < 0 ? choice.Model : one[(slash + 1)..], Effort = Env("KITE_LIVE_EFFORT") ?? choice.Effort };
+        c = c with { Model = slash < 0 ? choice.Model : one[(slash + 1)..], Effort = Env("KITTE_LIVE_EFFORT") ?? choice.Effort };
         var board = new PretendBoard { Name = $"{number} {flags.Joined("+")}", Slow = flags.Contains("old") };
         var dir = Path.Combine(Path.GetTempPath(), $"kite-live-follow-{number}-{name}");
-        var session = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [PretendBoard.Display], activeIndex: 0), KiteTools.All, dir);
+        var session = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [PretendBoard.Display], activeIndex: 0), KitteTools.All, dir);
         using var ends = session as IDisposable;
         var timed = session is IEarlyModelSession early ? new Timed(early) : null;
         var loop = new AgentLoop(timed ?? session, board, board, board, new SafetyPolicy())
@@ -137,21 +137,21 @@ public sealed class LiveFollowTests
         Console.WriteLine($"{board.Name} RESULT {c.Model}: talk {ended.Plain("0")} s, over after {(over - ended).Plain("0.0")} s more, {board.Shapes.Count} shapes, hands busy {board.Busy.Plain("0")} s ({(board.Busy / over * 100).Plain("0")}%), {board.Acts} actions, {board.Captures} looks, outcome {outcome}");
         Expect(board.Asked.Count == 0, one);
         Expect(board.Shapes.Count >= 5, one);
-        if (Env("KITE_FOLLOW_OUT") is { } folder) File.WriteAllBytes(Path.Combine(folder, $"{number}-{name}.png"), board.Image().Png());
+        if (Env("KITTE_FOLLOW_OUT") is { } folder) File.WriteAllBytes(Path.Combine(folder, $"{number}-{name}.png"), board.Image().Png());
     }
 
     /// <summary>The same in an ordinary app with a table and forms: whole-app, not only drawing.</summary>
-    [Live("KITE_FOLLOW_TABLE")]
+    [Live("KITTE_FOLLOW_TABLE")]
     [Test] public async Task ATable()
     {
-        var codex = Env("KITE_LIVE_KIND") == "codex";
+        var codex = Env("KITTE_LIVE_KIND") == "codex";
         const string ask = "אני עובר עכשיו עם השותף שלי על התוכנית של הגינה, תעדכן את הטבלה בזמן שאני מדבר איתו";
         string[] talk = ["תקשיב דני עשיתי חשבון של כמה שתילים צריך", "עגבניות ומלפפונים שתים עשרה מכל אחד", "הגזר גם שתים עשרה הוא תופס מעט מקום", "מה אתה אומר על פלפל אולי גם שתים עשרה כן בוא נלך על זה", "ותאמת גם בצל ותפוחי אדמה אותו דבר", "קייט סיימנו"];
         var c = codex ? ProviderConfig.CodexDefault : ProviderConfig.ClaudeCodeDefault;
         var choice = RequestTier.Standard.Choice(c); // as the app does for a talk
         c = c with { Model = choice.Model, Effort = choice.Effort };
         var app = new PretendApp(PretendApp.Kind.Amounts);
-        var session = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [PretendApp.Display], activeIndex: 0), KiteTools.All, Path.Combine(Path.GetTempPath(), "kite-live-follow-table"));
+        var session = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [PretendApp.Display], activeIndex: 0), KitteTools.All, Path.Combine(Path.GetTempPath(), "kite-live-follow-table"));
         using var ends = session as IDisposable;
         var loop = new AgentLoop(session, app, app, app, new SafetyPolicy()) { Elements = app };
         await MainActor.Sleep(3);

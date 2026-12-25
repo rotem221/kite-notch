@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The calls are read out of a reply while it is written.</summary>
 public sealed partial class EarlyCallsTests

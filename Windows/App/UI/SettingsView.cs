@@ -9,14 +9,14 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The pages of Settings (<c>SettingsView.Page</c> on the Mac).</summary>
 public enum SettingsPage { General, Memory, Advanced, About }
 
 /// <summary>One short page: what people really change. What Kitte remembers and the
 /// rare choices are one step behind it.</summary>
-public sealed class SettingsView : KitePage
+public sealed class SettingsView : KittePage
 {
     public static readonly Size Size = new(500, 600);
 
@@ -213,9 +213,9 @@ internal sealed class GeneralRows(AppModel model) : SettingsPart(model, nameof(A
             Forms.Row(Say("אישור לפני פעולה", "Ask before acting"), s.Policy.Mode == ConfirmationMode.Open ? Say("לא שואל לפני שום פעולה", "Does not ask before any action") : null, mode),
             Forms.Row(Say("שפה", "Language"), null, new Choice<AppLanguage>(Say("שפה", "Language"), Enum.GetValues<AppLanguage>().Select(l => (l, l.Title())), s.Language, l => Change(s => s with { Language = l }, redraw: true))),
             Forms.Row(Say("שפת הדיבור", "Speech language"), null, new Choice<string>(Say("שפת הדיבור", "Speech language"), speech, s.VoiceLocale, l => Change(s => s with { VoiceLocale = l }, redraw: true))),
-            Forms.Row(HomeChoice.Row, HomeChoice.Words(s.KiteHome), new Choice<KiteHome>(HomeChoice.Row, Enum.GetValues<KiteHome>().Select(h => (h, h.Title())), s.KiteHome, h =>
+            Forms.Row(HomeChoice.Row, HomeChoice.Words(s.KitteHome), new Choice<KitteHome>(HomeChoice.Row, Enum.GetValues<KitteHome>().Select(h => (h, h.Title())), s.KitteHome, h =>
             {
-                Change(s => s with { KiteHome = h }, redraw: true);
+                Change(s => s with { KitteHome = h }, redraw: true);
                 HomeChoice.Appear(Model, h);
             })),
             new SpeechFilesRow(model),
@@ -542,7 +542,7 @@ internal sealed class AppList : Decorator
     private void Menu(FormButton from)
     {
         var menu = new ContextMenu { PlacementTarget = from, Placement = PlacementMode.Bottom };
-        foreach (var app in FrontApp.RunningApps().Where(a => !a.IsKite && a.AppId is { } id && id.Ends(".exe") && !ids.Contains(id)).DistinctBy(a => a.AppId).OrderBy(a => a.LocalizedName, StringComparer.CurrentCulture))
+        foreach (var app in FrontApp.RunningApps().Where(a => !a.IsKitte && a.AppId is { } id && id.Ends(".exe") && !ids.Contains(id)).DistinctBy(a => a.AppId).OrderBy(a => a.LocalizedName, StringComparer.CurrentCulture))
         {
             var (id, name) = (app.AppId!, app.LocalizedName ?? app.AppId!);
             var one = new MenuItem { Header = name.With("_", "__") };

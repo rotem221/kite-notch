@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Kitte's icon by the clock: all there is of Kitte at rest. Red when the
 /// microphone is muted. Left click opens the line to write in, right click the

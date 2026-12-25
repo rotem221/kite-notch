@@ -1,9 +1,9 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>How long until the first action, with the real brain on a made-up screen
-/// (KITE_LIVE=1 and KITE_SPEED=1; KITE_DESK is a picture of a desktop, 1440x935, as
+/// (KITTE_LIVE=1 and KITTE_SPEED=1; KITTE_DESK is a picture of a desktop, 1440x935, as
 /// JPEG). Nothing is clicked and nothing on the real screen is read.</summary>
-[Live("KITE_SPEED")]
+[Live("KITTE_SPEED")]
 public sealed class LiveSpeedTests
 {
     /// <summary>The words, and how many of them make the first clear part.</summary>
@@ -17,13 +17,13 @@ public sealed class LiveSpeedTests
     private const double WordsPerSecond = 2.9; // measured in Kitte's own log
 
     // It costs money and time: not with every live run.
-    public LiveSpeedTests() { if (Env("KITE_SPEED") != "1") throw new RequirementFailed("asked for with KITE_SPEED=1 only: not run"); }
+    public LiveSpeedTests() { if (Env("KITTE_SPEED") != "1") throw new RequirementFailed("asked for with KITTE_SPEED=1 only: not run"); }
 
     private static string? Env(string name) => Environment.GetEnvironmentVariable(name);
     private static double Since(DateTime start) => (DateTime.UtcNow - start).TotalSeconds;
     private static ProviderConfig Config(string model) => new(ProviderKind.ClaudeCode, model, "low");
     private static string[] Models(string name, string usual) => (Env(name) ?? usual).Split(',', StringSplitOptions.RemoveEmptyEntries);
-    private static ImagePayload Shot() => new(Convert.ToBase64String(File.ReadAllBytes(Require(Env("KITE_DESK")))), "image/jpeg", 1440, 935);
+    private static ImagePayload Shot() => new(Convert.ToBase64String(File.ReadAllBytes(Require(Env("KITTE_DESK")))), "image/jpeg", 1440, 935);
     private static readonly DisplayInfo Display = new(1, "Main", new CGRect(0, 0, 1440, 935), scaleFactor: 1, isMain: true);
     private static readonly string Folder = Path.Combine(Path.GetTempPath(), "kite-live-speed");
     private static string Told(ToolCall c, int letters) => $"{c.Name} {c.Input.EncodedString().First(letters)}";
@@ -33,15 +33,15 @@ public sealed class LiveSpeedTests
         var shot = Shot();
         var system = SystemPrompt.Build(contextNotes: [], displays: [Display], activeIndex: 0);
         const string elements = "Screen elements (File Explorer, window \"Documents\"): [Downloads (270,313)] [Pictures (270,211)] [Taskbar: Microsoft Edge (547,912)] [Taskbar: Notepad (711,912)] [Taskbar: Calculator (793,912)]";
-        foreach (var model in Models("KITE_MODELS", "claude-sonnet-5-5"))
+        foreach (var model in Models("KITTE_MODELS", "claude-sonnet-5-5"))
             foreach (var (text, k) in Said)
                 foreach (var early in new[] { false, true })
                 {
                     var words = text.Words();
                     var c = Config(model);
-                    SessionFactory.Prewarm(c, system, KiteTools.All, Folder);
+                    SessionFactory.Prewarm(c, system, KitteTools.All, Folder);
                     await Task.Delay(3500);
-                    var s = Require(SessionFactory.Make(c, system, KiteTools.All, Folder) as IEarlyModelSession);
+                    var s = Require(SessionFactory.Make(c, system, KitteTools.All, Folder) as IEarlyModelSession);
                     var t = DateTime.UtcNow;
                     (double At, string What)? first = null;
                     var ask = early ? SpeechIntent.EarlyTask(words.Take(k).Joined(" ")) : text + SpeechIntent.LanguageHint(text);
@@ -57,9 +57,9 @@ public sealed class LiveSpeedTests
     [Test] public async Task WaitsInABlock()
     {
         const string elements = "Screen elements (Google Chrome, Google Slides \"Garden plan\", 4 slides, slide 1 open, a text box is being edited): [slide 2 thumbnail (1320,340)] [slide 3 thumbnail (1320,440)] [slide 4 thumbnail (1320,540)] [empty place of the picture (420,560)] [Arrange menu (560,120)] (it opens: [Centre on page (600,300)], which opens [Vertically (780,320)]). Behind it File Explorer, window \"Garden\": [tomato.png (300,400)] [cucumber.png (420,400)] [carrot.png (540,400)]. The slides have the same layout, and the pictures are small.";
-        var done = Env("KITE_FIRST_DONE") == "1" ? "\nSlide 2 is done: you copied tomato.png in File Explorer, clicked slide 2, clicked the empty place, pasted, and centred it through the Arrange menu. You have just looked: the picture is in its place and centred. Slides 3 and 4 are left." : "";
+        var done = Env("KITTE_FIRST_DONE") == "1" ? "\nSlide 2 is done: you copied tomato.png in File Explorer, clicked slide 2, clicked the empty place, pasted, and centred it through the Arrange menu. You have just looked: the picture is in its place and centred. Slides 3 and 4 are left." : "";
         const string text = "תעתיק את שלוש התמונות מהתיקייה Garden בסייר הקבצים לשקופיות 2, 3 ו־4 לפי הסדר, ותמרכז כל תמונה לגובה דרך תפריט Arrange";
-        var c = Config(Env("KITE_MODELS") ?? "claude-opus-5-6");
+        var c = Config(Env("KITTE_MODELS") ?? "claude-opus-5-6");
         try
         {
             for (var round = 0; round < 3; round++)
@@ -67,7 +67,7 @@ public sealed class LiveSpeedTests
                 {
                     SystemPrompt.SparseWaits = sparse;
                     var system = SystemPrompt.Build(contextNotes: [], displays: [Display], activeIndex: 0);
-                    var s = SessionFactory.Make(c, system, KiteTools.All, Folder);
+                    var s = SessionFactory.Make(c, system, KitteTools.All, Folder);
                     var t = DateTime.UtcNow;
                     var turn = await s.Send(new TurnInput(userText: [text + SpeechIntent.LanguageHint(text), elements + done]));
                     string N(Func<ToolCall, bool> f) => turn.ToolCalls.Count(f).Plain();
@@ -83,7 +83,7 @@ public sealed class LiveSpeedTests
     {
         var shot = Shot();
         const string elements = "Screen elements (File Explorer, window \"Documents\"): [Downloads (270,313)] [Pictures (270,211)] [file Trip plan.docx (480,218)] [file Notes.txt (480,258)] [Taskbar: Microsoft Edge (547,912)] [Taskbar: Notepad (711,912)] [Taskbar: Calculator (793,912)]";
-        var c = Config(Env("KITE_MODELS") ?? "claude-opus-5-6");
+        var c = Config(Env("KITTE_MODELS") ?? "claude-opus-5-6");
         try
         {
             for (var round = 0; round < 3; round++)
@@ -92,9 +92,9 @@ public sealed class LiveSpeedTests
                     {
                         SystemPrompt.StepNotes = notes;
                         var system = SystemPrompt.Build(contextNotes: [], displays: [Display], activeIndex: 0);
-                        SessionFactory.Prewarm(c, system, KiteTools.All, Folder);
+                        SessionFactory.Prewarm(c, system, KitteTools.All, Folder);
                         await Task.Delay(2000);
-                        var s = Require(SessionFactory.Make(c, system, KiteTools.All, Folder) as IEarlyModelSession);
+                        var s = Require(SessionFactory.Make(c, system, KitteTools.All, Folder) as IEarlyModelSession);
                         var input = new TurnInput(userText: [text + SpeechIntent.LanguageHint(text), elements], images: [shot]);
                         for (var step = 1; step <= 2; step++)
                         {
@@ -116,7 +116,7 @@ public sealed class LiveSpeedTests
     [Test] public async Task Reflex()
     {
         const string system = "The user is speaking to their PC; you get the words so far. If they already clearly ask to open or go to one app, folder or site, reply only with: OPEN <English name>. Otherwise reply only: WAIT.";
-        foreach (var model in Models("KITE_REFLEX", "claude-haiku-5-5"))
+        foreach (var model in Models("KITTE_REFLEX", "claude-haiku-5-5"))
             foreach (var (text, k) in Said.Append(("תשמע אני חושב שמחר כדאי", 5)).Append(("תשלח לדנה הודעה שאני", 4)))
             {
                 TextModel.Prewarm(Config(model), system);

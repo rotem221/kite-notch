@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Why an action was not sent. (The cases of the Mac's enum are the nested types.)</summary>
 public abstract class InputError(string message) : Exception(message)
@@ -82,7 +82,7 @@ public sealed class InputController : IInputDriver
             _ => null,
         };
         var app = point is { } p ? WindowLookup.Owner(p) : FrontApp.Current;
-        if (app is null || !Native.IsAboveKite(app.ProcessIdentifier)) return;
+        if (app is null || !Native.IsAboveKitte(app.ProcessIdentifier)) return;
         VoiceLog.Write("the app runs as administrator: nothing was sent");
         throw new InputError.AppNotAllowed(app.LocalizedName ?? app.AppId ?? Say("התוכנה", "The program"));
     }

@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Short animations of Kitte at work, drawn on a made-up Windows desktop with a
 /// taskbar, the icon by the clock and the capsule above it: a pure function of
@@ -11,7 +11,7 @@ namespace Kite.App;
 ///
 /// Drawn for Hebrew, from right to left, on 640×400; in English the whole scene is
 /// its mirror image, words and pictures excepted. (<see cref="X"/> does it.)</summary>
-public sealed class KiteScene : FrameworkElement
+public sealed class KitteScene : FrameworkElement
 {
     public const double Wide = 640, High = 400;
 
@@ -24,7 +24,7 @@ public sealed class KiteScene : FrameworkElement
     private DrawingContext d = null!;
     private bool hebrew = true;
 
-    public KiteScene(Kind kind, double t)
+    public KitteScene(Kind kind, double t)
     {
         this.kind = kind;
         this.t = t;
@@ -250,9 +250,9 @@ public sealed class KiteScene : FrameworkElement
 
     private void Tick(Point c, double s, Color color) => Trace([new(c.X - 0.42 * s, c.Y + 0.02 * s), new(c.X - 0.1 * s, c.Y + 0.33 * s), new(c.X + 0.45 * s, c.Y - 0.32 * s)], 1, Line(color, 0.17 * s));
 
-    private void KiteAt(Point c, double width, double height, Brush brush)
+    private void KitteAt(Point c, double width, double height, Brush brush)
     {
-        // (The same place in its box as `Ui.Kite`.)
+        // (The same place in its box as `Ui.Kitte`.)
         var k = Math.Min(width / 350, height / 290) * 0.9;
         d.PushTransform(new MatrixTransform(k, 0, 0, k, c.X - (175 - 6) * k, c.Y - (145 - 8) * k));
         d.DrawGeometry(brush, null, Theme.KiteShape);
@@ -286,7 +286,7 @@ public sealed class KiteScene : FrameworkElement
         d.DrawRectangle(Fill(Theme.Hex("#C9D6EE")), null, new Rect(0, High - Taskbar, Wide, 1));
         for (var i = 0; i < programs.Length; i++) Box(R(320 - 60 + 25 * i, High - Taskbar + 7, 17, 17), Fill(programs[i]), 4.5);
         Print("10:24", 10.5, FontWeights.Medium, ink, new Point(28, High - Taskbar / 2 + 0.5), opacity: 0.8);
-        KiteAt(At(new Point(62, High - Taskbar / 2)), 21, 17.5, Fill(ink));
+        KitteAt(At(new Point(62, High - Taskbar / 2)), 21, 17.5, Fill(ink));
     }
 
     /// <summary>The capsule above the taskbar: the kite, the word for what it does, and its
@@ -300,7 +300,7 @@ public sealed class KiteScene : FrameworkElement
         var r = R(320 - w / 2, Middle - h / 2, w, h);
         Shade(r, h / 2, 9, 3, 0.35);
         Box(r, Fill(black), h / 2);
-        KiteAt(At(new Point(320 + w / 2 - 19, Middle)), 23, 19, Fill(Theme.Glow));
+        KitteAt(At(new Point(320 + w / 2 - 19, Middle)), 23, 19, Fill(Theme.Glow));
         Print(word, 12.5, FontWeights.Medium, Colors.White, new Point(320, Middle), opacity: Math.Clamp(2 * k - 1, 0, 1));
         var end = At(new Point(320 - w / 2 + 19, Middle));
         if (working)
@@ -791,7 +791,7 @@ public sealed class KiteScene : FrameworkElement
     /// <summary>Kitte's icon as the taskbar shows it.</summary>
     public static FrameworkElement Icon(double side)
     {
-        var kite = Ui.Kite(side * 0.62, side * 0.52, Theme.Brush(Theme.Ink));
+        var kite = Ui.Kitte(side * 0.62, side * 0.52, Theme.Brush(Theme.Ink));
         kite.HorizontalAlignment = HorizontalAlignment.Center;
         kite.VerticalAlignment = VerticalAlignment.Center;
         var ground = Ui.Frozen(new LinearGradientBrush(Theme.Hex("#DDF5FF"), Theme.Hex("#6589FF"), new Point(0, 0), new Point(1, 1)));
@@ -802,61 +802,61 @@ public sealed class KiteScene : FrameworkElement
     }
 }
 
-public static class KiteScenes
+public static class KitteScenes
 {
     /// <summary>A moment that tells the story without motion (Windows' animations are off).</summary>
-    public static double Still(this KiteScene.Kind kind) => kind switch
+    public static double Still(this KitteScene.Kind kind) => kind switch
     {
-        KiteScene.Kind.Talk => 5.6,
-        KiteScene.Kind.Text => 4.4,
-        KiteScene.Kind.Tell => 7.6,
-        KiteScene.Kind.Teach => 4.4,
-        KiteScene.Kind.Follow => 10.8,
-        KiteScene.Kind.Work => 5.4,
-        KiteScene.Kind.Approve => 4.2,
+        KitteScene.Kind.Talk => 5.6,
+        KitteScene.Kind.Text => 4.4,
+        KitteScene.Kind.Tell => 7.6,
+        KitteScene.Kind.Teach => 4.4,
+        KitteScene.Kind.Follow => 10.8,
+        KitteScene.Kind.Work => 5.4,
+        KitteScene.Kind.Approve => 4.2,
         _ => 0,
     };
 
-    public static double Seconds(this KiteScene.Kind kind) => kind switch
+    public static double Seconds(this KitteScene.Kind kind) => kind switch
     {
-        KiteScene.Kind.Talk => 7,
-        KiteScene.Kind.Text => 9.5,
-        KiteScene.Kind.Tell => 9.5,
-        KiteScene.Kind.Teach => 12.5,
-        KiteScene.Kind.Follow => 12.5,
-        KiteScene.Kind.Work => 10,
-        KiteScene.Kind.Approve => 8,
+        KitteScene.Kind.Talk => 7,
+        KitteScene.Kind.Text => 9.5,
+        KitteScene.Kind.Tell => 9.5,
+        KitteScene.Kind.Teach => 12.5,
+        KitteScene.Kind.Follow => 12.5,
+        KitteScene.Kind.Work => 10,
+        KitteScene.Kind.Approve => 8,
         _ => 6,
     };
 
-    public static KiteScene.Kind Scene(this Ability a) => a switch
+    public static KitteScene.Kind Scene(this Ability a) => a switch
     {
-        Ability.Talk => KiteScene.Kind.Talk,
-        Ability.Text => KiteScene.Kind.Text,
-        Ability.Work => KiteScene.Kind.Work,
-        Ability.Tell => KiteScene.Kind.Tell,
-        Ability.Teach => KiteScene.Kind.Teach,
-        Ability.Follow => KiteScene.Kind.Follow,
-        _ => KiteScene.Kind.Approve,
+        Ability.Talk => KitteScene.Kind.Talk,
+        Ability.Text => KitteScene.Kind.Text,
+        Ability.Work => KitteScene.Kind.Work,
+        Ability.Tell => KitteScene.Kind.Tell,
+        Ability.Teach => KitteScene.Kind.Teach,
+        Ability.Follow => KitteScene.Kind.Follow,
+        _ => KitteScene.Kind.Approve,
     };
 }
 
 /// <summary>A scene that plays in a loop while it can be seen, or stands still when
 /// Windows' animations are off.</summary>
-public sealed class KiteScenePlayer : Decorator
+public sealed class KitteScenePlayer : Decorator
 {
-    private readonly KiteScene.Kind kind;
-    private readonly KiteScene scene;
+    private readonly KitteScene.Kind kind;
+    private readonly KitteScene scene;
     private TimeSpan? began, drawn;
     private bool running;
     private Window? window;
 
-    public KiteScenePlayer(KiteScene.Kind kind, double width)
+    public KitteScenePlayer(KitteScene.Kind kind, double width)
     {
         this.kind = kind;
-        scene = new KiteScene(kind, Theme.Moves ? 0 : kind.Still());
+        scene = new KitteScene(kind, Theme.Moves ? 0 : kind.Still());
         Width = width;
-        Height = KiteScene.High * width / KiteScene.Wide;
+        Height = KitteScene.High * width / KitteScene.Wide;
         Clip = Ui.Frozen(new RectangleGeometry(new Rect(0, 0, Width, Height), 16, 16));
         Child = new Viewbox { Child = scene, Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight };
         IsVisibleChanged += (_, _) => Run(IsVisible);

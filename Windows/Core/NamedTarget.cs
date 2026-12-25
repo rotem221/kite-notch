@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Finds a control by the name it shows, at the moment it is needed. A step can
 /// then be written before its control is on the screen (what an "Edit" button

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 public enum PermissionState { Granted, Denied, NotDetermined }
 
@@ -47,7 +47,7 @@ public static class Permissions
 
     public static PermissionState State(this PermissionKind kind)
     {
-#if KITE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
         if (DrawAllGiven) return PermissionState.Granted;
 #endif
         return kind == PermissionKind.Microphone ? Microphone : Speech;
@@ -65,7 +65,7 @@ public static class Permissions
         else if (Microphone != PermissionState.Granted) OpenSettings(MicrophonePage);
     }
 
-#if KITE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
     /// <summary>Only for drawing the end of the first run in checks.</summary>
     public static bool DrawAllGiven;
 #endif

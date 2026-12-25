@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Reliability: displays, terminal, typing.</summary>
 public sealed class ReliabilityTests

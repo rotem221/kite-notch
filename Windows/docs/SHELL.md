@@ -7,17 +7,17 @@ WPF, one process, one main thread. At rest there is a small capsule where the pe
 | Window | Kind |
 |---|---|
 | Icon by the clock (`System/TrayIcon.cs`) | `Shell_NotifyIcon`. Left click: the line to write in. Right click: the menu |
-| Capsule and its message (`UI/Bubble.cs`) | a `KiteWindow` in the place that was chosen (`Core/KiteHome.cs`). Takes the mouse only on the capsule and on the message. "Only when needed": not there at rest |
-| Kitte's pointer (`UI/Overlay.cs`) | a **small** `KiteWindow` that is moved, so that nothing large is redrawn 60 times a second. Never takes the mouse |
-| Marks on the screen, "show it something" (`UI/Overlay.cs`) | one see-through `KiteWindow` per display, only while there is something to show |
-| Cards (`UI/Cards.cs`) | one `KiteWindow` each |
+| Capsule and its message (`UI/Bubble.cs`) | a `KitteWindow` in the place that was chosen (`Core/KitteHome.cs`). Takes the mouse only on the capsule and on the message. "Only when needed": not there at rest |
+| Kitte's pointer (`UI/Overlay.cs`) | a **small** `KitteWindow` that is moved, so that nothing large is redrawn 60 times a second. Never takes the mouse |
+| Marks on the screen, "show it something" (`UI/Overlay.cs`) | one see-through `KitteWindow` per display, only while there is something to show |
+| Cards (`UI/Cards.cs`) | one `KitteWindow` each |
 | Settings, first run, guide, history | ordinary windows, one at a time, opened by the user |
 
-`KiteWindow` (`UI/KiteWindow.cs`) is the base of all the floating ones: borderless, always on top, not in the taskbar or Alt+Tab, never activated by a click (unless asked: `TakesKeyboard`), left out of captures. Places and sizes are given in **global points = physical pixels** with `PlaceAt(CGRect)`; inside the window WPF's own units apply, and `UiScale` is the ratio. Ordinary windows are left out of captures too (`CaptureShield.Hide(window)`).
+`KitteWindow` (`UI/KitteWindow.cs`) is the base of all the floating ones: borderless, always on top, not in the taskbar or Alt+Tab, never activated by a click (unless asked: `TakesKeyboard`), left out of captures. Places and sizes are given in **global points = physical pixels** with `PlaceAt(CGRect)`; inside the window WPF's own units apply, and `UiScale` is the ratio. Ordinary windows are left out of captures too (`CaptureShield.Hide(window)`).
 
 ## The icon and the capsule
 
-The capsule is black with fully round ends. Its place comes from `SeatKeeper.Next` (`Core/Seat.cs`), asked again 10 times a second while something is going on and up to once a second at rest, with what `Surroundings` (`System/Surroundings.cs`) sees; in the taskbar from `TaskbarSeat` (`Core/KiteHome.cs`).
+The capsule is black with fully round ends. Its place comes from `SeatKeeper.Next` (`Core/Seat.cs`), asked again 10 times a second while something is going on and up to once a second at rest, with what `Surroundings` (`System/Surroundings.cs`) sees; in the taskbar from `TaskbarSeat` (`Core/KitteHome.cs`).
 
 | State | What is there, in units of 1/96 inch |
 |---|---|
@@ -62,7 +62,7 @@ The interface is written in C#, not in XAML files: the Mac views are functions o
 | Camera | `CameraLook` | `MediaCapture` |
 | Sounds | `SoundFX` | the same tones from `SoundDesign`, played with `PlaySound` from memory |
 | Start with Windows | `LoginItem` | `HKCU\…\Run` |
-| Updates | `Updater` | public GitHub releases of `KiteRepository`, without an account; the installer's SHA-256 checked first, and its signature when the running copy is signed. Without a repository: nothing |
+| Updates | `Updater` | public GitHub releases of `KitteRepository`, without an account; the installer's SHA-256 checked first, and its signature when the running copy is signed. Without a repository: nothing |
 | The API keys | `CredentialVault` (`System/CredentialVault.cs`), an `IKeyStore` | Windows Credential Manager, for this user on this PC only |
 | What is around the capsule | `Surroundings` (`System/Surroundings.cs`) | the main display, its free area, a hidden taskbar (`ABM_GETAUTOHIDEBAREX`), what stands in the taskbar (UI Automation), the field with the keyboard (UI Automation, off the main thread, last known answer), small windows that are always on top (`EnumWindows`), a full screen (`SHQueryUserNotificationState` and the size of the window in front) |
 | Icon by the clock | `TrayIcon` | `Shell_NotifyIcon` with a fixed id, added again after `TaskbarCreated`, drawn anew for light, dark and scale |

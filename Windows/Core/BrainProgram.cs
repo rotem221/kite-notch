@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Whoever starts a program tells it here. The shell puts each one in a job
 /// object, so that none of them outlives Kitte, however it ends.</summary>

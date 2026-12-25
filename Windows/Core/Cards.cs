@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 // Names here that could not follow the Swift ones (a C# type cannot hold an
 // inner type and a member with one name): `ScreenCard.Placement` is

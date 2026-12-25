@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>A disk as the user knows it. Sizes in bytes.</summary>
 public sealed record PCDisk(string Name, double Free, double Total);

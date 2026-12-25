@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Acting while the user is still talking, with a turn-based model.
 ///

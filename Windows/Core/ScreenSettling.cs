@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>When the screen is ready for the next step. Pure, so it can be tested; the
 /// app feeds it the time of the last change it saw.</summary>

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>One question, one text answer, from the brain chosen in Settings. Side
 /// answers and research use it. Main actor.</summary>

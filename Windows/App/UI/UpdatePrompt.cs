@@ -4,7 +4,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Tells the person there is a new version and offers to install it. A small
 /// window in the corner of the screen, at a quiet moment: it never takes the
@@ -17,7 +17,7 @@ public sealed class UpdatePrompt
     public static readonly UpdatePrompt Shared = new();
     private const string Later = "UpdateAskAgain", Until = "UpdateAskAgainUntil";
     private const string Done = "UpdatedTo", News = "UpdatedNotes";
-    private KiteWindow? window;
+    private KitteWindow? window;
 
     /// <summary>Kept for the copy that opens next, which tells the person it is done.</summary>
     public static void Remember(AppRelease release)
@@ -64,7 +64,7 @@ public sealed class UpdatePrompt
     private void Show(AppModel model, UpdatePromptView.UpdatedTo? updated = null)
     {
         var view = new UpdatePromptView(model, updated, later: PutOff, close: Close);
-        var mine = window = new KiteWindow { Title = "Kitte", Content = view, SizeToContent = SizeToContent.WidthAndHeight, Opacity = 0 };
+        var mine = window = new KitteWindow { Title = "Kitte", Content = view, SizeToContent = SizeToContent.WidthAndHeight, Opacity = 0 };
         mine.SizeChanged += (_, _) => Fit(mine);
         mine.Show();
         Fit(mine);
@@ -73,7 +73,7 @@ public sealed class UpdatePrompt
     }
 
     /// <summary>As tall as its words, in the corner by the clock.</summary>
-    private static void Fit(KiteWindow window)
+    private static void Fit(KitteWindow window)
     {
         if (window.ActualHeight < 40) return;
         var place = Corner.Place(new Size(window.ActualWidth, window.ActualHeight), gap: 12 - UpdatePromptView.Room);
@@ -162,7 +162,7 @@ public sealed class UpdatePromptView : Decorator
         bar = null;
 
         var icon = new Grid { Width = 38, Height = 38, VerticalAlignment = VerticalAlignment.Top };
-        var kite = KiteScene.Icon(34);
+        var kite = KitteScene.Icon(34);
         kite.HorizontalAlignment = HorizontalAlignment.Left;
         kite.VerticalAlignment = VerticalAlignment.Top;
         icon.Children.Add(kite);

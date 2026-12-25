@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Where the capsule sits, and what it moves aside for (docs/PLACEMENT.md).</summary>
 public static class SeatTests

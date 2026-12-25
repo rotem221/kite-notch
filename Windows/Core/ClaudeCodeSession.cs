@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Sends one stream-json line to Claude Code and returns the output events up
 /// to and including the <c>result</c> event. Injected so tests run without the CLI.</summary>
@@ -106,13 +106,13 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
     public static Action<int>? OnRenew { get; set; }
 
     private const string NoteMark = "Your notes:";
-    internal const string NoteRequest = "[Kitte]: This conversation is getting long. Soon you go on without its earlier pictures and results, with only the words said and your notes. Make the first call of your next block {\"tool\": \"" + KiteTools.Notes + "\", \"text\": \"...\"}: what is already done (each item), what is left, and every name, number, text and place you read earlier and still need, with what you learned about how this app behaves. Never passwords, codes or card numbers. Then carry on with the work in the same block, as usual. If nothing is left to do, just reply as usual.";
+    internal const string NoteRequest = "[Kitte]: This conversation is getting long. Soon you go on without its earlier pictures and results, with only the words said and your notes. Make the first call of your next block {\"tool\": \"" + KitteTools.Notes + "\", \"text\": \"...\"}: what is already done (each item), what is left, and every name, number, text and place you read earlier and still need, with what you learned about how this app behaves. Never passwords, codes or card numbers. Then carry on with the work in the same block, as usual. If nothing is left to do, just reply as usual.";
 
     private void RenewIfLong(TurnInput input)
     {
         // The new conversation has to see the screen.
         var looks = !input.Images.IsEmpty || input.ToolResults.Any(r =>
-            names.GetValueOrDefault(r.ToolUseID) is not ("zoom" or KiteTools.LookCamera) && r.Content.Any(c => c is ResultContent.Image));
+            names.GetValueOrDefault(r.ToolUseID) is not ("zoom" or KitteTools.LookCamera) && r.Content.Any(c => c is ResultContent.Image));
         if (!looks || !(hasNotes || held >= RenewFrom) || !runner.Renew()) return;
         OnRenew?.Invoke(held);
         held = 0;
@@ -190,14 +190,14 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
         Remember("Results", results);
         Remember("User", asked);
         if (wantsNotes)
-            foreach (var note in turn.ToolCalls.Where(c => c.Name == KiteTools.Notes))
+            foreach (var note in turn.ToolCalls.Where(c => c.Name == KitteTools.Notes))
             {
                 if (note.Input["text"]?.StringValue is not { Length: > 0 } text) continue;
                 spoken.RemoveAll(s => s.Starts(NoteMark));
                 Remember(NoteMark[..^1], text);
                 hasNotes = true;
             }
-        var calls = turn.ToolCalls.Where(c => c.Name != KiteTools.Notes).Select(c => $"{c.Name} {c.Input.EncodedString().First(200)}").Joined("; ");
+        var calls = turn.ToolCalls.Where(c => c.Name != KitteTools.Notes).Select(c => $"{c.Name} {c.Input.EncodedString().First(200)}").Joined("; ");
         Remember("You", turn.Text.Joined("\n") + (calls.Length == 0 ? "" : $" [did: {calls}]"));
         return turn;
     }
@@ -248,7 +248,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
                                 tell(new EarlyPart.Call(call));
                             }
                             // A drawing is drawn while it is written, stroke by stroke.
-                            if (piece.Has(">") && messages <= 1 && stream.Unfinished(KiteTools.Draw) is { } drawing)
+                            if (piece.Has(">") && messages <= 1 && stream.Unfinished(KitteTools.Draw) is { } drawing)
                                 tell(new EarlyPart.Drawing(MakeCall(drawing, unfinished: true)));
                             break;
                     }

@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>New on Windows: finding the brains' programs, and starting them without cmd.exe.</summary>
 public sealed class BrainProgramTests

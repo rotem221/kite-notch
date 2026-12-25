@@ -5,14 +5,14 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>"What can you do?": a window that plays one example after another. It
 /// never takes the keyboard; a request that is said meanwhile closes it.</summary>
 public sealed class Tour
 {
     public static readonly Tour Shared = new();
-    private KiteWindow? window;
+    private KitteWindow? window;
     private IDisposable? keys;
     private TourState state = new();
 
@@ -28,7 +28,7 @@ public sealed class Tour
         var screen = Screens.At(new CGPoint(at.X, at.Y));
         double w = Math.Min(TourView.Size.Width * screen.Scale, screen.Work.Width), h = Math.Min(TourView.Size.Height * screen.Scale, screen.Work.Height);
         var view = new TourView(state, Close);
-        window = new KiteWindow { Title = Say("מדריך Kitte", "Kitte’s guide"), Content = new Viewbox { Child = view, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly } };
+        window = new KitteWindow { Title = Say("מדריך Kitte", "Kitte’s guide"), Content = new Viewbox { Child = view, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly } };
         // It can be held anywhere that is not a button.
         var mine = window;
         window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) mine.DragMove(); };
@@ -205,7 +205,7 @@ public sealed class TourView : Decorator
     private void Page()
     {
         // The example from its beginning, over the old one while that fades.
-        Turn(scenes, new KiteScenePlayer(state.Page.Scene(), 544) { HorizontalAlignment = HorizontalAlignment.Center }, 0);
+        Turn(scenes, new KitteScenePlayer(state.Page.Scene(), 544) { HorizontalAlignment = HorizontalAlignment.Center }, 0);
         // The next page comes from the side the text goes to, the old one leaves the other way.
         if (at != state.At) Turn(pages, Words(), at < 0 || !Theme.Moves ? 0 : 46 * (state.Forward ? 1 : -1));
         at = state.At;

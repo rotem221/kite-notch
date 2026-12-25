@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Talks to the real Codex on this PC (uses an OpenAI API key, touches no
-/// screen), so only on request: KITE_LIVE=1 dotnet run --project Windows/Tests -- LiveCodex</summary>
+/// screen), so only on request: KITTE_LIVE=1 dotnet run --project Windows/Tests -- LiveCodex</summary>
 [Live]
 public sealed class LiveCodexTests
 {
@@ -15,7 +15,7 @@ public sealed class LiveCodexTests
         var config = ProviderConfig.CodexDefault;
         var choice = tier.Choice(config);
         var system = SystemPrompt.Build(contextNotes: [], displays: [], activeIndex: 0);
-        return (IEarlyModelSession)SessionFactory.Make(config with { Model = choice.Model, Effort = choice.Effort }, system, KiteTools.All);
+        return (IEarlyModelSession)SessionFactory.Make(config with { Model = choice.Model, Effort = choice.Effort }, system, KitteTools.All);
     }
 
     [Test] public async Task SeesPressesAndEnds()

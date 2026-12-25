@@ -1,7 +1,7 @@
 ﻿; The installer of Kitte for Windows, for Inno Setup 6.7 or a later 6
 ; (https://jrsoftware.org/isdl.php). tools\build.ps1 runs it; by hand:
 ;
-;   ISCC /DAppVersion=1.0.0 /DX64="C:\...\win-x64" [/DArm64="C:\...\win-arm64"] Kite.iss
+;   ISCC /DAppVersion=1.0.0 /DX64="C:\...\win-x64" [/DArm64="C:\...\win-arm64"] Kitte.iss
 ;
 ; /DOutput=folder     where Kitte-Setup.exe is written (else: beside the folder of the program)
 ; /DSignTool=name     signs the installer and the uninstaller with the sign tool of that
@@ -24,12 +24,12 @@
 #ifndef AppVersion
   #error The version is missing: /DAppVersion=1.0.0. tools\build.ps1 gives it.
 #endif
-#if !FileExists(AddBackslash(X64) + "Kite.exe")
-  #error There is no Kite.exe in the folder given as X64.
+#if !FileExists(AddBackslash(X64) + "Kitte.exe")
+  #error There is no Kitte.exe in the folder given as X64.
 #endif
 #ifdef Arm64
-  #if !FileExists(AddBackslash(Arm64) + "Kite.exe")
-    #error There is no Kite.exe in the folder given as Arm64.
+  #if !FileExists(AddBackslash(Arm64) + "Kitte.exe")
+    #error There is no Kitte.exe in the folder given as Arm64.
   #endif
 #endif
 #ifndef Output
@@ -79,8 +79,8 @@ WizardImageFile=art\side-100.png,art\side-150.png,art\side-250.png
 WizardImageFileDynamicDark=art\side-100.png,art\side-150.png,art\side-250.png
 WizardSmallImageFile=art\mark-100.png,art\mark-150.png,art\mark-250.png
 WizardSmallImageFileDynamicDark=art\mark-100.png,art\mark-150.png,art\mark-250.png
-SetupIconFile=..\App\Assets\Kite.ico
-UninstallDisplayIcon={app}\Kite.exe
+SetupIconFile=..\App\Assets\Kitte.ico
+UninstallDisplayIcon={app}\Kitte.exe
 UninstallDisplayName=Kitte
 ; Asked before the wizard, which cannot change it later (Inno Setup does not let it open itself
 ; again). Kitte opens in the same language, and there every page of the first run can change it.
@@ -187,8 +187,8 @@ en.Replace=&Replace
 he.Replace=ה&חלפה
 en.Replaced=Kitte was replaced. It opens now, with everything as you left it.
 he.Replaced=ההחלפה הסתיימה. עכשיו Kitte נפתח, והכול כמו שהשארת.
-en.OpenKite=Open Kitte
-he.OpenKite=לפתוח את Kitte
+en.OpenKitte=Open Kitte
+he.OpenKitte=לפתוח את Kitte
 en.Shortcuts=Shortcuts:
 he.Shortcuts=קיצורי דרך:
 en.DesktopIcon=Put Kitte on the desktop
@@ -210,12 +210,13 @@ Name: "startup"; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:St
 [InstallDelete]
 ; What an older version had and this one has not. Only where Kitte already is: the
 ; person may choose a folder that holds other things.
-Type: files; Name: "{app}\*.dll"; Check: IsKiteThere
-Type: files; Name: "{app}\*.json"; Check: IsKiteThere
-Type: files; Name: "{app}\*.txt"; Check: IsKiteThere
+Type: files; Name: "{app}\*.dll"; Check: IsKitteThere
+Type: files; Name: "{app}\*.json"; Check: IsKitteThere
+Type: files; Name: "{app}\*.txt"; Check: IsKitteThere
 ; What it was called before.
-Type: files; Name: "{autoprograms}\Kite.lnk"; Check: IsKiteThere
-Type: files; Name: "{autodesktop}\Kite.lnk"; Check: IsKiteThere
+Type: files; Name: "{app}\Kite.exe"; Check: IsKitteThere
+Type: files; Name: "{autoprograms}\Kite.lnk"; Check: IsKitteThere
+Type: files; Name: "{autodesktop}\Kite.lnk"; Check: IsKitteThere
 
 [Files]
 #ifdef Arm64
@@ -226,18 +227,18 @@ Source: "{#AddBackslash(X64)}*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ign
 #endif
 
 [Icons]
-Name: "{autoprograms}\Kitte"; Filename: "{app}\Kite.exe"
+Name: "{autoprograms}\Kitte"; Filename: "{app}\Kitte.exe"
 ; Replacing it does not bring back what the person has removed since.
-Name: "{autodesktop}\Kitte"; Filename: "{app}\Kite.exe"; Tasks: desktop; Check: WantsDesktop
+Name: "{autodesktop}\Kitte"; Filename: "{app}\Kitte.exe"; Tasks: desktop; Check: WantsDesktop
 
 [Registry]
 ; The same place that the switch in Kitte writes to (App\System\LoginItem.cs).
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Kite"; ValueData: """{app}\Kite.exe"""; Tasks: startup; Check: IsFirst
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Kite"; ValueData: """{app}\Kitte.exe"""; Tasks: startup; Check: IsFirst
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "Kite"; Flags: deletevalue; Tasks: startup; Check: IsFirst
 
 [Run]
-Filename: "{app}\Kite.exe"; Parameters: "--language={language}"; Description: "{cm:OpenKite}"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\Kite.exe"; Flags: nowait runasoriginaluser; Check: IsUpdate
+Filename: "{app}\Kitte.exe"; Parameters: "--language={language}"; Description: "{cm:OpenKitte}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Kitte.exe"; Flags: nowait runasoriginaluser; Check: IsUpdate
 
 [UninstallDelete]
 ; The speech files: fetched by Kitte, and fetched again if it is ever installed again.
@@ -249,7 +250,7 @@ Type: dirifempty; Name: "{app}"
 const
   Synchronize = $00100000;
   { Held by Kitte for as long as it runs (App\Program.cs). }
-  OneKite = 'KiteForWindows';
+  OneKitte = 'KitteForWindows';
 
 function OpenProcess(Access: Cardinal; Inherit: BOOL; Id: Cardinal): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
@@ -264,10 +265,17 @@ begin
   Result := StrToIntDef(ExpandConstant('{param:WaitFor|0}'), 0) > 0;
 end;
 
-{ Kite.exe and its own library: nobody else's folder. }
-function IsKiteThere: Boolean;
+{ Kitte.exe and its own library: nobody else's folder. (Before, both were called Kite.) }
+function IsIn(Folder: String): Boolean;
 begin
-  Result := FileExists(ExpandConstant('{app}\Kite.exe')) and FileExists(ExpandConstant('{app}\Kite.Core.dll'));
+  Folder := AddBackslash(Folder);
+  Result := (FileExists(Folder + 'Kitte.exe') and FileExists(Folder + 'Kitte.Core.dll'))
+    or (FileExists(Folder + 'Kite.exe') and FileExists(Folder + 'Kite.Core.dll'));
+end;
+
+function IsKitteThere: Boolean;
+begin
+  Result := IsIn(ExpandConstant('{app}'));
 end;
 
 var
@@ -281,7 +289,7 @@ var
   Key, Folder: String;
 begin
   Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B6B0C-6C0B-4C55-9E0D-2B9C1B7F4A51}_is1';
-  if RegQueryStringValue(HKA, Key, 'InstallLocation', Folder) and FileExists(AddBackslash(Folder) + 'Kite.exe') then
+  if RegQueryStringValue(HKA, Key, 'InstallLocation', Folder) and IsIn(Folder) then
   begin
     ThereFolder := RemoveBackslashUnlessRoot(Folder);
     if not RegQueryStringValue(HKA, Key, 'DisplayVersion', ThereVersion) then
@@ -304,7 +312,7 @@ end;
 procedure CurStepChanged(Step: TSetupStep);
 begin
   if Step = ssInstall then
-    OnDesktop := IsKiteThere and (FileExists(ExpandConstant('{autodesktop}\Kite.lnk')) or FileExists(ExpandConstant('{autodesktop}\Kitte.lnk')));
+    OnDesktop := IsKitteThere and (FileExists(ExpandConstant('{autodesktop}\Kite.lnk')) or FileExists(ExpandConstant('{autodesktop}\Kitte.lnk')));
 end;
 
 { Over another one the icon that is there gets its new name, and none is added. }
@@ -366,7 +374,7 @@ end;
 function InitializeUninstall: Boolean;
 begin
   Result := True;
-  while Result and CheckForMutexes(OneKite) do
+  while Result and CheckForMutexes(OneKitte) do
     if UninstallSilent then
       Result := False
     else
@@ -379,7 +387,7 @@ procedure DeleteKey(Brain: String);
 var
   Code: Integer;
 begin
-  Exec(ExpandConstant('{sys}\cmdkey.exe'), '/delete:Kite/' + Brain, '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\cmdkey.exe'), '/delete:Kitte/' + Brain, '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);

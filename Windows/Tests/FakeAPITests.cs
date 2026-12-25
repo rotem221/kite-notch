@@ -1,13 +1,13 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The real Claude Code and Codex on this PC, with a made-up key, against
 /// <c>fake_api.py</c> (it says how to run this). No account, no cost.</summary>
-[Live("KITE_FAKE_API")]
+[Live("KITTE_FAKE_API")]
 public sealed class FakeAPITests
 {
     private static readonly string Folder = Path.Combine(Path.GetTempPath(), "kite-fake-api");
     private const string Picture = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    private static string Address => Environment.GetEnvironmentVariable("KITE_FAKE_API") is { Length: > 0 } a ? a : throw new RequirementFailed("asked for with KITE_FAKE_API only: not run");
+    private static string Address => Environment.GetEnvironmentVariable("KITTE_FAKE_API") is { Length: > 0 } a ? a : throw new RequirementFailed("asked for with KITTE_FAKE_API only: not run");
 
     private static async Task With(ProviderKind kind, string key, Func<ProviderConfig, Task> body)
     {
@@ -40,7 +40,7 @@ public sealed class FakeAPITests
             await With(kind, key, async config =>
             {
                 Same(await BrainStatus.Check(kind), BrainStatus.Ready);
-                var session = SessionFactory.Make(config, "KITE-SYSTEM", [], Folder);
+                var session = SessionFactory.Make(config, "KITTE-SYSTEM", [], Folder);
                 var start = DateTime.UtcNow;
                 var first = (await session.Send(new TurnInput(userText: ["Hello"], images: [new ImagePayload(Picture, "image/png", 1, 1)]))).Text.Joined();
                 Console.WriteLine($"FAKE {kind} {(DateTime.UtcNow - start).TotalSeconds.Plain("0.0")}s {first}");
@@ -50,8 +50,8 @@ public sealed class FakeAPITests
                 Console.WriteLine($"FAKE {kind} {second}");
                 Expect(second.Has(kind == ProviderKind.Codex ? "terra" : "sonnet") && second.Has("pictures=1"), second);
                 // A quick question, and one that may read the web.
-                Expect((await TextModel.Complete(config, "KITE-SYSTEM", "Q", timeout: 20))?.Has("system=True") == true);
-                var web = await TextModel.Complete(config, "KITE-SYSTEM", "Q", webTools: true, timeout: 20) ?? "nothing";
+                Expect((await TextModel.Complete(config, "KITTE-SYSTEM", "Q", timeout: 20))?.Has("system=True") == true);
+                var web = await TextModel.Complete(config, "KITTE-SYSTEM", "Q", webTools: true, timeout: 20) ?? "nothing";
                 Console.WriteLine($"FAKE {kind} web {web}");
                 Expect(web.Lower().Has("search"), web);
                 await OnlyTheKeyWasUsed();
@@ -95,7 +95,7 @@ public sealed class FakeAPITests
         {
             Same(await s.Status(), BrainStatus.Ready);
             Same((await s.Models()).Select(m => m.Id), ["gpt-6.2-sol", "gpt-6.1-terra"]);
-            using var session = new ClaudeCodeSession(ProviderConfig.CodexDefault, [], new CodexRunner(ProviderConfig.CodexDefault, "KITE-SYSTEM", server: s), brand: "Codex");
+            using var session = new ClaudeCodeSession(ProviderConfig.CodexDefault, [], new CodexRunner(ProviderConfig.CodexDefault, "KITTE-SYSTEM", server: s), brand: "Codex");
             var first = (await session.Send(new TurnInput(userText: ["Hello"], images: [new ImagePayload(Picture, "image/png", 1, 1)]))).Text.Joined();
             Console.WriteLine($"FAKE plan {first}");
             Expect(first.Has("pictures=1") && first.Has("system=True") && first.Has("model=gpt-6.2-sol") && !first.Has("web search"), first);

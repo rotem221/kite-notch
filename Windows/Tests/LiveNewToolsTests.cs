@@ -1,9 +1,9 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The new tools with the real brain, on made-up texts and drawn screens
-/// (KITE_NEW=guide,text,watch,judge,first,lesson,again,speed). Nothing on the
+/// (KITTE_NEW=guide,text,watch,judge,first,lesson,again,speed). Nothing on the
 /// real screen is read or changed.</summary>
-[Live("KITE_NEW")]
+[Live("KITTE_NEW")]
 public sealed class LiveNewToolsTests
 {
     private static string? Env(string name) => Environment.GetEnvironmentVariable(name);
@@ -11,8 +11,8 @@ public sealed class LiveNewToolsTests
     /// <summary>(Said, so that nothing looks tested that was not.)</summary>
     private static bool Only(string part)
     {
-        if ((Env("KITE_NEW") ?? "").Has(part)) return true;
-        Console.WriteLine($"{part}: not asked for in KITE_NEW");
+        if ((Env("KITTE_NEW") ?? "").Has(part)) return true;
+        Console.WriteLine($"{part}: not asked for in KITTE_NEW");
         return false;
     }
 
@@ -27,7 +27,7 @@ public sealed class LiveNewToolsTests
         }
         return on.Image();
     }
-    private static ProviderConfig Brain => Env("KITE_LIVE_KIND") == "codex" ? ProviderConfig.CodexDefault : ProviderConfig.ClaudeCodeDefault;
+    private static ProviderConfig Brain => Env("KITTE_LIVE_KIND") == "codex" ? ProviderConfig.CodexDefault : ProviderConfig.ClaudeCodeDefault;
     private static ProviderConfig Fast { get { var c = Brain; return c with { Model = c.QuickModel, Effort = "low" }; } }
     private static readonly string folder = Path.Combine(Path.GetTempPath(), "kite-live-round");
 
@@ -37,7 +37,7 @@ public sealed class LiveNewToolsTests
         var c = Brain;
         var choice = RequestTier.Classify(ask).Choice(c);
         c = c with { Model = c.Kind == ProviderKind.Codex ? choice.Model : model ?? choice.Model, Effort = choice.Effort };
-        var s = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0), tools ?? KiteTools.All, folder);
+        var s = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0), tools ?? KitteTools.All, folder);
         using var ends = s as IDisposable;
         await MainActor.Sleep(4); // warm, as in the app
         var t = DateTime.UtcNow;
@@ -60,7 +60,7 @@ public sealed class LiveNewToolsTests
             Expect(GuideTalk.Asks(ask) is null, ask);
             var (turn, seconds) = await First(ask, [], [Page(["Desktop"])]);
             Console.WriteLine($"guide {seconds.Plain("0.0")} s {ask} → {Show(turn)}");
-            Expect(turn.ToolCalls.Any(c => c.Name == KiteTools.ShowGuide) == wanted, ask);
+            Expect(turn.ToolCalls.Any(c => c.Name == KitteTools.ShowGuide) == wanted, ask);
         }
     }
 
@@ -69,9 +69,9 @@ public sealed class LiveNewToolsTests
         if (!Only("text")) return;
         foreach (var (ask, editable, tool) in new[]
         {
-            ("תקצר", true, KiteTools.ReplaceSelection), ("תתרגם לאנגלית", true, KiteTools.ReplaceSelection), ("תתקן את השגיאות", true, KiteTools.ReplaceSelection),
-            ("מה הטון של זה?", true, ""), ("תתרגם את זה", false, ""), ("תפתח את המחשבון", true, KiteTools.OpenApp),
-            ("make it shorter", true, KiteTools.ReplaceSelection), ("תכתוב את זה יותר רשמי", true, KiteTools.ReplaceSelection), ("תסביר לי את זה במשפט", true, ""),
+            ("תקצר", true, KitteTools.ReplaceSelection), ("תתרגם לאנגלית", true, KitteTools.ReplaceSelection), ("תתקן את השגיאות", true, KitteTools.ReplaceSelection),
+            ("מה הטון של זה?", true, ""), ("תתרגם את זה", false, ""), ("תפתח את המחשבון", true, KitteTools.OpenApp),
+            ("make it shorter", true, KitteTools.ReplaceSelection), ("תכתוב את זה יותר רשמי", true, KitteTools.ReplaceSelection), ("תסביר לי את זה במשפט", true, ""),
         })
         {
             string[] lines = editable ? ["שלום לכולם, רציתי לעדכן שהמפגש של חוג הגינון שהיה אמור להתקיים ביום שלישי נדחה,", "ואנחנו נפגש במקום זה ביום חמישי באותה שעה, אז תגיעו בזמן ותביאו כפפות ומשפך."] : ["The garden club meeting moves to Thursday. Bring gloves and a watering can."];
@@ -92,7 +92,7 @@ public sealed class LiveNewToolsTests
             var (turn, seconds) = await First(ask, [$"App in front: {(chat ? "WhatsApp" : "Microsoft Edge")}"],
                 [chat ? Page(["WhatsApp: Noa", "Noa: are you coming on Thursday?", "Me: yes, at five. Should I bring tomatoes?"]) : Page(["Downloads", "garden-video.mp4   412 MB of 980 MB, 6 minutes left"], bar: 0.42)]);
             Console.WriteLine($"WATCH {ask} {seconds.Plain("0.0")}s {Show(turn)}");
-            Expect(turn.ToolCalls.Count == 1 && turn.ToolCalls[0].Name == KiteTools.WatchScreen, ask);
+            Expect(turn.ToolCalls.Count == 1 && turn.ToolCalls[0].Name == KitteTools.WatchScreen, ask);
         }
     }
 
@@ -162,7 +162,7 @@ public sealed class LiveNewToolsTests
         d.Add(new Demonstration.Act.Keys("Ctrl+S", 1), app: "Garden");
         var (turn, seconds) = await First($"הראיתי לך: {d.Topic}", [d.Lesson(pictures: 0)], [Page(["Garden plan", "Report exported: השקיה 14-20 בדצמבר.pdf"])], model: "claude-opus-5-6");
         Console.WriteLine($"LESSON {seconds.Plain("0.0")}s {Show(turn)}");
-        var way = Require(turn.ToolCalls.FirstOrDefault(c => c.Name == KiteTools.SaveWay));
+        var way = Require(turn.ToolCalls.FirstOrDefault(c => c.Name == KitteTools.SaveWay));
         var m = new MemoryState();
         List<string> List(string key) => [.. (way.Input[key]?.ArrayValue ?? []).Select(v => v.StringValue).OfType<string>()];
         Same(Memory.Teach(m, way.Input["name"]?.StringValue ?? "", List("also"), List("steps")), null);
@@ -177,7 +177,7 @@ public sealed class LiveNewToolsTests
         {
             var c = Brain with { Effort = "low" };
             if (n % 2 == 1) c = c with { Model = c.QuickModel };
-            var s = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0), KiteTools.All, folder);
+            var s = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [display], activeIndex: 0), KitteTools.All, folder);
             using var ends = s as IDisposable;
             var form = Page(["Garden club: new member", "Name:   [                    ]", "City:     [                    ]", "Members in the list: 14"]);
             const string controls = "Screen elements (Accessibility). [text field \"Name\" (240,115)] [text field \"City\" (240,160)] [button \"Add\" (900,160)]\nApp in front: Garden";
@@ -203,13 +203,13 @@ public sealed class LiveNewToolsTests
     [Test] public async Task Speed()
     {
         if (!Only("speed")) return;
-        string[] @new = [KiteTools.ReplaceSelection, KiteTools.WatchScreen, KiteTools.StopWatching, KiteTools.WatchMe, KiteTools.SaveWay, KiteTools.RecallWay];
+        string[] @new = [KitteTools.ReplaceSelection, KitteTools.WatchScreen, KitteTools.StopWatching, KitteTools.WatchMe, KitteTools.SaveWay, KitteTools.RecallWay];
         var times = new Dictionary<bool, List<double>> { [true] = [], [false] = [] };
         var tokens = new Dictionary<bool, int>();
         for (var i = 0; i < 10; i++)
         {
             var with = i % 2 == 0;
-            var (turn, seconds) = await First("תפתח את המחשבון", ["App in front: Notepad"], [Page(["Notepad"])], tools: with ? KiteTools.All : [.. KiteTools.All.Where(t => !@new.Contains(t.Name))]);
+            var (turn, seconds) = await First("תפתח את המחשבון", ["App in front: Notepad"], [Page(["Notepad"])], tools: with ? KitteTools.All : [.. KitteTools.All.Where(t => !@new.Contains(t.Name))]);
             times[with].Add(seconds);
             tokens[with] = (turn.Usage?.InputTokens ?? 0) + (turn.Usage?.CacheReadTokens ?? 0);
         }

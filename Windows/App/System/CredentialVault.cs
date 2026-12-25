@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The API key, in Windows' own safe (Credential Manager): encrypted for this
 /// user on this PC, and never carried to another one. (The Mac's Keychain.) The
@@ -15,12 +15,12 @@ public sealed partial class CredentialVault : IKeyStore
     /// by the same rule as <c>JSONFileStore.ApplicationSupport</c>.</summary>
     private static string Target(string name)
     {
-#if KITE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
         const bool movable = true;
 #else
         var movable = !JSONFileStore.IsApp;
 #endif
-        return (movable && Environment.GetEnvironmentVariable("KITE_DATA") is { Length: > 0 } ? "Kitte test/" : "Kite/") + name;
+        return (movable && Environment.GetEnvironmentVariable("KITTE_DATA") is { Length: > 0 } ? "Kitte test/" : "Kitte/") + name;
     }
 
     public string? Read(string name)

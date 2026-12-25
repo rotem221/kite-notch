@@ -6,7 +6,7 @@ In one PowerShell window:
 
 and in another:
 
-    $env:KITE_DATA = "$env:TEMP/kite-fake"; $env:KITE_FAKE_API = "http://127.0.0.1:8798"
+    $env:KITTE_DATA = "$env:TEMP/kite-fake"; $env:KITTE_FAKE_API = "http://127.0.0.1:8798"
     dotnet run --project Windows/Tests -- FakeAPI
 
 With a file (a JSON list of texts) it plays Kitte's brain in a whole task: the
@@ -115,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         tools = [t.get("name") or t.get("type") for t in given]
         if "web__run" in json.dumps(given):
             tools.append("web search")  # inside Codex's "exec"
-        text = f"model={body.get('model')} turns={len(said)} pictures={pictures} system={'KITE-SYSTEM' in system} tools={tools}"
+        text = f"model={body.get('model')} turns={len(said)} pictures={pictures} system={'KITTE-SYSTEM' in system} tools={tools}"
         if REPLIES is not None:
             done = sum(1 for t in turns if t.get("role") == "assistant")
             main = "How to act (text protocol)" in system

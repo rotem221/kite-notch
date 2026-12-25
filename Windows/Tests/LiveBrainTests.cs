@@ -1,7 +1,7 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Talks to the real Claude Code (uses your API key, so it costs money), so only on request:
-/// KITE_LIVE=1 KITE_LIVE_MODEL=claude-opus-5-5 dotnet run --project Windows/Tests -- LiveBrain</summary>
+/// KITTE_LIVE=1 KITTE_LIVE_MODEL=claude-opus-5-5 dotnet run --project Windows/Tests -- LiveBrain</summary>
 [Live]
 public sealed class LiveBrainTests
 {
@@ -12,7 +12,7 @@ public sealed class LiveBrainTests
         "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
         "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands",
         "--no-session-persistence",
-        "--system-prompt", "Answer with the number only.", "--model", Environment.GetEnvironmentVariable("KITE_LIVE_MODEL") ?? "claude-opus-5-5", "--effort", "low",
+        "--system-prompt", "Answer with the number only.", "--model", Environment.GetEnvironmentVariable("KITTE_LIVE_MODEL") ?? "claude-opus-5-5", "--effort", "low",
     ]), folder);
 
     private static async Task<string> Ask(ClaudeCodeProcess p, string text)
@@ -42,7 +42,7 @@ public sealed class LiveBrainTests
     {
         var config = ProviderConfig.ClaudeCodeDefault with { Effort = "low" };
         var folder = Path.Combine(Path.GetTempPath(), "kite-live-early");
-        var session = Require(SessionFactory.Make(config, "You control a Windows PC through a computer tool. Reply in Hebrew.", KiteTools.All, folder) as IEarlyModelSession);
+        var session = Require(SessionFactory.Make(config, "You control a Windows PC through a computer tool. Reply in Hebrew.", KitteTools.All, folder) as IEarlyModelSession);
         var input = new TurnInput(userText: ["The screen (1920x1080) shows a form: name field at 600,300, email field at 600,380, city field at 600,460, Send button at 600,560. Fill in name Dana, email dana@example.com, city Haifa. Do not press Send. Send all the actions in one block."]);
         string[] names = ["Yossi", "Noa", "Avi", "Dana"], cities = ["Eilat", "Yavne", "Acre", "Haifa"];
         for (var turn = 1; turn <= 4; turn++)

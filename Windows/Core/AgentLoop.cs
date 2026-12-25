@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Captures displays. Implemented with Windows.Graphics.Capture in the app.</summary>
 public interface IScreenProvider
@@ -389,7 +389,7 @@ public sealed partial class AgentLoop
     internal static readonly IReadOnlySet<string> SystemUI = new HashSet<string>(StringComparer.Ordinal)
     {
         "taskbar", "startmenuexperiencehost.exe", "searchhost.exe", "searchapp.exe", "shellexperiencehost.exe", "shellhost.exe",
-        "textinputhost.exe", "screenclippinghost.exe", "kite.exe",
+        "textinputhost.exe", "screenclippinghost.exe", "kitte.exe", "kite.exe",
         "logonui.exe", "lockapp.exe", "consent.exe", "credentialuibroker.exe",
     };
 

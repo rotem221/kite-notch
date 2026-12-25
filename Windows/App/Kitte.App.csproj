@@ -4,24 +4,24 @@
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <!-- Windows 10 2004: the first that can leave a window out of captures. -->
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
-    <RootNamespace>Kite.App</RootNamespace>
-    <AssemblyName>Kite</AssemblyName>
+    <RootNamespace>Kitte.App</RootNamespace>
+    <AssemblyName>Kitte</AssemblyName>
     <!-- What Windows shows for the program, as in the Task Manager. -->
     <AssemblyTitle>Kitte</AssemblyTitle>
     <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets/Kite.ico</ApplicationIcon>
+    <ApplicationIcon>Assets/Kitte.ico</ApplicationIcon>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
     <!-- The folder it was built in holds a person's name: it is not written into the program. -->
-    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..').Replace('=', '==').Replace(',', ',,'))=/kite</PathMap>
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..').Replace('=', '==').Replace(',', ',,'))=/kitte</PathMap>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../Core/Kite.Core.csproj" />
+    <ProjectReference Include="../Core/Kitte.Core.csproj" />
     <Resource Include="Assets/**" />
-    <AssemblyMetadata Include="KiteRepository" Value="$(KiteRepository)" />
-    <AssemblyMetadata Include="KiteSite" Value="$(KiteSite)" />
+    <AssemblyMetadata Include="KitteRepository" Value="$(KitteRepository)" />
+    <AssemblyMetadata Include="KitteSite" Value="$(KitteSite)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Speech recognition on the PC itself (Apache-2.0). -->

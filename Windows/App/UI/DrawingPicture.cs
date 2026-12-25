@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>A drawing as a picture file: on its paper, or see-through when it was
 /// drawn right on the screen.</summary>

@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 // What the user says or writes, and what it means now.
 public sealed partial class AppModel

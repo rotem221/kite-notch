@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 public sealed class AnyBrainTests
 {
@@ -65,7 +65,7 @@ public sealed class AnyBrainTests
 
     [Test] public void ToolsAreListed()
     {
-        var names = KiteTools.All.Select(t => t.Name).ToList();
+        var names = KitteTools.All.Select(t => t.Name).ToList();
         Expect(names.Contains("choose_menu") && names.Contains("look_camera") && names.Contains("copy_screen_area"));
         Expect(names.Contains("update_plan"));
     }

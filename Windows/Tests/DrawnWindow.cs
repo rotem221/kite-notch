@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>A drawn window with a Save button at a known place, for the live tests: made
 /// here point by point, because Core and its tests draw without Windows.</summary>

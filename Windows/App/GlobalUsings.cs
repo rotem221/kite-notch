@@ -1,7 +1,7 @@
-global using static Kite.Core.Speak;
-global using Kite.Core;
-global using Kite.Core.Support;
+global using static Kitte.Core.Speak;
+global using Kitte.Core;
+global using Kitte.Core.Support;
 // The same names exist in WPF; here they are always the kit's.
-global using Drawing = Kite.Core.Drawing;
-global using UIElement = Kite.Core.UIElement;
+global using Drawing = Kitte.Core.Drawing;
+global using UIElement = Kitte.Core.UIElement;
 global using WpfElement = System.Windows.UIElement;

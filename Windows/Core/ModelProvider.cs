@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>A conversation with a model.</summary>
 public interface IModelSession

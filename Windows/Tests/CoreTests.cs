@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Keys, actions, geometry, safety, voice commands, JSON, settings, and what
 /// starts the brain.</summary>

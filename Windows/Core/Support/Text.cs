@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Kite.Core.Support;
+namespace Kitte.Core.Support;
 
 /// <summary>What Swift's <c>String</c> does and C#'s does otherwise: length and
 /// cutting by whole characters (an emoji, a letter with its vowel points), and

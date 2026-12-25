@@ -1,4 +1,4 @@
-namespace Kite.App;
+namespace Kitte.App;
 
 // Speech in the background: is it for Kitte, and what follows from that.
 public sealed partial class AppModel
@@ -27,7 +27,7 @@ public sealed partial class AppModel
         // It hears: said at the first word, before it is known who it is for.
         // Once it is understood to be for someone else, the word goes away.
         var others = room.WithOthers();
-        if (!judgedForOther && Kite.Core.WorkState.ShowsListening(toKite: wake is not null || JustCalled || utteranceCleared || (Engaged && !others), running: IsRunning,
+        if (!judgedForOther && Kitte.Core.WorkState.ShowsListening(toKitte: wake is not null || JustCalled || utteranceCleared || (Engaged && !others), running: IsRunning,
                 withOthers: others || (InChat && !IsRunning), inCall: CallApp is not null,
                 score: Addressee.Score(text), words: SpeechIntent.Words(text).Count)) Hear(); else Hearing = false;
         HoldForWords(text);
@@ -52,7 +52,7 @@ public sealed partial class AppModel
         HeardPartial(t);
     }
 
-    #if KITE_TEST_HOOKS
+    #if KITTE_TEST_HOOKS
     /// <summary>Test hook (<c>--glide-demo</c>): a card appears, then Kitte moves it aside.</summary>
     public void TestGlide()
     {
@@ -184,8 +184,8 @@ public sealed partial class AppModel
                 var whole = doubt ? AskAddressee(text) : null;
                 var opening = SaysOpening;
                 Engage();
-                room.Add(text, RoomTalkSide.Kite);
-                lastForKite = text;
+                room.Add(text, RoomTalkSide.Kitte);
+                lastForKitte = text;
                 if (string.IsNullOrWhiteSpace(t))
                 {
                     // Only the name: show that it hears.
@@ -193,7 +193,7 @@ public sealed partial class AppModel
                     ReplyBriefly(Say("כן? 👂", "Yes? 👂"));
                 }
                 else Heard(t);
-                if (whole is not null) TakeBackUnlessForKite(text, whole, began: opening, profile);
+                if (whole is not null) TakeBackUnlessForKitte(text, whole, began: opening, profile);
                 break;
             }
             case AddressVerdict.Maybe(var t):
@@ -229,7 +229,7 @@ public sealed partial class AppModel
     }
 
     /// <summary>The last words taken as a request without asking the brain.</summary>
-    private string? lastForKite;
+    private string? lastForKitte;
     /// <summary>The talk around the PC in the last minutes (memory only, never saved).</summary>
     private RoomTalk room = new();
     /// <summary>The words being said now were already found to be for Kitte.</summary>
@@ -247,7 +247,7 @@ public sealed partial class AppModel
         double? ago = recent.Count > 0 ? Since(recent[^1].Date) : null;
         var app = FrontApp.Context().FrontmostAppName ?? "?";
         var dictating = CallApp is null && micApp is not null ? $". {micApp} also has the microphone open: the user may be dictating into it" : "";
-        var withKite = (ago ?? double.PositiveInfinity) < 1800 ? recent.Select(l => $"{(l.Kind == TranscriptEntryKind.User ? "User" : "Kitte")}: {l.Text.First(160)}").ToList() : [];
+        var withKitte = (ago ?? double.PositiveInfinity) < 1800 ? recent.Select(l => $"{(l.Kind == TranscriptEntryKind.User ? "User" : "Kitte")}: {l.Text.First(160)}").ToList() : [];
         var around = room.Described(except: text);
         var working = IsRunning ? CurrentTaskRequest : null;
         var asked = PendingQuestion ?? (PendingConfirmation is { } c ? $"an approval, yes or no: {c.Title} {c.Detail}" : null)
@@ -261,11 +261,11 @@ public sealed partial class AppModel
             if (!typing) { await MainActor.Sleep(0.12); typing = WindowLookup.CaretPoint() is not null; }
             var front = app + (typing ? " (a text field is focused there: the user may be dictating into it)" : "")
                 + " (if it is a chat, messaging, mail or AI app, the user may be dictating into it)" + dictating;
-            var question = new AddresseeQuestion(sentence: text, withKite: withKite, secondsSinceKite: ago, room: around,
-                workingOn: working, kiteAsked: asked, front: front, inCall: inCall);
+            var question = new AddresseeQuestion(sentence: text, withKitte: withKitte, secondsSinceKitte: ago, room: around,
+                workingOn: working, kitteAsked: asked, front: front, inCall: inCall);
             var reply = await TextModel.Complete(config: FastConfig(), system: AddresseeQuestion.System, prompt: question.Prompt, timeout: 15);
             var answer = AddresseeQuestion.Parse(reply);
-            VoiceLog.Write($"addressee by the brain: {answer switch { AddresseeQuestion.Answer.Kite => "for Kitte", AddresseeQuestion.Answer.Other => "not for Kitte", _ => "unsure" }}");
+            VoiceLog.Write($"addressee by the brain: {answer switch { AddresseeQuestion.Answer.Kitte => "for Kitte", AddresseeQuestion.Answer.Other => "not for Kitte", _ => "unsure" }}");
             return answer;
         });
     }
@@ -287,8 +287,8 @@ public sealed partial class AppModel
             var ask = askIfUnsure && !room.WithOthers();
             // A question that came up meanwhile was not what this "yes" answered.
             if (PendingConfirmation is not null && confirmationShown != shown && VoiceCommands.Confirmation(text) == true) return;
-            room.Add(text, answer switch { AddresseeQuestion.Answer.Kite => RoomTalkSide.Kite, AddresseeQuestion.Answer.Other => RoomTalkSide.Others, _ => RoomTalkSide.Unclear });
-            if (answer == AddresseeQuestion.Answer.Kite)
+            room.Add(text, answer switch { AddresseeQuestion.Answer.Kitte => RoomTalkSide.Kitte, AddresseeQuestion.Answer.Other => RoomTalkSide.Others, _ => RoomTalkSide.Unclear });
+            if (answer == AddresseeQuestion.Answer.Kitte)
             {
                 if (PendingMaybe is { } maybe && VoiceCommands.Confirmation(text) is { } yes)
                 {
@@ -296,7 +296,7 @@ public sealed partial class AppModel
                     return;
                 }
                 Engage();
-                lastForKite = text;
+                lastForKitte = text;
                 // Newer words are already being worked on: this sentence goes in by itself.
                 if (utterance.Sent is not null) { lastInputWasVoice = true; HandleUserText(text); } else Heard(text);
             }
@@ -317,7 +317,7 @@ public sealed partial class AppModel
     /// <summary>Work began while the sentence was still said, and the whole of it may
     /// show it was meant for someone else (dictated to another app, said to
     /// a person): the hands wait for the answer, about a second.</summary>
-    private void TakeBackUnlessForKite(string text, Task<AddresseeQuestion.Answer> asked, bool began, SpeechProfile profile)
+    private void TakeBackUnlessForKitte(string text, Task<AddresseeQuestion.Answer> asked, bool began, SpeechProfile profile)
     {
         if (!IsRunning) return;
         var working = loop;
@@ -329,7 +329,7 @@ public sealed partial class AppModel
             if (answer == AddresseeQuestion.Answer.Other || (answer == AddresseeQuestion.Answer.Unsure && began))
             {
                 VoiceLog.Write("taken back: the whole sentence was not for Kitte");
-                lastForKite = null;
+                lastForKitte = null;
                 if (began)
                 {
                     Stop(Say("זה לא היה בשבילי, עצרתי", "That was not for me, so I stopped"));
@@ -368,7 +368,7 @@ public sealed partial class AppModel
             var answer = await Unfailing(asked);
             if (!judgedInFlow || !Voice.IsListening) return;
             if (answer == AddresseeQuestion.Answer.Other && !utteranceCleared) { judgedForOther = true; ReleaseSpeechHold(); }
-            if (answer != AddresseeQuestion.Answer.Kite) return;
+            if (answer != AddresseeQuestion.Answer.Kitte) return;
             VoiceLog.Write("cleared while speaking");
             utteranceCleared = true;
             Engage();
@@ -388,10 +388,10 @@ public sealed partial class AppModel
             early = (text, asked);
             var answer = await Unfailing(asked);
             // Still the same words, and not yet handed over by the end of the sentence.
-            if (cancel.IsCancellationRequested || answer != AddresseeQuestion.Answer.Kite || early?.Text != text || !Voice.IsListening) return;
+            if (cancel.IsCancellationRequested || answer != AddresseeQuestion.Answer.Kitte || early?.Text != text || !Voice.IsListening) return;
             utteranceCleared = true;
-            room.Add(text, RoomTalkSide.Kite);
-            lastForKite = text;
+            room.Add(text, RoomTalkSide.Kitte);
+            lastForKitte = text;
             Engage();
             lastPartial = text;
             LookAhead();

@@ -9,7 +9,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Small pieces every window of Kitte's is put together from. (The Mac's
 /// come with SwiftUI: stacks with a spacing, texts with a line limit.)</summary>
@@ -103,8 +103,8 @@ public static class Ui
     }
 
     /// <summary>The kite in a frame of its own size, never mirrored.</summary>
-    public static FrameworkElement Kite(double width, double height, Brush brush) =>
-        new Path { Data = Theme.KiteIn(width, height), Fill = brush, Width = width, Height = height, Stretch = Stretch.None, FlowDirection = FlowDirection.LeftToRight };
+    public static FrameworkElement Kitte(double width, double height, Brush brush) =>
+        new Path { Data = Theme.KitteIn(width, height), Fill = brush, Width = width, Height = height, Stretch = Stretch.None, FlowDirection = FlowDirection.LeftToRight };
 
     // MARK: Look
 
@@ -261,7 +261,7 @@ public class PlainButton : Button
     {
         // A click in a window without the keyboard must not ask for it.
         var takes = Focusable;
-        if (Window.GetWindow(this) is KiteWindow { IsActive: false }) Focusable = false;
+        if (Window.GetWindow(this) is KitteWindow { IsActive: false }) Focusable = false;
         base.OnMouseLeftButtonDown(e);
         Focusable = takes;
     }
@@ -437,7 +437,7 @@ public sealed partial class NativeMenu
     public NativeMenu Line() { if (items.Count > 0 && items[^1].Action is not null) items.Add(("", null, false)); return this; }
 
     /// <summary>At the pointer; runs what was chosen. The keyboard goes back afterwards.</summary>
-    public void Show(KiteWindow owner)
+    public void Show(KitteWindow owner)
     {
         var menu = CreatePopupMenu();
         if (menu == 0) return;

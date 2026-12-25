@@ -11,7 +11,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MediaPen = System.Windows.Media.Pen;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>What the person draws with when showing Kitte something.</summary>
 public enum DrawTool { Pen, Rect, Circle, Arrow, Text }
@@ -146,9 +146,9 @@ public sealed class OverlayModel : Observable
     public (CGPoint Point, string Text)? TextDraft { get => textDraft; set => Set(ref textDraft, value); }
     private (CGPoint Point, string Text)? textDraft;
 
-    /// <summary>"Done" was pressed on the drawing bar (the Mac's <c>.kiteEndDrawing</c>).</summary>
-    public event Action? KiteEndDrawing;
-    public void EndDrawing() => KiteEndDrawing?.Invoke();
+    /// <summary>"Done" was pressed on the drawing bar (the Mac's <c>.kitteEndDrawing</c>).</summary>
+    public event Action? KitteEndDrawing;
+    public void EndDrawing() => KitteEndDrawing?.Invoke();
 
     private Job? clearTask, calloutTask, hideCursorTask;
 
@@ -600,7 +600,7 @@ public sealed partial class OverlayController
 }
 
 /// <summary>A small thing over the screen that the mouse passes through.</summary>
-internal sealed class SmallWindow : KiteWindow
+internal sealed class SmallWindow : KitteWindow
 {
     private CGRect wanted;
     private int turn;
@@ -649,7 +649,7 @@ internal sealed class SmallWindow : KiteWindow
 /// <summary>Kitte's own cursor: an arrow with its tip on the target, and a ripple on
 /// each click; while Kitte types, a dot. A small window that is moved at the
 /// display's rate, and only while it is on its way.</summary>
-internal sealed class PointerWindow : KiteWindow
+internal sealed class PointerWindow : KitteWindow
 {
     /// <summary>Room around the tip, for the ripple and the shadow.</summary>
     private const double Tip = 30, Side = 72;
@@ -842,7 +842,7 @@ public static class CursorArrow
 // MARK: - Marks
 
 /// <summary>The marks of one kind on one display, in a window the size of what is in it.</summary>
-internal sealed class MarksWindow : KiteWindow
+internal sealed class MarksWindow : KitteWindow
 {
     private readonly ScreenArea screen;
     private readonly bool live;
@@ -1099,7 +1099,7 @@ public static class MarkLabel
 }
 
 /// <summary>The X of the mark under the pointer.</summary>
-internal sealed class CloseMarkWindow : KiteWindow
+internal sealed class CloseMarkWindow : KitteWindow
 {
     public CloseMarkWindow(Action remove)
     {
@@ -1123,7 +1123,7 @@ internal sealed class CloseMarkWindow : KiteWindow
 
 /// <summary>Takes the mouse over one whole display while the person draws. It stays as
 /// it is meanwhile: the lines are in windows of their own, above it.</summary>
-internal sealed class DrawWindow : KiteWindow
+internal sealed class DrawWindow : KitteWindow
 {
     public ScreenArea Screen { get; }
     private readonly OverlayModel model;

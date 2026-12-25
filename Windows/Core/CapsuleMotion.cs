@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>The light that runs around the capsule when Kitte arrives and leaves
 /// (<c>NotchMotion</c> on the Mac).

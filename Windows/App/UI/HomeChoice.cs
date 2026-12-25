@@ -4,7 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Where Kitte stays, chosen in the first run (and in Settings, in one row): a small
 /// screen that shows the place, and the places themselves. Kitte on the real
@@ -15,18 +15,18 @@ public sealed class HomeChoice : Decorator
     public static string Row => Say("מקום על המסך", "Place on the screen");
 
     /// <summary>What the place means, in one line.</summary>
-    public static string Words(KiteHome home) => home switch
+    public static string Words(KitteHome home) => home switch
     {
-        KiteHome.Taskbar => Say("ליד השעון. מה שיש לו להגיד נפתח ממש מעליו", "Beside the clock. What it has to say opens right above"),
-        KiteHome.Floating => Say("מעל שורת המשימות. אפשר לגרור אותו לכל מקום", "Above the taskbar. You can drag it anywhere"),
-        KiteHome.Top => Say("לשונית קטנה, למעלה באמצע", "A small tab at the top, in the middle"),
+        KitteHome.Taskbar => Say("ליד השעון. מה שיש לו להגיד נפתח ממש מעליו", "Beside the clock. What it has to say opens right above"),
+        KitteHome.Floating => Say("מעל שורת המשימות. אפשר לגרור אותו לכל מקום", "Above the taskbar. You can drag it anywhere"),
+        KitteHome.Top => Say("לשונית קטנה, למעלה באמצע", "A small tab at the top, in the middle"),
         _ => Say("עולה כשצריך. בשאר הזמן רק סמל ליד השעון", "At rest, only its icon by the clock"),
     };
 
     /// <summary>Where it does not stay in sight, it shows itself for a moment.</summary>
-    public static void Appear(AppModel model, KiteHome home)
+    public static void Appear(AppModel model, KitteHome home)
     {
-        if (home == KiteHome.WhenNeeded && !model.IsRunning) model.FlashLine(Say("אני כאן", "I’m here"), 2.5);
+        if (home == KitteHome.WhenNeeded && !model.IsRunning) model.FlashLine(Say("אני כאן", "I’m here"), 2.5);
     }
 
     private readonly AppModel model;
@@ -36,16 +36,16 @@ public sealed class HomeChoice : Decorator
     public HomeChoice(AppModel model)
     {
         this.model = model;
-        picture = new HomePicture(model.Settings.KiteHome) { Margin = new Thickness(0, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Center };
+        picture = new HomePicture(model.Settings.KitteHome) { Margin = new Thickness(0, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Center };
         list = new Live(Places);
         Child = Ui.Column(8, picture, WelcomeView.Heading(Title), list);
     }
 
     private WpfElement Places()
     {
-        var now = model.Settings.KiteHome;
+        var now = model.Settings.KitteHome;
         var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(-4, 4, -4, 0) };
-        foreach (var home in Enum.GetValues<KiteHome>())
+        foreach (var home in Enum.GetValues<KitteHome>())
         {
             var on = home == now;
             grid.Children.Add(new PlaceTile(home.Title(), Words(home), on, () => Choose(home)));
@@ -53,15 +53,15 @@ public sealed class HomeChoice : Decorator
         return Ui.Column(8,
             Forms.Text(Words(now), Forms.Title3, Look.Now.Second).Centered(), grid,
             // (Windows hides a new icon behind the arrow until it is asked not to.)
-            now == KiteHome.WhenNeeded
+            now == KitteHome.WhenNeeded
                 ? Forms.Link(Say("להשאיר את הסמל גלוי ליד השעון", "Keep the icon in sight by the clock"), () => Permissions.OpenSettings("ms-settings:taskbar"))
                 : Forms.Text(Say("אפשר לשנות בכל רגע בהגדרות.", "You can change it any time in Settings."), Forms.Callout, Look.Now.Third).Centered());
     }
 
-    private void Choose(KiteHome home)
+    private void Choose(KitteHome home)
     {
-        if (home == model.Settings.KiteHome) return;
-        model.Settings = model.Settings with { KiteHome = home };
+        if (home == model.Settings.KitteHome) return;
+        model.Settings = model.Settings with { KitteHome = home };
         picture.Show(home);
         list.Redraw();
         Appear(model, home);
@@ -96,11 +96,11 @@ internal sealed class HomePicture : Border
 
     private readonly Border kite;
     private readonly TextBlock word;
-    private KiteHome home;
+    private KitteHome home;
     private bool talks;
     private Job? turning;
 
-    public HomePicture(KiteHome home)
+    public HomePicture(KitteHome home)
     {
         this.home = home;
         Width = W;
@@ -128,7 +128,7 @@ internal sealed class HomePicture : Border
         word.HorizontalAlignment = HorizontalAlignment.Center;
         word.VerticalAlignment = VerticalAlignment.Center;
         word.Opacity = 0;
-        var mark = Ui.Kite(14, 12, Theme.Brush(Theme.Glow));
+        var mark = Ui.Kitte(14, 12, Theme.Brush(Theme.Glow));
         mark.HorizontalAlignment = HorizontalAlignment.Left;
         mark.VerticalAlignment = VerticalAlignment.Center;
         mark.Margin = new Thickness(8, 0, 0, 0);
@@ -151,7 +151,7 @@ internal sealed class HomePicture : Border
         Unloaded += (_, _) => turning?.Cancel();
     }
 
-    public void Show(KiteHome chosen)
+    public void Show(KitteHome chosen)
     {
         home = chosen;
         AutomationProperties.SetName(this, HomeChoice.Words(home));
@@ -174,12 +174,12 @@ internal sealed class HomePicture : Border
         var width = open ? Wide : Rest;
         var (x, y) = home switch
         {
-            KiteHome.Taskbar => (Mirrored ? 72 : W - 72 - width, H - Bar / 2 - Tall / 2),
-            KiteHome.Top => ((W - width) / 2, 0),
+            KitteHome.Taskbar => (Mirrored ? 72 : W - 72 - width, H - Bar / 2 - Tall / 2),
+            KitteHome.Top => ((W - width) / 2, 0),
             _ => ((W - width) / 2, H - Bar - 7 - Tall),
         };
-        kite.CornerRadius = home == KiteHome.Top ? new CornerRadius(0, 0, 10, 10) : new CornerRadius(Tall / 2);
-        var seen = home != KiteHome.WhenNeeded || open ? 1.0 : 0;
+        kite.CornerRadius = home == KitteHome.Top ? new CornerRadius(0, 0, 10, 10) : new CornerRadius(Tall / 2);
+        var seen = home != KitteHome.WhenNeeded || open ? 1.0 : 0;
         if (atOnce)
         {
             kite.Width = width;

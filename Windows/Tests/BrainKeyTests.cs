@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Made-up keys only, kept in memory: the PC's own storage is not touched.</summary>
 internal sealed class MemoryKeys : IKeyStore

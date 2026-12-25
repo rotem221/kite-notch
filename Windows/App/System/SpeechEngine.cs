@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using SherpaOnnx;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>A piece of sound, and what the microphone makes of it.</summary>
 /// <param name="Voice">Something like a voice, well above the room.</param>

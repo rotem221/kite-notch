@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Text;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Reads the front app's controls (and open menus, dialogs and the taskbar)
 /// through UI Automation, so the model can target a button or link by name in
@@ -54,7 +54,7 @@ public sealed class ElementReader : IElementProvider
 
     private static async Task<UISnapshot?> Read()
     {
-        if (FrontApp.Current is not { IsKite: false } front) return null;
+        if (FrontApp.Current is not { IsKitte: false } front) return null;
         var read = new Reading(front);
         // The taskbar belongs to another program: both are asked at the same time.
         var taskbar = Uia.Run(TaskbarButtons, 0.7, []);
@@ -67,7 +67,7 @@ public sealed class ElementReader : IElementProvider
 
     public async Task<TextSelection?> Selection()
     {
-        if (FrontApp.Current is not { IsKite: false } front) return null;
+        if (FrontApp.Current is not { IsKitte: false } front) return null;
         var (known, found) = await Uia.Run(SelectedText.Read, 0.8, (true, null));
         return known ? found : await SelectedText.ThroughClipboard(front);
     }

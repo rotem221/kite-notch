@@ -1,5 +1,5 @@
 # Builds Kitte on a Windows PC: the core's tests, then the program itself for
-# x64 and arm64 in out\Kite, and then the installer, out\Kite\Kitte-Setup.exe,
+# x64 and arm64 in out\Kitte, and then the installer, out\Kitte\Kitte-Setup.exe,
 # when Inno Setup 6 is on the PC. It installs nothing.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1
@@ -8,7 +8,7 @@
 #   -p:Name=value                     what the build should know; several: -p:"A=1,B=2"
 #   -SkipTests                        goes on without the core's tests
 #   -SignCommand 'signtool.exe sign /fd SHA256 /a $f'
-#                                     signs Kite.exe and the installer ($f is the file)
+#                                     signs Kitte.exe and the installer ($f is the file)
 param(
     [ValidateSet('win-x64', 'win-arm64')] [string] $Only,
     [Alias('p')] [string[]] $Property = @(),
@@ -25,7 +25,7 @@ function Stop-Build([string] $Why) {
 }
 
 $properties = @($Property | ForEach-Object { $_ -split ',' } | Where-Object { $_ } | ForEach-Object { "-p:$_" })
-$name = 'Kite'
+$name = 'Kitte'
 $targets = @('win-x64', 'win-arm64')
 if ($Only) { $targets = @($Only) }
 
@@ -62,17 +62,17 @@ foreach ($target in $targets) {
         try { Remove-Item $folder -Recurse -Force }
         catch { Stop-Build "$folder is in use. If Kitte was opened from there, quit it and try again." }
     }
-    & dotnet publish App\Kite.App.csproj -c Release -r $target --self-contained true --artifacts-path $work -o $folder `
+    & dotnet publish App\Kitte.App.csproj -c Release -r $target --self-contained true --artifacts-path $work -o $folder `
         '-p:PublishReadyToRun=true' '-p:PublishSingleFile=false' '-p:DebugType=none' @properties
     if ($LASTEXITCODE -ne 0) { Stop-Build "the program for $target did not build." }
-    if (-not (Test-Path "$folder\Kite.exe")) { Stop-Build "there is no Kite.exe in $folder." }
-    $core = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$folder\Kite.Core.dll"))
+    if (-not (Test-Path "$folder\Kitte.exe")) { Stop-Build "there is no Kitte.exe in $folder." }
+    $core = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$folder\Kitte.Core.dll"))
     # (The folder it was built in, which may hold a person's name.)
     if ($core.Contains("$PWD")) { Stop-Build 'the program holds the name of the folder it was built in.' }
     Copy-Item LICENSE "$folder\LICENSE.txt"
     Copy-Item docs\CREDITS.md "$folder\CREDITS.txt"
     Copy-Item App\Assets\Fonts\OFL.txt "$folder\Rubik-OFL.txt"
-    if ($SignCommand) { foreach ($file in 'Kite.exe', 'Kite.dll', 'Kite.Core.dll') { Invoke-Sign "$folder\$file" } }
+    if ($SignCommand) { foreach ($file in 'Kitte.exe', 'Kitte.dll', 'Kitte.Core.dll') { Invoke-Sign "$folder\$file" } }
 }
 
 Write-Host ''
@@ -85,13 +85,13 @@ if ($targets -notcontains 'win-x64') {
 $places = @(${env:ProgramFiles(x86)}, $env:ProgramFiles, "$env:LOCALAPPDATA\Programs") | Where-Object { $_ }
 $iscc = $places | ForEach-Object { "$_\Inno Setup 6\ISCC.exe" } | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) {
-    Write-Host 'No installer: Inno Setup 6 is not on this PC. It is at https://jrsoftware.org/isdl.php . Kite.exe works without it.'
+    Write-Host 'No installer: Inno Setup 6 is not on this PC. It is at https://jrsoftware.org/isdl.php . Kitte.exe works without it.'
     exit 0
 }
 
 Write-Host '== The installer'
-$version = @(& dotnet msbuild App\Kite.App.csproj -getProperty:Version @properties)[-1].Trim()
-$site = "$(@(& dotnet msbuild App\Kite.App.csproj -getProperty:KiteSite @properties)[-1])".Trim()
+$version = @(& dotnet msbuild App\Kitte.App.csproj -getProperty:Version @properties)[-1].Trim()
+$site = "$(@(& dotnet msbuild App\Kitte.App.csproj -getProperty:KitteSite @properties)[-1])".Trim()
 if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+(\.\d+){1,3}$') { Stop-Build "the version could not be read ($version)." }
 $options = @("/DAppVersion=$version", "/DX64=$out\win-x64", "/DOutput=$out")
 if ($targets -contains 'win-arm64') { $options += "/DArm64=$out\win-arm64" }
@@ -106,7 +106,7 @@ if ($SignCommand) {
     Set-Content $sign ('@' + $SignCommand.Replace('%', '%%').Replace('$q', '"').Replace('$f', '"%~1"')) -Encoding Default
     $options += '/DSignTool=kite', "/Skite=`$q$sign`$q `$f"
 }
-& $iscc /Qp @options installer\Kite.iss
+& $iscc /Qp @options installer\Kitte.iss
 if ($LASTEXITCODE -ne 0) { Stop-Build 'the installer was not made.' }
 $setup = Join-Path $out 'Kitte-Setup.exe'
 if (-not (Test-Path $setup)) { Stop-Build "there is no $setup." }

@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>(Swift's <c>GuideTalk.Move</c>; in C# that name is the method's.)</summary>
 public enum GuideTalkMove { Next, Back, Again, Close }

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>How an utterance sounded: average loudness of the speech (dBFS) and the
 /// recognizer's average pitch feature. null when not measured.</summary>

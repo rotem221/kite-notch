@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 using Windows.Storage.Streams;
 using Imaging = Windows.Graphics.Imaging;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Why there is no picture. (The cases of the Mac's enum are the nested types.)</summary>
 public abstract class CaptureError(string message) : Exception(message)

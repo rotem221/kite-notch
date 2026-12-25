@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Watches for the user's own mouse and keyboard while the agent works.
 /// Events the agent posted carry <see cref="InputController.Marker"/> and are ignored.</summary>
@@ -139,7 +139,7 @@ internal static class UserInput
         {
             onMouse = Mouse;
             onKey = Key;
-            new Thread(Run) { IsBackground = true, Name = "Kite.UserInput", Priority = ThreadPriority.Highest }.Start();
+            new Thread(Run) { IsBackground = true, Name = "Kitte.UserInput", Priority = ThreadPriority.Highest }.Start();
         }
 
         public void Stop()

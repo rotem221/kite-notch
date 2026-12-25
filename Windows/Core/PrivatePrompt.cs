@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>What Kitte tells its brain (the instructions with the memory, a request) is
 /// not put on the command line, where any program on the PC could read it. It

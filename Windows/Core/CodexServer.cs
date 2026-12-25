@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Threading.Channels;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Lines to and from one running <c>codex app-server</c>. Injected so tests run
 /// without Codex.</summary>
@@ -136,7 +136,7 @@ public sealed class CodexServer
             });
             var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1";
             await Ask("initialize", JSONValue.Object(
-                ("clientInfo", JSONValue.Object(("name", used is null ? "kite" : ChatGPTPlan.AppName), ("title", "Kitte"), ("version", version))),
+                ("clientInfo", JSONValue.Object(("name", used is null ? "kitte" : ChatGPTPlan.AppName), ("title", "Kitte"), ("version", version))),
                 ("capabilities", JSONValue.Object(("experimentalApi", true)))));
             Tell(JSONValue.Object(("method", "initialized"), ("params", JSONValue.Object())));
             if (secret is not null) await Ask("account/login/start", JSONValue.Object(("type", "apiKey"), ("apiKey", secret)));

@@ -7,12 +7,12 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>The floating assistant panel: always on top, does not take the front
 /// when it opens, never appears in pictures of the screen, and steps aside when
 /// the agent is about to act under it. Hosts <see cref="PanelView"/>.</summary>
-public sealed class FloatingPanel : KiteWindow
+public sealed class FloatingPanel : KitteWindow
 {
     private const string Saved = "KitePanel";
 
@@ -251,9 +251,9 @@ public static partial class Foreground
     }
 
     /// <summary>A click on Kitte's icon goes through the taskbar: that is no place to go back to.</summary>
-    private static bool Counts(nint window) => window != 0 && !IsKite(window) && !FrontApp.IsTaskbar(Native.ClassOf(window));
+    private static bool Counts(nint window) => window != 0 && !IsKitte(window) && !FrontApp.IsTaskbar(Native.ClassOf(window));
 
-    public static bool IsKite(nint window)
+    public static bool IsKitte(nint window)
     {
         _ = GetWindowThreadProcessId(window, out var process);
         return process == Environment.ProcessId;
@@ -262,7 +262,7 @@ public static partial class Foreground
     /// <summary>When one of Kitte's windows has the keyboard: back to the window that had it before.</summary>
     public static void GiveBack()
     {
-        if (Window is var now && now != 0 && !IsKite(now)) return;
+        if (Window is var now && now != 0 && !IsKitte(now)) return;
         if (Other != 0 && IsWindowVisible(Other)) SetForegroundWindow(Other);
     }
 
@@ -280,7 +280,7 @@ public static partial class Foreground
 
 /// <summary>Moves a small window at the display's own rate, and only until it is
 /// there: nothing in it is drawn again.</summary>
-public sealed class WindowGlide(KiteWindow window)
+public sealed class WindowGlide(KitteWindow window)
 {
     private CGPoint from, to;
     private double seconds;

@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Which other apps are recording from a microphone right now (a Teams,
 /// Zoom or Meet call…). Windows notes it in the registry for its own privacy
@@ -52,7 +52,7 @@ public static partial class MicUsage
         // The parts of Windows (dictation's listener…) are left out.
         if (path.StartsWith(windows + "\\", StringComparison.OrdinalIgnoreCase)) return null;
         var file = Path.GetFileName(path).Lower();
-        if (file.Length == 0 || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) || file == "kite.exe") return null;
+        if (file.Length == 0 || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) || file is "kitte.exe" or "kite.exe") return null;
         var all = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(file));
         foreach (var p in all) p.Dispose();
         return all.Length > 0 ? file : null;

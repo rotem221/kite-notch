@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>A sensitive app asks once in a task; after that only what matters asks.</summary>
 public sealed class OneApprovalTests

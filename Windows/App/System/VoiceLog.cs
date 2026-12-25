@@ -2,7 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>A small timestamped log of what was heard and done with it
 /// (%APPDATA%\Kite\voice.log), for checking timing: when a request started
@@ -14,9 +14,9 @@ public static class VoiceLog
 
     private static string Place()
     {
-#if KITE_TEST_HOOKS
+#if KITTE_TEST_HOOKS
         // A test run can write to its own file (synthetic speech only).
-        if (Environment.GetEnvironmentVariable("KITE_VOICE_LOG") is { Length: > 0 } path) return path;
+        if (Environment.GetEnvironmentVariable("KITTE_VOICE_LOG") is { Length: > 0 } path) return path;
 #endif
         var dir = JSONFileStore.ApplicationSupport().Directory;
         try { Directory.CreateDirectory(dir); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>What is around the capsule, on the main display: its free area, and what must not
 /// be covered. The questions are asked in the background, ten times a second
@@ -17,10 +17,10 @@ public static class Surroundings
 
     /// <summary>The place the user chose for the capsule, as a part of the display. (In the taskbar:
     /// right above it, for the line to write in and for what is drawn beside it.)</summary>
-    public static CGPoint Spot => AppDelegate.Shared?.Model.Settings is not { } s ? Seat.Usual : s.KiteHome switch
+    public static CGPoint Spot => AppDelegate.Shared?.Model.Settings is not { } s ? Seat.Usual : s.KitteHome switch
     {
-        KiteHome.Taskbar => lastSlot is { } slot ? TaskbarSeat.Above(slot) : Seat.Usual,
-        KiteHome.Top => new(0.5, 0),
+        KitteHome.Taskbar => lastSlot is { } slot ? TaskbarSeat.Above(slot) : Seat.Usual,
+        KitteHome.Top => new(0.5, 0),
         _ => s.CapsuleSpot,
     };
     private static TaskbarSlot? lastSlot;
@@ -61,7 +61,7 @@ public static class Surroundings
             var inTheWay = place.OnTop.ToList();
             if (Field.Value is { } writing) inTheWay.Add(writing);
             if (NextClick is { } p) { var half = 24 * place.Scale; inTheWay.Add(new(p.X - half, p.Y - half, 2 * half, 2 * half)); }
-            return new(place.Display, place.Free, place.Scale, place.HiddenTaskbar, inTheWay.Where(r => r.Intersects(place.Display)).ToValueList()) { Spot = Spot, IsTab = AppDelegate.Shared?.Model.Settings.KiteHome == KiteHome.Top };
+            return new(place.Display, place.Free, place.Scale, place.HiddenTaskbar, inTheWay.Where(r => r.Intersects(place.Display)).ToValueList()) { Spot = Spot, IsTab = AppDelegate.Shared?.Model.Settings.KitteHome == KitteHome.Top };
         }
     }
 
@@ -143,7 +143,7 @@ public static class Surroundings
         // A game that owns the display, or presentation mode. (The state "busy" is
         // not asked: Kitte's own clear layer over the display can cause it.)
         if (SHQueryUserNotificationState(out var state) == 0 && state is 3 or 4) return true;
-        if (FrontApp.Current is not { IsKite: false, AppId: not ("desktop" or "taskbar"), Window: not 0 } front) return false;
+        if (FrontApp.Current is not { IsKitte: false, AppId: not ("desktop" or "taskbar"), Window: not 0 } front) return false;
         // Maximised, with a taskbar that hides itself, is still an ordinary window.
         if ((Native.StyleOf(front.Window) & (0x01000000 | 0x00C00000)) == (0x01000000 | 0x00C00000)) return false; // WS_MAXIMIZE with WS_CAPTION
         return Native.Monitor(Native.MonitorFromWindow(front.Window, 2), out var whole, out _, out _, out _) && Native.FrameOf(front.Window) is { } frame && frame.InsetBy(-1, -1).Contains(whole);

@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Kitte's interface sounds, made in code (no audio files): one soft voice that
 /// swells in instead of striking, a few notes of D major, and a small room

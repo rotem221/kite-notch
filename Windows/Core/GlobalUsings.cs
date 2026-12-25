@@ -1,2 +1,2 @@
-global using static Kite.Core.Speak;
-global using Kite.Core.Support;
+global using static Kitte.Core.Speak;
+global using Kitte.Core.Support;

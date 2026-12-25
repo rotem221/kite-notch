@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>Who asked Kitte to quit. On the Mac the system closes Kitte after the screen
 /// permission; Windows has no such moment. What it does have is an installer

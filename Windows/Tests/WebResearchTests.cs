@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Searching and reading as a whole, against made-up pages. (The parts: <see cref="AnyBrainTests"/>.)</summary>
 public sealed class WebResearchTests
@@ -38,7 +38,7 @@ public sealed class WebResearchTests
         var asked = Require(web.Asked.FirstOrDefault(r => r.RequestUri!.Host == "html.duckduckgo.com"));
         Expect(Uri.UnescapeDataString(asked.RequestUri!.Query) == "?q=עגבניות שרי & more" && !asked.RequestUri.Query.Has("&"));
         // Kitte says who it is.
-        Expect(web.Asked.All(r => r.Headers.GetValues("User-Agent").Joined(" ").Starts("Kite/")));
+        Expect(web.Asked.All(r => r.Headers.GetValues("User-Agent").Joined(" ").Starts("Kitte/")));
     }
 
     [Test] public async Task NothingFoundIsNothing()

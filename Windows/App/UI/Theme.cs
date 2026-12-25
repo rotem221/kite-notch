@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Colours, font, icons and the kite itself.</summary>
 public static class Theme
@@ -110,12 +110,12 @@ public static class Theme
     /// <summary>The kite filling 90 % of a square, not mirrored in Hebrew.</summary>
     public static FrameworkElement KiteMark(double size, Brush brush)
     {
-        return new System.Windows.Shapes.Path { Data = KiteIn(size, size), Fill = brush, Width = size, Height = size, FlowDirection = FlowDirection.LeftToRight, Stretch = Stretch.None };
+        return new System.Windows.Shapes.Path { Data = KitteIn(size, size), Fill = brush, Width = size, Height = size, FlowDirection = FlowDirection.LeftToRight, Stretch = Stretch.None };
     }
 
     /// <summary>The kite in the middle of a frame, 90 % of it. (Made small in the shape itself: a
     /// transform of the element comes after WPF has cut the large shape to the frame.)</summary>
-    public static Geometry KiteIn(double width, double height)
+    public static Geometry KitteIn(double width, double height)
     {
         var scale = Math.Min(width / 350, height / 290) * 0.9;
         var shape = KiteShape.Clone();

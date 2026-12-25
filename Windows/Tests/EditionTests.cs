@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Kitte works with the person's own API key, or their ChatGPT plan through
 /// OpenAI's own sign-in. Claude works with a key and with nothing else.</summary>

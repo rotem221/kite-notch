@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Hearing while another app has the microphone.</summary>
 public sealed class HearingTests

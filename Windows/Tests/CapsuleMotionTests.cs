@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The Mac's NotchMotionTests, for the light around the capsule.</summary>
 public sealed class CapsuleMotionTests

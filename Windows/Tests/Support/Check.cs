@@ -1,16 +1,16 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-namespace Kite.Tests.Support;
+namespace Kitte.Tests.Support;
 
 /// <summary>Marks a test: a public method without parameters, plain or async.</summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class TestAttribute(string? name = null) : Attribute { public string? Name => name; }
 
 /// <summary>Marks a suite whose tests send real requests to the brains; they
-/// run only with KITE_LIVE=1 (or with the variable named here).</summary>
+/// run only with KITTE_LIVE=1 (or with the variable named here).</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
-public sealed class LiveAttribute(string variable = "KITE_LIVE") : Attribute { public string Variable => variable; }
+public sealed class LiveAttribute(string variable = "KITTE_LIVE") : Attribute { public string Variable => variable; }
 
 public sealed class RequirementFailed(string what) : Exception(what);
 

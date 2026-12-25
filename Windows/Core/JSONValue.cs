@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>A JSON value that round-trips exactly what a provider sent.
 ///

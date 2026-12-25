@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>Only on Windows: several recognisers of the same sound, in turn.</summary>
 public class LanesTests

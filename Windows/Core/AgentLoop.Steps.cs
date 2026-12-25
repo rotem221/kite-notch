@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace Kite.Core;
+namespace Kitte.Core;
 
 public sealed partial class AgentLoop
 {
@@ -151,9 +151,9 @@ public sealed partial class AgentLoop
     }
 
     /// <summary>Clicks, drags, keys and typing: their outcome is known without looking.</summary>
-    private static bool HandsOnly(ToolCall call) => call.Name == KiteTools.FollowTalk || ActionOf(call)?.IsInput == true;
+    private static bool HandsOnly(ToolCall call) => call.Name == KitteTools.FollowTalk || ActionOf(call)?.IsInput == true;
 
-    private static readonly string[] Changing = [KiteTools.Press, KiteTools.ReplaceSelection, KiteTools.WatchMe, KiteTools.ChooseMenu, KiteTools.QuitApp, KiteTools.RequestConfirmation];
+    private static readonly string[] Changing = [KitteTools.Press, KitteTools.ReplaceSelection, KitteTools.WatchMe, KitteTools.ChooseMenu, KitteTools.QuitApp, KitteTools.RequestConfirmation];
 
     /// <summary>A step that is hard to take back if the user's next words change the
     /// request. Looking, waiting, scrolling and opening an app are not.</summary>
@@ -167,7 +167,7 @@ public sealed partial class AgentLoop
             };
         // Opening a site is like opening an app; an address with a query may
         // be made of the words said so far.
-        if (call.Name == KiteTools.OpenURL)
+        if (call.Name == KitteTools.OpenURL)
         {
             if (call.Input["url"]?.StringValue is not { } text || !Uri.TryCreate(text.Has("://") ? text : "https://" + text, UriKind.Absolute, out var url)) return true;
             // ("mailto:someone@…" has no "://" and is no site.)
@@ -199,7 +199,7 @@ public sealed partial class AgentLoop
 
     private bool StillFits(ToolCall call)
     {
-        if (putOff is not { } old || old.Name != call.Name || call.Name is not ("left_click" or "double_click" or KiteTools.Press or KiteTools.OpenURL)) return false;
+        if (putOff is not { } old || old.Name != call.Name || call.Name is not ("left_click" or "double_click" or KitteTools.Press or KitteTools.OpenURL)) return false;
         if (TurnedAround) return false;
         if (old.Input == call.Input) return true;
         return Coordinate(old) is { Count: 2 } a && Coordinate(call) is { Count: 2 } b && Math.Abs(a[0] - b[0]) <= 12 && Math.Abs(a[1] - b[1]) <= 12;
@@ -257,7 +257,7 @@ public sealed partial class AgentLoop
             if (wasInput) batch.ChangedScreen = true;
             // The app did not come to the front: what follows in this batch
             // (keys, typing) would land in another app.
-            if (result.IsError && call.Name == KiteTools.OpenApp)
+            if (result.IsError && call.Name == KitteTools.OpenApp)
             {
                 batch.Halt = "Not executed: the app you opened is not in front (see above). Look first.";
                 batch.ChangedScreen = true;
@@ -277,7 +277,7 @@ public sealed partial class AgentLoop
             batch.Results.Add(ToolResult.Text(call, "Error: " + e.Message, isError: true));
             batch.Halt = HaltText;
             // Something is not as foreseen: the brain gets to see what.
-            if (call.Name is KiteTools.Press or KiteTools.Expect) { batch.ChangedScreen = true; batch.EndedWithImage = false; }
+            if (call.Name is KitteTools.Press or KitteTools.Expect) { batch.ChangedScreen = true; batch.EndedWithImage = false; }
         }
     }
 
@@ -331,12 +331,12 @@ public sealed partial class AgentLoop
             if (action.IsInput) lastScreenContentAt = null;
             return (await Perform(action, call, cancel), action.IsInput);
         }
-        if (call.Name == KiteTools.Press) return (await Press(call, cancel), true);
-        if (call.Name == KiteTools.Expect) return (await Expect(call, cancel), false);
-        if (call.Name == KiteTools.ReplaceSelection) return (await ReplaceSelection(call, cancel), true);
+        if (call.Name == KitteTools.Press) return (await Press(call, cancel), true);
+        if (call.Name == KitteTools.Expect) return (await Expect(call, cancel), false);
+        if (call.Name == KitteTools.ReplaceSelection) return (await ReplaceSelection(call, cancel), true);
         typedCommand = null; // a menu, another app: no longer the plain command
         var result = await RunCustomTool(call, cancel);
-        if (call.Name is KiteTools.OpenApp or KiteTools.OpenURL) NoteWorkApp();
+        if (call.Name is KitteTools.OpenApp or KitteTools.OpenURL) NoteWorkApp();
         return (result, false);
     }
 

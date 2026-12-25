@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Where the speech files of one language stand.</summary>
 public abstract record SpeechState

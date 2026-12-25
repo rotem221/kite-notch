@@ -13,7 +13,7 @@ using Windows.Media.Capture.Frames;
 using Windows.Media.MediaProperties;
 using BitmapFrame = System.Windows.Media.Imaging.BitmapFrame;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>One picture of the camera: four bytes for each dot.</summary>
 public sealed record CameraFrame(byte[] Dots, int Width, int Height);
@@ -134,7 +134,7 @@ public static class CameraLook
 }
 
 /// <summary>A small mirrored camera view above the taskbar, with the countdown.</summary>
-public sealed class CameraWindow : KiteWindow
+public sealed class CameraWindow : KitteWindow
 {
     private const double Wide = 440, High = 300;
     private readonly FrameGrabber grabber;

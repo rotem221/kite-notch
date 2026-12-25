@@ -1,4 +1,4 @@
-namespace Kite.Core;
+namespace Kitte.Core;
 
 /// <summary>One physical display, in global points: physical pixels of the virtual
 /// desktop, origin at the top-left of the main display, y grows downward (what

@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>What the user says for the new tools reaches Kitte, and the talk around does not.</summary>
 public sealed class NewToolsSpokenTests

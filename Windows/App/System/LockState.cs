@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>Whether the screen is locked. A question of Windows' own that takes the
 /// whole screen (administrator's permission) counts too: nobody may look at

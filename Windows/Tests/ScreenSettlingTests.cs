@@ -1,4 +1,4 @@
-namespace Kite.Tests;
+namespace Kitte.Tests;
 
 /// <summary>The next step comes as soon as the screen is ready, and not before.</summary>
 public sealed class ScreenSettlingTests

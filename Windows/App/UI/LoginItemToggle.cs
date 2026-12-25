@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kite.App;
+namespace Kitte.App;
 
 /// <summary>One switch: open Kitte when the PC starts. Off until the person turns it on.</summary>
 public sealed class LoginItemToggle : Decorator
