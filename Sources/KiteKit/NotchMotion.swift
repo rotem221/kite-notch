@@ -1,6 +1,6 @@
 import Foundation
 
-/// The light that runs around the notch when Kite arrives and leaves.
+/// The light that runs around the notch when Kitte arrives and leaves.
 /// Arriving: it starts under the notch, opens to both sides with the wings,
 /// and fades. Leaving: the same way back, quicker.
 public enum NotchMotion: Sendable, Equatable {

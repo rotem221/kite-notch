@@ -6,7 +6,7 @@ import ScreenCaptureKit
 import KiteKit
 
 /// A live video view of one display (ScreenCaptureKit stream, a few frames a
-/// second, Kite's own windows excluded). ScreenCaptureKit only delivers a
+/// second, Kitte's own windows excluded). ScreenCaptureKit only delivers a
 /// new frame when something on the screen changed, so the stream doubles as a
 /// change detector:
 /// - the newest frame is handed to the model at once instead of taking a
@@ -103,7 +103,7 @@ final class LiveScreen {
     private(set) var display: DisplayInfo?
     private var stream: SCStream?
     private var output: Output?
-    private let queue = DispatchQueue(label: "Kite.LiveScreen", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "Kitte.LiveScreen", qos: .userInteractive)
 
     var isRunning: Bool { stream != nil }
 

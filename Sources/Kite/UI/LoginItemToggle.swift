@@ -1,7 +1,7 @@
 import KiteKit
 import SwiftUI
 
-/// One switch: open Kite when the Mac starts. Off until the person turns it on.
+/// One switch: open Kitte when the Mac starts. Off until the person turns it on.
 struct LoginItemToggle: View {
     /// Across the whole row, the words on one side and the switch on the other.
     var wide = false

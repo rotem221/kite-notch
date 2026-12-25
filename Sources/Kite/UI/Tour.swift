@@ -177,7 +177,7 @@ struct TourView: View {
             #endif
             hovering = $0
         }
-        // It comes down from the notch, where Kite lives, and goes back there.
+        // It comes down from the notch, where Kitte lives, and goes back there.
         .scaleEffect(visible || still ? 1 : 0.86, anchor: .top)
         .offset(y: visible || still ? 0 : -40)
         .opacity(visible ? 1 : 0)

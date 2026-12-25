@@ -47,8 +47,8 @@ private struct InstallerBackground: View {
         ZStack {
             LinearGradient(colors: [Color(hex: "#F3FAFF"), Color(hex: "#DCEBFF"), Color(hex: "#B9CFFF")], startPoint: .topLeading, endPoint: .bottomTrailing)
             VStack(spacing: 3) {
-                Text("\u{200F}גוררים את Kite לתיקיית היישומים").font(.system(size: 21, weight: .bold))
-                Text("Drag Kite into the Applications folder").font(.system(size: 14, weight: .medium)).opacity(0.7)
+                Text("\u{200F}גוררים את Kitte לתיקיית היישומים").font(.system(size: 21, weight: .bold))
+                Text("Drag Kitte into the Applications folder").font(.system(size: 14, weight: .medium)).opacity(0.7)
             }
             .foregroundStyle(ink).position(x: 320, y: 56)
             Image(systemName: "arrow.right").font(.system(size: 42, weight: .semibold)).foregroundStyle(blue).position(x: 320, y: 170)
@@ -71,7 +71,7 @@ struct ArchitecturePicture: View {
             part("person.fill", say("המשתמש", "The person"), [say("מדבר או כותב", "Talks or types"), say("מאשר, מתקן ועוצר", "Approves, corrects, stops")], width: 300)
             arrow(say("בקשה", "Request"), say("תשובה", "Answer"))
             VStack(spacing: 14) {
-                Text(AppLanguage.mark + say("Kite על המק", "Kite on the Mac")).font(.system(size: 15, weight: .bold)).foregroundStyle(fg.opacity(0.65))
+                Text(AppLanguage.mark + say("Kitte על המק", "Kitte on the Mac")).font(.system(size: 15, weight: .bold)).foregroundStyle(fg.opacity(0.65))
                 part("macwindow", say("הממשק", "The interface"), [say("העפיפון בנוטש · כרטיסי תשובה · סמן משלו", "The kite in the notch · answer cards · its own cursor")], width: 560)
                 part("arrow.triangle.2.circlepath", say("הליבה", "The core"), [say("לולאה: רואה, מחליט, פועל, בודק", "The loop: see, decide, act, check"), say("בטיחות: מה דורש אישור ומה חסום", "Safety: what needs approval, what is blocked"), say("זיכרון: העדפות ודרכים שעבדו", "Memory: preferences and ways that worked")], width: 560, strong: true)
                 HStack(spacing: 14) {

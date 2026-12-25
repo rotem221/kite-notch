@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Makes the copy of Kite to hand to someone: a disk image with the app and a
+# Makes the copy of Kitte to hand to someone: a disk image with the app and a
 # short guide, in ~/Library/Developer/Kite Public/release, and beside it the file
 # that copies already in use download as an update.
 # To number, make and publish a version in one go: tools/new-version.sh
@@ -7,7 +7,7 @@
 # tools/release.sh --notarize also has Apple check it, so that it opens without
 # a block: the app goes to Apple's notary service through the account that is
 # signed in to Xcode (a paid developer account), and comes back approved.
-# Without it Kite is signed for development, and the person allows it by hand
+# Without it Kitte is signed for development, and the person allows it by hand
 # in System Settings > Privacy & Security > Open Anyway.
 set -euo pipefail
 here=${0:A:h:h}
@@ -29,7 +29,7 @@ mkdir -p "$out"
 stage=$(mktemp -d)
 chmod 755 "$stage"  # becomes the root of the disk image
 trap 'rm -rf "${stage:?}"' EXIT
-app="$stage/Kite.app"
+app="$stage/Kitte.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/Kite"
 strip -S -x "$app/Contents/MacOS/Kite" 2>/dev/null
@@ -47,16 +47,16 @@ if [[ " $* " == *" --notarize "* ]]; then
   trap 'rm -rf "${stage:?}" "${work:?}"' EXIT
   archive="$work/Kite.xcarchive"
   mkdir -p "$archive/Products/Applications"
-  ditto "$app" "$archive/Products/Applications/Kite.app"
+  ditto "$app" "$archive/Products/Applications/Kitte.app"
   team=$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
   pb() { /usr/libexec/PlistBuddy -c "$2" "$1" > /dev/null; }
   info="$archive/Info.plist"
   pb "$info" "Add :ArchiveVersion integer 2"
   pb "$info" "Add :CreationDate date $(LC_ALL=C date)"
-  pb "$info" "Add :Name string Kite"
-  pb "$info" "Add :SchemeName string Kite"
+  pb "$info" "Add :Name string Kitte"
+  pb "$info" "Add :SchemeName string Kitte"
   pb "$info" "Add :ApplicationProperties dict"
-  pb "$info" "Add :ApplicationProperties:ApplicationPath string Applications/Kite.app"
+  pb "$info" "Add :ApplicationProperties:ApplicationPath string Applications/Kitte.app"
   for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion; do
     pb "$info" "Add :ApplicationProperties:$key string $(/usr/libexec/PlistBuddy -c "Print $key" "$app/Contents/Info.plist")"
   done
@@ -74,9 +74,9 @@ if [[ " $* " == *" --notarize "* ]]; then
     xcodebuild -exportNotarizedApp -archivePath "$archive" -exportPath "$work/approved" > "$work/log" 2>&1 && break
     sleep 15
   done
-  [[ -d "$work/approved/Kite.app" ]] || { tail -5 "$work/log"; echo "no approval from Apple"; exit 1; }
+  [[ -d "$work/approved/Kitte.app" ]] || { tail -5 "$work/log"; echo "no approval from Apple"; exit 1; }
   rm -rf "${app:?}"
-  ditto "$work/approved/Kite.app" "$app"
+  ditto "$work/approved/Kitte.app" "$app"
   xcrun stapler validate -q "$app"
   spctl -a "$app"
   identity="Developer ID, approved by Apple"
@@ -86,13 +86,13 @@ cp "$here/docs/GUIDE.html" "$stage/קרא אותי.html"
 cp "$here/docs/GUIDE.en.html" "$stage/Read Me.html"
 xcrun SetFile -a E "$stage/קרא אותי.html" "$stage/Read Me.html"  # names without .html
 ln -s /Applications "$stage/Applications"
-ditto -c -k --keepParent "$app" "$out/Kite-$version-update.zip"
+ditto -c -k --keepParent "$app" "$out/Kitte-$version-update.zip"
 # The window's look: a picture and the places of the icons (tools/make_installer_layout.sh).
 mkdir "$stage/.background"
 cp -X "$here/Resources/installer.tiff" "$stage/.background/"
 cp -X "$here/Resources/installer.DS_Store" "$stage/.DS_Store"
-dmg="$out/Kite-$version.dmg"
-hdiutil create -quiet -ov -volname Kite -srcfolder "$stage" -format UDZO "$dmg"
+dmg="$out/Kitte-$version.dmg"
+hdiutil create -quiet -ov -volname Kitte -srcfolder "$stage" -format UDZO "$dmg"
 # The image itself stays unsigned: macOS refuses to open a signed image that
 # was not notarized too, and lets an unsigned one through to check the app.
 echo "made $dmg (signed: ${identity%%:*})"

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Publishes a new version of Kite, for the Mac and for Windows together, to the
+# Publishes a new version of Kitte, for the Mac and for Windows together, to the
 # public GitHub repository. Every copy in use offers it to its owner within a
 # few hours, each with the file of its own system.
 #
@@ -8,7 +8,7 @@
 #
 # Sets the number, runs the tests, makes the disk image and the update file,
 # uploads the code and the version as a draft. A Windows at GitHub then builds
-# and tries Kite-Setup.exe, adds it, and publishes the version.
+# and tries Kitte-Setup.exe, adds it, and publishes the version.
 set -euo pipefail
 cd "${0:A:h}/.."
 repo="rotem221/kite-notch"
@@ -30,7 +30,7 @@ if [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plis
   sed -i '' -E "s/<Version>[0-9.]+</<Version>$version</" Windows/Directory.Build.props
   sed -i '' -E "s/^Version [0-9.]+ ·/Version $version ·/" Windows/README.md
   sed -i '' -E "s/^גרסה [0-9.]+ ·/גרסה $version ·/" Windows/README.he.md
-  git commit -qam "Kite $version"
+  git commit -qam "Kitte $version"
 fi
 tools/release.sh --notarize
 notes=$(for he en in "$@"; do print -r -- "- $he"; done; print "\n## English\n"; for he en in "$@"; do print -r -- "- $en"; done)
@@ -38,10 +38,10 @@ git push "https://github.com/$repo.git" main:main
 out="$HOME/Library/Developer/Kite Public/release"
 # A draft until the files of both systems are up: nobody is offered half a version. An upload
 # that hangs is cut off and tried again.
-gh release create "v$version" -R "$repo" --draft --target main --title "Kite $version" --notes "$notes" > /dev/null
+gh release create "v$version" -R "$repo" --draft --target main --title "Kitte $version" --notes "$notes" > /dev/null
 # The installer has the same name in every version: the site links to it.
-cp "$out/Kite-$version.dmg" "$out/Kite.dmg"
-for file in "$out/Kite.dmg#קובץ התקנה · Installer: Kite $version" "$out/Kite-$version-update.zip#לעדכון מתוך Kite · Used by updates (no need to download)"; do
+cp "$out/Kitte-$version.dmg" "$out/Kitte.dmg"
+for file in "$out/Kitte.dmg#קובץ התקנה · Installer: Kitte $version" "$out/Kitte-$version-update.zip#לעדכון מתוך Kitte · Used by updates (no need to download)"; do
   for try in 1 2 3 4; do
     [[ $try -lt 4 ]] || { echo "the upload failed: the version is a draft on GitHub, not published"; exit 1; }
     perl -e 'alarm 90; exec @ARGV' gh release upload "v$version" -R "$repo" --clobber "$file" && break

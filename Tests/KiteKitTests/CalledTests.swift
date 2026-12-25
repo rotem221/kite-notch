@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import KiteKit
 
-/// The user turns listening on and talks: Kite answers, and "do you hear me?"
+/// The user turns listening on and talks: Kitte answers, and "do you hear me?"
 /// in any wording gets a yes.
 @Suite struct CalledTests {
     @Test(arguments: ["היי, אתה שומע אותי עכשיו?", "הלו הלו אתה שומע אותי?", "היי קייד אתה שומע אותי?", "אתה שומע אותי או לא?", "שומע אותי?",

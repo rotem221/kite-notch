@@ -196,7 +196,7 @@ import Testing
     private func drag(_ x: Double) -> ToolCall { call("left_click_drag", ["start_coordinate": [.number(x), 80], "coordinate": [.number(x + 30), 120]]) }
     private func told(_ b: Brain) -> String { b.inputs.map { ($0.userText + $0.toolResults.flatMap(\.content).compactMap { if case .text(let t) = $0 { t } else { nil } }).joined(separator: "\n") }.joined(separator: "\n") }
 
-    /// Kite's notes tell what was asked before: that is no new wish to be followed.
+    /// Kitte's notes tell what was asked before: that is no new wish to be followed.
     @Test func anEarlierTalkInTheNotesBeginsNothing() async {
         let brain = Brain([endTurn("פתחתי")]), l = make(brain, FakeDelegate())
         var before = ShortTermMemory()
@@ -206,7 +206,7 @@ import Testing
         #expect(outcome == .completed("פתחתי") && !l.following)
     }
 
-    /// "Kite, I'm done, now send it": what comes after belongs to no talk.
+    /// "Kitte, I'm done, now send it": what comes after belongs to no talk.
     @Test func whatFollowsTheEndIsNotLost() {
         var f = TalkFeed()
         f.hear("קייט סיימתי עכשיו תשלח")
@@ -236,7 +236,7 @@ import Testing
     }
 
     @Test(arguments: ["כעת די קר בחוץ", "כעת זה מספיק טוב", "קיץ די חם", "kate had enough"]) func aSentenceThatOnlySoundsLikeStopGoesOn(_ t: String) { #expect(!FollowTalk.isStop(t)) }
-    @Test(arguments: ["קייט די", "קייט תעצור בבקשה", "ואז הגשם יורד על ההרים קייט תעצור", "Kite, stop now"]) func stopByNameIsHeardAnywhere(_ t: String) { #expect(FollowTalk.isStop(t)) }
+    @Test(arguments: ["קייט די", "קייט תעצור בבקשה", "ואז הגשם יורד על ההרים קייט תעצור", "Kitte, stop now"]) func stopByNameIsHeardAnywhere(_ t: String) { #expect(FollowTalk.isStop(t)) }
 
     /// A correction in writing: the steps written before it do not go on, and
     /// what the brain does about it is done.

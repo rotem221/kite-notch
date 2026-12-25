@@ -3,7 +3,7 @@ import CryptoKit
 import Security
 import KiteKit
 
-/// Finds and installs new versions of Kite from its public GitHub releases,
+/// Finds and installs new versions of Kitte from its public GitHub releases,
 /// without an account. A download is installed only when its checksum matches
 /// and it is signed by the same team as the running copy.
 @Observable
@@ -69,7 +69,7 @@ final class Updater {
             case 404: phase = quietly ? .idle : .failed(say("עוד לא פורסמה גרסה.", "No version has been published yet."))
             default: phase = quietly ? .idle : .failed(say("GitHub לא ענה כרגע (\(status)). אפשר לנסות שוב מאוחר יותר.", "GitHub did not answer (\(status)). Try again later."))
             }
-        } catch { guard !installing else { return }; phase = quietly ? .idle : .failed(say("אין חיבור ל-GitHub. צריך אינטרנט.", "No connection to GitHub. Kite needs the internet for this.")) }
+        } catch { guard !installing else { return }; phase = quietly ? .idle : .failed(say("אין חיבור ל-GitHub. צריך אינטרנט.", "No connection to GitHub. Kitte needs the internet for this.")) }
     }
 
     private func get(_ url: URL, accept: String = "application/vnd.github+json") async throws -> (Data, Int) {
@@ -80,7 +80,7 @@ final class Updater {
     private static func request(_ url: URL, accept: String) -> URLRequest {
         var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         r.setValue(accept, forHTTPHeaderField: "Accept")
-        r.setValue("Kite", forHTTPHeaderField: "User-Agent")
+        r.setValue("Kitte", forHTTPHeaderField: "User-Agent")
         return r
     }
 
@@ -90,13 +90,13 @@ final class Updater {
         case busy, place, download, checksum, unpack, signature, replace
         var errorDescription: String? {
             switch self {
-            case .busy: say("Kite באמצע משימה. אפשר לעדכן כשהיא תיגמר.", "Kite is in the middle of a task. Update when it is done.")
-            case .place: say("כדי לעדכן, Kite צריך להיות בתיקיית היישומים.", "To update, Kite must be in the Applications folder.")
+            case .busy: say("Kitte באמצע משימה. אפשר לעדכן כשהיא תיגמר.", "Kitte is in the middle of a task. Update when it is done.")
+            case .place: say("כדי לעדכן, Kitte צריך להיות בתיקיית היישומים.", "To update, Kitte must be in the Applications folder.")
             case .download: say("ההורדה לא הושלמה. אפשר לנסות שוב.", "The download did not finish. You can try again.")
             case .checksum: say("הקובץ שהגיע לא זהה לקובץ שפורסם, אז הוא לא הותקן.", "The file that arrived is not the one that was published, so it was not installed.")
             case .unpack: say("לא הצלחתי לפתוח את קובץ העדכון.", "Could not open the update file.")
             case .signature: say("העדכון לא חתום כמו העותק הזה, אז הוא לא הותקן.", "The update is not signed like this copy, so it was not installed.")
-            case .replace: say("אין הרשאה להחליף את Kite בתיקייה שלו.", "No permission to replace Kite in its folder.")
+            case .replace: say("אין הרשאה להחליף את Kitte בתיקייה שלו.", "No permission to replace Kitte in its folder.")
             }
         }
     }
@@ -140,7 +140,7 @@ final class Updater {
         let watcher = DownloadWatcher { [weak self] part in Task { @MainActor in if case .downloading(let now) = self?.phase, part > now { self?.phase = .downloading(part) } } }
         let (temporary, response) = try await URLSession.shared.download(for: Self.request(release.file, accept: "application/octet-stream"), delegate: watcher)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Problem.download }
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Kite-\(UUID().uuidString).zip")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Kitte-\(UUID().uuidString).zip")
         try FileManager.default.moveItem(at: temporary, to: file)
         return file
     }
@@ -153,7 +153,7 @@ final class Updater {
         p.arguments = ["-x", "-k", file.path, folder.path]
         guard (try? p.run()) != nil else { throw Problem.unpack }
         p.waitUntilExit()
-        let app = folder.appendingPathComponent("Kite.app")
+        let app = folder.appendingPathComponent("Kitte.app")
         guard p.terminationStatus == 0, let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")),
               let found = (info["CFBundleShortVersionString"] as? String).flatMap(AppVersion.init), found == version else { throw Problem.unpack }
         guard isOurs(app, team: team) else { throw Problem.signature }

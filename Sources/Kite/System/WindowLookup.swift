@@ -29,7 +29,7 @@ enum WindowLookup {
     }
 
     /// The window the user is working in: the front window of the frontmost
-    /// app that is not Kite, exact frame.
+    /// app that is not Kitte, exact frame.
     static func windowInUse() -> CGRect? {
         let me = ProcessInfo.processInfo.processIdentifier
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
@@ -42,7 +42,7 @@ enum WindowLookup {
         return nil
     }
 
-    /// The normal window that holds `point` (not Kite), exact frame.
+    /// The normal window that holds `point` (not Kitte), exact frame.
     static func window(containing point: CGPoint) -> CGRect? {
         let me = ProcessInfo.processInfo.processIdentifier
         for w in windows() {
@@ -54,7 +54,7 @@ enum WindowLookup {
         return nil
     }
 
-    /// The app that owns the topmost visible window at `point` (not Kite).
+    /// The app that owns the topmost visible window at `point` (not Kitte).
     static func owner(at point: CGPoint) -> pid_t? {
         let me = ProcessInfo.processInfo.processIdentifier
         for w in windows() {
@@ -66,7 +66,7 @@ enum WindowLookup {
         return nil
     }
 
-    /// The normal windows on screen but Kite's, front to back, with their apps.
+    /// The normal windows on screen but Kitte's, front to back, with their apps.
     static func owners() -> [WindowOwner] {
         let me = ProcessInfo.processInfo.processIdentifier
         var apps: [pid_t: NSRunningApplication?] = [:]
@@ -108,7 +108,7 @@ enum WindowLookup {
         var solid: Bool
     }
 
-    /// Every window on screen but Kite's, front to back.
+    /// Every window on screen but Kitte's, front to back.
     static func stack() -> [Entry] {
         let me = ProcessInfo.processInfo.processIdentifier
         let screen = NSScreen.screens.map(\.frame).reduce(CGRect.null) { $0.union($1) }
@@ -125,7 +125,7 @@ enum WindowLookup {
         }
     }
 
-    /// The normal window (not Kite) under `point`, with its id.
+    /// The normal window (not Kitte) under `point`, with its id.
     static func entry(containing point: CGPoint) -> Entry? {
         let me = ProcessInfo.processInfo.processIdentifier
         for w in windows() {

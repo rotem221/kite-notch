@@ -225,7 +225,7 @@ private func makeLoop(_ turns: [ModelTurn], _ marked: Marked, delegate: FakeDele
         do { let r = Memory.teach(&m, name: "להוציא חשבונית", also: ["חשבונית חדשה ללקוח"], steps: ["לפתוח את האתר", "לבחור <הלקוח>"]); #expect(r == nil) }
         #expect(Memory.routine(for: "תוציא חשבונית", in: m)?.isTaught == true || Memory.routine(for: "חשבונית חדשה ללקוח", in: m)?.isTaught == true)
         #expect(Memory.briefing(for: "חשבונית חדשה ללקוח", in: m)?.contains("The user showed you") == true)
-        // Kite's own run of it does not write over the user's steps.
+        // Kitte's own run of it does not write over the user's steps.
         Memory.recordRun(&m, request: "חשבונית חדשה ללקוח", steps: ["משהו אחר"], seconds: 9, success: true)
         #expect(m.routines.count == 1 && m.routines[0].steps.count == 2 && m.routines[0].runs == 1)
         // Shown again: the new one takes its place.
@@ -265,7 +265,7 @@ private func makeLoop(_ turns: [ModelTurn], _ marked: Marked, delegate: FakeDele
         #expect(Memory.teach(&m, name: "להוציא דוח השקיה", also: [], steps: ["Open Garden", "Click Report"]) == nil)
         for ask in ["תוציא לי את הדוח השבועי של ההשקיה", "תוציא דוח השקיה", "אני רוצה להוציא את דוח ההשקיה"] { #expect(Memory.likeness(m.routines[0], ask) >= 0.5, "\(ask)") }
         for ask in ["תפתח את ההשקיה", "תוציא חשבונית", "מה כתוב בדוח", "תסגור את החלון"] { #expect(Memory.likeness(m.routines[0], ask) < 0.5, "\(ask)") }
-        // What Kite learned by itself is found as before.
+        // What Kitte learned by itself is found as before.
         m.routines[0].taught = nil
         #expect(Memory.likeness(m.routines[0], "תוציא לי את הדוח השבועי של ההשקיה") < 0.5)
     }

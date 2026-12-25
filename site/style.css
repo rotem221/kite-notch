@@ -1,4 +1,4 @@
-/* Kite's web page. Everything is served from here, the two free fonts too:
+/* Kitte's web page. Everything is served from here, the two free fonts too:
    Bricolage Grotesque for English and Rubik for Hebrew (licences in fonts/). */
 @font-face{font-family:Bricolage;src:url(fonts/bricolage.woff) format("woff");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
 @font-face{font-family:Rubik;src:url(fonts/rubik-400.woff) format("woff");font-weight:400 500;font-display:swap}
@@ -87,7 +87,7 @@ main{position:relative}section>*{position:relative;z-index:2}
 .notch{width:min(420px,92%);margin:0 auto;min-height:248px}
 .wing{width:min(330px,100%);height:52px;margin:0 auto;background:#000;border-radius:0 0 20px 20px;padding:10px 20px}.wing{display:flex;justify-content:space-between;align-items:center}.wing i{display:flex;gap:4px;align-items:center;height:24px}.wing i b{width:4px;height:100%;border-radius:2px;background:#6e93ff;animation:bar 1.1s ease-in-out infinite alternate}.wing i b:nth-child(2){animation-delay:-.7s}.wing i b:nth-child(3){animation-delay:-.3s}.wing i b:nth-child(4){animation-delay:-.9s}@keyframes bar{from{transform:scaleY(.25)}to{transform:scaleY(.95)}}
 .wing svg{width:38px;height:32px;fill:#8fb0ff;filter:drop-shadow(0 0 7px #3a6bff)}
-/* On a PC, Kite is a capsule above the taskbar and its question stands over it. */
+/* On a PC, Kitte is a capsule above the taskbar and its question stands over it. */
 [data-os=win] .brains img{border-radius:10px;height:auto}[data-os=win] .wing{width:min(270px,100%);height:50px;border-radius:25px}[data-os=win] .notch{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:20px;padding-top:clamp(40px,5vw,70px);min-height:330px}[data-os=win] .notch .wing{order:1;margin:0;box-shadow:0 0 0 1.5px rgb(143 184 255/.7),0 0 26px rgb(58 107 255/.75)}
 [data-os=win] .bubble{margin:0;background:#fff;color:#0b0b0c}[data-os=win] .bubble::before{top:auto;bottom:-8px}[data-os=win] .q small{color:#5d626e}[data-os=win] .q .no{background:#e2e4e9;color:#0b0b0c}[data-os=win] .warn{color:#0b0b0c}[data-os=win] .warn svg{color:#ff9500}[data-os=win] .bubble.in{animation-name:lift}@keyframes lift{from{opacity:0;transform:translateY(14px) scale(.82)}}
 .says{display:none}.land{width:190px}.land svg{fill:var(--peri);--b:#9fcbff;filter:drop-shadow(0 22px 22px rgb(34 60 130/.26))}.flying .land svg{visibility:hidden}

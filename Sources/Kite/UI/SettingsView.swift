@@ -3,7 +3,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// One short page: what people really change. What Kite remembers and the
+/// One short page: what people really change. What Kitte remembers and the
 /// rare choices are one step behind it.
 struct SettingsView: View {
     enum Page: String, CaseIterable { case general, memory, advanced, about }
@@ -49,7 +49,7 @@ struct SettingsView: View {
     private var title: String {
         switch page {
         case .general: ""
-        case .memory: say("מה Kite זוכר", "What Kite Remembers")
+        case .memory: say("מה Kitte זוכר", "What Kitte Remembers")
         case .advanced: say("מתקדם", "Advanced")
         case .about: say("אודות", "About")
         }
@@ -98,13 +98,13 @@ private struct GeneralSettings: View {
                     Text(say("אישור לפני פעולה", "Ask before acting"))
                     if model.settings.policy.mode == .open { Text(say("לא שואל לפני שום פעולה", "Does not ask before any action")) }
                 }
-                // Kite itself must not be able to turn approvals off while it works.
+                // Kitte itself must not be able to turn approvals off while it works.
                 .disabled(model.isRunning)
                 .alert(say("להפעיל מצב פתוח?", "Turn on open mode?"), isPresented: $askingOpen) {
                     Button(say("הפעלה", "Turn On"), role: .destructive) { if !model.isRunning { model.settings.policy.mode = .open } }
                     Button(say("ביטול", "Cancel"), role: .cancel) {}
                 } message: {
-                    Text(say("כל מה שתבקש יבוצע בלי לשאול: גם שליחה, מחיקה, תשלום ופקודות. Kite יכול לטעות, ולא הכול אפשר לבטל.", "Everything you ask for is done without asking: sending, deleting, paying and commands too. Kite can make mistakes, and not everything can be undone."))
+                    Text(say("כל מה שתבקש יבוצע בלי לשאול: גם שליחה, מחיקה, תשלום ופקודות. Kitte יכול לטעות, ולא הכול אפשר לבטל.", "Everything you ask for is done without asking: sending, deleting, paying and commands too. Kitte can make mistakes, and not everything can be undone."))
                 }
                 Picker(say("שפה", "Language"), selection: $model.settings.language) {
                     ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
@@ -120,7 +120,7 @@ private struct GeneralSettings: View {
                 Toggle(say("צלילים", "Sounds"), isOn: $model.settings.soundsEnabled)
             }
             Section {
-                link(say("מה Kite זוכר", "What Kite Remembers")) { page = .memory }
+                link(say("מה Kitte זוכר", "What Kitte Remembers")) { page = .memory }
                 link(say("איך זה עובד", "How It Works")) { model.openGuideFromMenu() }
                 link(say("מתקדם", "Advanced")) { page = .advanced }
                 link(say("אודות", "About")) { page = .about }
@@ -178,7 +178,7 @@ private struct UpdateRow: View {
     private var detail: String? {
         switch updater.phase {
         case .current: say("זו הגרסה האחרונה.", "This is the latest version.")
-        case .available: Updater.isRelease ? say("Kite ייסגר לרגע וייפתח מחדש.", "Kite closes for a moment and reopens.") : say("העותק הזה נבנה מהקוד. ייפתח דף הגרסה.", "This copy was built from the code. The version's page will open.")
+        case .available: Updater.isRelease ? say("Kitte ייסגר לרגע וייפתח מחדש.", "Kitte closes for a moment and reopens.") : say("העותק הזה נבנה מהקוד. ייפתח דף הגרסה.", "This copy was built from the code. The version's page will open.")
         case .failed(let why): why
         default: nil
         }
@@ -258,9 +258,9 @@ private struct ModelSection: View {
 
     private var footer: String {
         kind == .codex
-            ? (plan.isWanted ? say("דרך Codex שבמחשב, עם מנוי ChatGPT שלך. Kite עצמו חינם. ", "Through Codex on this Mac, with your ChatGPT plan. Kite itself is free. ")
+            ? (plan.isWanted ? say("דרך Codex שבמחשב, עם מנוי ChatGPT שלך. Kitte עצמו חינם. ", "Through Codex on this Mac, with your ChatGPT plan. Kitte itself is free. ")
                 : say("דרך Codex שבמחשב, עם מנוי ChatGPT או מפתח API שלך. במפתח התשלום לפי שימוש, ישירות ל-OpenAI. ", "Through Codex on this Mac, with your ChatGPT plan or your API key. With a key you pay OpenAI directly for what you use. "))
-                + say("הכלים של Codex עצמו כבויים, ו-Kite פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Codex’s own tools are off, and Kite keeps the same limits. Changes apply from the next task.")
+                + say("הכלים של Codex עצמו כבויים, ו-Kitte פועל באותם גבולות. שינויים חלים מהמשימה הבאה.", "Codex’s own tools are off, and Kitte keeps the same limits. Changes apply from the next task.")
             : say("דרך Claude Code שבמחשב, עם מפתח ה-API שלך. התשלום לפי שימוש, ישירות ל-Anthropic. שינויים חלים מהמשימה הבאה.", "Through Claude Code on this Mac, with your API key. You pay Anthropic directly for what you use. Changes apply from the next task.")
     }
 }
@@ -338,14 +338,14 @@ private struct SafetySections: View {
             } header: {
                 Text(say("אפליקציות רגישות", "Sensitive apps"))
             } footer: {
-                Text(say("Kite שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kite asks once before it works in them, and again before sending, deleting or paying.")).font(.caption).foregroundStyle(.secondary)
+                Text(say("Kitte שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kitte asks once before it works in them, and again before sending, deleting or paying.")).font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 AppList(ids: $model.settings.policy.blockedApps)
             } header: {
                 Text(say("אפליקציות חסומות", "Blocked apps"))
             } footer: {
-                Text(say("Kite לא פועל בהן בכלל.", "Kite does not act in them at all.")).font(.caption).foregroundStyle(.secondary)
+                Text(say("Kitte לא פועל בהן בכלל.", "Kitte does not act in them at all.")).font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -437,7 +437,7 @@ private struct NotesSection: View {
         } header: {
             Text(say("דברים שתמיד לזכור", "Always remember"))
         } footer: {
-            Text(say("בכל משימה Kite קורא אותם. לא לשמור כאן סיסמאות.", "Kite reads these in every task. Do not keep passwords here.")).font(.caption).foregroundStyle(.secondary)
+            Text(say("בכל משימה Kitte קורא אותם. לא לשמור כאן סיסמאות.", "Kitte reads these in every task. Do not keep passwords here.")).font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -449,7 +449,7 @@ private struct NotesSection: View {
     }
 }
 
-/// What Kite learned: about the user, from its mistakes, the paths it
+/// What Kitte learned: about the user, from its mistakes, the paths it
 /// repeats, the recent conversation, and when it is being spoken to.
 /// Everything stays on this Mac; any of it can be deleted here.
 private struct MemorySettings: View {
@@ -467,17 +467,17 @@ private struct MemorySettings: View {
         Form {
             NotesSection(model: model)
             Section {
-                if about.isEmpty { empty(say("עוד לא. Kite ילמד תוך כדי עבודה, או תגיד לו \"תזכור ש…\".", "Nothing yet. Kite learns as it works, or tell it “remember that…”.")) }
+                if about.isEmpty { empty(say("עוד לא. Kitte ילמד תוך כדי עבודה, או תגיד לו \"תזכור ש…\".", "Nothing yet. Kitte learns as it works, or tell it “remember that…”.")) }
                 ForEach(about) { item in row(item.text, detail: item.kind == .preference ? say("העדפה", "Preference") : say("עובדה", "Fact")) { delete(item) } }
-            } header: { Text(say("מה Kite יודע עליך", "What Kite knows about you")) }
+            } header: { Text(say("מה Kitte יודע עליך", "What Kitte knows about you")) }
 
             Section {
-                if lessons.isEmpty { empty(say("אין עדיין. כשתתקן אותו, הוא ירשום כאן מה ללמוד.", "Nothing yet. When you correct Kite, it writes here what to learn.")) }
+                if lessons.isEmpty { empty(say("אין עדיין. כשתתקן אותו, הוא ירשום כאן מה ללמוד.", "Nothing yet. When you correct Kitte, it writes here what to learn.")) }
                 ForEach(lessons) { item in row(item.text, detail: nil) { delete(item) } }
             } header: { Text(say("לקחים מטעויות", "Lessons from mistakes")) }
 
             Section {
-                if model.memory.routines.isEmpty { empty(say("כשתבקש משהו שוב, Kite ילך בדרך שכבר עבדה.", "When you ask for something again, Kite takes the way that worked.")) }
+                if model.memory.routines.isEmpty { empty(say("כשתבקש משהו שוב, Kitte ילך בדרך שכבר עבדה.", "When you ask for something again, Kitte takes the way that worked.")) }
                 ForEach(routines) { r in
                     row(r.request, detail: r.isTaught ? say("הראית לי · \(r.steps.count) צעדים", "You showed me · \(r.steps.count) steps") : say("\(r.runs == 1 ? "פעם אחת" : "\(r.runs) פעמים") · \(Int(r.seconds.rounded())) שנ׳", "\(r.runs == 1 ? "once" : "\(r.runs) times") · \(Int(r.seconds.rounded())) sec")) {
                         model.memory.routines.removeAll { $0.id == r.id }

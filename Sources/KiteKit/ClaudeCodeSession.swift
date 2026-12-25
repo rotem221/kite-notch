@@ -91,7 +91,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
     // Claude Code keeps at most 100 pictures in a conversation. Past that it
     // takes out old ones, and each time the whole conversation (hundreds of
     // thousands of tokens) is read again: 10 to 12 seconds, about every 15
-    // rounds. So Kite goes on in a new one before that: the brain first
+    // rounds. So Kitte goes on in a new one before that: the brain first
     // writes down, inside an ordinary reply, what it still needs.
 
     /// From this many pictures the brain is asked for its notes.
@@ -106,7 +106,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
 
     private static let noteMark = "Your notes:"
     static let noteRequest = """
-    [Kite]: This conversation is getting long. Soon you go on without its earlier pictures and results, with only the words said and your notes. Make the first call of your next block {"tool": "\(KiteTools.notes)", "text": "..."}: what is already done (each item), what is left, and every name, number, text and place you read earlier and still need, with what you learned about how this app behaves. Never passwords, codes or card numbers. Then carry on with the work in the same block, as usual. If nothing is left to do, just reply as usual.
+    [Kitte]: This conversation is getting long. Soon you go on without its earlier pictures and results, with only the words said and your notes. Make the first call of your next block {"tool": "\(KiteTools.notes)", "text": "..."}: what is already done (each item), what is left, and every name, number, text and place you read earlier and still need, with what you learned about how this app behaves. Never passwords, codes or card numbers. Then carry on with the work in the same block, as usual. If nothing is left to do, just reply as usual.
     """
 
     private func renewIfLong(_ input: TurnInput) {
@@ -146,7 +146,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
         - Computer tools: \(ComputerAction.memberNames.joined(separator: ", ")).
           Parameters: coordinate [x, y] (also on left_mouse_down / left_mouse_up: press or release at that point); start_coordinate [x, y] (left_click_drag); region [x0, y0, x1, y1] (zoom); text (type: the text; key: a combo like "cmd+c" or "Return"; clicks: modifiers to hold); scroll_direction up/down/left/right and scroll_amount (scroll); duration in seconds (wait, hold_key).
           Coordinates are pixels in the latest full screenshot.
-        - Kite tools:
+        - Kitte tools:
         \(custom)
         - Words before the block \(SystemPrompt.stepNotes ? "are shown to the user on the screen:" : "are only for answering what the user just said (nearly every reply has none, and starts with the block), shown in large type:") at most one short sentence in the user's language written in its own script (Hebrew in Hebrew letters, never transliterated into Latin letters, and never English for a Hebrew-speaking user, also in short status lines and after tool results), never coordinates, positions or notes to yourself. Each action is carried out as soon as you have written it, so write one block only, with the calls in their final order.
         - When the task is done, or you need nothing more, reply with no json block: that ends your turn.
@@ -376,7 +376,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
         func has(_ any: String...) -> Bool { any.contains(where: m.contains) }
         if has("/login", "invalid api key", "invalid x-api-key", "authentication_error") { return BrainKey.refused(.claudeCode) }
         if has("unknown option") {
-            return .plain(say("צריך גרסה חדשה יותר של Claude Code. בטרמינל: claude update", "Kite needs a newer Claude Code. In Terminal: claude update"))
+            return .plain(say("צריך גרסה חדשה יותר של Claude Code. בטרמינל: claude update", "Kitte needs a newer Claude Code. In Terminal: claude update"))
         }
         if has("credit balance") { return BrainKey.empty(.claudeCode) }
         if has("selected model", "model_not_found") {
@@ -536,8 +536,8 @@ final class ClaudeProcessBox: @unchecked Sendable {
     init(process: Process, stdin: FileHandle) {
         self.process = process
         self.stdin = stdin
-        // A brain that exits while Kite writes to it is an error to report;
-        // without this the system would end Kite itself.
+        // A brain that exits while Kitte writes to it is an error to report;
+        // without this the system would end Kitte itself.
         _ = fcntl(stdin.fileDescriptor, F_SETNOSIGPIPE, 1)
     }
 
@@ -824,7 +824,7 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
     }
 
     /// Claude Code keeps every session (with its screenshots) under
-    /// projects/<working folder> in its folder (`home`). Kite's own sessions only matter
+    /// projects/<working folder> in its folder (`home`). Kitte's own sessions only matter
     /// while a task can still be resumed, so older ones are removed. Only
     /// files from `since` on are touched (older ones wait for the user).
     @discardableResult
@@ -866,11 +866,11 @@ public final class ClaudeCodeProcess: ClaudeCodeRunner {
         warm = [:]
     }
 
-    /// Claude Code's folder for Kite's sessions: apart from the person's own.
+    /// Claude Code's folder for Kitte's sessions: apart from the person's own.
     static var home: URL { JSONFileStore.applicationSupport().directory.appendingPathComponent("claude-home", isDirectory: true) }
 
-    /// What the brain's process gets from Kite's own environment: the key, and
-    /// nothing else of Claude's. Kite may have been started from a Claude Code
+    /// What the brain's process gets from Kitte's own environment: the key, and
+    /// nothing else of Claude's. Kitte may have been started from a Claude Code
     /// session, whose variables would make this one act as part of it (a
     /// second model call after every reply, 1.5-2 s) or on another account.
     static func childEnvironment(from own: [String: String] = ProcessInfo.processInfo.environment, key: String, folder: URL = home) -> [String: String] {

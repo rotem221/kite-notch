@@ -6,7 +6,7 @@ import SwiftUI
 /// window in the corner of the screen, at a quiet moment: it never takes the
 /// keyboard, never covers a task or a call, and nothing is installed without a
 /// click. "Tomorrow" puts it off for a day. It stays while the update comes in
-/// and is installed, and once Kite has reopened it says that it is done.
+/// and is installed, and once Kitte has reopened it says that it is done.
 final class UpdatePrompt {
     static let shared = UpdatePrompt()
     private static let later = "UpdateAskAgain"
@@ -18,7 +18,7 @@ final class UpdatePrompt {
         UserDefaults.standard.set(["version": release.version.description, "notes": release.notes], forKey: done)
     }
 
-    /// Right after an update: "Kite is up to date", once. It leaves by itself.
+    /// Right after an update: "Kitte is up to date", once. It leaves by itself.
     func showDone(model: AppModel, after seconds: Double = 1) {
         guard let saved = UserDefaults.standard.dictionary(forKey: Self.done) else { return }
         UserDefaults.standard.removeObject(forKey: Self.done)
@@ -117,7 +117,7 @@ struct UpdatePromptView: View {
     private let updater = Updater.shared
     @State private var hovering = false
 
-    static func doneTitle(_ version: String) -> String { say("Kite עודכן לגרסה \(version)", "Kite was updated to \(version)") }
+    static func doneTitle(_ version: String) -> String { say("Kitte עודכן לגרסה \(version)", "Kitte was updated to \(version)") }
 
     private var phase: Updater.Phase { moment ?? updater.phase }
     private var working: Bool {
@@ -185,7 +185,7 @@ struct UpdatePromptView: View {
 
     private var title: String {
         if let updated { return Self.doneTitle(updated.version) }
-        if problem != nil { return say("Kite לא עודכן", "Kite was not updated") }
+        if problem != nil { return say("Kitte לא עודכן", "Kitte was not updated") }
         switch phase {
         case .downloading: return say("מוריד את העדכון", "Downloading the update")
         case .installing: return say("מתקין את העדכון", "Installing the update")
@@ -196,7 +196,7 @@ struct UpdatePromptView: View {
         if let updated { return updated.news.isEmpty ? say("הכול מוכן", "Everything is ready") : updated.news }
         switch phase {
         case .downloading(let part): return say("\(Int(part * 100))% · אפשר להמשיך לעבוד", "\(Int(part * 100))% · You can keep working")
-        case .installing: return say("Kite ייסגר לרגע וייפתח מחדש", "Kite will reopen in a moment")
+        case .installing: return say("Kitte ייסגר לרגע וייפתח מחדש", "Kitte will reopen in a moment")
         default: return offered
         }
     }
@@ -222,7 +222,7 @@ private struct DownloadBar: View {
     }
 }
 
-/// The bar once all of it is here: it breathes until Kite closes.
+/// The bar once all of it is here: it breathes until Kitte closes.
 private struct InstallingBar: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var on = false

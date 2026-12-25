@@ -1,7 +1,7 @@
 import AppKit
 import KiteKit
 
-/// `Kite --selftest`: checks the parts that can be checked without a
+/// `Kitte --selftest`: checks the parts that can be checked without a
 /// model or a user. Prints PASS/FAIL/WARN per check; exit code 1 on FAIL.
 enum SelfTest {
     static func run() -> Int32 {

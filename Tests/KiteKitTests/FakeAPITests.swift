@@ -109,7 +109,7 @@ struct FakeAPITests {
         #expect(JSONValue.array(read).encodedString().contains("web search") && !first.contains("web search") && !second.contains("web search"))
         let (log, _) = try await URLSession.shared.data(from: URL(string: BrainKey.standIn! + "/log")!)
         let text = String(decoding: log, as: UTF8.self)
-        #expect(text.contains("PLAN as Kite") && !text.contains("NOT FOR A PLAN") && !text.contains("ANOTHER"), "\(text)")
+        #expect(text.contains("PLAN as Kitte") && !text.contains("NOT FOR A PLAN") && !text.contains("ANOTHER"), "\(text)")
     }
 
     @Test(arguments: ["-limit", "-late", "-not-eligible", "-unavailable"])

@@ -1,6 +1,6 @@
 import AppKit
 
-/// The Kite symbol from the brand kit.
+/// The Kitte symbol from the brand kit.
 enum KiteGlyph {
     /// The three shapes of the symbol (viewBox -6 -8 350 290).
     nonisolated private static func path() -> NSBezierPath {

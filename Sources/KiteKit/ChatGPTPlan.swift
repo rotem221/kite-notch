@@ -9,7 +9,7 @@ import Security
 /// https://developers.openai.com/siwc/token-sharing-open-source
 ///
 /// They approve it in their browser, on OpenAI's page. What comes back is kept
-/// in this Mac's Keychain and handed only to the Codex that Kite starts; it is
+/// in this Mac's Keychain and handed only to the Codex that Kitte starts; it is
 /// never written to a file, a log or a prompt. Their password is never seen,
 /// and the sign-in of a Codex of their own is neither read nor changed.
 @MainActor @Observable
@@ -31,18 +31,18 @@ public final class ChatGPTPlan {
         /// They signed in without allowing their plan: ask for it again.
         var askAgain = false
         /// The plan is what Codex works on. It stays so when the sign-in ends
-        /// by itself: Kite never goes over to a paid key without being told.
+        /// by itself: Kitte never goes over to a paid key without being told.
         var wanted = false
     }
 
     nonisolated static let name = "chatgpt-plan"
     /// The name the person sees at OpenAI. Codex must say the same one.
-    nonisolated static let appName = "Kite"
+    nonisolated static let appName = "Kitte"
     nonisolated static let issuer = "https://auth.openai.com"
     nonisolated static let api = "https://api.openai.com/v1"
     nonisolated static let permission = "chatgpt.tokens.use.direct"
     nonisolated static let scopes = "openid profile email offline_access resource.invoke \(permission)"
-    /// Where the person sees and limits what Kite uses.
+    /// Where the person sees and limits what Kitte uses.
     public nonisolated static let usagePage = URL(string: "https://chatgpt.com/settings/usage")!
     nonisolated static let path = "/auth/callback"
 
@@ -90,7 +90,7 @@ public final class ChatGPTPlan {
         public var words: String {
             switch self {
             case .declined: say("ההתחברות בוטלה. אפשר לנסות שוב, או להשתמש במפתח API.", "The sign-in was cancelled. You can try again, or use an API key.")
-            case .notAllowed: say("לא ניתן אישור להשתמש במנוי ChatGPT. אפשר לנסות שוב, או להשתמש במפתח API.", "Kite was not allowed to use your ChatGPT plan. You can try again, or use an API key.")
+            case .notAllowed: say("לא ניתן אישור להשתמש במנוי ChatGPT. אפשר לנסות שוב, או להשתמש במפתח API.", "Kitte was not allowed to use your ChatGPT plan. You can try again, or use an API key.")
             case .noConnection: say("אין חיבור ל-OpenAI. כדאי לבדוק את האינטרנט ולנסות שוב.", "No connection to OpenAI. Check the internet and try again.")
             case .notTrusted, .again: say("ההתחברות לא הושלמה. אפשר לנסות שוב.", "The sign-in did not finish. You can try again.")
             case .tookTooLong: say("לא הגיעה תשובה מהדפדפן. אפשר לנסות שוב.", "No answer came from the browser. You can try again.")
@@ -223,12 +223,12 @@ public final class ChatGPTPlan {
         .plain(say("OpenAI לא קיבלה את ההתחברות ל-ChatGPT. מתנתקים ומתחברים שוב בהגדרות › מתקדם › מוח.", "OpenAI did not accept the ChatGPT sign-in. Sign out and in again in Settings › Advanced › Brain."))
     }
     static var limitReached: ProviderError {
-        .plain(say("הגעת למגבלת השימוש במנוי ChatGPT, או למגבלה שנקבעה בו ל-Kite. רואים ומשנים אותה ב-chatgpt.com/settings/usage.", "You reached the limit of your ChatGPT plan, or the one set there for Kite. See and change it at chatgpt.com/settings/usage."))
+        .plain(say("הגעת למגבלת השימוש במנוי ChatGPT, או למגבלה שנקבעה בו ל-Kitte. רואים ומשנים אותה ב-chatgpt.com/settings/usage.", "You reached the limit of your ChatGPT plan, or the one set there for Kitte. See and change it at chatgpt.com/settings/usage."))
     }
     /// These words are about the limit, so the page that shows it is offered.
     public nonisolated static func isLimit(_ text: String) -> Bool { text.contains("chatgpt.com/settings/usage") }
     static var notEligible: ProviderError {
-        .plain(say("אי אפשר להשתמש ב-Kite במנוי ChatGPT של החשבון הזה. אפשר להשתמש במפתח API, בהגדרות › מתקדם › מוח.", "Kite cannot use the ChatGPT plan of this account. You can use an API key, in Settings › Advanced › Brain."))
+        .plain(say("אי אפשר להשתמש ב-Kitte במנוי ChatGPT של החשבון הזה. אפשר להשתמש במפתח API, בהגדרות › מתקדם › מוח.", "Kitte cannot use the ChatGPT plan of this account. You can use an API key, in Settings › Advanced › Brain."))
     }
     static var busy: ProviderError {
         .plain(say("ChatGPT לא זמין כרגע. אפשר לנסות שוב עוד רגע.", "ChatGPT is not available right now. Try again in a moment."))
@@ -476,8 +476,8 @@ final class Loopback {
     }
 
     static func page(_ good: Bool) -> Data {
-        let words = good ? say("אפשר לחזור ל-Kite", "You can go back to Kite") : say("הדף הזה לא בשימוש", "This page is not in use")
-        let html = "<!doctype html><html lang=\"\(AppLanguage.current == .hebrew ? "he" : "en")\" dir=\"\(AppLanguage.current == .hebrew ? "rtl" : "ltr")\"><meta charset=\"utf-8\"><title>Kite</title><body style=\"font:600 28px system-ui;display:grid;place-items:center;height:90vh;margin:0;color:#101c35;background:#f3f6fb\">\(words)</body></html>"
+        let words = good ? say("אפשר לחזור ל-Kitte", "You can go back to Kitte") : say("הדף הזה לא בשימוש", "This page is not in use")
+        let html = "<!doctype html><html lang=\"\(AppLanguage.current == .hebrew ? "he" : "en")\" dir=\"\(AppLanguage.current == .hebrew ? "rtl" : "ltr")\"><meta charset=\"utf-8\"><title>Kitte</title><body style=\"font:600 28px system-ui;display:grid;place-items:center;height:90vh;margin:0;color:#101c35;background:#f3f6fb\">\(words)</body></html>"
         return Data("HTTP/1.1 \(good ? "200 OK" : "404 Not Found")\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n\(html)".utf8)
     }
 }

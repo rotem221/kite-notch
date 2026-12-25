@@ -1,11 +1,11 @@
-# Kite – Architecture
+# Kitte – Architecture
 
-Kite is a native macOS (26+) app that lives in the notch. It operates the user's own Mac
+Kitte is a native macOS (26+) app that lives in the notch. It operates the user's own Mac
 in a loop: **see → decide → act → re-check**, with the user able to watch,
 correct, pause or stop at any moment.
 
 ```
- ┌──────────────── Kite (app target, AppKit + SwiftUI, main actor) ─────────────────┐
+ ┌──────────────── Kitte (app target, AppKit + SwiftUI, main actor) ─────────────────┐
  │                                                                                       │
  │  FloatingPanel / PanelView      Overlay (per display)        Settings window          │
  │  chat, plan, action log,        action pulse, model's        model, safety, voice,    │
@@ -37,10 +37,10 @@ correct, pause or stop at any moment.
 ## The loop (`AgentLoop.run`)
 
 1. Pick the active display (the one under the cursor), take a screenshot
-   (Kite's own windows are excluded), send it with the request.
+   (Kitte's own windows are excluded), send it with the request.
 2. The model answers with text and/or tool calls. Computer actions
    have the names of `computer_toolset_20260801` (`left_click`, `type`,
-   `zoom`, …); Kite adds its own tools (`KiteTools`): `draw`, `annotate`,
+   `zoom`, …); Kitte adds its own tools (`KiteTools`): `draw`, `annotate`,
    `show_card`, `open_app`, `research_web`, `request_confirmation`, …
 3. Calls run **in order**. Before each input action:
    - coordinates are validated and mapped from screenshot pixels to global
@@ -128,19 +128,19 @@ text protocol, described below, so every tool works with both;
 
 `BrainKey` keeps one key for each brain in the login Keychain (service `app.kitenotch.kite.key`), checks a new one by asking its maker for the list of models, and hands it only to the process of that brain. It is never written to a file, the log, the settings or a prompt, and the user's own sign-in to Claude Code or Codex is neither read nor changed. Tests and `swift run` do not touch the Keychain: they read `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
 
-`ChatGPTPlan` signs in with a ChatGPT plan, the way OpenAI describes for open source apps that run on the user's own computer: the page opens in the browser, the answer comes back to an address on this Mac, and the sign-in is kept in the same Keychain. Codex gets a short-lived token through a provider of its own (`CodexServer`), never the lasting one, and Kite renews it. Only models that the plan and Codex both offer are used. There is no such way for a Claude plan, and none is offered.
+`ChatGPTPlan` signs in with a ChatGPT plan, the way OpenAI describes for open source apps that run on the user's own computer: the page opens in the browser, the answer comes back to an address on this Mac, and the sign-in is kept in the same Keychain. Codex gets a short-lived token through a provider of its own (`CodexServer`), never the lasting one, and Kitte renews it. Only models that the plan and Codex both offer are used. There is no such way for a Claude plan, and none is offered.
 
 `Tests/fake_api.py` answers like both APIs on this Mac, so the whole way through the real Claude Code and Codex is checked with a made-up key and at no cost, including that no other sign-in is ever used.
 
 ## Claude
 
-`ProviderKind.claudeCode` runs the model through the local Claude Code CLI, with the user's API key. `ClaudeCodeProcess` keeps one `claude -p --input-format stream-json --output-format stream-json` process per task, with `--bare`, `--tools ""`, `--strict-mcp-config`, `--setting-sources ""` and `--disable-slash-commands`, so Claude Code cannot act on its own. Every `CLAUDE*` and `ANTHROPIC_*` variable is taken out of the child environment, and only the key and a folder of Kite's own (`CLAUDE_CONFIG_DIR`) are put in; in the bare mode Claude Code never looks at the user's own sign-in. (Web research runs without `--bare`, which has no web tools; given a key, Claude Code uses that key.) Its working directory is `Application Support/Kite/claude-code`. A stop kills the process; the next message restarts it with `--resume <session-id>`.
+`ProviderKind.claudeCode` runs the model through the local Claude Code CLI, with the user's API key. `ClaudeCodeProcess` keeps one `claude -p --input-format stream-json --output-format stream-json` process per task, with `--bare`, `--tools ""`, `--strict-mcp-config`, `--setting-sources ""` and `--disable-slash-commands`, so Claude Code cannot act on its own. Every `CLAUDE*` and `ANTHROPIC_*` variable is taken out of the child environment, and only the key and a folder of Kitte's own (`CLAUDE_CONFIG_DIR`) are put in; in the bare mode Claude Code never looks at the user's own sign-in. (Web research runs without `--bare`, which has no web tools; given a key, Claude Code uses that key.) Its working directory is `Application Support/Kite/claude-code`. A stop kills the process; the next message restarts it with `--resume <session-id>`.
 
 Because Claude Code exposes no tools here, `ClaudeCodeSession` uses a text protocol: the system prompt asks the model to end each reply with one ```json {"calls": [...]} block, which becomes `ToolCall`s. Results go back as one text summary plus the screenshots as image blocks. An unreadable block is sent back for correction up to twice.
 
 ## Codex
 
-`ProviderKind.codex` runs the model through the installed Codex (`codex app-server`, JSON lines on stdin and stdout). It works in a folder of Kite's own (`CODEX_HOME` is `Application Support/Kite/codex-home`), and gets the key over that connection when it starts, with the credential store set to `ephemeral`: Codex keeps it in memory and writes it to no file. A refused key (401) ends the turn at once instead of being tried again. `CodexServer` keeps one process for every conversation; each conversation is a thread that is not saved to disk. `CodexRunner` turns a thread's events into the events `ClaudeCodeSession` already reads, so both brains share the text protocol, the early actions and their tests.
+`ProviderKind.codex` runs the model through the installed Codex (`codex app-server`, JSON lines on stdin and stdout). It works in a folder of Kitte's own (`CODEX_HOME` is `Application Support/Kite/codex-home`), and gets the key over that connection when it starts, with the credential store set to `ephemeral`: Codex keeps it in memory and writes it to no file. A refused key (401) ends the turn at once instead of being tried again. `CodexServer` keeps one process for every conversation; each conversation is a thread that is not saved to disk. `CodexRunner` turns a thread's events into the events `ClaudeCodeSession` already reads, so both brains share the text protocol, the early actions and their tests.
 
 Codex never acts on its own: its features (shell, files, plugins, hooks, computer use and more) are off, the MCP servers of the user's configuration are disabled per thread, the sandbox is read-only, there is no environment, every request for permission is answered with an error, and a turn that starts a tool of its own is interrupted. A stop interrupts the turn and the thread goes on. Web research runs in a separate process that ends with the answer.
 
@@ -150,12 +150,12 @@ The brains are shown by name with a plain symbol (`Brand`): no company's logo is
 ## Experience layer (bubble, cursor, callouts, sounds)
 
 - `UI/Bubble.swift`: `BubbleController` owns a borderless non-activating `NSPanel` at `.statusBar` level, top-center by default (position saved in `UserDefaults`). Collapsed it is a 260×34 pt glass pill: one line (`AppModel.bubbleLine`, live speech while listening), and one button (mic; stop while running; resume + stop while paused). Expanded it adds `ChatList` (user and assistant lines only; runs of actions fold into one line) and an input. The window is resized to the pill when collapsed so it never blocks clicks around it; `avoid(_:)` hides it for a moment when the agent acts under it.
-- `UI/Overlay.swift`: `OverlayModel.agentCursor` is Kite's own pointer. `AppModel.willPerform` glides it from the user's real cursor to each target (spring, ~0.5 s) before the action runs, and `click()` plays a ripple. `InputController.returnCursor` warps the real mouse back to where the user left it after clicks, scrolls and drags; `cursor_position` reports the agent's point.
+- `UI/Overlay.swift`: `OverlayModel.agentCursor` is Kitte's own pointer. `AppModel.willPerform` glides it from the user's real cursor to each target (spring, ~0.5 s) before the action runs, and `click()` plays a ripple. `InputController.returnCursor` warps the real mouse back to where the user left it after clicks, scrolls and drags; `cursor_position` reports the agent's point.
 - On-screen replies: `AgentLoop` emits `.focusRegion` for every zoom. On completion `AppModel.showOnScreen` draws the final reply straight on the screen (`ScreenText` in the overlay, not in the bubble) under the last zoom region (or the last action point) with a thin ring around it, or in the upper middle of the work display when there is nothing to point at. `AppSettings.answerStyle`: `.dark` (white on black), `.light` (black on white), `.bare` (text with a shadow). It stays for a reading time (6 s + 70 ms a character, at most 40 s) and a global click or key press dismisses it. Interim words appear in the same style by the agent cursor. There are no spoken replies. The system prompt asks the model to zoom on the result last and keep the reply short.
 - Acting while the user speaks (`SpeechIntent`, `AppModel.heardPartial`): partial transcripts are watched; clear words start the task in the flow of the sentence (`UtteranceTracker.flow`, `AppModel.actInFlow`), and otherwise after a 0.7 s pause with at least 3 words that do not end on a hanging word ("and", "ואז", "את"…), the task starts with `SpeechIntent.earlyTask`. Later pauses and the final transcript reach the model through `AgentLoop.note` ("still speaking" / "finished speaking", each repeating everything said so far). Unlike `interject`, a note does not skip the rest of the current batch. "Stop" in a partial of up to 3 words stops at once.
-- Live screen (`System/LiveScreen.swift`): during a task an `SCStream` of the work display runs at up to 4 fps at the model's screenshot size, without the cursor and without Kite's windows. ScreenCaptureKit delivers a frame only when the content changed, so the stream is also a change detector. `ScreenCapturer.capture` serves the newest frame when the screen has been quiet for 120 ms (no capture delay), and `waitForScreen` replaces the fixed settle delay: it returns once the screen changed and was quiet for 250 ms, or after 0.6 s without a change (max 2 s). A click that changed nothing returns `AgentLoop.noChangeText` to the model. The stream stops 30 s after the task ends. The model is still called per turn (Claude Code has no realtime video input).
-- `KiteKit/SoundDesign.swift`: open / close / done / error / listen / wait sounds, Kite's own, one soft voice with a small reverb, made in code (no audio files). `System/SoundFX.swift` makes them in the background at launch and plays them.
-- Screen capture: all Kite windows use `sharingType = .readOnly` by default, so they appear in screenshots, recordings and screen sharing. `ScreenCapturer` excludes the app from the model's screenshots with an `SCContentFilter`, independent of that setting.
+- Live screen (`System/LiveScreen.swift`): during a task an `SCStream` of the work display runs at up to 4 fps at the model's screenshot size, without the cursor and without Kitte's windows. ScreenCaptureKit delivers a frame only when the content changed, so the stream is also a change detector. `ScreenCapturer.capture` serves the newest frame when the screen has been quiet for 120 ms (no capture delay), and `waitForScreen` replaces the fixed settle delay: it returns once the screen changed and was quiet for 250 ms, or after 0.6 s without a change (max 2 s). A click that changed nothing returns `AgentLoop.noChangeText` to the model. The stream stops 30 s after the task ends. The model is still called per turn (Claude Code has no realtime video input).
+- `KiteKit/SoundDesign.swift`: open / close / done / error / listen / wait sounds, Kitte's own, one soft voice with a small reverb, made in code (no audio files). `System/SoundFX.swift` makes them in the background at launch and plays them.
+- Screen capture: all Kitte windows use `sharingType = .readOnly` by default, so they appear in screenshots, recordings and screen sharing. `ScreenCapturer` excludes the app from the model's screenshots with an `SCContentFilter`, independent of that setting.
 - `--no-takeover` (launch flag, for scripted checks) keeps the user's own clicks from pausing a task.
 
 ## Screen elements (Accessibility)
@@ -197,7 +197,7 @@ The final reply is shown as the card `answer`. If the model laid out its own car
 
 ## Voice across pauses
 
-`Voice` feeds the microphone tap through a `RequestSink`, so recognition can restart without touching the audio engine. When the recognizer ends a round at a pause, a new round starts and its text is appended to what was already heard (up to 8 rounds). Only Kite's 2.4 s silence timer ends the utterance. Every partial, pause decision, round end and the silence timer are logged to `voice.log`.
+`Voice` feeds the microphone tap through a `RequestSink`, so recognition can restart without touching the audio engine. When the recognizer ends a round at a pause, a new round starts and its text is appended to what was already heard (up to 8 rounds). Only Kitte's 2.4 s silence timer ends the utterance. Every partial, pause decision, round end and the silence timer are logged to `voice.log`.
 
 ## Always-on listening
 
@@ -226,8 +226,8 @@ which saves `cardBackground`/`cardText` in the settings. Hover shows only a smal
 
 ## Name and short answers
 
-The app is `~/Applications/Kite.app`, bundle id `app.kitenotch.kite`. Permissions
-belong to that id and the signature, so neither should change. The wake word is "קייט"/"Kite"; `contextualStrings` helps the recognizer hear the name. Answers are
+The app is `~/Applications/Kitte.app`, bundle id `app.kitenotch.kite`. Permissions
+belong to that id and the signature, so neither should change. The wake word is "קייט"/"Kitte"; `contextualStrings` helps the recognizer hear the name. Answers are
 held short twice: the prompt asks for a line or a headline plus 3-4 bullets, and
 `ScreenCard.condense` cuts any bubble to 6 lines / ~360 characters.
 
@@ -250,10 +250,10 @@ held short twice: the prompt asks for a line or a headline plus 3-4 bullets, and
 
 ## No name needed
 
-While it listens, Kite reads the words to tell who they are for: a clear request ("תפתח את המחשבון") runs with no name before it, room talk is
+While it listens, Kitte reads the words to tell who they are for: a clear request ("תפתח את המחשבון") runs with no name before it, room talk is
 ignored, a borderline one gets a small "בשבילי?" bubble, and "שומע אותי?" is
 answered at once. During a call nothing runs on its own: only a clearly worded
-request gets the "בשבילי?" bubble. The name Kite still works but is never needed.
+request gets the "בשבילי?" bubble. The name Kitte still works but is never needed.
 
 Speech recognition puts a right-to-left mark (U+200F) before Hebrew text; it
 hid the first word (the command, or the name) from matching until

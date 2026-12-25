@@ -38,7 +38,7 @@ final class OverlayModel {
 
     /// A reply drawn right on the screen: next to the result it talks
     /// about, or (with no result to point at) in the upper middle of the
-    /// screen the user is on. Never inside Kite's own windows.
+    /// screen the user is on. Never inside Kitte's own windows.
     struct Callout: Identifiable, Equatable {
         let id = UUID()
         var text: String
@@ -52,10 +52,10 @@ final class OverlayModel {
     /// Look of on-screen replies and notes.
     var answerStyle: AnswerStyle = .dark
 
-    /// Kite's own cursor (global point). nil = hidden.
+    /// Kitte's own cursor (global point). nil = hidden.
     var agentCursor: CGPoint?
     var cursorVisible = false
-    /// While Kite types: the cursor is a small dot that follows the text.
+    /// While Kitte types: the cursor is a small dot that follows the text.
     var writing = false
     /// What the cursor is doing right now ("לחיצה", "הקלדה: …").
     var cursorLabel: String?
@@ -65,7 +65,7 @@ final class OverlayModel {
     var callout: Callout?
 
     var assistantMarks: [Annotation] = []
-    /// Kite draws its marks live, one after another: when each starts, and for how long.
+    /// Kitte draws its marks live, one after another: when each starts, and for how long.
     var drawSchedule: [UUID: (start: Date, duration: Double)] = [:]
     private(set) var scheduleEnd = Date.distantPast
     private var scheduleTask: Task<Void, Never>?
@@ -585,7 +585,7 @@ struct MarkLabel: View {
     }
 }
 
-/// Kite's own cursor: a sky-blue arrow with its tip on the target, a
+/// Kitte's own cursor: a sky-blue arrow with its tip on the target, a
 /// ripple on each click, the current action, and the assistant's words.
 private struct AgentCursorView: View {
     let clickTick: Int
@@ -812,7 +812,7 @@ struct DrawToolbar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(say("סמן על המסך כדי להראות לעוזר", "Mark the screen to show Kite something"))
+            Text(say("סמן על המסך כדי להראות לעוזר", "Mark the screen to show Kitte something"))
                 .font(.callout.weight(.medium))
             Divider().frame(height: 20)
             ForEach(OverlayModel.Tool.allCases) { tool in

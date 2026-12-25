@@ -1,7 +1,7 @@
 import Testing
 @testable import KiteKit
 
-/// The bubble says what Kite does, in a word, and never what it thinks.
+/// The bubble says what Kitte does, in a word, and never what it thinks.
 @Suite struct TheBubbleSaysWhatItDoes {
     @Test func theOneThatMattersMost() {
         #expect(WorkState.now(running: false) == nil)

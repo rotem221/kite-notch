@@ -2,15 +2,15 @@ import Foundation
 import Testing
 @testable import KiteKit
 
-/// Kite in Hebrew and in English.
+/// Kitte in Hebrew and in English.
 @Suite struct Languages {
     static let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources")
 
     static func hebrew(_ s: some StringProtocol) -> Bool { s.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) } }
 
-    /// Files whose Hebrew is what people say to Kite, or names it listens for.
+    /// Files whose Hebrew is what people say to Kitte, or names it listens for.
     static let heard: Set<String> = ["Addressee.swift", "Memory.swift", "RequestTier.swift", "RoomTalk.swift", "SpeechIntent.swift", "GuideTalk.swift", "FollowTalk.swift", "Teaching.swift", "Utterance.swift", "Voice.swift", "Language.swift", "Prompts.swift"]
-    /// Lines of words Kite recognises, in files that also show texts.
+    /// Lines of words Kitte recognises, in files that also show texts.
     static let recognised = ["let done = [", "let refused = [", "(כיבוי|", "let starts = [", "says([", "hasPrefix(", "tag(\"he-IL\")", "\"מחק\", \"מחיקה\", \"רוקן\"", "\"K\": \"כ\"", "\"S\": \"ס\"", "\"P\": \"פ\"", "\"A\": \"א\"", #"(#"("#, "\\u{200F}", "|לשל|שלם|", "|שליח|לשלוח|", "|מחיק|למחוק|", #"(#"^("#, #"#"allow|approv"#, #"#"\brun|"#, #"#"turn|"#, #"(copy|show|reveal)"#, #"#"password|"#, #"String(#""#]
 
     /// No text on the screen is in Hebrew alone, and no English text has Hebrew in it.
@@ -51,7 +51,7 @@ import Testing
     }
 
     /// English requests are understood like Hebrew ones.
-    @Test(arguments: ["Kite, open Safari", "Kite, write an email to Dana", "Kate, turn up the volume"]) func calledByName(_ text: String) {
+    @Test(arguments: ["Kitte, open Safari", "Kitte, write an email to Dana", "Kate, turn up the volume"]) func calledByName(_ text: String) {
         guard case .addressed(let rest) = Addressee.decide(text, context: AddressContext()) else { Issue.record("not heard: \(text)"); return }
         #expect(!rest.lowercased().hasPrefix("k"))
     }

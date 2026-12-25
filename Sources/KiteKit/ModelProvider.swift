@@ -15,8 +15,8 @@ extension ModelSession {
     public func use(model: String, effort: String) {}
 }
 
-/// The brains Kite works with: both on the person's own API key, through the
-/// maker's own program on this Mac, and both with everything Kite can do.
+/// The brains Kitte works with: both on the person's own API key, through the
+/// maker's own program on this Mac, and both with everything Kitte can do.
 public enum ProviderKind: String, Sendable, Codable, CaseIterable, Identifiable {
     /// The locally installed Claude Code CLI (`claude -p`), with a key from Anthropic.
     case claudeCode
@@ -45,7 +45,7 @@ public struct ProviderConfig: Sendable, Equatable, Codable {
         self.showThinking = showThinking
     }
 
-    /// Settings saved by an older Kite (with other fields) still load.
+    /// Settings saved by an older Kitte (with other fields) still load.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let kind = try c.decode(ProviderKind.self, forKey: .kind)

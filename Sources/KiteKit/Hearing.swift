@@ -49,7 +49,7 @@ public enum HearingTrouble: Equatable, Sendable {
     }
 
     /// Later on. `voice` is the seconds of voice since the last words, `room`
-    /// the level between words (dB). Said to Kite it is told soon; a video or
+    /// the level between words (dB). Said to Kitte it is told soon; a video or
     /// people in the room take much longer.
     public static func later(voice: Double, toKite: Bool, room: Double) -> HearingTrouble? {
         guard voice >= (toKite ? 4 : 15) else { return nil }

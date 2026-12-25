@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>app.kitenotch.kite</string>
-<key>CFBundleName</key><string>Kite</string>
-<key>CFBundleDisplayName</key><string>Kite</string>
+<key>CFBundleName</key><string>Kitte</string>
+<key>CFBundleDisplayName</key><string>Kitte</string>
 <key>CFBundleExecutable</key><string>Kite</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIconName</key><string>AppIcon</string>
@@ -18,8 +18,8 @@
 <key>LSUIElement</key><false/>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
-<key>NSHumanReadableCopyright</key><string>© 2026 the Kite authors. GPL-3.0, without warranty.</string>
-<key>NSCameraUsageDescription</key><string>Kite looks through the camera only when you ask to show it something, and only for a few seconds.</string>
-<key>NSMicrophoneUsageDescription</key><string>Kite listens for spoken requests only when you turn the microphone on.</string>
-<key>NSSpeechRecognitionUsageDescription</key><string>Kite turns your speech into text to understand spoken requests.</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 the Kitte authors. GPL-3.0, without warranty.</string>
+<key>NSCameraUsageDescription</key><string>Kitte looks through the camera only when you ask to show it something, and only for a few seconds.</string>
+<key>NSMicrophoneUsageDescription</key><string>Kitte listens for spoken requests only when you turn the microphone on.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Kitte turns your speech into text to understand spoken requests.</string>
 </dict></plist>

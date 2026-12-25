@@ -10,7 +10,7 @@ public protocol KeyStore: Sendable {
 
 /// The person's own API key for each brain: made at the maker's site, billed
 /// there, kept in this Mac's Keychain and handed only to the brain's process
-/// that Kite starts. It is never written to a file, a log or a prompt, and the
+/// that Kitte starts. It is never written to a file, a log or a prompt, and the
 /// person's own sign-in to Claude Code or Codex is neither read nor changed.
 public enum BrainKey {
     private struct State { var store: any KeyStore = JSONFileStore.isApp ? Keychain() : DeveloperKeys(); var known: [ProviderKind: String?] = [:] }
@@ -162,7 +162,7 @@ struct Keychain: KeyStore {
         guard status == errSecItemNotFound else { return status == errSecSuccess }
         var new = item(name)
         new[kSecValueData] = Data(key.utf8)
-        new[kSecAttrLabel] = name == ChatGPTPlan.name ? "Kite: ChatGPT sign-in" : "Kite: \(name == ProviderKind.codex.rawValue ? "OpenAI" : "Anthropic") API key"
+        new[kSecAttrLabel] = name == ChatGPTPlan.name ? "Kitte: ChatGPT sign-in" : "Kitte: \(name == ProviderKind.codex.rawValue ? "OpenAI" : "Anthropic") API key"
         new[kSecAttrSynchronizable] = false
         return SecItemAdd(new as CFDictionary, nil) == errSecSuccess
     }

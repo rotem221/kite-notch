@@ -3,7 +3,7 @@ import KiteKit
 import SwiftUI
 
 /// Signing in with ChatGPT, from the first-run window or from Settings: the
-/// browser opens, and Kite waits until the person comes back from it.
+/// browser opens, and Kitte waits until the person comes back from it.
 @MainActor @Observable
 final class PlanSignIn {
     private(set) var waiting = false
@@ -78,14 +78,14 @@ struct PlanRow: View {
         }
         // (A task that is running keeps what it began with.)
         .disabled(model.isRunning)
-        .alert(say("Kite משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan"), isPresented: $explain) {
+        .alert(say("Kitte משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan"), isPresented: $explain) {
             Button(say("הבנתי", "Got it")) {}
         } message: { Text(Self.meaning) }
         .onDisappear { signIn.cancel() }
     }
 
     static var meaning: String {
-        say("הבקשות ל-Codex נספרות במנוי שלך, לפי המגבלות שלו. אפשר לראות ולהגביל את השימוש של Kite בהגדרות של ChatGPT.", "What Kite asks Codex counts toward your plan and its limits. You can see and limit Kite’s use in ChatGPT’s settings.")
+        say("הבקשות ל-Codex נספרות במנוי שלך, לפי המגבלות שלו. אפשר לראות ולהגביל את השימוש של Kitte בהגדרות של ChatGPT.", "What Kitte asks Codex counts toward your plan and its limits. You can see and limit Kitte’s use in ChatGPT’s settings.")
     }
 
     private func begin() {
@@ -109,7 +109,7 @@ struct PlanRow: View {
         Task {
             let confirmed = await plan.signOut()
             leaving = false
-            note = confirmed ? nil : say("Kite מנותק, אבל OpenAI לא אישרה את זה. אפשר לנתק אותו גם בהגדרות של ChatGPT.", "Kite is signed out, but OpenAI did not confirm it. You can also disconnect it in ChatGPT’s settings.")
+            note = confirmed ? nil : say("Kitte מנותק, אבל OpenAI לא אישרה את זה. אפשר לנתק אותו גם בהגדרות של ChatGPT.", "Kitte is signed out, but OpenAI did not confirm it. You can also disconnect it in ChatGPT’s settings.")
             use()
         }
     }

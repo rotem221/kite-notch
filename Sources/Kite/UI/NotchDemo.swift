@@ -7,7 +7,7 @@ import SwiftUI
 /// it, drawn to files (made-up words, nothing from the screen).
 enum NotchDemo {
     /// Arriving and leaving, one picture per moment, and how wide the island
-    /// was. Leaving runs the way it does while macOS waits for Kite to quit.
+    /// was. Leaving runs the way it does while macOS waits for Kitte to quit.
     private static func motion(to folder: String) {
         let model = AppModel()
         model.settings.notchLook = "black"
@@ -98,11 +98,11 @@ enum NotchDemo {
         shot("17-stopped") { $0.bubbleLine = say("נעצר", "Stopped") }
         shot("18-microphone-off") { $0.bubbleLine = say("המיקרופון כבוי · לחיצה על העפיפון מפעילה", "The microphone is off · click the kite to turn it on") }
         shot("19-not-looking") { $0.bubbleLine = say("לא מסתכל על המסך · אמור ״אפשר להסתכל״", "Not looking at the screen · say “you can look”") }
-        shot("20-password") { $0.bubbleLine = say("שדה סיסמה · Kite לא מסתכל ולא מקשיב", "Password field · Kite is not looking or listening") }
+        shot("20-password") { $0.bubbleLine = say("שדה סיסמה · Kitte לא מסתכל ולא מקשיב", "Password field · Kitte is not looking or listening") }
         shot("21-locked") { $0.bubbleLine = say("המסך נעול", "The screen is locked") }
         shot("22-usage-over") { $0.bubbleLine = "⚠︎ " + say("נגמר השימוש ב-Codex לעת עתה. אפשר לחכות לאיפוס או לבחור מוח אחר בהגדרות.", "Codex usage has run out for now. Wait for it to reset, or choose another brain in Settings.") }
         shot("23-no-answer") { $0.bubbleLine = "⚠︎ " + (ProviderError.silent(minutes: 5).errorDescription ?? "") }
-        shot("24-permissions") { $0.bubbleLine = "⚠︎ " + say("אין הרשאת הקלטת מסך. אשר את Kite בהגדרות המערכת › פרטיות ואבטחה › הקלטת מסך ושמע.", "No Screen Recording permission. Allow Kite in System Settings › Privacy & Security › Screen & System Audio Recording.") }
+        shot("24-permissions") { $0.bubbleLine = "⚠︎ " + say("אין הרשאת הקלטת מסך. אשר את Kitte בהגדרות המערכת › פרטיות ואבטחה › הקלטת מסך ושמע.", "No Screen Recording permission. Allow Kitte in System Settings › Privacy & Security › Screen & System Audio Recording.") }
         shot("25-long-answer") { $0.bubbleLine = say("המסמך נשמר בתיקיית המסמכים בשם \"סיכום\", ונשלח עותק לתיקייה המשותפת", "The document is saved in Documents as “Summary”, with a copy in the shared folder") }
     }
 }

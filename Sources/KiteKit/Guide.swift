@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Kite can do, as it is shown to someone new: in the first-run screens
+/// What Kitte can do, as it is shown to someone new: in the first-run screens
 /// and in the guide that runs on the screen.
 public enum Ability: String, CaseIterable, Sendable {
     case talk, text, work, tell, teach, follow, approve
@@ -24,7 +24,7 @@ public enum Ability: String, CaseIterable, Sendable {
         case .work: say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor.")
         case .tell: say("ממשיכים לעבוד, והוא שם לב במקומך.", "Go on working while it keeps an eye on things.")
         case .teach: say("עושים את זה מולו ואומרים ״סיימתי״. בפעם הבאה הוא עושה לבד.", "Do it while it watches and say “I’m done”. Next time it does it by itself.")
-        case .follow: say("מסבירים לאחרים, והוא מבצע על המסך. בסוף: ״קייט, סיימתי״.", "Explain to others while it does it on the screen. At the end: “Kite, I’m done”.")
+        case .follow: say("מסבירים לאחרים, והוא מבצע על המסך. בסוף: ״קייט, סיימתי״.", "Explain to others while it does it on the screen. At the end: “Kitte, I’m done”.")
         case .approve: say("לפני שליחה, תשלום או מחיקה הוא שואל. לעצירה מיידית: Esc פעמיים.", "Before sending, paying or deleting, it asks. To stop it at once: Esc twice.")
         }
     }

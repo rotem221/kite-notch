@@ -32,7 +32,7 @@ enum DrawingPicture {
         do throws(DrawingFile.SaveError) {
             let place = try DrawingFile.folder(folder, home: home)
             let files = FileManager.default
-            if folder == nil || place.lastPathComponent == "Kite" { try? files.createDirectory(at: place, withIntermediateDirectories: true) }
+            if folder == nil || place.lastPathComponent == "Kitte" { try? files.createDirectory(at: place, withIntermediateDirectories: true) }
             guard files.fileExists(atPath: place.path) else { return .failure(.init("There is no folder \(DrawingFile.shown(place, home: home)).")) }
             let words = name.flatMap { $0.isEmpty ? nil : $0 } ?? card.text
             let url = DrawingFile.free(DrawingFile.name(words), in: place) { files.fileExists(atPath: $0.path) }

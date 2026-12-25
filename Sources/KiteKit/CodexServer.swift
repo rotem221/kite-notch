@@ -18,7 +18,7 @@ public protocol CodexWire: AnyObject {
 ///
 /// Codex gets none of its own tools here: no commands, files, web, plugins or
 /// connected servers, a read-only sandbox, and every request to be allowed
-/// something is refused. It only talks; Kite acts, behind its own approvals.
+/// something is refused. It only talks; Kitte acts, behind its own approvals.
 /// Threads are not saved to disk, so no screenshot stays behind.
 @MainActor
 public final class CodexServer {
@@ -73,7 +73,7 @@ public final class CodexServer {
     private var nextID = 0
     private var waiting: [Int: CheckedContinuation<JSONValue, Error>] = [:]
     private var listeners: [String: (JSONValue) -> Void] = [:]
-    /// Servers connected to Codex on this Mac: turned off in Kite's threads.
+    /// Servers connected to Codex on this Mac: turned off in Kitte's threads.
     private var connected: [String] = []
     /// Counts starts: a thread lives only as long as the process it began in.
     private(set) var generation = 0
@@ -128,7 +128,7 @@ public final class CodexServer {
             if let self, self.generation == mine { self.closed() }
         }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
-        _ = try await ask("initialize", ["clientInfo": ["name": .string(plan == nil ? "kite" : ChatGPTPlan.appName), "title": "Kite", "version": .string(version)],
+        _ = try await ask("initialize", ["clientInfo": ["name": .string(plan == nil ? "kite" : ChatGPTPlan.appName), "title": "Kitte", "version": .string(version)],
                                          "capabilities": ["experimentalApi": true]])
         try tell(["method": "initialized", "params": [:]])
         if let key { _ = try await ask("account/login/start", ["type": "apiKey", "apiKey": .string(key)]) }
@@ -224,7 +224,7 @@ public final class CodexServer {
         if let id = message["id"] {
             if message["method"] != nil {
                 // Codex asks to be allowed something, or for a tool: never.
-                try? tell(["id": id, "error": ["code": -32601, "message": "Not available in Kite. Use only the text protocol."]])
+                try? tell(["id": id, "error": ["code": -32601, "message": "Not available in Kitte. Use only the text protocol."]])
             } else if let n = id.intValue, let c = waiting.removeValue(forKey: n) {
                 if let error = message["error"] {
                     c.resume(throwing: ProviderError.badResponse("Codex: \(error["message"]?.stringValue ?? say("שגיאה", "error"))"))
@@ -457,7 +457,7 @@ public final class CodexRunner: ClaudeCodeRunner {
                     switch item?["type"]?.stringValue {
                     case "agentMessage": piece(["type": "content_block_start", "content_block": ["type": "text"]])
                     case "commandExecution", "fileChange", "mcpToolCall", "collabAgentToolCall", "imageGeneration":
-                        failure = .plain(say("Codex ניסה לפעול בכלי משלו, ו-Kite עצר אותו. אפשר לבקש שוב.", "Codex tried to use a tool of its own, and Kite stopped it. You can ask again."))
+                        failure = .plain(say("Codex ניסה לפעול בכלי משלו, ו-Kitte עצר אותו. אפשר לבקש שוב.", "Codex tried to use a tool of its own, and Kitte stopped it. You can ask again."))
                     default: break
                     }
                 case "item/agentMessage/delta":
@@ -572,7 +572,7 @@ final class CodexProcess: CodexWire {
             throw ProviderError.plain(say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Codex is not on this Mac. Install it, or choose another brain, in Settings › Advanced › Brain."))
         }
         let folder = JSONFileStore.applicationSupport().directory.appendingPathComponent("codex", isDirectory: true)
-        // Nothing of the person's own Codex, or of a Claude Code session Kite was started from.
+        // Nothing of the person's own Codex, or of a Claude Code session Kitte was started from.
         var own = ProcessInfo.processInfo.environment.filter { v in !["CODEX_", "OPENAI_", "CLAUDE", "ANTHROPIC_", "ACCESS_TOKEN"].contains(where: v.key.hasPrefix) }
         let home = JSONFileStore.applicationSupport().directory.appendingPathComponent("codex-home", isDirectory: true)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)

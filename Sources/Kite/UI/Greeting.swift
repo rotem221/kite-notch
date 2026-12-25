@@ -3,7 +3,7 @@ import KiteKit
 import SwiftUI
 
 /// "Welcome", once, when the first run is over: a card that drops out of the
-/// notch, shows where Kite lives and what to say first, and leaves by itself.
+/// notch, shows where Kitte lives and what to say first, and leaves by itself.
 /// It never takes the keyboard. A click closes it.
 final class Greeting {
     static let shared = Greeting()
@@ -50,7 +50,7 @@ private final class GreetingHost: NSHostingView<GreetingView> {
 struct GreetingView: View {
     /// The window; the card has room around it for its shadow and its bounce.
     static let size = CGSize(width: 420, height: 270)
-    static var title: String { say("ברוכים הבאים ל-Kite", "Welcome to Kite") }
+    static var title: String { say("ברוכים הבאים ל-Kitte", "Welcome to Kitte") }
     static var place: String { say("אני כאן למעלה. לוחצים על העפיפון ומדברים.", "I live up here. Click the kite and talk.") }
     static var example: String { say("למשל: ״תפתח לי את היומן״", "Try: “Open my calendar”") }
 

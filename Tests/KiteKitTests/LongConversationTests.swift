@@ -73,7 +73,7 @@ import Testing
     @Test func whatTheUserSaidOutlastsWhatWasDone() async throws {
         let brain = Brain()
         let s = try await work(brain, rounds: 45, said: [2: "never touch the blue row"])
-        for i in 0..<30 { _ = try await s.send(TurnInput(toolResults: [], userText: ["[Kite]: " + String(repeating: "x", count: 10) + "\(i)"], images: [])) }
+        for i in 0..<30 { _ = try await s.send(TurnInput(toolResults: [], userText: ["[Kitte]: " + String(repeating: "x", count: 10) + "\(i)"], images: [])) }
         #expect(s.soFar?.contains("never touch the blue row") == true)
     }
 

@@ -41,11 +41,11 @@ final class AppModel: AgentDelegate {
     var isPaused = false
     /// The input field under the pill is open (typing).
     var bubbleExpanded = false
-    /// The user is saying something to Kite at this moment.
+    /// The user is saying something to Kitte at this moment.
     var hearing = false
     /// Hands held because the user said to stop or wait.
     var handsHeld = false
-    /// A new instruction came in the middle, and Kite is turning to it.
+    /// A new instruction came in the middle, and Kitte is turning to it.
     var correcting = false
     @ObservationIgnored private var hearingTask: Task<Void, Never>?
     @ObservationIgnored private var correctingSince = Date.distantPast
@@ -97,7 +97,7 @@ final class AppModel: AgentDelegate {
         didSet {
             guard pillMinimized != oldValue else { return }
             UserDefaults.standard.set(pillMinimized, forKey: "PillMinimized")
-            // The pill flies into the Kite icon in the menu bar, and back out of it.
+            // The pill flies into the Kitte icon in the menu bar, and back out of it.
             if let minimizeAnimation { minimizeAnimation(pillMinimized) } else { bubble?.setMinimized(pillMinimized) }
         }
     }
@@ -114,7 +114,7 @@ final class AppModel: AgentDelegate {
     /// Talking with the user right now: speech counts without the wake word.
     var engaged = false
     var isEngaged: Bool { engaged || isRunning || pendingQuestion != nil || pendingConfirmation != nil || pendingMaybe != nil }
-    /// Speech that might have been meant for Kite: shown under the pill to confirm.
+    /// Speech that might have been meant for Kitte: shown under the pill to confirm.
     var pendingMaybe: String? { didSet { if pendingMaybe != nil { pillMinimized = false } } }
     /// Another app holds the microphone (a call): only the wake word counts.
     var callApp: String?
@@ -124,7 +124,7 @@ final class AppModel: AgentDelegate {
     @ObservationIgnored private var maybeTask: Task<Void, Never>?
     @ObservationIgnored private var callWatch: Timer?
     /// The user turned always-on listening off for now (mic button).
-    /// Listening starts only from the kite button (or the hotkey): Kite
+    /// Listening starts only from the kite button (or the hotkey): Kitte
     /// opens with the microphone off.
     private(set) var ambientMuted = true
     @ObservationIgnored private var lastPartial = ""
@@ -176,10 +176,10 @@ final class AppModel: AgentDelegate {
 
     // MARK: Telling later, learning by watching
 
-    /// What Kite waits for on the screen (a few words each).
+    /// What Kitte waits for on the screen (a few words each).
     private(set) var watching: [String] = []
     @ObservationIgnored private var watcher: ScreenWatcher?
-    /// What Kite told the user by itself since the last request.
+    /// What Kitte told the user by itself since the last request.
     @ObservationIgnored private var news: [String] = []
 
     private func makeWatcher() -> ScreenWatcher {
@@ -219,14 +219,14 @@ final class AppModel: AgentDelegate {
         news = Array((news + ["\(text) (the user had asked to be told: \(watch.event.prefix(300)))"]).suffix(3))
         sounds.play(.done)
         if !isRunning || pendingQuestion != nil { flashLine(text, seconds: 20) }
-        // A question of Kite's that waits for an answer stays on the screen.
+        // A question of Kitte's that waits for an answer stays on the screen.
         Task { [weak self] in
             while self?.pendingQuestion != nil { try? await Task.sleep(nanoseconds: 500_000_000) }
             self?.showOnScreen(text, anchor: nil, seconds: 120)
         }
     }
 
-    /// The user is showing Kite how they do something.
+    /// The user is showing Kitte how they do something.
     var teaching = false
     @ObservationIgnored private var teacher: Teacher?
     /// The words it began with, until the sentence is over.
@@ -326,7 +326,7 @@ final class AppModel: AgentDelegate {
 
     // MARK: Working along with a talk
 
-    /// Kite works along with what the user says to others: all of it goes to
+    /// Kitte works along with what the user says to others: all of it goes to
     /// the brain while it is said, and nothing interrupts them.
     private(set) var following = false
     @ObservationIgnored private var runBegan = Date.distantPast
@@ -370,7 +370,7 @@ final class AppModel: AgentDelegate {
         releaseSpeechHold()
     }
 
-    /// True: these words belong to the talk. A stop said to Kite, an answer it
+    /// True: these words belong to the talk. A stop said to Kitte, an answer it
     /// waits for and what the user says about their privacy do not.
     private func partOfTalk(_ text: String, whole: Bool) -> Bool {
         guard following, let loop, loop.isRunning, pendingQuestion == nil else { return false }
@@ -421,7 +421,7 @@ final class AppModel: AgentDelegate {
 
     func showGuide(_ about: Ability?) { guideNext = about.map(GuideTalk.Request.one) ?? .all }
 
-    /// From a menu. While Kite works it would lie where Kite clicks: it waits.
+    /// From a menu. While Kitte works it would lie where Kitte clicks: it waits.
     func openGuideFromMenu() {
         guard isRunning else { return openGuide() }
         guideNext = .all
@@ -447,7 +447,7 @@ final class AppModel: AgentDelegate {
 
     // MARK: Memory and learning
 
-    /// What Kite has learned: about the user, from its mistakes, and the paths that worked.
+    /// What Kitte has learned: about the user, from its mistakes, and the paths that worked.
     var memory = MemoryState()
     /// The current request and how it is going, to learn a routine from it.
     @ObservationIgnored private var runRequest: String?
@@ -460,7 +460,7 @@ final class AppModel: AgentDelegate {
 
     /// The conversation of the last half hour (survives pauses and restarts).
     var shortTerm = ShortTermMemory()
-    /// What Kite learned about when the user is talking to it.
+    /// What Kitte learned about when the user is talking to it.
     var addressLearning = AddressLearning()
     @ObservationIgnored private var maybeProfile = SpeechProfile()
     @ObservationIgnored private var lastVoiceStart: (text: String, profile: SpeechProfile, at: Date)?
@@ -693,9 +693,9 @@ final class AppModel: AgentDelegate {
         }
         // While a task runs, what the user says goes to the brain with the
         // context, and the brain decides what it means (wait, go on, stop, a
-        // correction). Kite only held its hands while the words came in.
+        // correction). Kitte only held its hands while the words came in.
         if isRunning, isPaused, pendingConfirmation == nil, pendingQuestion == nil { togglePause() }
-        // A few words to Kite when nothing runs ("שומע?", "תודה"): the brain
+        // A few words to Kitte when nothing runs ("שומע?", "תודה"): the brain
         // answers them in context, briefly. (During a task they go to the task's brain.)
         if !isRunning, pendingConfirmation == nil, pendingQuestion == nil, SmallTalk.kind(text) != nil {
             brainBrief(text)
@@ -758,7 +758,7 @@ final class AppModel: AgentDelegate {
             // A fresh conversation still knows what was just asked (the user
             // often goes on with "now send it to him").
             recap = shortTerm.recap()
-            loop = makeLoop(for: text)  // the user's own words pick the tier, not Kite's notes
+            loop = makeLoop(for: text)  // the user's own words pick the tier, not Kitte's notes
             newTaskRecord(title: text)
         } else {
             raiseTier(for: text)
@@ -783,7 +783,7 @@ final class AppModel: AgentDelegate {
         panel?.returnFocusToFrontApp()
         if settings.pauseOnUserInput || settings.escapeStops { activity.start() }
         // Typed or spoken, a Hebrew request gets Hebrew notes and answers;
-        // what Kite learned before (lessons, a known path) comes with it.
+        // what Kitte learned before (lessons, a known path) comes with it.
         if runRequest == nil {
             shortTerm.begin(text)
             runRequest = text
@@ -803,7 +803,7 @@ final class AppModel: AgentDelegate {
         if let brief = Memory.briefing(for: text, in: memory) { message += "\n\n" + brief }
         if let recap { message += "\n\n" + recap }
         if !news.isEmpty { message += "\n\n(Since then you told the user by yourself: \(news.joined(separator: "; ")))"; news = [] }
-        // Kite's own notes above are in English; the reply must still be in
+        // Kitte's own notes above are in English; the reply must still be in
         // the user's language, so that comes last.
         if !SpeechIntent.languageHint(text).isEmpty, message.count > (modelText ?? text).count + 60 {
             message += "\n\n(Anything you write to the user: in Hebrew.)"
@@ -889,7 +889,7 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    /// Removes Kite's own Claude Code sessions that are more than a day old
+    /// Removes Kitte's own Claude Code sessions that are more than a day old
     /// (they hold screenshots; the user agreed).
     func removeOldModelSessions() {
         let dir = JSONFileStore.applicationSupport().directory.appendingPathComponent("claude-code", isDirectory: true)
@@ -997,7 +997,7 @@ final class AppModel: AgentDelegate {
             endShortTerm(.done, reply: text)
             learnFromRun(success: true)
             updateCurrent { $0.status = .completed }
-            // Words that were not for Kite end in silence, and the talk they
+            // Words that were not for Kitte end in silence, and the talk they
             // belong to is remembered as a talk with someone else.
             if text.isEmpty, !acted, let said = lastForKite {
                 room.add(said, side: .others)
@@ -1081,8 +1081,8 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    /// Working together: when the user clicks, scrolls or types while Kite
-    /// works, Kite gives them the moment. It holds its next action until the
+    /// Working together: when the user clicks, scrolls or types while Kitte
+    /// works, Kitte gives them the moment. It holds its next action until the
     /// user has been still for a short while, then looks at the screen again
     /// (they may have fixed or changed something) and carries on by itself.
     /// No "continue" button; Esc, say("עצור", "Stop") and ■ still stop it.
@@ -1103,7 +1103,7 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    /// How long the user's hands must be still before Kite acts again.
+    /// How long the user's hands must be still before Kitte acts again.
     static let userQuietSeconds = 1.5
     var userYielding = false
     private var yieldTask: Task<Void, Never>?
@@ -1247,7 +1247,7 @@ final class AppModel: AgentDelegate {
     }
 
     /// Said out loud on the screen, and the window to fix it opens: without
-    /// this Kite only looks deaf, or does nothing.
+    /// this Kitte only looks deaf, or does nothing.
     func tellMissing(_ kinds: [Permissions.Kind]) {
         let names = kinds.map(\.title).joined(separator: ", ")
         VoiceLog.write("missing permissions: \(kinds)")
@@ -1338,8 +1338,8 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    /// The user pressed the microphone (or the hotkey) to talk to Kite: until
-    /// they have said something, or half a minute has passed, it is for Kite,
+    /// The user pressed the microphone (or the hotkey) to talk to Kitte: until
+    /// they have said something, or half a minute has passed, it is for Kitte,
     /// whatever was said in the room before.
     private var calledAt: Date?
     private var justCalled: Bool { calledAt.map { Date().timeIntervalSince($0) < 30 } ?? false }
@@ -1380,7 +1380,7 @@ final class AppModel: AgentDelegate {
                                                      score: Addressee.score(text), words: SpeechIntent.words(text).count) { hear() } else { hearing = false }
         holdForWords(text)
         judgeInFlow(text)
-        // Talking with someone else: the brain says whether this is for Kite.
+        // Talking with someone else: the brain says whether this is for Kitte.
         // say("עצור", "Stop") still acts at once.
         let calledNow = wake != nil
         if room.withOthers() || inChat, !calledNow, !utteranceCleared, SmallTalk.kind(text) != .hearingCheck, !(isRunning && VoiceCommands.isStop(text)) {
@@ -1400,7 +1400,7 @@ final class AppModel: AgentDelegate {
     }
 
     #if KITE_TEST_HOOKS
-    /// Test hook (`--glide-demo`): a card appears, then Kite moves it aside.
+    /// Test hook (`--glide-demo`): a card appears, then Kitte moves it aside.
     func testGlide() {
         let d = workDisplay().frame
         showCard(ScreenCard(id: "answer", text: say("# סיימתי את המיילים\n- 12 מיילים סווגו\n- 4 משימות נוספו ל־To Do", "# The emails are done\n- 12 emails sorted\n- 4 tasks added to To Do"),
@@ -1521,7 +1521,7 @@ final class AppModel: AgentDelegate {
                 return
             }
             // Begun on its first words, in a chat or among people: is the whole
-            // sentence for Kite too?
+            // sentence for Kitte too?
             let doubt = cleared && !named && utterance.sent != nil && (room.withOthers() || inChat)
             let whole = doubt ? askAddressee(text) : nil
             let opening = saysOpening
@@ -1543,7 +1543,7 @@ final class AppModel: AgentDelegate {
         case .ignore:
             utterance = UtteranceTracker()
             hearing = false
-            // In a conversation with Kite (or while it works), word rules do
+            // In a conversation with Kitte (or while it works), word rules do
             // not get the last say: the brain reads the sentence in context.
             let n = SpeechIntent.words(text).count
             let score = Addressee.score(text, appNames: context.appNames)
@@ -1566,14 +1566,14 @@ final class AppModel: AgentDelegate {
     private var lastForKite: String?
     /// The talk around the Mac in the last minutes (memory only, never saved).
     private var room = RoomTalk()
-    /// The words being said now were already found to be for Kite.
+    /// The words being said now were already found to be for Kitte.
     private var utteranceCleared = false
     /// A sentence being judged while it is still said.
     private var early: (text: String, answer: Task<AddresseeQuestion.Answer, Never>)?
     private var earlyTimer: Task<Void, Never>?
 
-    /// Is this sentence for Kite? Decided by the (fast) brain from the talk
-    /// around it, what Kite is doing and the app in front, not by words.
+    /// Is this sentence for Kitte? Decided by the (fast) brain from the talk
+    /// around it, what Kitte is doing and the app in front, not by words.
     private func askAddressee(_ text: String) -> Task<AddresseeQuestion.Answer, Never> {
         if let early, !SpeechIntent.hasNews(sent: early.text, now: text) { return early.answer }
         let recent = (currentTask?.transcript ?? []).suffix(6).filter { [.user, .assistant].contains($0.kind) }
@@ -1584,7 +1584,7 @@ final class AppModel: AgentDelegate {
             + (callApp == nil && micApp != nil ? ". \(micApp!) also has the microphone open: the user may be dictating into it" : "")
         let question = AddresseeQuestion(
             sentence: text,
-            withKite: (ago ?? .infinity) < 1800 ? recent.map { "\($0.kind == .user ? "User" : "Kite"): \($0.text.prefix(160))" } : [],
+            withKite: (ago ?? .infinity) < 1800 ? recent.map { "\($0.kind == .user ? "User" : "Kitte"): \($0.text.prefix(160))" } : [],
             secondsSinceKite: ago,
             room: room.described(except: text),
             workingOn: isRunning ? currentTaskRequest : nil,
@@ -1597,7 +1597,7 @@ final class AppModel: AgentDelegate {
             let reply = await TextModel.complete(config: me.fastConfig(), system: AddresseeQuestion.system, prompt: question.prompt,
                                                  timeout: 15)
             let answer = AddresseeQuestion.parse(reply)
-            VoiceLog.write("addressee by the brain: \(answer == .kite ? "for Kite" : answer == .other ? "not for Kite" : "unsure")")
+            VoiceLog.write("addressee by the brain: \(answer == .kite ? "for Kitte" : answer == .other ? "not for Kitte" : "unsure")")
             return answer
         }
     }
@@ -1645,13 +1645,13 @@ final class AppModel: AgentDelegate {
             let answer = await asked.value
             guard let self, self.loop === working else { return }
             if answer == .other || (answer == .unsure && began) {
-                VoiceLog.write("taken back: the whole sentence was not for Kite")
+                VoiceLog.write("taken back: the whole sentence was not for Kitte")
                 self.lastForKite = nil
                 if began {
                     self.stop(reason: say("זה לא היה בשבילי, עצרתי", "That was not for me, so I stopped"))
                     if answer == .unsure { self.maybeProfile = profile; self.askMaybe(text) }
                 } else {
-                    working?.interject("[Kite]: The user's last words (\"\(text.prefix(300))\") were said to someone else, not to you. Leave them, undo nothing, and carry on with the task as it was before them.")
+                    working?.interject("[Kitte]: The user's last words (\"\(text.prefix(300))\") were said to someone else, not to you. Leave them, undo nothing, and carry on with the task as it was before them.")
                 }
             }
             if !self.userYielding { working?.endYield() }
@@ -1659,7 +1659,7 @@ final class AppModel: AgentDelegate {
     }
 
     /// Asked once in a sentence, while it is still said without a pause: is it
-    /// for Kite? The answer comes in about a second, so the work can start
+    /// for Kitte? The answer comes in about a second, so the work can start
     /// before the sentence ends.
     private var judgedInFlow = false
     /// The words being said now were found to be for someone else.
@@ -1669,7 +1669,7 @@ final class AppModel: AgentDelegate {
               Addressee.afterWakeWord(text) == nil, SpeechIntent.words(text).count >= 5 else { return }
         // In a chat (often dictation) or among people a few words are not
         // enough: those are judged at a breath, and again at the end.
-        // (While Kite works, a change to the work is likely: judged right away.)
+        // (While Kitte works, a change to the work is likely: judged right away.)
         let score = Addressee.score(text)
         if room.withOthers() || inChat {
             guard isRunning, callApp == nil, score >= 1 else { return }
@@ -1691,7 +1691,7 @@ final class AppModel: AgentDelegate {
     }
 
     /// In a talk with someone else, a sentence that sounds like a request is
-    /// judged at the first breath, so one for Kite starts right away.
+    /// judged at the first breath, so one for Kitte starts right away.
     private func judgeWhileSpoken(_ text: String) {
         earlyTimer?.cancel()
         guard Addressee.score(text) >= 2 else { return }
@@ -1713,7 +1713,7 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    static let briefSystem = "You are Kite, the user's voice assistant on their Mac. The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK."
+    static let briefSystem = "You are Kitte, the user's voice assistant on their Mac. The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK."
 
     private func judgeAddressee(_ text: String, system: String, prompt: String, askIfUnsure: Bool) {
         VoiceLog.write("addressee: asking the brain")
@@ -1723,7 +1723,7 @@ final class AppModel: AgentDelegate {
                                                  timeout: 15)
             guard let self else { return }
             let r = (reply ?? "").uppercased()
-            VoiceLog.write("addressee by the brain: \(r.contains("KITE") ? "for Kite" : r.contains("OTHER") ? "not for Kite" : "unsure")")
+            VoiceLog.write("addressee by the brain: \(r.contains("KITE") ? "for Kitte" : r.contains("OTHER") ? "not for Kitte" : "unsure")")
             if r.contains("KITE") {
                 self.engage()
                 self.heard(text)
@@ -1741,7 +1741,7 @@ final class AppModel: AgentDelegate {
         maybeTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             guard !Task.isCancelled, let self else { return }
-            // No answer: most likely it was not for Kite.
+            // No answer: most likely it was not for Kitte.
             if let t = self.pendingMaybe { self.learnAddress(t, profile: self.maybeProfile, addressed: false) }
             withAnimation { self.pendingMaybe = nil }
         }
@@ -1808,7 +1808,7 @@ final class AppModel: AgentDelegate {
     }
 
     /// The kite in the notch: play starts listening (and stays listening,
-    /// acting on what is said to Kite); stop closes the microphone.
+    /// acting on what is said to Kitte); stop closes the microphone.
     var isListeningSession: Bool { ambientListening || voice.isListening || conversationActive }
 
     func toggleListeningSession(byUser: Bool = true) {
@@ -1947,7 +1947,7 @@ final class AppModel: AgentDelegate {
     }
 
     /// A reflex, not a decision: "תעצור", "רגע", "אל תפרסם" anywhere in what is
-    /// being said, and Kite's hands stop at once. The whole sentence then goes
+    /// being said, and Kitte's hands stop at once. The whole sentence then goes
     /// to the brain, which decides.
     private func holdForWords(_ text: String) {
         lastWordsAt = Date()
@@ -1962,7 +1962,7 @@ final class AppModel: AgentDelegate {
         hear()
         loop?.yieldToUser()
         speechHold = Task { [weak self] in
-            // Nothing came of it (not for Kite): carry on.
+            // Nothing came of it (not for Kitte): carry on.
             let began = Date()
             while let last = self?.lastWordsAt, Date().timeIntervalSince(last) < 8, Date().timeIntervalSince(began) < 30 {
                 try? await Task.sleep(nanoseconds: 300_000_000)
@@ -2009,7 +2009,7 @@ final class AppModel: AgentDelegate {
     }
 
     /// Words taken as a correction mid-task are shown at once in the status
-    /// bubble, so speech that was not meant for Kite never changes a task
+    /// bubble, so speech that was not meant for Kitte never changes a task
     /// unseen (the user can say say("עצור", "Stop") or press Esc).
     private func showHeardCorrection(_ text: String) {
         turnToCorrection()
@@ -2140,7 +2140,7 @@ final class AppModel: AgentDelegate {
         if let reason { flashLine(reason, seconds: 4) }
     }
 
-    /// A password field has focus: Kite neither looks nor listens until it is left.
+    /// A password field has focus: Kitte neither looks nor listens until it is left.
     private var secureTimer: Timer?
     private var micOffForSecret = false
     private var heldForSecret: (text: String, at: Date)?
@@ -2168,7 +2168,7 @@ final class AppModel: AgentDelegate {
             blindForSecret = !blind
             if blindForSecret { setBlind(true, reason: nil) }
             if isListeningSession { micOffForSecret = true; holdListening() }
-            flashLine(say("שדה סיסמה · Kite לא מסתכל ולא מקשיב", "Password field · Kite is not looking or listening"), seconds: 3)
+            flashLine(say("שדה סיסמה · Kitte לא מסתכל ולא מקשיב", "Password field · Kitte is not looking or listening"), seconds: 3)
             VoiceLog.write("password field: not looking or listening")
         } else if !secure, blindForSecret || micOffForSecret {
             if blindForSecret { blindForSecret = false; setBlind(false, reason: nil) }
@@ -2222,12 +2222,12 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    /// A few words said to Kite with nothing running: the fast brain answers,
+    /// A few words said to Kitte with nothing running: the fast brain answers,
     /// knowing the recent conversation.
     private func brainBrief(_ text: String) {
         let recent = (currentTask?.transcript ?? []).suffix(4)
             .filter { [.user, .assistant].contains($0.kind) }
-            .map { "\($0.kind == .user ? "User" : "Kite"): \($0.text.prefix(160))" }.joined(separator: "\n")
+            .map { "\($0.kind == .user ? "User" : "Kitte"): \($0.text.prefix(160))" }.joined(separator: "\n")
         let system = Self.briefSystem
         Task { [weak self] in
             guard let me = self else { return }
@@ -2337,7 +2337,7 @@ final class AppModel: AgentDelegate {
 
     @ObservationIgnored private var lookingAhead: Task<Void, Never>?
 
-    /// The user is saying something to Kite: open the live view now, so the
+    /// The user is saying something to Kitte: open the live view now, so the
     /// task starts with a picture in hand. It stays in memory on this Mac, and
     /// closes shortly if no task comes of it.
     private func lookAhead() {
@@ -2467,7 +2467,7 @@ final class AppModel: AgentDelegate {
     func setDrawing(_ on: Bool) {
         overlay?.setDrawing(on)
         if !on, !overlayModel.userMarks.isEmpty {
-            append(.init(kind: .notice, text: say("סימנת \(overlayModel.userMarks.count) סימונים – הם יופיעו בצילומי המסך שהעוזר מקבל.", "You made \(overlayModel.userMarks.count) marks. Kite will see them on the screen.")))
+            append(.init(kind: .notice, text: say("סימנת \(overlayModel.userMarks.count) סימונים – הם יופיעו בצילומי המסך שהעוזר מקבל.", "You made \(overlayModel.userMarks.count) marks. Kitte will see them on the screen.")))
         }
     }
 
@@ -2489,7 +2489,7 @@ final class AppModel: AgentDelegate {
             brainTrouble = nil
             if p == .thinking { VoiceLog.write("brain asked") }
         case .assistantText(let raw):
-            // The "@x1,y1,x2,y2" place of the answer is for Kite, not for reading.
+            // The "@x1,y1,x2,y2" place of the answer is for Kitte, not for reading.
             let t = AgentLoop.splitAnchor(raw).1.trimmingCharacters(in: .whitespacesAndNewlines)
             VoiceLog.write("model: \(VoiceLog.said(t))")
             // On the screen only in the user's language: a Hebrew user never
@@ -2587,7 +2587,7 @@ final class AppModel: AgentDelegate {
         return await withCheckedContinuation { confirmWaiter = $0 }
     }
 
-    /// The user spoke while Kite works: the brain's next words to them are an
+    /// The user spoke while Kitte works: the brain's next words to them are an
     /// answer, shown on the screen, not a step in the notch.
     private var replyDue = false
 
@@ -2613,7 +2613,7 @@ final class AppModel: AgentDelegate {
 
     func showCard(_ card: ScreenCard) {
         var card = card
-        // Kite's own answer blocks stay short; a card the brain laid out itself
+        // Kitte's own answer blocks stay short; a card the brain laid out itself
         // (a table, a list with its total) is shown as it chose, within reason.
         if ["answer", "brief"].contains(card.id) {
             card.text = ScreenCard.condense(card.text, maxLines: 8, maxChars: 480)
@@ -2664,7 +2664,7 @@ final class AppModel: AgentDelegate {
         return nil
     }
 
-    /// Where the user wanted Kite's blocks, for the next ones too: a question
+    /// Where the user wanted Kitte's blocks, for the next ones too: a question
     /// closes when it is answered, so "move it" often comes to a closed block.
     private var answerPlace: (placement: ScreenCard.Placement, until: Date)?
 
@@ -2682,10 +2682,10 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    /// Where Kite's cursor lives between tasks: the kite in the notch.
+    /// Where Kitte's cursor lives between tasks: the kite in the notch.
     var cursorHome: CGPoint { bubble?.homeQuartzPoint() ?? InputController.userCursor() }
 
-    /// Kite's cursor flies to `point` before a step that has no click (open,
+    /// Kitte's cursor flies to `point` before a step that has no click (open,
     /// close, address), so the user always sees it at work.
     func glideCursor(to point: CGPoint?, label: String) async {
         guard settings.showAgentCursor, !isDryRun else { return }
@@ -2909,14 +2909,14 @@ final class AppModel: AgentDelegate {
     }
 
     /// Web research with the chosen brain, which searches and reads by itself.
-    /// If that fails, it answers from pages Kite read for it.
+    /// If that fails, it answers from pages Kitte read for it.
     func research(_ question: String) async -> String? {
         let started = Date()
         var how = "its own web search"
         var found = await TextModel.complete(config: fastConfig(), system: WebResearch.system, prompt: question, webTools: true, timeout: 180)
         if found == nil {
             found = await WebResearch.run(question, config: fastConfig())
-            how = "pages read by Kite"
+            how = "pages read by Kitte"
         }
         VoiceLog.write("research (\(how)): \(found == nil ? "failed" : "done") in \(Int(Date().timeIntervalSince(started))) s")
         return found
@@ -2924,7 +2924,7 @@ final class AppModel: AgentDelegate {
 
     func userIsSpeaking() -> Bool {
         // The words that started this task are still coming, or the user is
-        // talking to Kite in the middle of it.
+        // talking to Kitte in the middle of it.
         guard !voice.partial.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
         return spokenEntryID != nil || isEngaged
     }
@@ -2960,7 +2960,7 @@ final class AppModel: AgentDelegate {
                 delay = max(delay, glide) // let the (quick) glide land before acting
             } else if Self.isKeyboard(action) {
                 // The cursor goes to where the keys land (the address bar, the
-                // field), so the user always sees where Kite works.
+                // field), so the user always sees where Kitte works.
                 let spot = WindowLookup.focusedPoint() ?? (overlayModel.cursorVisible ? nil : WindowLookup.windowInUse().map({ CGPoint(x: $0.midX, y: $0.midY) }))
                 if let spot, !overlayModel.cursorVisible || (overlayModel.agentCursor.map { hypot($0.x - spot.x, $0.y - spot.y) > 40 } ?? true) {
                     overlayModel.moveCursor(to: spot, from: cursorHome, label: Self.cursorLabel(action.summary))
@@ -2988,12 +2988,12 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    /// Keys must reach the app being worked in. One of Kite's own windows can
+    /// Keys must reach the app being worked in. One of Kitte's own windows can
     /// still hold the keyboard (its text box was open, a click landed on it)
     /// although the other app is in front.
     private func giveBackKeyboard() async {
         guard !isDryRun, let mine = NSApp.keyWindow, mine is BubblePanel || mine is FloatingPanel || mine is CardPanel else { return }
-        VoiceLog.write("Kite's own window had the keyboard: giving it back")
+        VoiceLog.write("Kitte's own window had the keyboard: giving it back")
         mine.makeFirstResponder(nil)
         mine.resignKey()
         try? await Task.sleep(nanoseconds: 60_000_000)
@@ -3085,7 +3085,7 @@ final class AppModel: AgentDelegate {
         do {
             let image = try await capturer.captureImage(rect)
             let rep = NSBitmapImageRep(cgImage: image)
-            // Real data (not a promise), so it stays on the clipboard whatever happens to Kite.
+            // Real data (not a promise), so it stays on the clipboard whatever happens to Kitte.
             let pb = NSPasteboard.general
             pb.clearContents()
             pb.declareTypes([.png, .tiff], owner: nil)
@@ -3101,7 +3101,7 @@ final class AppModel: AgentDelegate {
     @ObservationIgnored private var writingTask: Task<Void, Never>?
 
     /// While text is typed, the cursor becomes a dot that follows the caret
-    /// (where the caret can be read), as if Kite were writing.
+    /// (where the caret can be read), as if Kitte were writing.
     private func followWriting(chars: Int) {
         writingTask?.cancel()
         let total = Double(chars) * (chars <= 200 ? InputController.charDelay(count: chars, quick: following) : 0.0006) + 0.35
@@ -3145,11 +3145,11 @@ final class AppModel: AgentDelegate {
     /// The name of the button or link at a screen point (top-left global
     /// coordinates), read through Accessibility: the element itself or, for
     /// text inside a button, the nearest pressable parent.
-    /// Kite's own windows step aside for the click, so they do not count: then
+    /// Kitte's own windows step aside for the click, so they do not count: then
     /// the app `under` them is asked.
     nonisolated static func label(at point: CGPoint, under pid: pid_t? = nil) -> String? {
         // Off the main thread only the app under is asked: the whole screen may
-        // answer with Kite's own drawing there, and Kite's windows may only be
+        // answer with Kitte's own drawing there, and Kitte's windows may only be
         // read on the main thread (it would crash).
         let system: AXUIElement
         if Thread.isMainThread { system = AXUIElementCreateSystemWide() } else {

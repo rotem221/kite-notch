@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KiteKit
 
-/// Every tool of Kite with each brain, on the real plans and without touching
+/// Every tool of Kitte with each brain, on the real plans and without touching
 /// the screen: a request that calls for the tool, and the call that comes back.
 /// The quick tier answers, the lightest model a request can get.
 ///   KITE_LIVE=1 swift test --filter LiveToolbox
@@ -37,7 +37,7 @@ struct LiveToolbox {
     ]
 
     @Test(arguments: ProviderKind.allCases) func everyTool(kind: ProviderKind) async throws {
-        // KITE_ENGLISH=1: as Kite runs for a person who works in English.
+        // KITE_ENGLISH=1: as Kitte runs for a person who works in English.
         if ProcessInfo.processInfo.environment["KITE_ENGLISH"] == "1" { AppLanguage.current = .english }
         let shot = try drawnWindow(1440, 900, button: CGRect(x: 1040, y: 742, width: 96, height: 30))
         let display = DisplayInfo(id: 1, name: "Built-in", frame: CGRect(x: 0, y: 0, width: 1440, height: 900), scaleFactor: 2, isMain: true)
@@ -71,7 +71,7 @@ struct LiveToolbox {
         #expect(wrong.count <= 2)
     }
 
-    /// With Kite in English the answers come in English. (The window in the picture is in Hebrew: a question about it may quote it.)
+    /// With Kitte in English the answers come in English. (The window in the picture is in Hebrew: a question about it may quote it.)
     @Test(arguments: ProviderKind.allCases) func answersInEnglish(kind: ProviderKind) async throws {
         AppLanguage.current = .english
         let choice = RequestTier.quick.choice(base: .defaults(for: kind))

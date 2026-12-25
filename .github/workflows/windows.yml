@@ -1,4 +1,4 @@
-# Builds Kite for Windows on a real Windows, runs its tests, opens it and walks
+# Builds Kitte for Windows on a real Windows, runs its tests, opens it and walks
 # through it. No real key and no account: nothing here talks to a real brain.
 # Started by hand. With the name of a release, the installer is put there too, and
 # a release that is still a draft is published: then it has the files of both systems.
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "The release that gets Kite-Setup.exe, for example v1.0.0. Empty: only a check."
+        description: "The release that gets Kitte-Setup.exe, for example v1.0.0. Empty: only a check."
         default: ""
       pictures:
         description: "Also write the pictures of every screen into the log, as text"
@@ -49,12 +49,12 @@ jobs:
       - name: Open it and walk through it
         timeout-minutes: 12
         run: |
-          & tools\look.ps1 -Program (Resolve-Path out\Kite\win-x64\Kite.exe).Path -Hooks (Resolve-Path out\hooks\Kite.exe).Path -Out out\look -Setup (Resolve-Path out\Kite\Kite-Setup.exe).Path
+          & tools\look.ps1 -Program (Resolve-Path out\Kite\win-x64\Kite.exe).Path -Hooks (Resolve-Path out\hooks\Kite.exe).Path -Out out\look -Setup (Resolve-Path out\Kite\Kitte-Setup.exe).Path
           exit $LASTEXITCODE
       - name: Install it as a person does
         timeout-minutes: 8
         run: |
-          & tools\look-setup.ps1 -Setup out\Kite\Kite-Setup.exe -Out out\look
+          & tools\look-setup.ps1 -Setup out\Kite\Kitte-Setup.exe -Out out\look
           exit $LASTEXITCODE
       - name: The pictures
         if: always() && inputs.pictures
@@ -77,15 +77,15 @@ jobs:
         env:
           REPO: ${{ github.repository }}
         run: |
-          & tools\build.ps1 -SkipTests -p:"KiteRepository=$env:REPO,KiteSite=kite.dadon.app"
+          & tools\build.ps1 -SkipTests -p:"KiteRepository=$env:REPO,KiteSite=kitte.app"
           exit $LASTEXITCODE
       - name: Install it, and remove it
         env:
           RELEASE: ${{ inputs.release }}
         run: |
-          $setup = Get-Item out\Kite\Kite-Setup.exe
+          $setup = Get-Item out\Kite\Kitte-Setup.exe
           Write-Host "$($setup.Length) bytes, SHA-256 $((Get-FileHash $setup).Hash)"
-          $home1 = "$env:LOCALAPPDATA\Programs\Kite"
+          $home1 = "$env:LOCALAPPDATA\Programs\Kitte"
           $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
           $version = (Get-Item "$home1\Kite.exe").VersionInfo.ProductVersion -replace '\+.*'
@@ -102,9 +102,9 @@ jobs:
           REPO: ${{ github.repository }}
           RELEASE: ${{ inputs.release }}
           # (Not in the script itself: this PowerShell does not read Hebrew in a file.)
-          LABEL: "קובץ התקנה ל-Windows · Installer for Windows: Kite"
+          LABEL: "קובץ התקנה ל-Windows · Installer for Windows: Kitte"
         run: |
-          gh release upload $env:RELEASE "out\Kite\Kite-Setup.exe#$env:LABEL $($env:RELEASE.TrimStart('v'))" -R $env:REPO --clobber
+          gh release upload $env:RELEASE "out\Kite\Kitte-Setup.exe#$env:LABEL $($env:RELEASE.TrimStart('v'))" -R $env:REPO --clobber
           exit $LASTEXITCODE
       - name: Publish it, once it has the files of both systems
         env:
@@ -115,7 +115,7 @@ jobs:
           $r = gh release view $env:RELEASE -R $env:REPO --json isDraft,assets | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = $env:RELEASE.TrimStart('v')
-          foreach ($file in 'Kite.dmg', "Kite-$version-update.zip", 'Kite-Setup.exe') {
+          foreach ($file in 'Kitte.dmg', "Kitte-$version-update.zip", 'Kitte-Setup.exe') {
             if ($r.assets.name -notcontains $file) { throw "$file is missing: the release was not published" }
           }
           if (-not $r.isDraft) { Write-Host 'it was already published'; exit 0 }

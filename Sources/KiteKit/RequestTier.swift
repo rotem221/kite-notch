@@ -24,7 +24,7 @@ public enum RequestTier: String, Sendable, Codable, Equatable {
         switch self {
         case .quick: return Choice(model: base.quickModel, effort: "low", imageEdge: 1440)
         // Each step is one model turn: less thinking per step is what makes
-        // Kite fast. Everyday work thinks little; weighty work (money, forms,
+        // Kitte fast. Everyday work thinks little; weighty work (money, forms,
         // messages) thinks at the user's own level.
         case .standard: return Choice(model: base.model, effort: "low", imageEdge: 1920)
         case .deep: return Choice(model: base.model, effort: base.effort.isEmpty ? "medium" : base.effort, imageEdge: 1920)

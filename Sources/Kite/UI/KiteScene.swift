@@ -16,7 +16,7 @@ private func mix(_ a: CGPoint, _ b: CGPoint, _ k: Double) -> CGPoint {
     CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k)
 }
 
-/// Short animations of Kite at work, drawn with the app's own shapes and cards
+/// Short animations of Kitte at work, drawn with the app's own shapes and cards
 /// on a made-up desktop: a pure function of the time, so the same scene plays in
 /// the first-run screens, in the permission guide and in the README.
 struct KiteScene: View {
@@ -112,7 +112,7 @@ struct KiteScene: View {
         .position(x: 320, y: 17)
     }
 
-    /// What Kite says under the notch.
+    /// What Kitte says under the notch.
     private func message(_ text: String, _ k: Double) -> some View {
         Text(AppLanguage.mark + text).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
             .padding(.horizontal, 16).padding(.top, 9 + MessageShape.tip).padding(.bottom, 9)
@@ -153,7 +153,7 @@ struct KiteScene: View {
     /// An arrow lies to the right of its tip, also in the mirror image.
     private static var side: Double { AppLanguage.current == .hebrew ? 1 : -1 }
 
-    /// Kite's own pointer, its tip at `p`.
+    /// Kitte's own pointer, its tip at `p`.
     private func pointer(_ p: CGPoint, clicks: [Double] = []) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(clicks, id: \.self) { c in
@@ -209,7 +209,7 @@ struct KiteScene: View {
             island(listening: on, working: t > 3.6 && t < 4.5)
             if t < 3.6 { message(say("מה עושים היום?", "What can I do for you?"), ease(t, 1.2, 1.5)) } else if t < 4.6 { message(say("עובד על זה…", "On it…"), 1) }
             card(say("18 כפול 23 זה 414", "18 times 23 is 414"), size: 26, at: CGPoint(x: 320, y: 178), from: 4.6)
-            said(say("קייט, כמה זה 18 כפול 23?", "Kite, what is 18 times 23?"), from: 1.7, to: 3.1, gone: 4.4)
+            said(say("קייט, כמה זה 18 כפול 23?", "Kitte, what is 18 times 23?"), from: 1.7, to: 3.1, gone: 4.4)
             mouse(mix(CGPoint(x: 520, y: 250), kite, ease(t, 0.1, 0.9)), click: 1.0).opacity(1 - ease(t, 1.6, 2))
         }
     }
@@ -257,7 +257,7 @@ struct KiteScene: View {
             if t > 1.9 && t < end { message(say("מוסיף משימות · \(min(n, done + 1))/\(n)", "Adding tasks · \(min(n, done + 1))/\(n)"), ease(t, 1.9, 2.2)) }
             if t > 1.9 { pointer(tip, clicks: clicks).opacity(1 - ease(t, end, end + 0.3)) }
             card(say("# סיימתי\n- 4 מיילים נקראו\n- 4 משימות נוספו", "# Done\n- 4 emails read\n- 4 tasks added"), size: 21, at: CGPoint(x: 320, y: 205), from: end + 0.1)
-            said(say("קייט, תהפוך את המיילים למשימות", "Kite, turn these emails into tasks"), from: 0.2, to: 1.5, gone: 2.2)
+            said(say("קייט, תהפוך את המיילים למשימות", "Kitte, turn these emails into tasks"), from: 0.2, to: 1.5, gone: 2.2)
         }
     }
 
@@ -304,7 +304,7 @@ struct KiteScene: View {
         }
     }
 
-    // A download goes on behind the person's own work; Kite says when it is done.
+    // A download goes on behind the person's own work; Kitte says when it is done.
     private var tell: some View {
         let done = 6.9
         let part = min(1, 0.32 + 0.68 * max(0, t) / done)
@@ -334,7 +334,7 @@ struct KiteScene: View {
         }
     }
 
-    // The person does it once with their mouse; then Kite does it with its own.
+    // The person does it once with their mouse; then Kitte does it with its own.
     private var teach: some View {
         let shown = [2.3, 3.1, 3.9], done = [9.0, 9.6, 10.2]
         let names = [say("דוח חדש", "New report"), say("השבוע שעבר", "Last week"), say("שמירה כ-PDF", "Save as PDF")]
@@ -381,7 +381,7 @@ struct KiteScene: View {
         }
     }
 
-    // The person explains to someone else, and Kite draws it on the board meanwhile.
+    // The person explains to someone else, and Kitte draws it on the board meanwhile.
     private var follow: some View {
         let sun = CGPoint(x: 462, y: 152), cloud = CGPoint(x: 214, y: 142), sea = CGPoint(x: 400, y: 262)
         // What the hand is at: from, to, and where it goes meanwhile.
@@ -425,7 +425,7 @@ struct KiteScene: View {
             island(listening: true, working: t > 2.1 && t < 11.4)
             if t > 2.1, t < 11.4 { message(say("מקשיב ומבצע", "Listening and working"), ease(t, 2.1, 2.4)) }
             if t > 2.6 { pointer(tip).opacity(ease(t, 2.6, 2.9) * (1 - ease(t, 11.2, 11.5))) }
-            said(say("קייט, תצייר את מה שאני מסביר", "Kite, draw while I explain"), from: 0.2, to: 1.4, gone: 1.9)
+            said(say("קייט, תצייר את מה שאני מסביר", "Kitte, draw while I explain"), from: 0.2, to: 1.4, gone: 1.9)
             said(say("אז השמש מחממת את הים", "So the sun warms the sea"), from: 2.6, to: 4.2, gone: 5.2)
             said(say("והמים עולים והופכים לענן", "The water rises and makes a cloud"), from: 5.7, to: 7.4, gone: 8.5)
             said(say("ואז יורד גשם", "And then it rains"), from: 9, to: 9.9, gone: 11.2)
@@ -515,7 +515,7 @@ struct KiteScene: View {
         }
     }
 
-    // Kite's icon is dragged into the list in System Settings.
+    // Kitte's icon is dragged into the list in System Settings.
     private func permit(toggles: Bool) -> some View {
         let from = CGPoint(x: 118, y: 205), to = CGPoint(x: 560, y: 245)
         let k = ease(t, 0.9, 2.2), dropped = t > 2.35
@@ -524,7 +524,7 @@ struct KiteScene: View {
         return ZStack(alignment: .topLeading) {
             VStack(spacing: 8) {
                 Self.icon(92)
-                Text("Kite").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)
+                Text("Kitte").font(.system(size: 17, weight: .semibold)).foregroundStyle(ink)
             }
             .position(x: from.x, y: from.y + 12)
             window(AppLanguage.mark + say("הגדרות המערכת", "System Settings"), CGRect(x: 232, y: 62, width: 372, height: 276)) {
@@ -535,7 +535,7 @@ struct KiteScene: View {
                             Spacer()
                             if i == 3 {
                                 VStack(alignment: .trailing, spacing: 1) {
-                                    Text("Kite").font(.system(size: 17, weight: .semibold))
+                                    Text("Kitte").font(.system(size: 17, weight: .semibold))
                                     if !toggles { Text(AppLanguage.mark + say("מורשה", "Allowed")).font(.system(size: 12)).opacity(0.6) }
                                 }
                                 Self.icon(34)
@@ -568,7 +568,7 @@ struct KiteScene: View {
             .environment(\.layoutDirection, .leftToRight)
     }
 
-    /// Kite's icon as the Finder shows it (drawn when run outside an app).
+    /// Kitte's icon as the Finder shows it (drawn when run outside an app).
     static func icon(_ side: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: side * 0.23, style: .continuous)
             .fill(LinearGradient(colors: [Color(hex: "#DDF5FF"), Color(hex: "#6589FF")], startPoint: .topLeading, endPoint: .bottomTrailing))

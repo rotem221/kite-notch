@@ -1,6 +1,6 @@
 import Foundation
 
-/// Kite's long-term memory, kept on this Mac only (memory.json):
+/// Kitte's long-term memory, kept on this Mac only (memory.json):
 /// - facts and preferences about the user (who they are, people, apps, how they like things done),
 /// - lessons from its own mistakes and corrections,
 /// - routines: requests it has done before, with the steps that worked and how long they took,
@@ -24,14 +24,14 @@ public struct Routine: Codable, Sendable, Identifiable, Equatable {
     public var id = UUID()
     /// The request as the user put it last time.
     public var request: String
-    /// What Kite did, as its own short step notes ("פותח את המחשבון", "Opening the calculator").
+    /// What Kitte did, as its own short step notes ("פותח את המחשבון", "Opening the calculator").
     public var steps: [String]
     /// The fastest successful run, in seconds.
     public var seconds: Double
     public var runs = 1
     public var failures = 0
     public var lastRun = Date()
-    /// The user showed Kite this way themselves: its steps are kept as they are.
+    /// The user showed Kitte this way themselves: its steps are kept as they are.
     public var taught: Bool?
     /// Other words the user may ask for it with.
     public var also: [String]?
@@ -157,12 +157,12 @@ public enum Memory {
 
     // MARK: Routines
 
-    /// The routine for a request like this one, if Kite has done it before.
+    /// The routine for a request like this one, if Kitte has done it before.
     public static func routine(for request: String, in state: MemoryState) -> Routine? {
         state.routines
             .map { ($0, likeness($0, request)) }
             .filter { $0.1 >= 0.5 && ($0.0.isTaught || $0.0.runs > $0.0.failures) }
-            // What the user showed goes before what Kite found by itself.
+            // What the user showed goes before what Kitte found by itself.
             .max { ($0.0.isTaught ? 1 : 0, $0.1) < ($1.0.isTaught ? 1 : 0, $1.1) }?.0
     }
 
@@ -305,12 +305,12 @@ public enum Memory {
             let steps = numbered(r.steps)
             parts.append("You have done a request like this \(r.runs) time(s) (\"\(r.request)\"), fastest in \(Int(r.seconds.rounded())) s. The path that worked:\n\(steps)\nGo straight down this path (batch the steps, skip exploring), still checking the screen; use this request's own details (names, numbers, text), and adapt if the screen differs.")
         }
-        return parts.isEmpty ? nil : "[Kite memory]\n" + parts.joined(separator: "\n\n")
+        return parts.isEmpty ? nil : "[Kitte memory]\n" + parts.joined(separator: "\n\n")
     }
 }
 
 /// Short-term memory: what was asked and how it went in the last half hour,
-/// kept across a pause in listening, a stopped task, or a restart of Kite
+/// kept across a pause in listening, a stopped task, or a restart of Kitte
 /// (short-term.json), so "תמשיך" ("continue") or "now send it to him" still makes sense.
 public struct ShortTermMemory: Codable, Sendable, Equatable {
     public static let fileName = "short-term.json"
@@ -320,7 +320,7 @@ public struct ShortTermMemory: Codable, Sendable, Equatable {
         public enum Outcome: String, Codable, Sendable { case running, done, stopped, failed }
         public var request: String
         public var outcome: Outcome
-        /// The last step Kite was on (its own note).
+        /// The last step Kitte was on (its own note).
         public var lastStep: String?
         /// The first line of its answer, if it gave one.
         public var reply: String?
@@ -357,12 +357,12 @@ public struct ShortTermMemory: Codable, Sendable, Equatable {
         entries[i].lastStep = String(note.prefix(80))
     }
 
-    /// Kite closed in the middle of a task: keep it as interrupted, so the
+    /// Kitte closed in the middle of a task: keep it as interrupted, so the
     /// next conversation knows where it was.
     public mutating func markInterrupted() {
         for i in entries.indices where entries[i].outcome == .running {
             entries[i].outcome = .stopped
-            entries[i].lastStep = (entries[i].lastStep.map { $0 + " (Kite was closed mid-task)" }) ?? "Kite was closed mid-task"
+            entries[i].lastStep = (entries[i].lastStep.map { $0 + " (Kitte was closed mid-task)" }) ?? "Kitte was closed mid-task"
         }
     }
 

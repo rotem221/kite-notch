@@ -1,6 +1,6 @@
 import Foundation
 
-/// The language Kite speaks: its windows, its messages and its answers.
+/// The language Kitte speaks: its windows, its messages and its answers.
 public enum AppLanguage: String, Sendable, Codable, CaseIterable, Identifiable {
     case hebrew = "he"
     case english = "en"

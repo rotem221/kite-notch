@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import KiteKit
 
-/// A long spoken request starts on its first words; Kite still does, and
+/// A long spoken request starts on its first words; Kitte still does, and
 /// remembers, all of it.
 @MainActor @Suite struct WholeRequestTests {
     final class SwitchingSession: ModelSession {

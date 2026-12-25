@@ -3,7 +3,7 @@ import Foundation
 @testable import KiteKit
 
 /// A made-up drawing site that works like the common ones (tools with letter
-/// keys, drag to draw, Return to write inside a box) at the pace of Kite's
+/// keys, drag to draw, Return to write inside a box) at the pace of Kitte's
 /// real hands, so that drawing along with a talk can be timed off the screen.
 @MainActor final class PretendBoard: ScreenProvider, InputDriver, ElementProvider, AgentDelegate {
     struct Shape { var kind: String; var a: CGPoint; var b: CGPoint; var text = ""; var at = Date()
@@ -28,7 +28,7 @@ import Foundation
         acts += 1
         if away { note("INTO THE OTHER APP: \(op)"); return }
         // The cursor's way and the press; keys have no way to go.
-        // (As Kite's own log showed them; `slow`: before the pauses were shortened.)
+        // (As Kitte's own log showed them; `slow`: before the pauses were shortened.)
         let keys = switch op { case .key, .typeText, .paste: true; default: false }
         try? await Task.sleep(nanoseconds: UInt64((keys ? slow ? 0.36 : 0.08 : slow ? 0.45 : 0.29) * 1e9))
         switch op {

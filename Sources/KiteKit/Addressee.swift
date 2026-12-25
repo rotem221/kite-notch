@@ -1,9 +1,9 @@
 import Foundation
 
-/// Always-on listening: is this speech meant for Kite?
+/// Always-on listening: is this speech meant for Kitte?
 ///
 /// The microphone stays open, but speech only becomes a request when:
-/// - it starts with the wake word ("קייט" / "Kite"), or
+/// - it starts with the wake word ("קייט" / "Kitte"), or
 /// - the user is already talking with it (engaged: a task is running, it
 ///   asked something, or it answered a few seconds ago), or
 /// - it clearly reads as an instruction to the computer (an imperative like
@@ -22,11 +22,11 @@ public struct AddressContext: Sendable, Equatable {
     public var appNames: [String]
     /// The pending answer is an approval: only a clear yes or no settles it.
     public var awaitingYesNo: Bool
-    /// Kite finished (or answered) a task a moment ago: "תמשיך" goes on with it.
+    /// Kitte finished (or answered) a task a moment ago: "תמשיך" goes on with it.
     public var afterTask: Bool
-    /// Kite is in the middle of a task: "wait" is for it, like "stop".
+    /// Kitte is in the middle of a task: "wait" is for it, like "stop".
     public var working: Bool
-    /// The user just turned listening on by hand: what they say next is for Kite.
+    /// The user just turned listening on by hand: what they say next is for Kitte.
     public var justCalled: Bool
 
     public init(engaged: Bool = false, inCall: Bool = false, awaitingAnswer: Bool = false, appNames: [String] = [], awaitingYesNo: Bool = false, afterTask: Bool = false, working: Bool = false, justCalled: Bool = false) {
@@ -58,6 +58,8 @@ public enum Addressee {
         // How the Hebrew recognizer writes the name: "קייט" comes out as "כעת".
         "היי כעת", "הי כעת", "כעת", "היי קיץ", "קיץ",
         "hey kite", "hi kite", "hey kate", "kite", "kate",
+        // As it is written.
+        "hey kitte", "hi kitte", "kitte", "hey kitty", "hi kitty",
     ]
 
     /// Apps where speech is often dictated to a person or to another AI.
@@ -117,13 +119,13 @@ public enum Addressee {
         return contains(n, any: openers) && !contains(n, any: ["תגיד לי כשאתה", "תגידי לי כשאת", "תודיע לי כשאתה", "תודיעי לי כשאת", "תעדכן אותי כשאתה", "תעדכני אותי כשאת", "tell me when you", "let me know when you"])
     }
 
-    /// How a short correction to Kite starts ("לא, ההוא", "דווקא השני").
+    /// How a short correction to Kitte starts ("לא, ההוא", "דווקא השני").
     static let correctionOpeners: [String] = [
         "לא", "רגע", "דווקא", "בעצם", "עכשיו", "ועכשיו", "ואז", "אחר כך", "ההוא", "ההיא", "השני", "השנייה", "הבא", "הקודם", "עוד", "פחות", "יותר", "שוב", "גם",
         "no", "wait", "actually", "the other", "next", "again", "more", "less",
     ]
 
-    /// Infinitives of things Kite does ("לבדוק", "לחפש").
+    /// Infinitives of things Kitte does ("לבדוק", "לחפש").
     static let infinitives: Set<String> = [
         "לבדוק", "לחפש", "לפתוח", "לסגור", "לכתוב", "לשלוח", "לעשות", "למצוא", "לקרוא", "להראות", "להציג", "לסכם",
         "לחקור", "לסדר", "למחוק", "לשמור", "לתרגם", "להוריד", "להעלות", "לחשב", "לנגן", "לגלול", "ללחוץ", "להיכנס", "להכנס",
@@ -243,7 +245,7 @@ public enum Addressee {
         if contains(n, any: requestOpeners) { s += 1 }
         if SmallTalk.kind(text) == .hearingCheck { s += 3 }
         // "שומע, …", "תקשיב, …" at the start: calling the helper.
-        if let first = stems.first, ["שומע", "תשמע", "תקשיב", "קייט", "kite"].contains(first), words.count >= 3 { s += 1 }
+        if let first = stems.first, ["שומע", "תשמע", "תקשיב", "קייט", "kite", "kitte"].contains(first), words.count >= 3 { s += 1 }
         // "למטה", "למעלה": a direction on the screen ("תגלול למטה" is often
         // heard as "תגיד לו למטה").
         if stems.contains(where: ["למטה", "למעלה", "ימינה", "שמאלה"].contains) { s += 1 }
@@ -328,7 +330,7 @@ public enum Addressee {
         if c.justCalled, !c.inCall, !onlyFillers(n), !contains(n, any: otherPersonCues) {
             return isEnd(n) ? .endConversation : .addressed(text)
         }
-        // "תמשיך", "עוד", "הלאה" right after Kite answered: for Kite.
+        // "תמשיך", "עוד", "הלאה" right after Kitte answered: for Kitte.
         if (c.engaged || c.afterTask), isGoOn(text) { return .addressed(text) }
         if c.engaged {
             if isEnd(n) { return .endConversation }
@@ -344,7 +346,7 @@ public enum Addressee {
             // request (it would change the running task).
             let correction = correctionOpeners.contains { n == $0 || n.hasPrefix($0 + " ") }
             // An answer is short or about the work; a long sentence with nothing of
-            // a request, while Kite waits, may be for someone else (the brain reads it).
+            // a request, while Kitte waits, may be for someone else (the brain reads it).
             if (c.awaitingAnswer && (words <= 5 || s >= 1)) || (words <= 3 && (s >= 1 || correction)) || s >= 2 { return .addressed(text) }
             return .ignore(reason: "in a conversation, but not a request (score \(s))")
         }

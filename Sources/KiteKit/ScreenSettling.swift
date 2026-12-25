@@ -14,7 +14,7 @@ public enum ScreenSettling {
     }
 
     /// From when a wait counts the stillness. A short wait right after an
-    /// action goes on from that action (Kite has watched the screen since), and
+    /// action goes on from that action (Kitte has watched the screen since), and
     /// does not begin the half second again. A longer one is for something that
     /// loads and may not have begun, and one after a look is for what was seen:
     /// both count from now.

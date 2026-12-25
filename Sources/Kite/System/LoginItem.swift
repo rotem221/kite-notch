@@ -2,7 +2,7 @@ import KiteKit
 import Observation
 import ServiceManagement
 
-/// Opening Kite when the Mac starts. macOS keeps the choice (System Settings ›
+/// Opening Kitte when the Mac starts. macOS keeps the choice (System Settings ›
 /// General › Login Items), so it is always read from there, never saved here.
 @Observable
 final class LoginItem {
@@ -11,7 +11,7 @@ final class LoginItem {
     private(set) var failed = false
 
     var isOn: Bool { status == .enabled || status == .requiresApproval }
-    /// Turned off for Kite in System Settings: only there can it be allowed.
+    /// Turned off for Kitte in System Settings: only there can it be allowed.
     var needsApproval: Bool { status == .requiresApproval }
 
     func refresh() { status = SMAppService.mainApp.status }

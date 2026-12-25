@@ -1,8 +1,8 @@
 import AVFoundation
 import KiteKit
 
-/// Plays Kite's interface sounds (`SoundDesign`). They are made once, in the
-/// background, when Kite starts.
+/// Plays Kitte's interface sounds (`SoundDesign`). They are made once, in the
+/// background, when Kitte starts.
 final class SoundFX {
     var enabled = true
     var volume: Float = 0.5
@@ -44,7 +44,7 @@ final class SoundFX {
         return player
     }
 
-    /// The closing sound when Kite quits: its ring fades early, so that
+    /// The closing sound when Kitte quits: its ring fades early, so that
     /// quitting stays quick. Returns the seconds to wait for it.
     func playGoodbye() -> TimeInterval {
         guard start(.close) != nil else { return 0 }

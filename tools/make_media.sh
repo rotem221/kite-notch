@@ -15,10 +15,10 @@ work=$(mktemp -d /tmp/kite-media.XXXXXX)
 trap 'rm -rf "${work:?}"' EXIT
 
 # In a bundle, so that the settings show the version.
-mkdir -p "$work/Kite.app/Contents/MacOS" "$work/Kite.app/Contents/Resources"
-cp "$bin" "$work/Kite.app/Contents/MacOS/Kite"; cp "$here/Info.plist.in" "$work/Kite.app/Contents/Info.plist"
-cp -R "$here"/Resources/*.lproj "$work/Kite.app/Contents/Resources/"
-bin="$work/Kite.app/Contents/MacOS/Kite"
+mkdir -p "$work/Kitte.app/Contents/MacOS" "$work/Kitte.app/Contents/Resources"
+cp "$bin" "$work/Kitte.app/Contents/MacOS/Kite"; cp "$here/Info.plist.in" "$work/Kitte.app/Contents/Info.plist"
+cp -R "$here"/Resources/*.lproj "$work/Kitte.app/Contents/Resources/"
+bin="$work/Kitte.app/Contents/MacOS/Kite"
 
 draw() { local name=$1; shift; mkdir -p "$work/data-$name" "$work/$name"
   env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin TMPDIR="${TMPDIR:-/tmp}" KITE_DATA="$work/data-$name" KITE_VOICE_LOG="$work/$name.log" "$bin" "$@" > /dev/null 2>&1; }

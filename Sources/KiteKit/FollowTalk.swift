@@ -1,6 +1,6 @@
 import Foundation
 
-/// The words the user says while Kite works along with their talk: what is new
+/// The words the user says while Kitte works along with their talk: what is new
 /// since the brain last heard goes on in small pieces, before the sentence ends.
 public struct TalkFeed: Sendable, Equatable {
     /// Finished sentences the brain did not hear yet.
@@ -83,10 +83,10 @@ public enum FollowTalk {
             let said = w.filter { !["בבקשה", "please", "רגע", "עכשיו", "now"].contains($0) }
             return !said.isEmpty && said.count <= 2 && w.count <= 3 && said.allSatisfy(words.contains)
         }
-        // To Kite by its name, also at the end of a sentence. (The recognizer
+        // To Kitte by its name, also at the end of a sentence. (The recognizer
         // often writes the name as another word, so nothing else may stand beside it.)
         if let named = Addressee.afterWakeWord(text), only(VoiceCommands.words(named)[...], VoiceCommands.stopWords) { return true }
-        if let i = w.lastIndex(where: { ["קייט", "קיט", "kite"].contains($0) }), only(w[(i + 1)...], VoiceCommands.holdWords) { return true }
+        if let i = w.lastIndex(where: { ["קייט", "קיט", "kite", "kitte"].contains($0) }), only(w[(i + 1)...], VoiceCommands.holdWords) { return true }
         return !w.isEmpty && w.count <= 2 && w.allSatisfy { VoiceCommands.holdWords.contains($0) }
     }
 
@@ -115,10 +115,10 @@ public enum FollowTalk {
         if now.count < old.count, now.first != old.first { return sentence }
         return now.dropFirst(old.count).joined(separator: " ")
     }
-    static let quiet = "[Kite]: Nothing new was said. This is how it looks now: put right what came out wrong (overlapping, out of place, a label that is cut), and what was said and is still missing. If it is fine, reply only \"-\"."
+    static let quiet = "[Kitte]: Nothing new was said. This is how it looks now: put right what came out wrong (overlapping, out of place, a label that is cut), and what was said and is still missing. If it is fine, reply only \"-\"."
     /// The microphone went off, or everyone left: the work does not stay open for ever.
     static let longSilence: TimeInterval = 300
-    static func left(_ words: String) -> String { "[Kite]: You no longer listen along. Said just before that, and not told to you: “\(words)”. If it asks something of you, do it before you end; if it belongs to the talk, only what is still missing." }
-    static let silent = "[Kite]: Nothing was said for five minutes, so you no longer listen along. Put right what is missing and end as usual."
+    static func left(_ words: String) -> String { "[Kitte]: You no longer listen along. Said just before that, and not told to you: “\(words)”. If it asks something of you, do it before you end; if it belongs to the talk, only what is still missing." }
+    static let silent = "[Kitte]: Nothing was said for five minutes, so you no longer listen along. Put right what is missing and end as usual."
     static let inHand = "In hand: being carried out now, before your next steps."
 }

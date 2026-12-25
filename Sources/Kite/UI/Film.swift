@@ -185,7 +185,7 @@ struct FilmScene: View {
         .position(x: 448, y: 17)
     }
 
-    /// What Kite says under the notch, from `a` to `b`.
+    /// What Kitte says under the notch, from `a` to `b`.
     @ViewBuilder private func message(_ text: String, _ a: Double, _ b: Double) -> some View {
         let k = spring(t, a) * (1 - ease(t, b - 0.18, b))
         if k > 0.001 {
@@ -248,7 +248,7 @@ struct FilmScene: View {
             .opacity(k > 0 && k < 1 ? 1 - k : 0).position(p)
     }
 
-    /// Kite's own pointer, its tip at `p`.
+    /// Kitte's own pointer, its tip at `p`.
     private func pointer(_ p: CGPoint, clicks: [Double] = []) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(clicks, id: \.self) { ring(p, $0, Color(hex: "#6589FF")) }
@@ -298,7 +298,7 @@ struct FilmScene: View {
             message(say("מה עושים היום?", "What can I do for you?"), click + 0.15, 4.35)
             message(say("עובד על זה…", "On it…"), 4.4, 5.25)
             card(say("# 248 ₪ לכל אחד\n- 1,240 חלקי 5", "# $248 each\n- 1,240 divided by 5"), size: 24, y: 206, from: 5.3)
-            said(say("קייט, תחלק 1,240 שקל בין חמישה חברים", "Kite, split 1,240 dollars between five friends"), from: 1.9, to: 3.9, gone: 4.9)
+            said(say("קייט, תחלק 1,240 שקל בין חמישה חברים", "Kitte, split 1,240 dollars between five friends"), from: 1.9, to: 3.9, gone: 4.9)
             mouse(arc(CGPoint(x: 210, y: 300), kite, ease(t, 0.15, 1.05)), click: click).opacity(1 - ease(t, 1.7, 2.1))
         }
     }
@@ -366,7 +366,7 @@ struct FilmScene: View {
             message(say("מוסיף משימות · \(min(n, done + 1))/\(n)", "Adding tasks · \(min(n, done + 1))/\(n)"), 2.25, end + 0.1)
             pointer(tip, clicks: clicks).opacity(ease(t, 2.3, 2.5) * (1 - faded))
             card(say("# סיימתי\n- 4 מיילים נקראו\n- 4 משימות נוספו", "# Done\n- 4 emails read\n- 4 tasks added"), size: 23, y: 226, from: end + 0.15)
-            said(say("קייט, תהפוך את המיילים האלה למשימות", "Kite, turn these emails into tasks"), from: 0.4, to: 1.8, gone: 2.5)
+            said(say("קייט, תהפוך את המיילים האלה למשימות", "Kitte, turn these emails into tasks"), from: 0.4, to: 1.8, gone: 2.5)
         }
     }
 
@@ -396,7 +396,7 @@ struct FilmScene: View {
             pointer(arc(CGPoint(x: 470, y: 330), send, ease(t, 4.0, 4.6)), clicks: [approved + 0.45]).opacity(ease(t, 2.2, 2.4) * (1 - ease(t, 8, 8.3)))
             mouse(arc(CGPoint(x: 120, y: 300), yes, ease(t, 5.7, 6.75)), click: approved).opacity(ease(t, 5.5, 5.8) * (1 - ease(t, 7.6, 7.9)))
             message(say("ההודעה לדנה נשלחה", "Sent to Dana"), approved + 1.0, 99)
-            said(say("קייט, תכתוב לדנה שאני מאחר", "Kite, tell Dana I’m running late"), from: 0.4, to: 1.7, gone: 2.2)
+            said(say("קייט, תכתוב לדנה שאני מאחר", "Kitte, tell Dana I’m running late"), from: 0.4, to: 1.7, gone: 2.2)
         }
     }
 
@@ -435,7 +435,7 @@ struct FilmScene: View {
             }
             island(listening: 1, working: t > 2.2 && !drawn)
             message(say("מצייר…", "Drawing…"), 2.25, drawn ? 0 : 99)
-            said(say("קייט, תצייר לי חתול", "Kite, draw me a cat"), from: 0.4, to: 1.5, gone: 2.3)
+            said(say("קייט, תצייר לי חתול", "Kitte, draw me a cat"), from: 0.4, to: 1.5, gone: 2.3)
         }
     }
 }
@@ -507,7 +507,7 @@ struct FilmCover: View {
                 } else {
                     HStack(spacing: 34) {
                         Image(nsImage: icon).resizable().frame(width: 230, height: 230)
-                        Text("Kite").font(.system(size: 210, weight: .bold)).tracking(-9)
+                        Text("Kitte").font(.system(size: 210, weight: .bold)).tracking(-9)
                     }
                     .environment(\.layoutDirection, .leftToRight)
                     Text(AppLanguage.mark + say("הקול שלך. בתנועה.", "Your voice. In motion.")).font(.system(size: 62, weight: .semibold)).tracking(-1)

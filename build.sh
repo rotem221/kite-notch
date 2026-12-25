@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds Kite and installs it to ~/Applications/Kite.app.
+# Builds Kitte and installs it to ~/Applications/Kitte.app.
 # Build products live in ~/Library/Developer/Kite Public, outside the repo.
 #
 # Usage: ./build.sh            release build, install
@@ -15,7 +15,7 @@
 set -euo pipefail
 here=${0:A:h}
 exe="Kite"
-display="Kite"
+display="Kitte"
 scratch="$HOME/Library/Developer/Kite Public/build"
 config=release
 [[ " $* " == *" --debug "* ]] && config=debug

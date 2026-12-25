@@ -6,7 +6,7 @@ struct DrawingFileTests {
     let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
 
     @Test(arguments: [
-        (nil, "Pictures/Kite"), ("", "Pictures/Kite"), ("Desktop", "Desktop"), ("downloads", "Downloads"), ("documents", "Documents"),
+        (nil, "Pictures/Kitte"), ("", "Pictures/Kitte"), ("Desktop", "Desktop"), ("downloads", "Downloads"), ("documents", "Documents"),
         ("~/Documents/Drawings", "Documents/Drawings"), ("/Users/someone/Desktop/a", "Desktop/a"), ("Projects", "Projects"),
     ] as [(String?, String)])
     func usualFolders(asked: String?, inside: String) throws {
@@ -37,7 +37,7 @@ struct DrawingFileTests {
 
     @Test func largeEnoughToPrint() {
         #expect(DrawingFile.scale(for: CGSize(width: 480, height: 300)) * 480 == 2400)
-        #expect(DrawingFile.shown(home.appending(path: "Pictures/Kite/a.png"), home: home) == "~/Pictures/Kite/a.png")
+        #expect(DrawingFile.shown(home.appending(path: "Pictures/Kitte/a.png"), home: home) == "~/Pictures/Kitte/a.png")
     }
 }
 

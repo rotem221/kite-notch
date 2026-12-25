@@ -1,4 +1,4 @@
-// The motion of Kite's web page: the film's four parts, the kite on its
+// The motion of Kitte's web page: the film's four parts, the kite on its
 // string, the cards you can throw, and the question in the notch.
 {
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];

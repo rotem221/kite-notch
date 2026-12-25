@@ -149,7 +149,7 @@ final class VoiceController: NSObject {
         // put in then would bring the app down.)
         let device = input.inputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0, device.sampleRate == format.sampleRate else {
-            lastError = say("לא נמצא מיקרופון. אפשר לחבר אחד, או לכתוב ל-Kite.", "No microphone was found. Connect one, or type to Kite.")
+            lastError = say("לא נמצא מיקרופון. אפשר לחבר אחד, או לכתוב ל-Kitte.", "No microphone was found. Connect one, or type to Kitte.")
             return false
         }
         input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tapBlock(sink))
@@ -228,12 +228,12 @@ final class VoiceController: NSObject {
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
         // The wake word, so it is heard as the name and not as "Kate".
-        request.contextualStrings = ["Kite", "קייט", "היי קייט"] + Self.vocabulary
+        request.contextualStrings = ["Kite", "Kitte", "קייט", "היי קייט"] + Self.vocabulary
         if continuous, recognizer.supportsOnDeviceRecognition {
             // Always-on audio never leaves the Mac.
             request.requiresOnDeviceRecognition = true
             // Names seen on the screen help only here: they stay on the Mac too.
-            request.contextualStrings = Array((["Kite", "קייט", "היי קייט"] + Self.vocabulary.prefix(65) + Self.onScreen).prefix(100))
+            request.contextualStrings = Array((["Kite", "Kitte", "קייט", "היי קייט"] + Self.vocabulary.prefix(65) + Self.onScreen).prefix(100))
         }
         self.request = request
         sink.set(request)
@@ -322,10 +322,10 @@ final class VoiceController: NSObject {
         }
     }
 
-    /// Names the user says to Kite (apps, sites), so "ג'ימייל" is not heard
+    /// Names the user says to Kitte (apps, sites), so "ג'ימייל" is not heard
     /// as "אימייל". The running apps are added by the app.
     static var vocabulary: [String] = VoiceController.commonNames
-    /// Names in the app Kite last looked at (memory only).
+    /// Names in the app Kitte last looked at (memory only).
     static var onScreen: [String] = []
     static let commonNames = [
         "IT", "IT Alert", "IT Alerts", "Alert", "Alerts", "Inbox",
@@ -338,7 +338,7 @@ final class VoiceController: NSObject {
     /// Times the end was put off because the microphone still heard a voice.
     private var extensions = 0
     /// When the current utterance's first words came (room talk can go on
-    /// for minutes; a request to Kite is short).
+    /// for minutes; a request to Kitte is short).
     private var utteranceStart: Date?
 
     private func armSilenceTimer(initial: Bool) {
@@ -554,7 +554,7 @@ nonisolated final class RequestSink: @unchecked Sendable {
         lock.lock(); let r = request; lock.unlock()
         r?.append(buffer)
         // Loudness of the speech (frames above a quiet gate), for learning
-        // how the user sounds when talking to Kite.
+        // how the user sounds when talking to Kitte.
         guard let d = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
         let n = Int(buffer.frameLength)
         var sum: Float = 0
@@ -565,7 +565,7 @@ nonisolated final class RequestSink: @unchecked Sendable {
         heard.peak = max(heard.peak, db)
         let seconds = Double(n) / buffer.format.sampleRate
         if voice { heard.voice += seconds; unread = (unread.voice + seconds, 0) } else {
-            // Six quiet seconds: whoever spoke has given up, or was not speaking to Kite.
+            // Six quiet seconds: whoever spoke has given up, or was not speaking to Kitte.
             unread.quiet += seconds
             if unread.quiet > 6 { unread = (0, 0) }
         }

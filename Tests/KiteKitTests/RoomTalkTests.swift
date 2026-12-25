@@ -24,7 +24,7 @@ import Testing
         r.add("כן אמא אני אגיע בערב", side: .others, at: at(0))
         r.add("תפתח לי את היומן", side: .kite, at: at(10))
         #expect(!r.withOthers(now: at(11)))
-        // The brain found it was not for Kite after all.
+        // The brain found it was not for Kitte after all.
         r.add("תפתח לי את היומן", side: .others, at: at(14))
         #expect(r.withOthers(now: at(15)))
         #expect(r.lines.count == 2)
@@ -61,7 +61,7 @@ import Testing
     }
 
     /// Seen in real use: few "yes" words and many "no" words made every long
-    /// sentence of new words come out as "for Kite".
+    /// sentence of new words come out as "for Kitte".
     @Test func newWordsDoNotDecide() {
         var l = AddressLearning()
         for t in ["תפתח מחשבון", "תסגור חלון", "תציג יומן"] { l.learn(t, profile: SpeechProfile(), addressed: true) }

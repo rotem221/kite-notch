@@ -13,7 +13,7 @@ struct LiveSpeed {
         ("תיכנס לתיקיית ההורדות ותמצא לי את הקובץ האחרון שירד ותפתח אותו", 3),
         ("תפתח את ספארי ותבדוק לי מה מזג האוויר מחר בחיפה", 3),
     ]
-    static let wordsPerSecond = 2.9 // measured in Kite's own log
+    static let wordsPerSecond = 2.9 // measured in Kitte's own log
 
     func config(_ model: String) -> ProviderConfig { var c = ProviderConfig(kind: .claudeCode); c.model = model; c.effort = "low"; return c }
 

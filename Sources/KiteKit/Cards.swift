@@ -308,7 +308,7 @@ public enum CardBlock: Equatable, Sendable {
     }
 }
 
-/// One of Kite's blocks on the screen, as the brain is told about it.
+/// One of Kitte's blocks on the screen, as the brain is told about it.
 public struct ScreenCardInfo: Sendable, Equatable {
     public var id: String
     public var text: String

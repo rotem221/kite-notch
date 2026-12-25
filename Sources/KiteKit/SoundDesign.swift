@@ -1,10 +1,10 @@
 import Foundation
 
-/// Kite's interface sounds, made in code (no audio files): one soft voice that
+/// Kitte's interface sounds, made in code (no audio files): one soft voice that
 /// swells in instead of striking, a few notes of D major, and a small room
 /// around them.
 public enum InterfaceSound: CaseIterable, Sendable {
-    /// Kite opens, or its bubble does.
+    /// Kitte opens, or its bubble does.
     case open
     case close
     /// A request is finished: two notes going up, like a check mark.
@@ -12,7 +12,7 @@ public enum InterfaceSound: CaseIterable, Sendable {
     case error
     /// The microphone is on.
     case listen
-    /// Kite waits for the user: an approval, or a question.
+    /// Kitte waits for the user: an approval, or a question.
     case wait
 
     /// (frequency Hz, start s, gain)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Web research when the brain's own search did not work: Kite searches the
+/// Web research when the brain's own search did not work: Kitte searches the
 /// web, reads the top pages itself and gives the brain their text to answer from.
 public enum WebResearch {
     public struct Source: Sendable, Equatable {
@@ -25,8 +25,8 @@ public enum WebResearch {
     Under 180 words, no preamble.
     """ }
 
-    /// Kite says who it is; it does not pose as a browser.
-    static let userAgent = "Kite/1 (macOS)"
+    /// Kitte says who it is; it does not pose as a browser.
+    static let userAgent = "Kitte/1 (macOS)"
 
     /// Searches, reads up to `pages` results and asks the model to answer
     /// from them. nil when nothing could be read or the model did not answer.

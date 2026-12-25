@@ -1,5 +1,5 @@
 """Answers like the Anthropic and OpenAI APIs, on this Mac only, so the whole way
-from Kite through the real Claude Code and Codex can be checked without a key:
+from Kitte through the real Claude Code and Codex can be checked without a key:
 
     python3 Tests/fake_api.py &
     KITE_DATA=$(mktemp -d) KITE_FAKE_API=http://127.0.0.1:8798 swift test --filter FakeAPI

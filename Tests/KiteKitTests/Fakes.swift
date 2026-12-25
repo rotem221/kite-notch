@@ -136,7 +136,7 @@ final class FakeDelegate: AgentDelegate {
     func userMarks() -> [Annotation] { marks }
 
     var saves: [(id: String?, name: String?, folder: String?)] = []
-    var saved: Result<String, DrawingFile.SaveError> = .success("~/Pictures/Kite/cat.png")
+    var saved: Result<String, DrawingFile.SaveError> = .success("~/Pictures/Kitte/cat.png")
     func saveDrawing(id: String?, name: String?, folder: String?) -> Result<String, DrawingFile.SaveError> {
         saves.append((id, name, folder))
         return saved

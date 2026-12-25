@@ -1,4 +1,4 @@
-# The wallpaper of the page and the film: soft dunes in Kite's colours, at two times of day.
+# The wallpaper of the page and the film: soft dunes in Kitte's colours, at two times of day.
 import numpy as np, sys
 from PIL import Image
 W,H=2688,1680

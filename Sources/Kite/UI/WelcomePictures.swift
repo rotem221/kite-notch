@@ -2,8 +2,8 @@ import AppKit
 import KiteKit
 import SwiftUI
 
-/// The pictures of the first-run screens: Kite's own interface, moving
-/// (`KiteScene`), and Kite beside the brains to choose from.
+/// The pictures of the first-run screens: Kitte's own interface, moving
+/// (`KiteScene`), and Kitte beside the brains to choose from.
 struct WelcomePicture: View {
     enum Kind: String, CaseIterable { case talk, work, approve, brain }
     let kind: Kind
@@ -33,7 +33,7 @@ struct WelcomePicture: View {
         }
     }
 
-    // MARK: Kite and its brain
+    // MARK: Kitte and its brain
 
     private var link: some View {
         HStack(spacing: 18) {

@@ -36,7 +36,7 @@ struct PanelView: View {
         HStack(spacing: 8) {
             KiteShape().fill(Color.accentColor).frame(width: 24, height: 20)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Kite").font(.headline)
+                Text("Kitte").font(.headline)
                 HStack(spacing: 4) {
                     Circle().fill(statusColor).frame(width: 7, height: 7)
                     Text(model.statusText).font(.caption).foregroundStyle(.secondary)
@@ -322,7 +322,7 @@ struct ConfirmationCard: View {
                     .buttonStyle(SolidButton())
                     .keyboardShortcut(.escape, modifiers: [])
                 Spacer()
-                Text(request.source == .model ? say("בקשת העוזר", "Kite asks") : say("כלל בטיחות", "Safety rule")).font(.caption2).foregroundStyle(.secondary)
+                Text(request.source == .model ? say("בקשת העוזר", "Kitte asks") : say("כלל בטיחות", "Safety rule")).font(.caption2).foregroundStyle(.secondary)
             }
         }
         .padding(12)

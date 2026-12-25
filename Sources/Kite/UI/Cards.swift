@@ -135,7 +135,7 @@ final class CardState {
     var pinned = false
     var hovering = false
     var copied = false
-    /// Kite is moving the card: a marching dashed frame while it glides.
+    /// Kitte is moving the card: a marching dashed frame while it glides.
     var moving = false
     /// When each stroke of the card's drawing is drawn, and whether the pen is at it.
     var plan = PenPlan()
@@ -287,7 +287,7 @@ final class CardPanel: NSPanel {
 
     func covers(_ p: CGPoint) -> Bool { quartzFrame().insetBy(dx: -28, dy: -28).contains(p) }
 
-    /// Kite takes the card and moves it, so the user sees it happen: a dashed
+    /// Kitte takes the card and moves it, so the user sees it happen: a dashed
     /// frame runs around it, it glides to the new place, the frame lets go.
     private func glide(to origin: CGPoint, size: CGSize) {
         placing = true
@@ -381,7 +381,7 @@ final class CardPanel: NSPanel {
             avoid = avoid.filter { $0.intersects(d) && $0.width < d.width * 0.92 }
             if fills, state.card.id != "status" {
                 // The window in use fills the screen: no free side. The
-                // answer comes out under Kite's pill, over the page's top
+                // answer comes out under Kitte's pill, over the page's top
                 // (its header), not over what is being worked on.
                 let anchor = UserDefaults.standard.array(forKey: "BubbleAnchor") as? [Double]
                 let cx = anchor.map { CGFloat($0[0]) } ?? d.midX
@@ -688,7 +688,7 @@ struct CardView: View {
 
     private var accent: Color {
         if let b = card.borderHex { return Color(hex: b) }
-        // Kite periwinkle: deeper on light bubbles, lighter on dark ones.
+        // Kitte periwinkle: deeper on light bubbles, lighter on dark ones.
         return isLight ? Color(hex: "#3A5BD9") : Color(hex: "#8FA8FF")
     }
 
@@ -748,7 +748,7 @@ struct CardView: View {
     }
 }
 
-/// The "picked up" look while Kite moves a card: a dashed frame that runs around it.
+/// The "picked up" look while Kitte moves a card: a dashed frame that runs around it.
 private struct MovingFrame: View {
     let color: Color
     let radius: CGFloat

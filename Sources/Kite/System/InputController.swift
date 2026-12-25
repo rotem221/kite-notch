@@ -6,15 +6,15 @@ import KiteKit
 enum InputError: LocalizedError {
     case notTrusted
     case eventFailed
-    /// macOS 27.3 and later: the user chose which apps Kite may control.
+    /// macOS 27.3 and later: the user chose which apps Kitte may control.
     case appNotAllowed(String)
     /// The user took the mouse, or paused, in the middle of an action.
     case interrupted(String)
 
     var errorDescription: String? {
         switch self {
-        case .notTrusted: return say("אין הרשאת נגישות (Accessibility). אשר את Kite בהגדרות המערכת › פרטיות ואבטחה › נגישות.", "No Accessibility permission. Allow Kite in System Settings › Privacy & Security › Accessibility.")
-        case .appNotAllowed(let name): return say("macOS עוד לא מרשה ל-Kite לשלוט ב-\(name). נפתחה בקשה: לאשר אותה ולבקש שוב. (Not sent. Only the user can allow this; do not work around it. Tell them in one sentence and stop.)", "macOS does not let Kite control \(name) yet. A request opened: allow it and ask again. (Not sent. Only the user can allow this; do not work around it. Tell them in one sentence and stop.)")
+        case .notTrusted: return say("אין הרשאת נגישות (Accessibility). אשר את Kitte בהגדרות המערכת › פרטיות ואבטחה › נגישות.", "No Accessibility permission. Allow Kitte in System Settings › Privacy & Security › Accessibility.")
+        case .appNotAllowed(let name): return say("macOS עוד לא מרשה ל-Kitte לשלוט ב-\(name). נפתחה בקשה: לאשר אותה ולבקש שוב. (Not sent. Only the user can allow this; do not work around it. Tell them in one sentence and stop.)", "macOS does not let Kitte control \(name) yet. A request opened: allow it and ask again. (Not sent. Only the user can allow this; do not work around it. Tell them in one sentence and stop.)")
         case .interrupted(let done): return "Stopped in the middle: the user took over or paused. \(done) Look at the screen before you go on."
         case .eventFailed: return say("יצירת אירוע קלט נכשלה.", "Could not create the input event.")
         }
@@ -73,7 +73,7 @@ final class InputController: InputDriver {
 
     private var askedAbout: [String: Date] = [:]
 
-    /// The app this input lands in must be one Kite may control.
+    /// The app this input lands in must be one Kitte may control.
     private func checkApp(for op: InputOperation) throws {
         let point: CGPoint? = switch op {
         case .click(_, _, let p, _), .leftDown(let p), .scroll(_, _, let p, _), .drag(let p, _, _): p
@@ -211,7 +211,7 @@ final class InputController: InputDriver {
         case .key(let combo, let rep):
             for _ in 0..<max(1, rep) {
                 // Its own ⌘V is for what the user has on the clipboard, not for
-                // the text Kite has just pasted.
+                // the text Kitte has just pasted.
                 if borrowed != nil, combo.modifiers.contains(.command), combo.keyCode == 0x09 {
                     try await sleep(0.4)
                     returnClipboard()
@@ -281,7 +281,7 @@ final class InputController: InputDriver {
         for code in mods.reversed() { try key(code, down: false, flags: []) }
     }
 
-    /// What the user had on the clipboard, while Kite borrows it.
+    /// What the user had on the clipboard, while Kitte borrows it.
     private var borrowed: (items: [NSPasteboardItem], change: Int)?
     private var giveBack: Task<Void, Never>?
 
@@ -323,7 +323,7 @@ final class InputController: InputDriver {
         borrowed?.change = board.changeCount
     }
 
-    /// Also when Kite quits in the middle.
+    /// Also when Kitte quits in the middle.
     func returnClipboard() {
         giveBack?.cancel()
         guard let was = borrowed else { return }

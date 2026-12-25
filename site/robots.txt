@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kite.dadon.app/sitemap.xml
+Sitemap: https://kitte.app/sitemap.xml

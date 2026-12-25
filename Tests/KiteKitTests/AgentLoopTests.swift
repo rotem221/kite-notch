@@ -249,7 +249,7 @@ struct AgentLoopTests {
         #expect(session.inputs[1].toolResults[1].content.first == .text(AgentLoop.takeoverText))
     }
 
-    /// Working together: the user's own clicks hold Kite's next action, then it
+    /// Working together: the user's own clicks hold Kitte's next action, then it
     /// carries on by itself with a fresh look, and is told the user did something.
     @Test func userWorkingHoldsThenContinuesWithAFreshLook() async {
         let session = FakeSession([
@@ -366,7 +366,7 @@ struct AgentLoopTests {
     }
 }
 
-/// Another program brought Outlook forward between Kite's look
+/// Another program brought Outlook forward between Kitte's look
 /// and its click, and the typing landed in Outlook.
 @MainActor @Suite struct FrontChangedSinceLook {
     @Test func theFirstInputAfterASwitchIsNotSent() async {

@@ -28,13 +28,13 @@ public enum GuideTalk {
         "איך משתמשים בך", "איך להשתמש בך", "איך עובדים איתך", "איך לעבוד איתך", "איך משתמשים בקייט", "איך להשתמש בקייט",
         "תן לי הדרכה", "תני לי הדרכה", "תעשה לי הדרכה", "תראה לי הדרכה", "תתחיל הדרכה", "תתחיל את ההדרכה", "תריץ את ההדרכה", "רוצה הדרכה", "אפשר הדרכה", "תדריך אותי",
         "תראה לי מה אתה יודע", "תלמד אותי להשתמש בך",
-        "what can you do", "what are you able to do", "what can i ask you", "what can kite do", "show me what you can do", "how do i use you", "how to use you", "how do i use kite", "how to use kite",
+        "what can you do", "what are you able to do", "what can i ask you", "what can kite do", "what can kitte do", "show me what you can do", "how do i use you", "how to use you", "how do i use kite", "how to use kite", "how do i use kitte", "how to use kitte",
         "give me a tour", "teach me to use you", "teach me how to use you",
     ]
     static let around: Set<String> = [
         "את", "לי", "לנו", "אני", "אתה", "בבקשה", "קצת", "קצרה", "קצר", "עכשיו", "שלך", "שלי", "עליך", "בך", "איתך", "על", "של", "עם", "איך", "להשתמש", "כאן", "פה", "בכלל", "הכל", "הכול", "לעשות", "אפשר", "דוגמאות", "דוגמה",
         "תגיד", "תגידי", "תראה", "תסביר", "ומה", "וגם", "כמה", "קייט", "בקייט", "הדרכה", "ההדרכה", "עוד", "לבקש", "ממך",
-        "please", "me", "with", "some", "a", "an", "the", "of", "for", "to", "how", "you", "kite", "about", "and", "your", "now", "short", "quick", "tell", "show", "here", "all", "on", "what", "can", "do", "things", "i", "use", "examples", "examples",
+        "please", "me", "with", "some", "a", "an", "the", "of", "for", "to", "how", "you", "kite", "kitte", "about", "and", "your", "now", "short", "quick", "tell", "show", "here", "all", "on", "what", "can", "do", "things", "i", "use", "examples", "examples",
     ]
 
     private static func words(_ text: String) -> [String] {

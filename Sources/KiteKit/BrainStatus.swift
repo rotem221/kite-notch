@@ -9,7 +9,7 @@ public enum BrainStatus: Sendable, Equatable {
     case ready
 
     /// The model that really answers with this key: the wanted one, else the
-    /// lighter one Kite uses for short requests. nil when neither does.
+    /// lighter one Kitte uses for short requests. nil when neither does.
     @MainActor
     public static func answering(_ config: ProviderConfig) async -> String? {
         let wanted = config.model

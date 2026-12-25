@@ -47,7 +47,7 @@ public struct RiskContext: Sendable, Equatable {
     public var targetLabel: String?
     /// The text goes in with one ⌘V: its line breaks are not Return.
     public var pasting = false
-    /// The user already let Kite work in this sensitive app, for this task.
+    /// The user already let Kitte work in this sensitive app, for this task.
     public var admitted = false
     /// The user just approved this very thing when the model asked.
     public var agreed = false
@@ -68,7 +68,7 @@ public struct RiskContext: Sendable, Equatable {
 
 public struct SafetyPolicy: Sendable, Codable, Equatable {
     public var mode: ConfirmationMode
-    /// Apps Kite asks about before it starts to work in them, once in a task
+    /// Apps Kitte asks about before it starts to work in them, once in a task
     /// (in `.riskyOnly` mode). After that only what matters asks: sending,
     /// deleting, paying, permissions, running a command.
     public var sensitiveApps: [String]
@@ -159,7 +159,7 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
         }
         if isBlocked(context) {
             r.blocked = true
-            r.raise(.dangerous, say("\(appName) חסומה לפעולות של העוזר", "\(appName) is blocked for Kite"))
+            r.raise(.dangerous, say("\(appName) חסומה לפעולות של העוזר", "\(appName) is blocked for Kitte"))
             return r
         }
         if isSensitive(context), !Self.isHarmlessInFinder(action, context: context) {
@@ -224,7 +224,7 @@ public struct SafetyPolicy: Sendable, Codable, Equatable {
         "com.apple.ScriptEditor2", "com.apple.finder",
     ]
 
-    /// What still asks in a sensitive app the user let Kite work in.
+    /// What still asks in a sensitive app the user let Kitte work in.
     static func guardedStep(_ action: ComputerAction, context: RiskContext) -> String? {
         guard let id = context.frontmostBundleID else { return nil }
         let name = context.frontmostAppName ?? id

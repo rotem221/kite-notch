@@ -13,7 +13,7 @@ enum CaptureError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noPermission: return say("אין הרשאת הקלטת מסך. אשר את Kite בהגדרות המערכת › פרטיות ואבטחה › הקלטת מסך ושמע.", "No Screen Recording permission. Allow Kite in System Settings › Privacy & Security › Screen & System Audio Recording.")
+        case .noPermission: return say("אין הרשאת הקלטת מסך. אשר את Kitte בהגדרות המערכת › פרטיות ואבטחה › הקלטת מסך ושמע.", "No Screen Recording permission. Allow Kitte in System Settings › Privacy & Security › Screen & System Audio Recording.")
         case .displayNotFound: return say("המסך לא נמצא (אולי נותק).", "The display was not found (maybe it was disconnected).")
         case .notLooking: return say("לא מסתכל על המסך", "Not looking at the screen")
         case .encodeFailed: return say("קידוד צילום המסך נכשל.", "Could not encode the screenshot.")
@@ -21,7 +21,7 @@ enum CaptureError: LocalizedError {
     }
 }
 
-/// Screenshots through ScreenCaptureKit. Kite's own windows (panel,
+/// Screenshots through ScreenCaptureKit. Kitte's own windows (panel,
 /// overlay) are excluded, so the model sees the user's work, not the assistant.
 final class ScreenCapturer: ScreenProvider {
     var jpegQuality: Double = 0.8
@@ -161,7 +161,7 @@ final class ScreenCapturer: ScreenProvider {
         return try encode(image)
     }
 
-    /// A screen area (global points) at full resolution, without Kite's own windows.
+    /// A screen area (global points) at full resolution, without Kitte's own windows.
     func captureImage(_ rect: CGRect) async throws -> CGImage {
         guard mayLook() else { throw CaptureError.notLooking }
         let all = Self.currentDisplays()

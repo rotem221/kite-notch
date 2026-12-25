@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Kite tells its brain (the instructions with the memory, a request) is
+/// What Kitte tells its brain (the instructions with the memory, a request) is
 /// not put on the command line, where any program on the Mac could read it. It
 /// goes in a file that only the user may open, deleted as soon as it was read.
 nonisolated enum PrivatePrompt {
@@ -8,7 +8,7 @@ nonisolated enum PrivatePrompt {
         let place = folder.appendingPathComponent("prompts", isDirectory: true)
         let files = FileManager.default
         try? files.createDirectory(at: place, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        // Left by a Kite that was closed before its brain read them.
+        // Left by a Kitte that was closed before its brain read them.
         for old in (try? files.contentsOfDirectory(at: place, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
             if let made = try? old.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, made.timeIntervalSinceNow < -3600 { drop(old) }
         }

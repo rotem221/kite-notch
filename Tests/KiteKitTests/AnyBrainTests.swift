@@ -8,7 +8,7 @@ import Testing
         let c = try JSONDecoder().decode(ProviderConfig.self, from: Data(old.utf8))
         #expect(c.kind == .claudeCode && c.model == "claude-opus-5-5")
         #expect(c.quickModel == "claude-sonnet-5-5")
-        // A brain Kite no longer has: back to the usual one, the rest is kept.
+        // A brain Kitte no longer has: back to the usual one, the rest is kept.
         let gone = #"{"maxSteps":7,"authMode":"none","provider":{"kind":"openAICompatible","baseURL":"http://localhost:11434/v1","model":"m"}}"#
         let s = try JSONDecoder().decode(AppSettings.self, from: Data(gone.utf8))
         #expect(s.provider == .claudeCodeDefault && s.maxSteps == 7)

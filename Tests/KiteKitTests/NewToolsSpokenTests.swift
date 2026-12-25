@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KiteKit
 
-/// What the user says for the new tools reaches Kite, and the talk around does not.
+/// What the user says for the new tools reaches Kitte, and the talk around does not.
 @Suite struct NewToolsSpokenTests {
     @Test(arguments: ["תקצר", "תקצר את זה", "תתרגם לאנגלית", "תתרגם את זה", "תענה לו", "תנסח את זה יותר יפה", "תתקן את השגיאות", "תגיד לי כשההורדה נגמרת", "תעדכן אותי כשהוא עונה", "תודיע לי כשזה מסתיים",
                       "תראה איך אני מוציא חשבונית", "תפסיק לעקוב", "shorten this", "translate it to Hebrew", "tell me when the download is done", "watch how I do it"])

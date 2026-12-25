@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="docs/media/icon.png" width="112" alt="Kite's icon">
+<img src="docs/media/icon.png" width="112" alt="Kitte's icon">
 
-# Kite
+# Kitte
 
-**Ask out loud or in writing, and Kite does it on your computer.**
+**Ask out loud or in writing, and Kitte does it on your computer.**
 
 Version 1.0.0 · macOS 26 or later, Apple silicon · Windows 10 or 11 · Open source (GPL-3.0)
 
-[Website](https://kite.dadon.app) · [עברית](README.he.md) · English
+[Website](https://kitte.app) · [עברית](README.he.md) · English
 
 </div>
 
@@ -16,7 +16,7 @@ This assistant lives in the notch at the top of a Mac's screen, or in the taskba
 
 ## What it looks like
 
-Watch the film, on [**a Mac**](site/media/en/kite-film.mp4) or on [**Windows**](site/media/en/win/kite-film.mp4) (no sound). The pictures below are from the Mac; the [website](https://kite.dadon.app) shows both.
+Watch the film, on [**a Mac**](site/media/en/kite-film.mp4) or on [**Windows**](site/media/en/win/kite-film.mp4) (no sound). The pictures below are from the Mac; the [website](https://kitte.app) shows both.
 
 ### Talk and get an answer
 
@@ -24,7 +24,7 @@ Watch the film, on [**a Mac**](site/media/en/kite-film.mp4) or on [**Windows**](
 
 ### It works in front of you
 
-<img src="docs/media/en/work.gif" width="720" alt="Kite goes through four emails and turns them into tasks">
+<img src="docs/media/en/work.gif" width="720" alt="Kitte goes through four emails and turns them into tasks">
 
 ### Select text and say what to do
 
@@ -36,21 +36,21 @@ Watch the film, on [**a Mac**](site/media/en/kite-film.mp4) or on [**Windows**](
 
 ### Show it once
 
-<img src="docs/media/en/teach.gif" width="720" alt="“Watch how I make a report”: Kite watches, and next time makes the report by itself">
+<img src="docs/media/en/teach.gif" width="720" alt="“Watch how I make a report”: Kitte watches, and next time makes the report by itself">
 
 ### It works while you talk
 
-<img src="docs/media/en/follow.gif" width="720" alt="“Draw while I explain”: someone explains how rain is made, and Kite draws it while they speak">
+<img src="docs/media/en/follow.gif" width="720" alt="“Draw while I explain”: someone explains how rain is made, and Kitte draws it while they speak">
 
 ### The decision stays yours
 
-<img src="docs/media/en/approve.gif" width="720" alt="Kite writes a message and waits for approval before sending it">
+<img src="docs/media/en/approve.gif" width="720" alt="Kitte writes a message and waits for approval before sending it">
 
 <sub>These animations are simulations: they are drawn from the app's own views, with invented content, and run faster than real life.</sub>
 
 ### It draws in real time
 
-<img src="docs/media/draw.gif" width="320" alt="Kite draws a cat, stroke by stroke">
+<img src="docs/media/draw.gif" width="320" alt="Kitte draws a cat, stroke by stroke">
 
 <sub>"Draw me a cat": a real drawing made by the Claude brain, as it appeared on the screen. Shown at double speed.</sub>
 
@@ -72,7 +72,7 @@ Watch the film, on [**a Mac**](site/media/en/kite-film.mp4) or on [**Windows**](
 
 | Help while giving a permission | A message when there is an update |
 |:---:|:---:|
-| <img src="docs/media/en/permission.gif" width="360" alt="Dragging Kite into the list of permissions"> | <img src="docs/media/en/screen-update.png" width="270" alt="A message about a new version, with Update Now and Later"> |
+| <img src="docs/media/en/permission.gif" width="360" alt="Dragging Kitte into the list of permissions"> | <img src="docs/media/en/screen-update.png" width="270" alt="A message about a new version, with Update Now and Later"> |
 
 ## How it is built
 
@@ -80,7 +80,7 @@ The brain thinks, the app acts. The brain never touches the computer directly: i
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/en/architecture-dark.png">
-  <img src="docs/media/en/architecture.png" width="720" alt="Diagram: the person, Kite on the Mac (interface, core, hands, eyes and ears), and the brain">
+  <img src="docs/media/en/architecture.png" width="720" alt="Diagram: the person, Kitte on the Mac (interface, core, hands, eyes and ears), and the brain">
 </picture>
 
 ### The loop
@@ -95,7 +95,7 @@ Every task repeats the same four steps until it is done or you stop it.
 | Safety | Decides what needs approval and what is blocked | [`SafetyPolicy.swift`](Sources/KiteKit/SafetyPolicy.swift) |
 | Memory | Keeps preferences and ways that worked | [`Memory.swift`](Sources/KiteKit/Memory.swift) |
 | Brain | Talks to Claude Code or Codex, with your own key or your ChatGPT plan | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
-| Who is it for | Tells a request to Kite from talk in the room | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
+| Who is it for | Tells a request to Kitte from talk in the room | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
 | Eyes | Captures the screen | [`ScreenCapturer.swift`](Sources/Kite/System/ScreenCapturer.swift) |
 | Hands | Mouse and keyboard | [`InputController.swift`](Sources/Kite/System/InputController.swift) |
 | Interface | The notch, the cards and the cursor | [`UI`](Sources/Kite/UI) |
@@ -106,23 +106,23 @@ The core (`KiteKit`) does not depend on a screen or a keyboard, so it can be tes
 
 ## Privacy and safety
 
-- **What leaves the computer:** during a task, your request, any text you selected and screenshots go to the brain you chose (Claude or Codex). So do pictures of a window you asked Kite to watch, and what you do while you show it something. While Kite listens, sentences it heard go there too, to tell whether they were meant for Kite. When something has to be looked up online, the brain searches for it itself.
+- **What leaves the computer:** during a task, your request, any text you selected and screenshots go to the brain you chose (Claude or Codex). So do pictures of a window you asked Kitte to watch, and what you do while you show it something. While Kitte listens, sentences it heard go there too, to tell whether they were meant for Kitte. When something has to be looked up online, the brain searches for it itself.
 - **What stays on it:** history, memory, settings and the activity log.
 - **Stop at once:** Esc twice, the stop button, or say "stop".
 - **Not to look:** say "stop looking", and it sees nothing on the screen until you say "you can look" or turn listening off and on.
-- **Passwords:** Kite is not meant to type them. Type them yourself.
+- **Passwords:** Kitte is not meant to type them. Type them yourself.
 - It can make mistakes. Read before you approve.
 
 ## Installing
 
 | Your computer | Download |
 |---|---|
-| Mac: macOS 26 or later, Apple silicon | [Kite.dmg](https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg) |
-| Windows 10 or 11: Intel, AMD or Arm | [Kite-Setup.exe](https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe) |
+| Mac: macOS 26 or later, Apple silicon | [Kitte.dmg](https://github.com/rotem221/kite-notch/releases/latest/download/Kitte.dmg) |
+| Windows 10 or 11: Intel, AMD or Arm | [Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/latest/download/Kitte-Setup.exe) |
 
 Both are the same version, from the same [release](https://github.com/rotem221/kite-notch/releases/latest).
 
-**On a Mac:** open the file, drag Kite into the Applications folder and open it. The first time, macOS asks whether to open an app from the internet. Choose "Open".
+**On a Mac:** open the file, drag Kitte into the Applications folder and open it. The first time, macOS asks whether to open an app from the internet. Choose "Open".
 
 **Updates:** when there is a new version, a small message appears with "Update Now" and "Later". It shows the download, and tells you when the update is done. You can also check in Settings. No account is needed. It works the same on a Mac and on Windows, and each gets the file of its own system.
 
@@ -134,9 +134,9 @@ cd kite-notch
 ./build.sh --open
 ```
 
-On the first run, on both systems, you choose a brain, Claude or Codex, and give permissions. Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key or the sign-in stays in your Mac's Keychain, or in Windows Credential Manager. Kite speaks English and Hebrew: it starts in the computer's language, and you can change that on the first screen and in Settings.
+On the first run, on both systems, you choose a brain, Claude or Codex, and give permissions. Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kitte itself costs nothing. The key or the sign-in stays in your Mac's Keychain, or in Windows Credential Manager. Kitte speaks English and Hebrew: it starts in the computer's language, and you can change that on the first screen and in Settings.
 
-**On Windows:** open `Kite-Setup.exe`. It installs for you alone. On the first run you also choose where Kite stays: in the taskbar beside the clock, floating above it, at the top, or only when it is needed. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
+**On Windows:** open `Kitte-Setup.exe`. It installs for you alone. On the first run you also choose where Kitte stays: in the taskbar beside the clock, floating above it, at the top, or only when it is needed. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
 
 ## More to read
 
@@ -146,6 +146,6 @@ On the first run, on both systems, you choose a brain, Claude or Codex, and give
 
 ## License
 
-Copyright © 2026 the Kite authors. Kite is free software under the [GPL-3.0](LICENSE): use it, change it and share it, and if you share your own version, share its code too. It comes as it is, without warranty. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+Copyright © 2026 the Kitte authors. Kitte is free software under the [GPL-3.0](LICENSE): use it, change it and share it, and if you share your own version, share its code too. It comes as it is, without warranty. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft. See also the [terms of use](https://kite.dadon.app/terms.html) and [privacy](https://kite.dadon.app/privacy.html).
+Kitte is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft. See also the [terms of use](https://kitte.app/terms.html) and [privacy](https://kitte.app/privacy.html).

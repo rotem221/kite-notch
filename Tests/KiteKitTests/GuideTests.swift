@@ -2,7 +2,7 @@ import Testing
 @testable import KiteKit
 
 @Suite struct GuideTests {
-    @Test(arguments: ["מה אתה יודע לעשות?", "קייט, מה אתה יכול לעשות", "תן לי הדרכה בבקשה", "אז איך משתמשים בך?", "תראה לי מה אתה יודע לעשות", "what can you do?", "Kite, give me a tour", "show me how to use you please"])
+    @Test(arguments: ["מה אתה יודע לעשות?", "קייט, מה אתה יכול לעשות", "תן לי הדרכה בבקשה", "אז איך משתמשים בך?", "תראה לי מה אתה יודע לעשות", "what can you do?", "Kitte, give me a tour", "show me how to use you please"])
     func theGuideIsAskedFor(_ t: String) { #expect(GuideTalk.asks(t) == .all, "\(t)"); #expect(Addressee.score(t) >= 2) }
 
     @Test func aboutOneThing() {

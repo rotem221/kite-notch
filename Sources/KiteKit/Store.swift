@@ -92,18 +92,18 @@ public struct AppSettings: Sendable, Codable, Equatable {
     public var escapeStops: Bool
     /// Show actions without performing them.
     public var dryRun: Bool
-    /// The language of Kite's windows and messages.
+    /// The language of Kitte's windows and messages.
     public var language: AppLanguage
     public var voiceLocale: String
     public var contextNotes: [ContextNote]
     public var panelOpacity: Double
-    /// Short sounds when Kite opens, closes, finishes or fails.
+    /// Short sounds when Kitte opens, closes, finishes or fails.
     public var soundsEnabled: Bool
-    /// Kite's own windows show up in screenshots, recordings and screen sharing. The model's screenshots exclude them either way.
+    /// Kitte's own windows show up in screenshots, recordings and screen sharing. The model's screenshots exclude them either way.
     public var showInScreenCapture: Bool
     /// After a click, scroll or drag, put the mouse back where the user left it.
     public var returnCursor: Bool
-    /// Draw Kite's own cursor, which glides to each target before acting.
+    /// Draw Kitte's own cursor, which glides to each target before acting.
     public var showAgentCursor: Bool
     /// Hands-free conversation: keep listening after each utterance and reply.
     public var handsFree: Bool
@@ -116,7 +116,7 @@ public struct AppSettings: Sendable, Codable, Equatable {
     /// Start working on a spoken request before the sentence is over, and
     /// pass on what is said next as it comes.
     public var actWhileSpeaking: Bool
-    /// The microphone stays open; speech counts only when it is meant for Kite.
+    /// The microphone stays open; speech counts only when it is meant for Kitte.
     public var alwaysListen: Bool
     /// Bubble colours the user asked for (#RRGGBB, or "none" for no background).
     public var cardBackground: String?
@@ -247,7 +247,7 @@ public struct JSONFileStore: Sendable {
         self.directory = directory
     }
 
-    /// Kite itself, not a test or `swift run`.
+    /// Kitte itself, not a test or `swift run`.
     static let isApp = Bundle.main.bundleIdentifier?.hasPrefix("app.kitenotch.kite") == true
 
     public static func applicationSupport(appName: String = "Kite") -> JSONFileStore {
@@ -272,7 +272,7 @@ public struct JSONFileStore: Sendable {
         decoder.dateDecodingStrategy = .iso8601
         do { return try decoder.decode(type, from: data) } catch {
             // The app starts empty now and will save over this file: keep
-            // what was in it (what Kite learned) next to it first.
+            // what was in it (what Kitte learned) next to it first.
             keepDamaged(url)
             return nil
         }

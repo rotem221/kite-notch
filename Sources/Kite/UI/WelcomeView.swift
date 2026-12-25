@@ -13,9 +13,9 @@ struct WelcomeWindow: View {
     }
 }
 
-/// The first time Kite opens: four pictures, the brain, and the permissions.
+/// The first time Kitte opens: four pictures, the brain, and the permissions.
 /// One button on every screen. It comes back at the step it stopped at
-/// (macOS may reopen Kite in the middle).
+/// (macOS may reopen Kitte in the middle).
 struct WelcomeView: View {
     enum Step: Int, CaseIterable { case talk, work, approve, more, brain, permissions }
 
@@ -46,16 +46,16 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             if Self.inWrongPlace {
                 page(picture: nil, title: say("קודם מעבירים ליישומים", "First, move it to Applications"),
-                     text: say("גוררים את Kite לתיקיית היישומים ופותחים אותו משם. אחרת macOS לא ישמור את ההרשאות שלו.", "Drag Kite into the Applications folder and open it from there. Otherwise macOS does not keep its permissions."), note: nil)
+                     text: say("גוררים את Kitte לתיקיית היישומים ופותחים אותו משם. אחרת macOS לא ישמור את ההרשאות שלו.", "Drag Kitte into the Applications folder and open it from there. Otherwise macOS does not keep its permissions."), note: nil)
                 mainButton(say("סגירה", "Close")) { NSApp.terminate(nil) }
             } else {
                 switch step {
                 case .talk:
                     page(picture: .talk, title: say("לוחצים על העפיפון ומדברים", "Click the kite and talk"),
-                         text: say("Kite יושב למעלה, באמצע המסך. לחיצה מתחילה הקשבה, ועוד לחיצה מפסיקה. אפשר גם לכתוב לו:", "Kite sits at the top, in the middle of the screen. One click starts listening, another stops. You can also write to it:") + keys(.write),
-                         note: say("כשההקשבה פועלת, מה שנאמר נשלח למוח של Kite כדי להבין אם פונים אליו.", "While it listens, what is said goes to Kite’s brain, to tell whether you mean Kite."))
+                         text: say("Kitte יושב למעלה, באמצע המסך. לחיצה מתחילה הקשבה, ועוד לחיצה מפסיקה. אפשר גם לכתוב לו:", "Kitte sits at the top, in the middle of the screen. One click starts listening, another stops. You can also write to it:") + keys(.write),
+                         note: say("כשההקשבה פועלת, מה שנאמר נשלח למוח של Kitte כדי להבין אם פונים אליו.", "While it listens, what is said goes to Kitte’s brain, to tell whether you mean Kitte."))
                 case .work:
-                    page(picture: .work, title: say("Kite עובד מול העיניים", "Kite works in front of you"),
+                    page(picture: .work, title: say("Kitte עובד מול העיניים", "Kitte works in front of you"),
                          text: say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor."),
                          note: say("בזמן משימה נשלחים צילומי מסך למוח שלו. בוחרים אותו עוד רגע.", "During a task, screenshots go to its brain. You choose it in a moment."))
                 case .approve:
@@ -195,11 +195,11 @@ struct WelcomeView: View {
             ? say("ייפתח חלון מסוף שמתקין את Codex מהאתר של OpenAI. אחר כך מתחברים.", "A Terminal window installs Codex from OpenAI’s site. Then you sign in.")
             : say("ייפתח חלון מסוף שמתקין את \(program) מהאתר של \(maker). אחר כך מוסיפים מפתח.", "A Terminal window installs \(program) from \(maker)’s site. Then you add a key."))
         case .waiting: (say("ממתין להתקנה", "Waiting for the installation"), say("כשהיא תסתיים, המסך הזה ימשיך לבד.", "When it is done, this window goes on by itself."))
-        case .noKey where offersPlan: (say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kite עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kite itself is free."))
+        case .noKey where offersPlan: (say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kitte עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kitte itself is free."))
         case .signingIn: (say("ממשיכים בדפדפן", "Go on in the browser"), say("אחרי האישור בדף של OpenAI, המסך הזה ימשיך לבד.", "After you approve on OpenAI’s page, this window goes on by itself."))
         case .noKey: (say("מדביקים מפתח API", "Paste an API key"), say("יוצרים אותו באתר של \(maker), ומשלמים ישירות להם לפי שימוש.", "Make it on \(maker)’s site. You pay them for what you use."))
         case .trying: (say("בודק ש-\(name) עונה", "Checking that \(name) answers"), say("עוד רגע.", "One moment."))
-        case .ready where onPlan: (say("Kite משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan"), PlanRow.meaning)
+        case .ready where onPlan: (say("Kitte משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan"), PlanRow.meaning)
         case .failed where onPlan: (say("\(name) לא עונה", "\(name) does not answer"), say("ההתחברות תקינה, אבל לא הגיעה תשובה. אולי הגעת למגבלת השימוש במנוי.", "The sign-in is fine, but no answer came. You may have reached your plan’s limit."))
         case .ready: (say("\(name) מחובר", "\(name) is connected"), say("המפתח שמור ב-Keychain של המק. השימוש מחויב בחשבון שלך ב-\(maker).", "The key is kept in your Mac’s Keychain. Use is billed to your \(maker) account."))
         case .failed: (say("\(name) לא עונה", "\(name) does not answer"), say("המפתח תקין, אבל לא הגיעה תשובה. אולי אין קרדיט בחשבון ב-\(maker).", "The key is fine, but no answer came. The \(maker) account may have no credit."))
@@ -207,7 +207,7 @@ struct WelcomeView: View {
         let asks = brain == .noKey && !offersPlan || brain == .failed && !onPlan
         return VStack(spacing: 0) {
             page(picture: .brain, title: title, text: text, note: asks ? nil : brain == .noKey || brain == .signingIn
-                ? say("Kite הוא פרויקט עצמאי, ולא מוצר של OpenAI. השימוש במנוי לפי התנאים שלה.", "Kite is independent, not an OpenAI product. OpenAI’s terms apply.")
+                ? say("Kitte הוא פרויקט עצמאי, ולא מוצר של OpenAI. השימוש במנוי לפי התנאים שלה.", "Kitte is independent, not an OpenAI product. OpenAI’s terms apply.")
                 : say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."))
             if asks { KeyField(kind: kind, pasted: $pasted, problem: problem).padding(.bottom, kind == .codex ? 8 : 14) }
             if brain == .noKey, offersPlan, let told = signIn.problem { Text(AppLanguage.mark + told).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center).padding(.bottom, 10) }
@@ -258,7 +258,7 @@ struct WelcomeView: View {
         await check()
     }
 
-    /// While a step waits for something outside Kite, look for it.
+    /// While a step waits for something outside Kitte, look for it.
     private func watch() async {
         if step == .brain, brain == .checking {
             // Only Codex is here: start from it.
@@ -304,7 +304,7 @@ struct WelcomeView: View {
         return Permissions.Kind.allCases.first { $0.state != .granted }
     }
 
-    /// Screen recording counts only after Kite is opened again.
+    /// Screen recording counts only after Kitte is opened again.
     private var needsReopen: Bool { step == .permissions && missing == .screen && asked.contains(.screen) }
 
     private var permissionsTitle: String {
@@ -366,7 +366,7 @@ struct WelcomeView: View {
         }
     }
 
-    // MARK: Where Kite runs from
+    // MARK: Where Kitte runs from
 
     /// Opened from the disk image, or moved aside by macOS: permissions would not last.
     static var inWrongPlace: Bool {
@@ -391,7 +391,7 @@ struct WelcomeView: View {
 }
 
 /// Installs Claude Code or Codex when it is missing: a Terminal window runs
-/// the maker's own installer. Kite works with it through an API key, so there
+/// the maker's own installer. Kitte works with it through an API key, so there
 /// is nothing to sign in to.
 enum BrainInstaller {
     static func script(_ kind: ProviderKind) -> String {
@@ -405,7 +405,7 @@ enum BrainInstaller {
         echo "Installing \(name) from \(from) ..."
         \(installer) || { echo; echo "The installation did not finish. Check the internet connection and try again."; exit 1; }
         echo
-        echo "Done. No need to sign in here: close this window and go back to Kite."
+        echo "Done. No need to sign in here: close this window and go back to Kitte."
         """
     }
 

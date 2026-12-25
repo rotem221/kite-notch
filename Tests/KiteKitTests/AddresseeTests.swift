@@ -8,11 +8,13 @@ import Testing
     @Test func wakeWordOpensAndIsRemoved() {
         #expect(Addressee.afterWakeWord("קייט תפתח את הפתקים") == "תפתח את הפתקים")
         #expect(Addressee.afterWakeWord("היי קייט, מה כתוב פה") == "מה כתוב פה")
-        #expect(Addressee.afterWakeWord("Hey Kite open Safari") == "open safari")
+        #expect(Addressee.afterWakeWord("Hey Kitte open Safari") == "open safari")
         #expect(Addressee.afterWakeWord("קייט") == "")
+        #expect(Addressee.afterWakeWord("Kitte, open Notes") == Addressee.afterWakeWord("Kite, open Notes"))
+        #expect(Addressee.afterWakeWord("Kitte, open Notes") != nil)
         #expect(Addressee.afterWakeWord("קייט תפתח את הפתקים") == "תפתח את הפתקים")
         #expect(Addressee.afterWakeWord("היי קייט מה השעה") == "מה השעה")
-        #expect(Addressee.afterWakeWord("Hey Kite open Safari") == "open safari")
+        #expect(Addressee.afterWakeWord("Hey Kitte open Safari") == "open safari")
         #expect(Addressee.afterWakeWord("כעת מה השעה") == "מה השעה") // how Hebrew hears "קייט"
         #expect(Addressee.afterWakeWord("תפתח את הפתקים") == nil)
         #expect(Addressee.decide("קייט", context: idle) == .addressed(""))

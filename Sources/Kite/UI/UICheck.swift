@@ -5,7 +5,7 @@ import ScreenCaptureKit
 import SwiftUI
 
 /// `--ui-check <folder> [--english] [--dark]`: every window and message of
-/// Kite as macOS really draws it (glass too), in windows that lie under the
+/// Kitte as macOS really draws it (glass too), in windows that lie under the
 /// desktop picture where nobody sees them; made-up words. Then each button in
 /// it is listed: without a name, or too small to hit, is a fault. And the
 /// buttons that decide something are pressed.
@@ -138,7 +138,7 @@ enum UICheck {
     private struct Control { let element: AXUIElement; let role, name: String; let size: CGSize
         func press() -> Bool { AXUIElementPerformAction(element, "AXPress" as CFString) == .success } }
 
-    /// On the main thread, as Kite's own windows have to be read.
+    /// On the main thread, as Kitte's own windows have to be read.
     private static func controls(in title: String) -> [Control] {
         func get(_ e: AXUIElement, _ k: String) -> CFTypeRef? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, k as CFString, &v) == .success ? v : nil }
         func text(_ e: AXUIElement) -> String {
@@ -216,7 +216,7 @@ enum UICheck {
             w.orderFrontRegardless()
             defer { w.close() }
             try? await Task.sleep(for: .seconds(0.5))
-            _ = controls(in: w.title).first { $0.name == say("כתוב ל-Kite", "Write to Kite") }?.press()
+            _ = controls(in: w.title).first { $0.name == say("כתוב ל-Kitte", "Write to Kitte") }?.press()
             try? await Task.sleep(for: .seconds(0.6))
             check("writing: opens", m.bubbleExpanded)
             let field = w.firstResponder as? NSTextView

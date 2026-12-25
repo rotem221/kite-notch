@@ -33,7 +33,7 @@ import Testing
         func selection() async -> TextSelection? { now }
     }
 
-    /// Kite worked in Safari; now the user selects something in Pages.
+    /// Kitte worked in Safari; now the user selects something in Pages.
     @MainActor @Test func selectedTextIsReplacedWhereTheUserIs() async {
         let d = ApprovalDelegate(), input = FakeInput(), marked = Selected()
         let safari = RiskContext(frontmostBundleID: "com.apple.Safari", frontmostAppName: "Safari"), pages = RiskContext(frontmostBundleID: "com.apple.iWork.Pages", frontmostAppName: "Pages")
@@ -51,7 +51,7 @@ import Testing
         withExtendedLifetime((d, marked)) {}
     }
 
-    /// Selected while Kite works, with words about it.
+    /// Selected while Kitte works, with words about it.
     @MainActor @Test func aSelectionMadeMeanwhileComesWithTheWords() async {
         let d = ApprovalDelegate(), input = FakeInput(), marked = Selected()
         let s = FakeSession([toolTurn(call("left_click", ["coordinate": [100, 50]])), endTurn("ok"), endTurn("ok"), endTurn("ok")])

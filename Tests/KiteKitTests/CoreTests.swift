@@ -317,9 +317,9 @@ struct JSONAndSettingsTests {
 
 @MainActor @Suite struct WaitingProcessSlots {
     @Test func samePromptStartIsOneSlot() {
-        let a = ["-p", "--model", "m", "--system-prompt", "You are Kite, the user's assistant on their own Mac. You see the screen through screenshots. Memory: A"]
-        let b = ["-p", "--model", "m", "--system-prompt", "You are Kite, the user's assistant on their own Mac. You see the screen through screenshots. Memory: B"]
-        let c = ["-p", "--model", "m", "--system-prompt", "You are Kite, the user's voice assistant on their Mac. The user said a few words to you, not a task."]
+        let a = ["-p", "--model", "m", "--system-prompt", "You are Kitte, the user's assistant on their own Mac. You see the screen through screenshots. Memory: A"]
+        let b = ["-p", "--model", "m", "--system-prompt", "You are Kitte, the user's assistant on their own Mac. You see the screen through screenshots. Memory: B"]
+        let c = ["-p", "--model", "m", "--system-prompt", "You are Kitte, the user's voice assistant on their Mac. The user said a few words to you, not a task."]
         #expect(ClaudeCodeProcess.slotKey(a) == ClaudeCodeProcess.slotKey(b))
         #expect(ClaudeCodeProcess.slotKey(a) != ClaudeCodeProcess.slotKey(c))
     }

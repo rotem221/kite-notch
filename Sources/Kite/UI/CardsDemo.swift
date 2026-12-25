@@ -44,7 +44,7 @@ enum CardsDemo {
         }
     }
 
-    /// `--save-demo <json> <home>`: the finished drawing saved as Kite saves
+    /// `--save-demo <json> <home>`: the finished drawing saved as Kitte saves
     /// it, on paper and without, and its card under the pointer.
     static func save(_ file: String, home: String) {
         guard let data = FileManager.default.contents(atPath: file), let json = try? JSONValue.decode(data), let svg = json["steps"]?.arrayValue?.last?["svg"] else { return print("cannot read \(file)") }

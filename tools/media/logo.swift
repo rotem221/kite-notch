@@ -1,4 +1,4 @@
-// Draws Kite's logo as shapes: swift tools/media/logo.swift <Bricolage Grotesque.ttf> <folder>
+// Draws Kitte's logo as shapes: swift tools/media/logo.swift <Bricolage Grotesque.ttf> <folder>
 // Writes logo.svg, logo-white.svg and kite.svg, and prints the word's shapes for the page.
 import CoreText
 import Foundation
@@ -9,7 +9,7 @@ let base = CTFontManagerCreateFontDescriptorFromData(data)!
 func axis(_ name: String) -> NSNumber { NSNumber(value: name.utf8.reduce(0) { $0 << 8 + Int($1) }) }
 let look = CTFontDescriptorCreateCopyWithAttributes(base, [kCTFontVariationAttribute: [axis("wght"): 700, axis("opsz"): 96, axis("wdth"): 100]] as CFDictionary)
 let size: CGFloat = 320, font = CTFontCreateWithFontDescriptor(look, size, nil)
-let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Kite", attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font, NSAttributedString.Key(kCTKernAttributeName as String): -0.02 * size]))
+let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Kitte", attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font, NSAttributedString.Key(kCTKernAttributeName as String): -0.02 * size]))
 func n(_ v: CGFloat) -> String { let r = (v * 10).rounded() / 10; return r == r.rounded() ? "\(Int(r))" : "\(r)" }
 var letters: [String] = []
 for run in CTLineGetGlyphRuns(line) as! [CTRun] {

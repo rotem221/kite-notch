@@ -32,7 +32,7 @@ public struct AppRelease: Equatable, Sendable {
     public let size: Int
     public let sha256: String
 
-    /// Reads GitHub's answer. Nil when it is not a version Kite can install:
+    /// Reads GitHub's answer. Nil when it is not a version Kitte can install:
     /// a draft, no update file, or a file without a checksum.
     public init?(json data: Data) {
         struct Answer: Decodable {
@@ -45,7 +45,7 @@ public struct AppRelease: Equatable, Sendable {
         }
         guard let a = try? JSONDecoder().decode(Answer.self, from: data), !a.draft, !a.prerelease,
               let version = AppVersion(a.tag_name),
-              let asset = a.assets.first(where: { $0.name == "Kite-\(version)-update.zip" }),
+              let asset = a.assets.first(where: { $0.name == "Kitte-\(version)-update.zip" }),
               asset.url.scheme == "https", asset.url.host() == "api.github.com",
               let digest = asset.digest, digest.hasPrefix("sha256:"), digest.count == 71 else { return nil }
         self.version = version

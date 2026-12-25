@@ -30,7 +30,7 @@ enum CameraLook {
                 return .failure(CameraError("The user did not allow the camera."))
             }
         default:
-            return .failure(CameraError("No camera permission. Tell the user: " + say("הגדרות המערכת › פרטיות ואבטחה › מצלמה › Kite.", "System Settings › Privacy & Security › Camera › Kite.")))
+            return .failure(CameraError("No camera permission. Tell the user: " + say("הגדרות המערכת › פרטיות ואבטחה › מצלמה › Kitte.", "System Settings › Privacy & Security › Camera › Kitte.")))
         }
         guard let device = AVCaptureDevice.default(for: .video),
               let input = try? AVCaptureDeviceInput(device: device) else {

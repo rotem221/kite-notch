@@ -12,9 +12,9 @@ public struct SpeechProfile: Sendable, Equatable, Codable {
 }
 
 /// Learns, from the user's own answers to "בשבילי?", which words and which
-/// way of speaking (loudness, pitch) mean "I'm talking to Kite". A small
+/// way of speaking (loudness, pitch) mean "I'm talking to Kitte". A small
 /// naive-Bayes model kept on this Mac (addressee.json). It decides only when
-/// it has seen enough and is clearly sure; otherwise Kite keeps asking.
+/// it has seen enough and is clearly sure; otherwise Kitte keeps asking.
 public struct AddressLearning: Codable, Sendable, Equatable {
     public static let fileName = "addressee.json"
 
@@ -78,7 +78,7 @@ public struct AddressLearning: Codable, Sendable, Equatable {
         return odds
     }
 
-    /// What to do with an utterance Kite was unsure about: true = act,
+    /// What to do with an utterance Kitte was unsure about: true = act,
     /// false = ignore, nil = still ask.
     public func settle(_ text: String, profile: SpeechProfile, threshold: Double = 2.5) -> Bool? {
         guard let o = logOdds(text, profile: profile) else { return nil }

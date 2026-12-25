@@ -8,12 +8,12 @@ public enum DrawingFile {
         public init(_ message: String) { self.message = message }
     }
 
-    /// The folder for `name`: nothing (Pictures › Kite), a usual folder
+    /// The folder for `name`: nothing (Pictures › Kitte), a usual folder
     /// ("desktop"), or a path. Only visible folders in the user's home.
     public static func folder(_ name: String?, home: URL) throws(SaveError) -> URL {
         let asked = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         switch asked.lowercased() {
-        case "", "pictures", "kite": return home.appending(path: "Pictures/Kite", directoryHint: .isDirectory)
+        case "", "pictures", "kite", "kitte": return home.appending(path: "Pictures/Kitte", directoryHint: .isDirectory)
         case "desktop": return home.appending(path: "Desktop", directoryHint: .isDirectory)
         case "downloads": return home.appending(path: "Downloads", directoryHint: .isDirectory)
         case "documents": return home.appending(path: "Documents", directoryHint: .isDirectory)
@@ -54,7 +54,7 @@ public enum DrawingFile {
         return url
     }
 
-    /// The path as the user knows it: "~/Pictures/Kite/חתול.png".
+    /// The path as the user knows it: "~/Pictures/Kitte/חתול.png".
     public static func shown(_ url: URL, home: URL) -> String {
         url.path.hasPrefix(home.path + "/") ? "~" + url.path.dropFirst(home.path.count) : url.path
     }

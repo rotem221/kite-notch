@@ -1,8 +1,8 @@
 # Credits
 
-Kite has no third-party code packages. Its code uses only the frameworks that come with macOS, and the brain is the Claude Code or Codex that the user installs. It shows no logo of theirs, only plain symbols from macOS.
+Kitte has no third-party code packages. Its code uses only the frameworks that come with macOS, and the brain is the Claude Code or Codex that the user installs. It shows no logo of theirs, only plain symbols from macOS.
 
-While building Kite we read the public source of [Freefall](https://github.com/walidboulanouar/freefall) to learn how a voice-and-screen agent can start acting early. Its license:
+While building Kitte we read the public source of [Freefall](https://github.com/walidboulanouar/freefall) to learn how a voice-and-screen agent can start acting early. Its license:
 
 ```text
 MIT License
@@ -56,4 +56,4 @@ SOFTWARE.
 
 The logo and the web page use two free fonts under the SIL Open Font License 1.1: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Rubik](https://github.com/googlefonts/rubik). The page carries smaller copies of them, made by `tools/site/fonts.py`, with their licenses in [`site/fonts`](../site/fonts).
 
-Kite is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.
+Kitte is an independent project. It is not made, approved or sponsored by Anthropic, OpenAI or Apple.

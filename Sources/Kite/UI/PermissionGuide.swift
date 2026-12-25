@@ -2,9 +2,9 @@ import AppKit
 import KiteKit
 import SwiftUI
 
-/// A small window beside System Settings that shows how to give Kite one
-/// permission. Kite's icon in it can be dragged straight into the list when
-/// Kite is not there. It closes by itself once macOS says yes.
+/// A small window beside System Settings that shows how to give Kitte one
+/// permission. Kitte's icon in it can be dragged straight into the list when
+/// Kitte is not there. It closes by itself once macOS says yes.
 final class PermissionGuide {
     static let shared = PermissionGuide()
 
@@ -105,12 +105,12 @@ struct PermissionGuideView: View {
 
     private var steps: [String] {
         switch kind {
-        case .screen: [say("בחלון של macOS פותחים את הגדרות המערכת", "In the macOS window, open System Settings"), say("מדליקים את Kite ברשימה", "Turn Kite on in the list"), say("מאשרים לסגור ולפתוח אותו מחדש", "Agree to quit and reopen it")]
+        case .screen: [say("בחלון של macOS פותחים את הגדרות המערכת", "In the macOS window, open System Settings"), say("מדליקים את Kitte ברשימה", "Turn Kitte on in the list"), say("מאשרים לסגור ולפתוח אותו מחדש", "Agree to quit and reopen it")]
         case .control:
             Self.choosesApps
-                ? [say("בחלון של macOS בוחרים אילו אפליקציות Kite יפעיל", "In the macOS window, choose which apps Kite may use"), say("על אפליקציה אחרת הוא יבקש כשיצטרך", "It asks about another app when it needs it")]
-                : [say("בחלון של macOS פותחים את הגדרות המערכת", "In the macOS window, open System Settings"), say("מדליקים את Kite ברשימה", "Turn Kite on in the list")]
-        case .microphone, .speech: [say("מדליקים את Kite ברשימה בהגדרות המערכת", "Turn Kite on in the list in System Settings"), say("חוזרים לכאן, וזה ימשיך לבד", "Come back here, and it goes on by itself")]
+                ? [say("בחלון של macOS בוחרים אילו אפליקציות Kitte יפעיל", "In the macOS window, choose which apps Kitte may use"), say("על אפליקציה אחרת הוא יבקש כשיצטרך", "It asks about another app when it needs it")]
+                : [say("בחלון של macOS פותחים את הגדרות המערכת", "In the macOS window, open System Settings"), say("מדליקים את Kitte ברשימה", "Turn Kitte on in the list")]
+        case .microphone, .speech: [say("מדליקים את Kitte ברשימה בהגדרות המערכת", "Turn Kitte on in the list in System Settings"), say("חוזרים לכאן, וזה ימשיך לבד", "Come back here, and it goes on by itself")]
         }
     }
 
@@ -140,7 +140,7 @@ struct PermissionGuideView: View {
                     HStack(spacing: 12) {
                         DraggableApp().frame(width: 52, height: 52)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(AppLanguage.mark + say("Kite לא ברשימה?", "Kite not in the list?")).fontWeight(.semibold)
+                            Text(AppLanguage.mark + say("Kitte לא ברשימה?", "Kitte not in the list?")).fontWeight(.semibold)
                             Text(AppLanguage.mark + say("גוררים את האייקון לתוך הרשימה, או לוחצים + מתחתיה.", "Drag the icon into the list, or click + below it.")).font(.callout).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -159,7 +159,7 @@ struct PermissionGuideView: View {
     }
 }
 
-/// Kite's icon: dragging it carries the app itself, as from the Finder.
+/// Kitte's icon: dragging it carries the app itself, as from the Finder.
 private struct DraggableApp: NSViewRepresentable {
     func makeNSView(context: Context) -> IconView { IconView() }
     func updateNSView(_ view: IconView, context: Context) {}

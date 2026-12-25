@@ -99,7 +99,7 @@ enum Main {
         let delegate = AppDelegate()
         AppDelegate.shared = delegate
         app.delegate = delegate
-        // A regular Dock app: the Kite icon lives in the Dock. Kite still gives
+        // A regular Dock app: the Kitte icon lives in the Dock. Kitte still gives
         // the focus back to the user's app after its own clicks.
         app.setActivationPolicy(.regular)
         app.run()
@@ -175,13 +175,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        OldCopy.putAway()
         panel = PanelController(model: model)
         panel.openSettingsAction = { [weak self] in self?.showSettings() }
         overlay = OverlayController(model: model.overlayModel)
         model.overlay = overlay
         bubble = BubbleController(model: model)
-        // Kite lives in the notch: hiding the app (⌘H, or the system) must
-        // not take the notch away. "Hide Kite" folds it instead.
+        // Kitte lives in the notch: hiding the app (⌘H, or the system) must
+        // not take the notch away. "Hide Kitte" folds it instead.
         NotificationCenter.default.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { NSApp.unhideWithoutActivation() }
         }
@@ -211,7 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     #if KITE_TEST_HOOKS
     /// Only in test builds (`./build.sh --test-hooks`): in the app people use,
-    /// no other program can hand Kite a task through its launch arguments.
+    /// no other program can hand Kitte a task through its launch arguments.
     /// `--dry-run` shows actions without performing them for this launch only;
     /// `--task "<text>"` starts a task right away (for scripts and checks);
     /// `--listen` starts listening right away, as if the shortcut was pressed
@@ -267,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         // Test hook: `--task-inbox <file>`: a request written to this file runs
-        // when Kite is free (the file is emptied), so one Kite can take many.
+        // when Kitte is free (the file is emptied), so one Kitte can take many.
         if let i = args.firstIndex(of: "--task-inbox"), args.indices.contains(i + 1) {
             let url = URL(fileURLWithPath: args[i + 1])
             Task { @MainActor [weak self] in
@@ -284,7 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let i = args.firstIndex(of: "--task"), args.indices.contains(i + 1) {
             let task = args[i + 1]
-            // `--task-delay 4`: as if Kite had been running (models ready).
+            // `--task-delay 4`: as if Kitte had been running (models ready).
             let delay = args.firstIndex(of: "--task-delay").flatMap { args.indices.contains($0 + 1) ? Double(args[$0 + 1]) : nil } ?? 0.8
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
@@ -314,7 +315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     #endif
 
-    /// The program that asked for this quit; nil when Kite quits itself.
+    /// The program that asked for this quit; nil when Kitte quits itself.
     private static func whoAsked() -> String? {
         guard let pid = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value,
               pid > 0, pid != getpid() else { return nil }
@@ -322,7 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return proc_pidpath(pid, &path, UInt32(path.count)) > 0 ? String(decoding: path.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self) : nil
     }
 
-    /// Kite folds into the notch, with its closing sound, before quitting.
+    /// Kitte folds into the notch, with its closing sound, before quitting.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if QuitRequest.comesBack(sender: Self.whoAsked(), askedForScreen: Permissions.askedForScreen) {
             WelcomeView.openAgainAfterQuit()
@@ -365,15 +366,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buildMenus()
         model.languageChanged = { [weak self] in
             self?.buildMenus()
-            self?.settingsWindow?.title = say("הגדרות Kite", "Kite Settings")
+            self?.settingsWindow?.title = say("הגדרות Kitte", "Kitte Settings")
         }
     }
 
     private func buildMenus() {
         NSApp.mainMenu = mainMenu()
         let menu = NSMenu()
-        menu.addItem(item(say("הצג או מזער את Kite", "Show or Minimize Kite"), "", []) { [weak self] in self?.model.pillMinimized.toggle() })
-        menu.addItem(item(say("כתוב ל-Kite", "Write to Kite"), .write) { [weak self] in self?.model.setBubbleExpanded(true, focus: true) })
+        menu.addItem(item(say("הצג או מזער את Kitte", "Show or Minimize Kitte"), "", []) { [weak self] in self?.model.pillMinimized.toggle() })
+        menu.addItem(item(say("כתוב ל-Kitte", "Write to Kitte"), .write) { [weak self] in self?.model.setBubbleExpanded(true, focus: true) })
         menu.addItem(item(say("פאנל מלא", "Full Panel"), "", []) { [weak self] in self?.panel.toggle() })
         menu.addItem(item(say("הפעל או כבה האזנה", "Turn Listening On or Off"), .listen) { [weak self] in self?.model.switchListening() })
         menu.addItem(item(say("מצב סימון על המסך", "Mark the Screen"), .draw) { [weak self] in
@@ -387,7 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(item(say("הגדרות…", "Settings…"), ",", [.command]) { [weak self] in self?.showSettings() })
         menu.addItem(item(say("איך זה עובד…", "How It Works…"), "", []) { [weak self] in self?.model.openGuideFromMenu() })
-        menu.addItem(item(say("צא מ-Kite", "Quit Kite"), "q", [.command]) { NSApp.terminate(nil) })
+        menu.addItem(item(say("צא מ-Kitte", "Quit Kitte"), "q", [.command]) { NSApp.terminate(nil) })
         dockMenu = menu
     }
 
@@ -395,8 +396,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? { dockMenu }
 
-    /// A click on the Dock icon opens Kite's settings (Kite itself lives in
-    /// the notch); when Kite was hidden it comes back into the notch too.
+    /// A click on the Dock icon opens Kitte's settings (Kitte itself lives in
+    /// the notch); when Kitte was hidden it comes back into the notch too.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if model.pillMinimized, !flying { model.pillMinimized = false }
         showSettings()
@@ -420,14 +421,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func mainMenu() -> NSMenu {
         let main = NSMenu()
         let appItem = NSMenuItem()
-        let appMenu = NSMenu(title: "Kite")
-        appMenu.addItem(item(say("אודות Kite", "About Kite"), "", []) { About.showPanel() })
+        let appMenu = NSMenu(title: "Kitte")
+        appMenu.addItem(item(say("אודות Kitte", "About Kitte"), "", []) { About.showPanel() })
         appMenu.addItem(.separator())
         appMenu.addItem(item(say("הגדרות…", "Settings…"), ",", [.command]) { [weak self] in self?.showSettings() })
         appMenu.addItem(.separator())
-        appMenu.addItem(item(say("מזער את Kite", "Minimize Kite"), "m", [.command]) { [weak self] in self?.model.pillMinimized = true })
-        appMenu.addItem(item(say("הסתר את Kite", "Hide Kite"), "h", [.command]) { [weak self] in self?.model.pillMinimized = true })
-        appMenu.addItem(item(say("צא מ-Kite", "Quit Kite"), "q", [.command]) { NSApp.terminate(nil) })
+        appMenu.addItem(item(say("מזער את Kitte", "Minimize Kitte"), "m", [.command]) { [weak self] in self?.model.pillMinimized = true })
+        appMenu.addItem(item(say("הסתר את Kitte", "Hide Kitte"), "h", [.command]) { [weak self] in self?.model.pillMinimized = true })
+        appMenu.addItem(item(say("צא מ-Kitte", "Quit Kitte"), "q", [.command]) { NSApp.terminate(nil) })
         appItem.submenu = appMenu
         main.addItem(appItem)
         // Edit: copy, paste and undo in the text box.
@@ -513,7 +514,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Greeting.shared.showOnce(after: 0.5)
         }, step: step ?? .talk)
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "Kite"
+        window.title = "Kitte"
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -531,7 +532,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if settingsWindow == nil {
             let controller = NSHostingController(rootView: SettingsView(model: model).inLanguage(of: model))
             let window = NSWindow(contentViewController: controller)
-            window.title = say("הגדרות Kite", "Kite Settings")
+            window.title = say("הגדרות Kitte", "Kitte Settings")
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()

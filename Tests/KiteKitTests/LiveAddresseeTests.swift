@@ -11,18 +11,18 @@ struct LiveAddressee {
 
     static let phone = ["כן אמא אני אגיע בערב", "לא יודע אם אני אספיק לעבור בסופר"]
     static let support = ["ומה כתוב לכם בהודעה שקופצת", "אז תנסו לכבות ולהדליק את המחשב שלכם"]
-    static let mail = ["User: תעבור איתי על המיילים", "Kite: המייל של דנה פתוח, לטופל או להשאיר?"]
+    static let mail = ["User: תעבור איתי על המיילים", "Kitte: המייל של דנה פתוח, לטופל או להשאיר?"]
 
     static let viewers = ["השמש מחממת את הים והמים מתאדים ועולים למעלה", "ואז הענן נהיה כבד והגשם יורד על ההרים"]
-    static let drew = ["User: תצייר על הלוח את מה שאני מסביר לצופים תוך כדי שאני מדבר", "Kite: הציור מוכן"]
+    static let drew = ["User: תצייר על הלוח את מה שאני מסביר לצופים תוך כדי שאני מדבר", "Kitte: הציור מוכן"]
 
     static let made: [Case] = [
-        // Turning to Kite in the middle of a talk with someone.
+        // Turning to Kitte in the middle of a talk with someone.
         .init(s: "רגע שנייה אמא. תפתח לי את היומן של מחר", kite: true, room: phone),
         .init(s: "תחפש לי באינטרנט עד מתי הסופר ברחוב הרצל פתוח", kite: true, room: phone),
         .init(s: "תציג לי את המייל האחרון מדנה", kite: true, room: support, front: "Outlook"),
         .init(s: "שומע תצייר לדני על המסך סמיילי גדול", kite: true, room: phone),
-        .init(s: "תגדיל את זה שיראו", kite: true, room: phone, talk: ["User: תציג על המסך שלום לדני", "Kite: הנה"], ago: 12),
+        .init(s: "תגדיל את זה שיראו", kite: true, room: phone, talk: ["User: תציג על המסך שלום לדני", "Kitte: הנה"], ago: 12),
         .init(s: "תשאיר את זה פתוח ותעבור למייל הבא", kite: true, room: phone, talk: mail, ago: 25, front: "Outlook"),
         .init(s: "כן תעביר לטופל", kite: true, room: phone, talk: mail, ago: 20, asked: "לטופל או להשאיר?", front: "Outlook"),
         .init(s: "לא לא את המייל השני", kite: true, talk: mail, ago: 6, doing: "תעביר את המייל לטופל", front: "Outlook"),
@@ -39,17 +39,17 @@ struct LiveAddressee {
         .init(s: "מה לדעתך", kite: false, room: ["אנחנו חושבים לעבור דירה בקיץ", "המחיר שם קצת גבוה"]),
         .init(s: "כן משהו כזה", kite: false, room: support),
         .init(s: "תעדכן את ההתקנה אצלך ותראה אם השגיאה חוזרת", kite: false, room: support),
-        // Dictated to another AI, about Kite; and a request to Kite beside a chat.
+        // Dictated to another AI, about Kitte; and a request to Kitte beside a chat.
         .init(s: "הוא עונה אבל יש המון בעיות תראה את הלוגים האחרונים ביקשתי ממנו לפתוח מיילים והוא לא מצליח תבדוק מה השתנה", kite: false,
-              talk: ["User: תחפש את המיילים מהספק", "Kite: אני מחפש."], ago: 15, doing: "תחפש את המיילים מהספק", front: "Claude"),
+              talk: ["User: תחפש את המיילים מהספק", "Kitte: אני מחפש."], ago: 15, doing: "תחפש את המיילים מהספק", front: "Claude"),
         .init(s: "תתקן את הבאג הזה ותריץ שוב את הבדיקות", kite: false, front: "Claude"),
         .init(s: "תפתח לי את אאוטלוק ותראה מה המיילים החדשים", kite: true, front: "WhatsApp"),
-        // Only Kite, no one else.
+        // Only Kitte, no one else.
         .init(s: "נו אתה איתי שומע מה שאני אומר לך", kite: true),
         .init(s: "למה אתה לא עונה לי אתה שומע", kite: true),
         .init(s: "hello are you even listening to what I say", kite: true),
         .init(s: "תפתח את המחשבון", kite: true),
-        // Right after Kite worked along with a talk to viewers.
+        // Right after Kitte worked along with a talk to viewers.
         .init(s: "אז זהו חברים תודה שהייתם איתי נתראה בשידור הבא", kite: false, room: viewers, talk: drew, ago: 6),
         .init(s: "תכתבו לי בתגובות מה אתם חושבים על הציור", kite: false, room: viewers, talk: drew, ago: 12),
         .init(s: "אם אהבתם תעשו לייק ותירשמו לערוץ", kite: false, room: viewers, talk: drew, ago: 15),
@@ -89,7 +89,7 @@ struct LiveAddressee {
             for (c, task) in zip(group, asked) {
                 let (a, t) = await task.value
                 times.append(t)
-                if a != (c.kite ? .kite : .other) { wrong.append("\(c.kite ? "for Kite" : "for others"), answered \(a): \(c.s.prefix(70))") }
+                if a != (c.kite ? .kite : .other) { wrong.append("\(c.kite ? "for Kitte" : "for others"), answered \(a): \(c.s.prefix(70))") }
             }
         }
         times.sort()

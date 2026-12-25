@@ -3,7 +3,7 @@ import Foundation
 
 /// A drawing as a list of strokes and fills, in the order they are drawn.
 /// The model writes it as SVG; `init(svg:)` also reads one that is still
-/// being written, up to its last whole element, so Kite can draw along.
+/// being written, up to its last whole element, so Kitte can draw along.
 public struct Drawing: Sendable, Equatable {
     public enum Step: Sendable, Equatable {
         case move(CGPoint), line(CGPoint), curve(CGPoint, CGPoint, CGPoint), close

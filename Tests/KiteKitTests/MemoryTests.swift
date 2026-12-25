@@ -318,7 +318,7 @@ import Testing
 }
 
 
-/// By default Kite saves, closes a window, undoes and drags in Finder without asking;
+/// By default Kitte saves, closes a window, undoes and drags in Finder without asking;
 /// deleting and quitting still ask.
 @Suite struct EverydayWithoutAsking {
     let edit = RiskContext(frontmostBundleID: "com.apple.TextEdit", frontmostAppName: "TextEdit")

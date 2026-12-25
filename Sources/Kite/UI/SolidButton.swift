@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Kite's own buttons in its floating windows. macOS turns its prominent
+/// Kitte's own buttons in its floating windows. macOS turns its prominent
 /// button gray in a window without the keyboard, and these windows never take
 /// it: "Approve" then looked just like "Deny".
 struct SolidButton: ButtonStyle {
@@ -31,7 +31,7 @@ struct SolidButton: ButtonStyle {
 
 extension View {
     /// A field for typing starts at the side its words are read from, also
-    /// when macOS is in another language than Kite.
+    /// when macOS is in another language than Kitte.
     func typedByLanguage() -> some View {
         multilineTextAlignment(strategy: .layoutBased).multilineTextAlignment(.leading)
     }

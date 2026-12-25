@@ -1,7 +1,7 @@
 import Testing
 @testable import KiteKit
 
-/// "Listening" comes with the first word when Kite is spoken to, and goes away
+/// "Listening" comes with the first word when Kitte is spoken to, and goes away
 /// when it is not.
 @Suite struct ListeningShown {
     func shows(_ text: String, toKite: Bool = false, running: Bool = false, withOthers: Bool = false, inCall: Bool = false) -> Bool {

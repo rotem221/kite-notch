@@ -5,7 +5,7 @@ extension AppLanguage {
     var direction: LayoutDirection { self == .hebrew ? .rightToLeft : .leftToRight }
 }
 
-/// The root of each window: laid out in Kite's language, and drawn anew when
+/// The root of each window: laid out in Kitte's language, and drawn anew when
 /// the person chooses the other one.
 private struct InLanguage: ViewModifier {
     let model: AppModel

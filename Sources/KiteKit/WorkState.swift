@@ -1,12 +1,12 @@
-/// What Kite is doing right now, in a word: the only thing its bubble says
+/// What Kitte is doing right now, in a word: the only thing its bubble says
 /// while it works. Never what it thinks: the work itself shows that.
 public enum WorkState: Equatable, Sendable {
-    /// The user shows Kite how they do something.
+    /// The user shows Kitte how they do something.
     case learning
     /// Works along with what the user says to others.
     case following
     case paused, yielding, stopping, listening, correcting
-    /// The brain is out of reach, and Kite keeps trying.
+    /// The brain is out of reach, and Kitte keeps trying.
     case trouble(BrainTrouble)
     case working(step: Int, of: Int)
 
@@ -26,7 +26,7 @@ public enum WorkState: Equatable, Sendable {
     }
 
     /// Whether "listening" shows while words come in. From the first word when
-    /// it feels said to Kite: just turned to, called by name, working for the
+    /// it feels said to Kitte: just turned to, called by name, working for the
     /// user, or quiet around. Not (or no longer) once it feels said to someone
     /// else. `score` is how much the words read like a request.
     public static func showsListening(toKite: Bool, running: Bool, withOthers: Bool, inCall: Bool, score: Int, words: Int) -> Bool {
@@ -41,7 +41,7 @@ public enum WorkState: Equatable, Sendable {
     public var text: String {
         switch self {
         case .learning: return say("מסתכל ולומד · בסוף: ״סיימתי״", "Watching and learning · at the end: “done”")
-        case .following: return say("מקשיב ומבצע · בסוף: ״קייט, סיימתי״", "Listening and working · at the end: “Kite, I'm done”")
+        case .following: return say("מקשיב ומבצע · בסוף: ״קייט, סיימתי״", "Listening and working · at the end: “Kitte, I'm done”")
         case .paused: return say("מושהה · ▶︎ להמשך", "Paused · ▶︎ to continue")
         case .yielding: return say("נותן לך רגע…", "Giving you a moment…")
         case .stopping: return say("עוצר", "Stopping")

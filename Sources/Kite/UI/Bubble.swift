@@ -2,9 +2,9 @@ import AppKit
 import KiteKit
 import SwiftUI
 
-/// Kite lives in the notch. A small black island grows out of the notch: on
+/// Kitte lives in the notch. A small black island grows out of the notch: on
 /// the right wing the kite, on the left the microphone / Stop button. A soft
-/// blue light runs around it while the user talks to Kite (with the voice's
+/// blue light runs around it while the user talks to Kitte (with the voice's
 /// loudness) and breathes while it works. Under the notch a message comes out
 /// of it with a small arrow pointing up: a greeting when the user turns the
 /// microphone on, a text box, the current step while working, short answers,
@@ -39,7 +39,7 @@ struct NotchSize: Equatable {
     var real: Bool
 }
 
-/// The island's buttons work on the first click, without activating Kite.
+/// The island's buttons work on the first click, without activating Kitte.
 private final class FirstClickHost<V: View>: NSHostingView<V> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
@@ -59,7 +59,7 @@ final class NotchState {
     var message: CGRect { hasMessage ? messageRect : .zero }
     @ObservationIgnored weak var window: NSWindow?
     @ObservationIgnored var messageChanged: (() -> Void)?
-    /// The window has the keyboard (the user is typing to Kite).
+    /// The window has the keyboard (the user is typing to Kitte).
     var isKey = false
     /// The light of arriving or leaving, while it runs.
     var pulse: NotchPulse?
@@ -82,7 +82,7 @@ final class BubbleController {
     let state = NotchState()
     private var monitors: [Any] = []
     private var hideTask: Task<Void, Never>?
-    /// Until then Kite is acting under the island: clicks go through it, also
+    /// Until then Kitte is acting under the island: clicks go through it, also
     /// while its own pointer passes over (which would make it take clicks again).
     private var asideUntil = Date.distantPast
     private var nearTask: Task<Void, Never>?
@@ -219,7 +219,7 @@ final class BubbleController {
         }
     }
 
-    /// Quitting: Kite folds into the notch first. Returns how long that takes.
+    /// Quitting: Kitte folds into the notch first. Returns how long that takes.
     func leaveForGood() -> TimeInterval {
         guard panel.isVisible, !model.pillMinimized, !model.pillAsKite else { return 0 }
         depart {}
@@ -249,7 +249,7 @@ final class BubbleController {
         return CGRect(x: f.minX + r.minX, y: primary.frame.height - f.maxY + r.minY, width: r.width, height: r.height)
     }
 
-    /// The kite in the notch (global Quartz points): Kite's cursor sets off
+    /// The kite in the notch (global Quartz points): Kitte's cursor sets off
     /// from here and comes back here.
     func homeQuartzPoint() -> CGPoint? {
         guard panel.isVisible, let primary = NSScreen.screens.first else { return nil }
@@ -425,7 +425,7 @@ struct NotchView: View {
 
     @ViewBuilder private var menuItems: some View {
         Button(listening ? say("הפסק להקשיב", "Stop Listening") : say("התחל להקשיב", "Start Listening"), systemImage: listening ? "mic.slash" : "mic") { model.toggleListeningSession() }
-        Button(say("כתוב ל-Kite", "Write to Kite"), systemImage: "character.cursor.ibeam") { model.setBubbleExpanded(true, focus: true) }
+        Button(say("כתוב ל-Kitte", "Write to Kitte"), systemImage: "character.cursor.ibeam") { model.setBubbleExpanded(true, focus: true) }
         Button(say("משימה חדשה", "New Task"), systemImage: "plus") { model.newTask() }
         Button(say("סמן על המסך", "Mark the Screen"), systemImage: "pencil.tip") { model.setDrawing(!model.overlayModel.drawing) }
         if model.isRunning {
@@ -440,7 +440,7 @@ struct NotchView: View {
         Divider()
         Button(say("היסטוריה ופעולות", "History and Actions"), systemImage: "sidebar.right") { model.panel?.toggle() }
         Button(say("הגדרות…", "Settings…"), systemImage: "gearshape") { AppDelegate.shared?.showSettings() }
-        Button(say("הסתר את Kite", "Hide Kite"), systemImage: "eye.slash") { model.pillMinimized = true }
+        Button(say("הסתר את Kitte", "Hide Kitte"), systemImage: "eye.slash") { model.pillMinimized = true }
     }
 
     private func circleButton(_ symbol: String, _ help: String, tint: Color, fg: Color, action: @escaping () -> Void) -> some View {
@@ -462,7 +462,7 @@ struct NotchView: View {
     private var black: Bool { model.settings.notchLook == "black" }
 
     /// Only when there is something to say: the user just turned the microphone
-    /// on, Kite works, answers or asks, or the user opened it to type.
+    /// on, Kitte works, answers or asks, or the user opened it to type.
     private var showsMessage: Bool { !collapsed && !model.pillMinimized && (showsLive || messageText != nil || offersWriting) }
 
     private var messageKey: String { showsLive || offersWriting ? "live" : (messageText ?? "") }
@@ -487,7 +487,7 @@ struct NotchView: View {
                     .padding(10).contentShape(.rect).padding(-10)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(say("כתוב ל-Kite", "Write to Kite"))
+                .accessibilityLabel(say("כתוב ל-Kitte", "Write to Kitte"))
             } else if let text = messageText {
                 AtMost(width: 320) {
                     HStack(alignment: .center, spacing: 8) {
@@ -583,7 +583,7 @@ struct NotchView: View {
     }
 
     private var hint: String {
-        model.pendingQuestion != nil ? say("התשובה שלך…", "Your answer…") : (model.isRunning ? say("תיקון או הוראה…", "A correction or instruction…") : say("לכתוב ל־Kite…", "Write to Kite…"))
+        model.pendingQuestion != nil ? say("התשובה שלך…", "Your answer…") : (model.isRunning ? say("תיקון או הוראה…", "A correction or instruction…") : say("לכתוב ל־Kitte…", "Write to Kitte…"))
     }
 
     /// After what was already written, and not over it (macOS marks it all).
@@ -654,7 +654,7 @@ private struct MessageLook: ViewModifier {
 
 // MARK: - Pieces
 
-/// The kite on the island, and the listening switch: blue while Kite
+/// The kite on the island, and the listening switch: blue while Kitte
 /// listens, dim when the microphone is off; under the pointer it becomes
 /// a microphone switch.
 private struct KiteBadge: View {
@@ -698,7 +698,7 @@ extension Color {
 }
 
 /// Listening: four bars that move with the microphone, like a sound meter
-/// (brighter while the user talks to Kite).
+/// (brighter while the user talks to Kitte).
 private struct ListeningLight: View {
     let active: Bool
     var engaged = false
@@ -730,7 +730,7 @@ final class SmoothLevel {
     }
 }
 
-/// Three dots that breathe while Kite works.
+/// Three dots that breathe while Kitte works.
 private struct WorkingDots: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 20)) { tl in
@@ -819,8 +819,8 @@ nonisolated struct MessageShape: InsettableShape {
     }
 }
 
-/// The light around the island: while the user talks to Kite it follows the
-/// voice (wider and brighter as they speak); while Kite works it breathes.
+/// The light around the island: while the user talks to Kitte it follows the
+/// voice (wider and brighter as they speak); while Kitte works it breathes.
 struct NotchGlow: View {
     enum Mode { case off, listening, working }
     var mode: Mode
@@ -938,7 +938,7 @@ private struct CompactConfirmation: View {
                 Button(say("דחה", "Deny")) { model.resolveConfirmation(.deny(reason: nil)) }
                     .buttonStyle(SolidButton())
                 Spacer(minLength: 0)
-                Text(model.following ? say("או אמור ״קייט, כן״", "or say “Kite, yes”") : say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                Text(model.following ? say("או אמור ״קייט, כן״", "or say “Kitte, yes”") : say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
             .padding(.top, 2)
         }

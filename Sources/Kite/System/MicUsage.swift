@@ -4,7 +4,7 @@ import CoreAudio
 /// Which other apps are recording from a microphone right now (a FaceTime,
 /// Zoom or Meet call…). Core Audio process objects, macOS 14 and later.
 enum MicUsage {
-    /// App names (helpers count as their app), without Kite and system daemons.
+    /// App names (helpers count as their app), without Kitte and system daemons.
     static func otherAppsUsingInput() -> [String] {
         let system = AudioObjectID(kAudioObjectSystemObject)
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList,

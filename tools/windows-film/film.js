@@ -31,12 +31,12 @@ const desk = apps => `<img class="paper" src="${art}/wallpaper.jpg"><div class="
 const win = (id, title, pic, [x, y, w, h], body, { k = 1, tab, kind = '' } = {}) => `<div class="win ${kind}" id="${id}" style="inset-inline-start:${x}px;top:${y}px;width:${w}px;height:${h}px;opacity:${clamp(k * 1.4)};transform:scale(${.93 + .07 * k})"><div class="title">${tab ? `${kind === 'edge' ? `<span class="tabs">${g('E70D')}</span>` : ''}<span class="tab"><img src="${icon(pic)}">${title}${g('E8BB')}</span>${g('E710', 'style="font-size:11px;margin:0 6px"')}` : `<img src="${icon(pic)}">${title}`}<span class="sp"></span>${['E921', 'E922', 'E8BB'].map(c => `<span class="c">${g(c)}</span>`).join('')}</div>${body}</div>`;
 const notepad = (id, name, rect, text, count, more) => win(id, name, 'notepad', rect, `<div class="menu"><span>${say('קובץ', 'File')}</span><span>${say('עריכה', 'Edit')}</span><span>${say('תצוגה', 'View')}</span><i style="flex:1"></i>${g('E713')}</div><div class="page">${text}</div><div class="foot"><span>${say(`שורה 1, עמודה ${more ? count + 1 : 1}`, `Ln 1, Col ${more ? count + 1 : 1}`)}</span><span>${count} ${say('תווים', 'characters')}</span><span>100%</span><span>UTF-8</span></div>`, { tab: true, ...more });
 
-// Kite
+// Kitte
 
 const bars = (t, on = 1, tall = 14, n = 4) => `<span class="lines">${[...Array(n)].map((_, i) => `<i style="height:${(3 + on * (tall - 3) * Math.abs(Math.sin(t * 5.6 + i * 1.2))).toFixed(1)}px"></i>`).join('')}</span>`;
 const ruler = document.createElement('canvas').getContext('2d');
 const wide = (text, font = '500 14px Rubik') => { ruler.font = font; return ruler.measureText(text).width; };
-/** Where Kite lives: in the taskbar, beside the clock. It is always there, small at rest. */
+/** Where Kitte lives: in the taskbar, beside the clock. It is always there, small at rest. */
 const home = () => 18 + document.querySelector('.tray').offsetWidth;
 /** `states`: [time, word, sign, mode], and [time] when it rests again. */
 const capsule = (t, states) => {
@@ -76,7 +76,7 @@ const scenes = {
     const down = t > 1.05 && t < 1.35, k = spring(t, .35) * (1 - ease(t, 1.6, 1.85));
     put('over', (k > .001 ? `<div class="keys" dir="ltr" style="left:50%;top:${H - 140 + 14 * (1 - k)}px;transform:translateX(-50%);opacity:${k}">${['Ctrl', 'Alt', 'L'].map((w, i) => { const p = t > .85 + i * .08 && t < 1.4; return `<kbd style="${p ? 'transform:translateY(3px);box-shadow:0 1px 0 #b9c6de,0 6px 16px rgb(16 28 53/.3)' : ''}">${w}</kbd>`; }).join('')}</div>` : '')
       + capsule(t, [[1.2, say('מה עושים היום?', 'What can I do for you?'), '', 'voice'], [2.2, say('מקשיב', 'Listening'), 'voice', 'voice'], [4.45, say('עובד', 'Working'), 'dots', 'work'], [5.5]])
-      + said(t, say('קייט, תחלק 1,240 שקל בין חמישה חברים', 'Kite, split 1,240 dollars between five friends'), 2.1, 4, 4.9)
+      + said(t, say('קייט, תחלק 1,240 שקל בין חמישה חברים', 'Kitte, split 1,240 dollars between five friends'), 2.1, 4, 4.9)
       + card(t, say('<h3>248 ₪ לכל אחד</h3><li>1,240 חלקי 5</li>', '<h3>$248 each</h3><li>1,240 divided by 5</li>'), 27, 214, 5.35));
   }],
   work: [12, 6.6, t => {
@@ -89,7 +89,7 @@ const scenes = {
     put('over', capsule(t, [[.2, say('מקשיב', 'Listening'), 'voice', 'voice'], [2.2, say('עובד', 'Working'), 'dots', 'work'], ...tasks.map((_, j) => [j ? a + step * (j - .22) : 2.7, say(`מוסיף משימות · ${j + 1}/4`, `Adding tasks · ${j + 1}/4`), '', 'work']), [end + .1]])
       + kitePointer(t, p, ease(t, 2.3, 2.5) * (1 - out), mails.flatMap((_, j) => [a + step * (j + .36), a + step * (j + .76)]))
       + card(t, say('<h3>סיימתי</h3><li>4 מיילים נקראו</li><li>4 משימות נוספו</li>', '<h3>Done</h3><li>4 emails read</li><li>4 tasks added</li>'), 26, 210, end + .15)
-      + said(t, say('קייט, תהפוך את המיילים האלה למשימות', 'Kite, turn these emails into tasks'), .5, 1.9, 2.5));
+      + said(t, say('קייט, תהפוך את המיילים האלה למשימות', 'Kitte, turn these emails into tasks'), .5, 1.9, 2.5));
   }],
   approve: [9.5, 6.1, t => {
     const asked = 4.7, ok = 7, sent = t > ok + .55, text = say('היי דנה, אני מאחר בעשר דקות. אפשר להתחיל בלעדיי?', 'Hi Dana, I’m ten minutes late. Can you start without me?'), typed = text.slice(0, Math.round(ease(t, 2.4, 4) * text.length));
@@ -98,7 +98,7 @@ const scenes = {
     const k = spring(t, asked, .38) * (1 - ease(t, ok + .15, ok + .35)), press = t > ok && t < ok + .14;
     let over = capsule(t, [[.2, say('מקשיב', 'Listening'), 'voice', 'voice'], [2.05, say('כותב לדנה', 'Writing to Dana'), 'dots', 'work'], [asked, say('מחכה לך', 'Waiting for you'), '', 'work'], [ok + .3, say('שולח', 'Sending'), 'dots', 'work'], [ok + 1, say('ההודעה לדנה נשלחה', 'Sent to Dana'), '', '']])
       + (k > .001 ? `<div class="ask" id="ask" style="inset-inline-end:${home() + capsule.wide / 2 - 165}px;bottom:${48 + 13}px;opacity:${clamp(k * 1.4)};transform:scale(${.6 + .4 * k});transform-origin:50% 100%"><b><svg viewBox="0 0 16 15"><path d="M8 1 15 14H1z" fill="none" stroke="#ff9500" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 5.5v4M8 11.4v.6" stroke="#ff9500" stroke-width="1.7" stroke-linecap="round"/></svg>${say('לשלוח את ההודעה לדנה?', 'Send the message to Dana?')}</b><p>${say('ב-Outlook', 'in Outlook')}</p><div><u class="y" id="yes" style="${press ? 'transform:scale(.92)' : ''}">${say('אשר', 'Approve')}</u><u>${say('דחה', 'Deny')}</u><small>${say('או אמור ״כן״ / ״לא״', 'or say “yes” / “no”')}</small></div></div>` : '')
-      + said(t, say('קייט, תכתוב לדנה שאני מאחר', 'Kite, tell Dana I’m running late'), .5, 1.7, 2.2);
+      + said(t, say('קייט, תכתוב לדנה שאני מאחר', 'Kitte, tell Dana I’m running late'), .5, 1.7, 2.2);
     put('over', over);
     const send = at('send', .84, .72), yes = document.getElementById('yes') ? (scenes.yes = at('yes', .78, .66)) : scenes.yes || kitePlace, side = he ? W - 150 : 150;
     put('hand', kitePointer(t, way(t, { x: W / 2, y: 330 }, [[4, 4.6, send]]), ease(t, 2.2, 2.4) * (1 - ease(t, 8, 8.3)), [ok + .45]) + mouse(t, way(t, { x: side, y: 470 }, [[5.7, 6.75, yes]]), ease(t, 5.5, 5.8) * (1 - ease(t, 7.6, 7.9)), ok));
@@ -117,7 +117,7 @@ const scenes = {
     put('over', (k > .001 ? `<div class="leaf" dir="ltr" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;opacity:${clamp(k * 1.3)};transform:scale(${.9 + .1 * k})"><svg width="${w}" height="${h}" viewBox="0 0 400 480">${scenes.defs}${svg}</svg></div>` : '')
       + capsule(t, [[.2, say('מקשיב', 'Listening'), 'voice', 'voice'], [2.2, say('מצייר', 'Drawing'), 'dots', 'work'], [b + .1, say('הציור מוכן', 'The drawing is ready'), '', '']])
       + (pen ? `<svg class="ptr" style="left:${x + pen.x * w / 400}px;top:${y + pen.y * h / 480}px;filter:drop-shadow(0 2px 3px rgb(16 28 53/.4))" width="1" height="1"><g transform="rotate(38)"><path d="M0 0 5-12V-44Q0-48-5-44V-12Z" fill="#3a7bff" stroke="#fff" stroke-width="1.6"/><path d="M0 0 5-12H-5Z" fill="#ffe2b8"/><path d="M0 0 2-5H-2Z" fill="#101c35"/></g></svg>` : '')
-      + said(t, say('קייט, תצייר לי חתול', 'Kite, draw me a cat'), .5, 1.6, 2.3));
+      + said(t, say('קייט, תצייר לי חתול', 'Kitte, draw me a cat'), .5, 1.6, 2.3));
   }],
   follow: [12.5, 10.8, t => {
     put('desk', desk({ paint: 'on' }));
@@ -131,14 +131,14 @@ const scenes = {
     const label = (w, x, y, a) => `<text x="${x}" y="${y}" opacity="${ease(t, a, a + .25)}">${w}</text>`;
     const swatches = ['#000', '#7f7f7f', '#880015', '#ed1c24', '#ff7f27', '#fff200', '#22b14c', '#00a2e8', '#3f48cc', '#a349a4', '#fff', '#c3c3c3', '#b97a57', '#ffaec9', '#ffc90e', '#efe4b0', '#b5e61d', '#99d9ea', '#7092be', '#c8bfe7'], more = g('E70D', 'style="font-size:8px"');
     put('win', win('paint', say('ללא שם - צייר', 'Untitled - Paint'), 'paint', [92, 12, 656, 378], `<div class="menu"><span>${say('קובץ', 'File')}</span><span>${say('עריכה', 'Edit')}</span><span>${say('תצוגה', 'View')}</span>${g('E74E')}${g('E72D')}${g('E7A7', 'style="color:#a5a9b1"')}${g('E7A6', 'style="color:#a5a9b1"')}<i style="flex:1"></i>${g('E713')}</div><div class="ribbon"><div><span class="one"><svg viewBox="0 0 24 20"><path d="M2 2h20v16H2z" stroke-dasharray="3 2.4"/></svg>${more}</span>${say('בחירה', 'Selection')}</div><div><span class="one"><svg viewBox="0 0 24 20"><path d="M8 2H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3h-3"/><path d="M5 15l5-5 4 4 2-2 3 3" stroke="#1a86d9"/></svg>${more}</span>${say('תמונה', 'Image')}</div><div><span class="t">${g('E70F', 'style="color:#c98a14"')}${g('E75C', 'style="color:#d9574a"')}${g('E771', 'style="color:#2b6cb8"')}${g('EF3C', 'style="color:#1a86d9"')}${g('E8D2')}${g('E71E')}</span>${say('כלים', 'Tools')}</div><div><span class="one brush">${g('E790')}${more}</span>${say('מברשות', 'Brushes')}</div><div><span class="one"><svg viewBox="0 0 24 20"><circle cx="8" cy="7" r="5.5" stroke="#1a86d9"/><path d="M10 8h11v10H10z" fill="#fbfcfe"/></svg>${more}</span>${say('צורות', 'Shapes')}</div><div><span class="c2"><b style="background:#000"></b><b style="background:#fff"></b></span><span class="t cs">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<b style="background:${swatches[i]}"></b><b style="background:${swatches[i + 10]}"></b>`).join('')}</span>${say('צבעים', 'Colors')}</div><div><span class="one"><svg viewBox="0 0 24 20"><path d="M12 2l9 5-9 5-9-5zM3 11l9 5 9-5M3 14.500l9 5 9-5"/></svg></span>${say('שכבות', 'Layers')}</div></div><div class="board"><svg id="sheet" viewBox="0 0 632 205" preserveAspectRatio="xMidYMid meet" direction="ltr"><g transform="translate(16 0)">${strokes.map((s, i) => t > s.a ? `<path id="s${i}" d="${s.d}" fill="${i === 0 ? `rgb(255 214 92/${ease(t, 3.8, 4.1) * .8})` : i === 5 ? `rgb(214 228 250/${ease(t, 8.4, 8.8)})` : 'none'}" stroke="${s.c}" stroke-width="${s.w}" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="${clamp((t - s.a) / (s.b - s.a)) >= 1 ? 'none' : `${ease(t, s.a, s.b)} 2`}"/>` : '').join('')}${label(say('שמש', 'Sun'), sun[0], 93, 4)}${label(say('ים', 'Sea'), X(196), 150, 5.5)}${label(say('אדים', 'Vapor'), X(330), 136, 7.1)}${label(say('ענן', 'Cloud'), c[0], 55, 8.7)}${label(say('גשם', 'Rain'), c[0] + (he ? -4 : 4), 118, 10.3)}</g></svg></div>`));
-    // Kite's pointer holds the brush.
+    // Kitte's pointer holds the brush.
     let p = null; const box = layer('sheet').getBoundingClientRect(), z = Math.min(box.width / 632, box.height / 205), ox = box.x + (box.width - 632 * z) / 2, oy = box.y + (box.height - 205 * z) / 2;
     const tip = (s, k) => { const e = scenes.probe ||= document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', s.d); const q = e.getPointAtLength(e.getTotalLength() * k); return { x: ox + (q.x + 16) * z, y: oy + q.y * z }; };
     let last = kitePlace, until = 2.4;
     for (const s of strokes) { if (t < s.a) { p = arc(last, tip(s, 0), ease(t, Math.max(until, s.a - .6), s.a)); break; } if (t < s.b) { p = tip(s, ease(t, s.a, s.b)); break; } last = tip(s, 1); until = s.b; }
     put('over', capsule(t, [[.2, say('מקשיב', 'Listening'), 'voice', 'voice'], [2.1, say('מקשיב ומבצע', 'Listening and working'), 'voice', 'work'], [11.5, say('הציור מוכן', 'The drawing is ready'), '', '']])
       + kitePointer(t, p || last, ease(t, 2.3, 2.6) * (1 - ease(t, 11.4, 11.7)))
-      + [[say('קייט, תצייר את מה שאני מסביר', 'Kite, draw while I explain'), .4, 1.4, 1.9], [say('אז השמש מחממת את הים', 'So the sun warms the sea'), 2.6, 4.2, 5.2], [say('והמים עולים והופכים לענן', 'The water rises and makes a cloud'), 5.7, 7.4, 8.5], [say('ואז יורד גשם', 'And then it rains'), 9, 9.9, 11.2]].map(x => said(t, ...x, 112)).join(''));
+      + [[say('קייט, תצייר את מה שאני מסביר', 'Kitte, draw while I explain'), .4, 1.4, 1.9], [say('אז השמש מחממת את הים', 'So the sun warms the sea'), 2.6, 4.2, 5.2], [say('והמים עולים והופכים לענן', 'The water rises and makes a cloud'), 5.7, 7.4, 8.5], [say('ואז יורד גשם', 'And then it rains'), 9, 9.9, 11.2]].map(x => said(t, ...x, 112)).join(''));
   }],
   text: [9.5, 4.9, t => {
     put('desk', desk({ notepad: 'on' }));

@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="docs/media/icon.png" width="112" alt="האייקון של Kite">
+<img src="docs/media/icon.png" width="112" alt="האייקון של Kitte">
 
-# Kite
+# Kitte
 
-**מבקשים בקול או בכתב, ו-Kite עושה את זה על המחשב.**
+**מבקשים בקול או בכתב, ו-Kitte עושה את זה על המחשב.**
 
 גרסה 1.0.0 · ‏macOS 26 ומעלה, Apple Silicon · ‏Windows 10 או 11 · קוד פתוח (GPL-3.0)
 
-[האתר](https://kite.dadon.app/he/) · עברית · [English](README.md)
+[האתר](https://kitte.app/he/) · עברית · [English](README.md)
 
 </div>
 
@@ -18,7 +18,7 @@
 
 ## איך זה נראה
 
-הסרטון, [**במק**](site/media/he/kite-film.mp4) או [**ב־Windows**](site/media/he/win/kite-film.mp4) (בלי קול). התמונות כאן הן מהמק, וב[אתר](https://kite.dadon.app/he/) רואים את שניהם.
+הסרטון, [**במק**](site/media/he/kite-film.mp4) או [**ב־Windows**](site/media/he/win/kite-film.mp4) (בלי קול). התמונות כאן הן מהמק, וב[אתר](https://kitte.app/he/) רואים את שניהם.
 
 ### מדברים ומקבלים תשובה
 
@@ -26,7 +26,7 @@
 
 ### הוא עובד מול העיניים
 
-<img src="docs/media/work.gif" width="720" alt="Kite עובר על ארבעה מיילים והופך אותם למשימות">
+<img src="docs/media/work.gif" width="720" alt="Kitte עובר על ארבעה מיילים והופך אותם למשימות">
 
 ### מסמנים טקסט ואומרים מה לעשות
 
@@ -38,21 +38,21 @@
 
 ### מראים לו פעם אחת
 
-<img src="docs/media/teach.gif" width="720" alt="״תראה איך אני מכין דוח״: Kite מסתכל, ובפעם הבאה מכין את הדוח בעצמו">
+<img src="docs/media/teach.gif" width="720" alt="״תראה איך אני מכין דוח״: Kitte מסתכל, ובפעם הבאה מכין את הדוח בעצמו">
 
 ### הוא עובד תוך כדי שמדברים
 
-<img src="docs/media/follow.gif" width="720" alt="״תצייר את מה שאני מסביר״: מישהו מסביר איך נוצר גשם, ו־Kite מצייר תוך כדי הדיבור">
+<img src="docs/media/follow.gif" width="720" alt="״תצייר את מה שאני מסביר״: מישהו מסביר איך נוצר גשם, ו־Kitte מצייר תוך כדי הדיבור">
 
 ### ההחלטה נשארת אצל המשתמש
 
-<img src="docs/media/approve.gif" width="720" alt="Kite כותב הודעה ומחכה לאישור לפני השליחה">
+<img src="docs/media/approve.gif" width="720" alt="Kitte כותב הודעה ומחכה לאישור לפני השליחה">
 
 <sub>הסרטונים הם הדמיה: הם מצוירים מהרכיבים של האפליקציה, עם תוכן מומצא ובקצב מהיר מהמציאות.</sub>
 
 ### הוא מצייר בזמן אמת
 
-<img src="docs/media/draw.gif" width="320" alt="Kite מצייר חתול, קו אחר קו">
+<img src="docs/media/draw.gif" width="320" alt="Kitte מצייר חתול, קו אחר קו">
 
 <sub>״תצייר לי חתול״: ציור אמיתי שהמוח Claude עשה, כמו שהוא הופיע על המסך. מוצג במהירות כפולה.</sub>
 
@@ -74,7 +74,7 @@
 
 | הדרכה כשנותנים הרשאה | הודעה כשיש עדכון |
 |:---:|:---:|
-| <img src="docs/media/permission.gif" width="360" alt="גרירת Kite לתוך רשימת ההרשאות"> | <img src="docs/media/screen-update.png" width="270" alt="הודעה על גרסה חדשה עם עדכון עכשיו ומחר"> |
+| <img src="docs/media/permission.gif" width="360" alt="גרירת Kitte לתוך רשימת ההרשאות"> | <img src="docs/media/screen-update.png" width="270" alt="הודעה על גרסה חדשה עם עדכון עכשיו ומחר"> |
 
 ## איך זה בנוי
 
@@ -82,7 +82,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/architecture-dark.png">
-  <img src="docs/media/architecture.png" width="720" alt="תרשים: המשתמש, Kite על המק (ממשק, ליבה, ידיים, עיניים ואוזניים), והמוח">
+  <img src="docs/media/architecture.png" width="720" alt="תרשים: המשתמש, Kitte על המק (ממשק, ליבה, ידיים, עיניים ואוזניים), והמוח">
 </picture>
 
 ### הלולאה
@@ -97,7 +97,7 @@
 | בטיחות | מחליטה מה דורש אישור ומה חסום | [`SafetyPolicy.swift`](Sources/KiteKit/SafetyPolicy.swift) |
 | זיכרון | שומר העדפות ודרכים שעבדו | [`Memory.swift`](Sources/KiteKit/Memory.swift) |
 | מוח | מדבר עם Claude Code או Codex, עם מפתח משלך או עם מנוי ChatGPT שלך | [`ClaudeCodeSession.swift`](Sources/KiteKit/ClaudeCodeSession.swift), [`CodexServer.swift`](Sources/KiteKit/CodexServer.swift) |
-| למי דיברו | מבדיל בין פנייה ל-Kite לשיחה בחדר | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
+| למי דיברו | מבדיל בין פנייה ל-Kitte לשיחה בחדר | [`Addressee.swift`](Sources/KiteKit/Addressee.swift) |
 | עיניים | צילום המסך | [`ScreenCapturer.swift`](Sources/Kite/System/ScreenCapturer.swift) |
 | ידיים | עכבר ומקלדת | [`InputController.swift`](Sources/Kite/System/InputController.swift) |
 | ממשק | הנוטש, הכרטיסים והסמן | [`UI`](Sources/Kite/UI) |
@@ -108,23 +108,23 @@
 
 ## פרטיות ובטיחות
 
-- **מה יוצא מהמחשב:** בזמן משימה נשלחים למוח שבחרת (Claude או Codex) הבקשה, הטקסט שסימנת וצילומי מסך. כך גם תמונות של חלון שביקשת לעקוב אחריו, ומה שעושים בזמן שמראים ל-Kite משהו. כשההקשבה פועלת נשלחים גם משפטים שנשמעו, כדי להבין אם פנו ל-Kite. כשצריך מידע מהרשת, המוח מחפש אותו בעצמו.
+- **מה יוצא מהמחשב:** בזמן משימה נשלחים למוח שבחרת (Claude או Codex) הבקשה, הטקסט שסימנת וצילומי מסך. כך גם תמונות של חלון שביקשת לעקוב אחריו, ומה שעושים בזמן שמראים ל-Kitte משהו. כשההקשבה פועלת נשלחים גם משפטים שנשמעו, כדי להבין אם פנו ל-Kitte. כשצריך מידע מהרשת, המוח מחפש אותו בעצמו.
 - **מה נשאר בו:** ההיסטוריה, הזיכרון, ההגדרות ורישום הפעילות.
 - **עצירה מיידית:** Esc פעמיים, כפתור העצירה, או לומר ״עצור״.
 - **לא להסתכל:** אומרים ״תפסיק להסתכל״, והוא לא רואה כלום על המסך עד שאומרים ״אפשר להסתכל״ או מכבים ומדליקים את ההקשבה.
-- **סיסמאות:** Kite לא אמור להקליד אותן. מקלידים אותן לבד.
+- **סיסמאות:** Kitte לא אמור להקליד אותן. מקלידים אותן לבד.
 - הוא יכול לטעות. קוראים לפני שמאשרים.
 
 ## התקנה
 
 | המחשב שלך | הורדה |
 |---|---|
-| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | [Kite.dmg](https://github.com/rotem221/kite-notch/releases/latest/download/Kite.dmg) |
-| ‏Windows 10 או 11: ‏Intel,‏ AMD או Arm | [Kite-Setup.exe](https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe) |
+| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | [Kitte.dmg](https://github.com/rotem221/kite-notch/releases/latest/download/Kitte.dmg) |
+| ‏Windows 10 או 11: ‏Intel,‏ AMD או Arm | [Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/latest/download/Kitte-Setup.exe) |
 
 זו אותה גרסה לשניהם, מאותו [דף גרסה](https://github.com/rotem221/kite-notch/releases/latest).
 
-**במק:** פותחים את הקובץ, גוררים את Kite לתיקיית היישומים ופותחים. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט. בוחרים "פתח".
+**במק:** פותחים את הקובץ, גוררים את Kitte לתיקיית היישומים ופותחים. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט. בוחרים "פתח".
 
 **עדכונים:** כשיוצאת גרסה חדשה קופצת הודעה קטנה עם ״עדכון עכשיו״ ו״מחר״. רואים בה את ההורדה, ובסוף מגיעה הודעה שהעדכון הסתיים. אפשר גם לבדוק בהגדרות. לא צריך חשבון. זה עובד אותו דבר במק וב־Windows, וכל אחד מקבל את הקובץ של המערכת שלו.
 
@@ -140,9 +140,9 @@ cd kite-notch
 
 <div dir="rtl">
 
-בפתיחה הראשונה, בשתי המערכות, בוחרים מוח, Claude או Codex, ומאשרים הרשאות. Claude עובד עם מפתח API משלך מ-[Anthropic](https://platform.claude.com/settings/keys). Codex עובד עם מנוי ChatGPT שלך, שמאשרים בדף של OpenAI, או עם מפתח מ-[OpenAI](https://platform.openai.com/api-keys). עם מפתח משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kite עצמו לא עולה כלום. המפתח או ההתחברות נשמרים ב-Keychain של המק, או ב״מנהל האישורים״ של Windows. Kite מדבר עברית ואנגלית: השפה נקבעת לפי המחשב, ואפשר להחליף אותה במסך הראשון ובהגדרות.
+בפתיחה הראשונה, בשתי המערכות, בוחרים מוח, Claude או Codex, ומאשרים הרשאות. Claude עובד עם מפתח API משלך מ-[Anthropic](https://platform.claude.com/settings/keys). Codex עובד עם מנוי ChatGPT שלך, שמאשרים בדף של OpenAI, או עם מפתח מ-[OpenAI](https://platform.openai.com/api-keys). עם מפתח משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kitte עצמו לא עולה כלום. המפתח או ההתחברות נשמרים ב-Keychain של המק, או ב״מנהל האישורים״ של Windows. Kitte מדבר עברית ואנגלית: השפה נקבעת לפי המחשב, ואפשר להחליף אותה במסך הראשון ובהגדרות.
 
-**ב־Windows:** פותחים את `Kite-Setup.exe`. ההתקנה היא רק למשתמש שלך. בפתיחה הראשונה בוחרים גם איפה Kite נמצא: בשורת המשימות ליד השעון, צף מעליה, בראש המסך, או רק כשצריך. הקובץ עדיין לא חתום, ולכן Windows עשוי להציג ״Windows הגן על המחשב שלך״. אם הורדת אותו מהקישור למעלה, לוחצים ״מידע נוסף״ ואז ״הפעל בכל זאת״. זו הגרסה הראשונה ל־Windows, והיא חדשה על מחשבים אמיתיים. הקוד שלה, ואיך בונים אותה: [Windows](Windows/README.he.md).
+**ב־Windows:** פותחים את `Kitte-Setup.exe`. ההתקנה היא רק למשתמש שלך. בפתיחה הראשונה בוחרים גם איפה Kitte נמצא: בשורת המשימות ליד השעון, צף מעליה, בראש המסך, או רק כשצריך. הקובץ עדיין לא חתום, ולכן Windows עשוי להציג ״Windows הגן על המחשב שלך״. אם הורדת אותו מהקישור למעלה, לוחצים ״מידע נוסף״ ואז ״הפעל בכל זאת״. זו הגרסה הראשונה ל־Windows, והיא חדשה על מחשבים אמיתיים. הקוד שלה, ואיך בונים אותה: [Windows](Windows/README.he.md).
 
 ## עוד לקרוא
 
@@ -152,8 +152,8 @@ cd kite-notch
 
 ## רישיון
 
-© 2026 יוצרי Kite. ‏Kite היא תוכנה חופשית ברישיון [GPL-3.0](LICENSE): מותר להשתמש, לשנות ולהפיץ, ומי שמפיץ גרסה משלו משאיר גם את הקוד שלה פתוח. Kite ניתן כמו שהוא, בלי אחריות. רוצים לעזור? [CONTRIBUTING.md](CONTRIBUTING.md).
+© 2026 יוצרי Kitte. ‏Kitte היא תוכנה חופשית ברישיון [GPL-3.0](LICENSE): מותר להשתמש, לשנות ולהפיץ, ומי שמפיץ גרסה משלו משאיר גם את הקוד שלה פתוח. Kitte ניתן כמו שהוא, בלי אחריות. רוצים לעזור? [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Kite הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן על ידי Anthropic,‏ OpenAI,‏ Apple או Microsoft. ראו גם [תנאי שימוש](https://kite.dadon.app/he/terms.html) ו[פרטיות](https://kite.dadon.app/he/privacy.html).
+Kitte הוא פרויקט עצמאי. הוא לא נוצר, אושר או מומן על ידי Anthropic,‏ OpenAI,‏ Apple או Microsoft. ראו גם [תנאי שימוש](https://kitte.app/he/terms.html) ו[פרטיות](https://kitte.app/he/privacy.html).
 
 </div>

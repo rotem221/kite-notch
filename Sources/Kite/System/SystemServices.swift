@@ -153,7 +153,7 @@ enum Permissions {
         }
     }
 
-    /// The four Kite needs, in the order it asks.
+    /// The four Kitte needs, in the order it asks.
     enum Kind: CaseIterable {
         case screen, control, microphone, speech
 
@@ -176,11 +176,11 @@ enum Permissions {
         /// What macOS is about to ask, where that is not obvious.
         var explained: String {
             switch self {
-            case .screen: say("מדליקים את Kite ברשימה, ואז פותחים אותו מחדש", "Turn Kite on in the list, then reopen it")
+            case .screen: say("מדליקים את Kitte ברשימה, ואז פותחים אותו מחדש", "Turn Kitte on in the list, then reopen it")
             case .control:
                 if #available(macOS 27.3, *) {
-                    say("בוחרים אילו אפליקציות Kite יפעיל. על אחרות הוא יבקש כשיצטרך", "Choose which apps Kite may use. It asks about others when it needs them")
-                } else { say("מדליקים את Kite ברשימת הנגישות", "Turn Kite on in the Accessibility list") }
+                    say("בוחרים אילו אפליקציות Kitte יפעיל. על אחרות הוא יבקש כשיצטרך", "Choose which apps Kitte may use. It asks about others when it needs them")
+                } else { say("מדליקים את Kitte ברשימת הנגישות", "Turn Kitte on in the Accessibility list") }
             case .microphone, .speech: why
             }
         }
@@ -221,7 +221,7 @@ enum Permissions {
         }
     }
 
-    /// From macOS 27.3 the user may let Kite control only some apps. True when
+    /// From macOS 27.3 the user may let Kitte control only some apps. True when
     /// it may control this one (or every app). Access can change at any time,
     /// so it is asked before every action.
     static func mayControl(_ bundleID: String) -> Bool {
@@ -247,7 +247,7 @@ enum Permissions {
     static var drawAllGiven = false
     #endif
 
-    /// In this run: macOS closes Kite when the person allows it.
+    /// In this run: macOS closes Kitte when the person allows it.
     private(set) static var askedForScreen = false
 
     static func requestScreenRecording() {
@@ -307,7 +307,7 @@ extension HotKeyCenter {
             print(action.rawValue, action.original.title, ok ? "registered" : "refused")
         }
         let mac = takenByMac()
-        print("macOS uses:", mac.count, "of them ⌃⌥Space:", mac.contains(KeyShortcut(KeyShortcut.space, [.control, .option])), "a default of Kite:", ShortcutAction.allCases.filter { mac.contains($0.original) }.map(\.rawValue))
+        print("macOS uses:", mac.count, "of them ⌃⌥Space:", mac.contains(KeyShortcut(KeyShortcut.space, [.control, .option])), "a default of Kitte:", ShortcutAction.allCases.filter { mac.contains($0.original) }.map(\.rawValue))
         for i in ShortcutAction.allCases.indices { send(UInt32(i + 1)) }
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         print("ran:", ran)
