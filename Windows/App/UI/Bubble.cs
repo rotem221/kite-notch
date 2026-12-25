@@ -931,6 +931,8 @@ public sealed class CapsuleView : Grid, IDisposable
         }
         else
         {
+            // (A new word marks only the inside as changed: without this the width of the last word comes back.)
+            middle.InvalidateMeasure();
             middle.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             var words = Math.Ceiling(middle.DesiredSize.Width);
             var ends = words + 2 * EndsWide + (words == 0 ? 8 : 12);
