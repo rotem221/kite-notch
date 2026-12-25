@@ -349,7 +349,7 @@ else {
         $name = if ($answer -eq 'Deny') { '61-no' } else { '62-yes' }
         Remove-Item $proof -ErrorAction SilentlyContinue
         $before = @(Get-Process | ForEach-Object { $_.Id })
-        $p = Start-Task $name @((Calls '{"tool": "open_app", "name": "Command Prompt"}, {"tool": "type", "text": "echo kite > %TEMP%\\kite-proof.txt\n"}, {"tool": "screenshot"}'), 'It is over.') $(if ($answer -eq 'Deny') { '{"setupDone":true,"language":"en","kiteHome":"floating"}' } else { '{"setupDone":true,"language":"en","capsuleSpot":[0.5,0]}' })
+        $p = Start-Task $name @((Calls '{"tool": "open_app", "name": "Command Prompt"}, {"tool": "type", "text": "echo kite > %TEMP%\\kite-proof.txt\n"}, {"tool": "screenshot"}'), 'It is over.') $(if ($answer -eq 'Deny') { '{"setupDone":true,"language":"en","kiteHome":"floating"}' } else { '{"setupDone":true,"language":"en"}' })
         $asked = Wait-For 25 { Get-Buttons $p | Where-Object { $_.Current.Name -eq $answer } | Select-Object -First 1 }
         Save-Picture "$name-asks"; Show-Windows $p "$name asks"
         Check ([bool] $asked) "${name}: it asks first"
@@ -381,7 +381,7 @@ else {
     }
 
     # Esc twice stops it at once.
-    $p = Start-Task '63-stop' @((Calls '{"tool": "wait", "duration": 30}, {"tool": "type", "text": "too late"}'), 'It is over.') '{"setupDone":true,"language":"he","capsuleSpot":[0,0]}'
+    $p = Start-Task '63-stop' @((Calls '{"tool": "wait", "duration": 30}, {"tool": "type", "text": "too late"}'), 'It is over.') '{"setupDone":true,"language":"he","kiteHome":"top"}'
     Start-Sleep 9
     Save-Picture '63-stop-before'
     foreach ($i in 1..2) { [Kite.Hand]::keybd_event(0x1B, 1, 0, $none); [Kite.Hand]::keybd_event(0x1B, 1, 2, $none); Start-Sleep -Milliseconds 120 }

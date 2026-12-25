@@ -258,9 +258,12 @@ begin
     Who := ' /CURRENTUSER';
   if Exec(ExpandConstant('{srcexe}'), '/LANG=' + CustomMessage('OtherLanguage') + Who, '', SW_SHOWNORMAL, ewNoWait, Code) then
   begin
+    Log('Another language: opened again.');
     ChangingLanguage := True;
     WizardForm.Close;
-  end;
+  end
+  else
+    MsgBox(SysErrorMessage(Code), mbError, MB_OK);
 end;
 
 procedure InitializeWizard;

@@ -20,7 +20,7 @@ public sealed class HomeChoice : Decorator
         KiteHome.Taskbar => Say("ליד השעון. מה שיש לו להגיד נפתח ממש מעליו", "Beside the clock. What it has to say opens right above"),
         KiteHome.Floating => Say("מעל שורת המשימות. אפשר לגרור אותו לכל מקום", "Above the taskbar. You can drag it anywhere"),
         KiteHome.Top => Say("לשונית קטנה, למעלה באמצע", "A small tab at the top, in the middle"),
-        _ => Say("עולה כשפונים אליו או כשהוא עובד. בשאר הזמן רק סמל ליד השעון", "Comes up when you turn to it or while it works. Else only an icon by the clock"),
+        _ => Say("עולה כשצריך. בשאר הזמן רק סמל ליד השעון", "At rest, only its icon by the clock"),
     };
 
     /// <summary>Where it does not stay in sight, it shows itself for a moment.</summary>
