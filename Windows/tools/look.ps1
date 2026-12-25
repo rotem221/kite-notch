@@ -131,6 +131,17 @@ Close-Kitte $kite 'the first run'
 Read-Log $home1 'first-run'
 
 # 3. Its other faces, from the build for checks.
+
+# A window between two displays of different scale. Without anything against it the program must
+# end as it did on a person's PC (0xC00000FD); else this check proves nothing.
+foreach ($way in @('bare', 'unheld', 'held')) {
+    $lines = & cmd.exe /c "`"$Hooks`" --circle --$way 2>&1"
+    $code = $LASTEXITCODE
+    $lines | Select-Object -First 12 | ForEach-Object { Write-Host "      ${way}: $_" }
+    if ($way -eq 'bare') { Check ($code -eq -1073741571) "between two displays, with nothing against it, the crash is there (code $code)" }
+    else { Check ($code -eq 0) "between two displays, ${way}: it stays open (code $code)" }
+}
+
 $env:KITTE_IN_PICTURES = '1'
 $env:KITTE_ALL_GIVEN = '1'
 function Start-Scene([string] $Name, [string] $Settings, [string[]] $Arguments, [double] $Wait) {

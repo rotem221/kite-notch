@@ -136,7 +136,7 @@ cd kite-notch
 
 On the first run, on both systems, you choose a brain, Claude or Codex, and give permissions. Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kitte itself costs nothing. The key or the sign-in stays in your Mac's Keychain, or in Windows Credential Manager. Kitte speaks English and Hebrew: it starts in the computer's language, and you can change that on the first screen and in Settings.
 
-**On Windows:** open `Kitte-Setup.exe`. It installs for you alone. On the first run you also choose where Kitte stays: in the taskbar beside the clock, floating above it, at the top, or only when it is needed. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
+**On Windows:** open `Kitte-Setup.exe`. It installs for you alone. On the first run you also choose where Kitte stays: in the taskbar beside the clock, floating above it, at the top, or only when it is needed. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. If Kitte is already installed, the installer sees it, replaces its files and keeps your settings. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
 
 ## More to read
 

@@ -14,8 +14,10 @@ public static partial class CaptureShield
     public static void Hide(Window window)
     {
         var helper = new WindowInteropHelper(window);
-        if (helper.Handle != 0) Hide(helper.Handle);
-        else window.SourceInitialized += (_, _) => Hide(new WindowInteropHelper(window).Handle);
+        if (helper.Handle != 0) Ready(helper.Handle);
+        else window.SourceInitialized += (_, _) => Ready(new WindowInteropHelper(window).Handle);
+
+        static void Ready(nint handle) { SteadyWindow.Keep(handle); Hide(handle); }
     }
 
     public static bool Hide(nint handle)
@@ -54,6 +56,7 @@ public partial class KitteWindow : Window
 
     public nint Handle { get; private set; }
     private CGRect? waiting;
+    private SteadyWindow? steady;
 
     public KitteWindow()
     {
@@ -74,6 +77,7 @@ public partial class KitteWindow : Window
     {
         base.OnSourceInitialized(e);
         Handle = new WindowInteropHelper(this).Handle;
+        steady = SteadyWindow.Keep(Handle);
         ApplyStyle();
         CaptureShield.Hide(Handle);
         if (waiting is { } place) PlaceAt(place);
@@ -87,10 +91,30 @@ public partial class KitteWindow : Window
     {
         if (Handle == 0) { waiting = place; return; }
         int x = (int)Math.Round(place.X), y = (int)Math.Round(place.Y), w = (int)Math.Round(place.Width), h = (int)Math.Round(place.Height);
-        SetWindowPos(Handle, Topmosts, x, y, w, h, NoActivate | NoOwnerZOrder);
-        // On the way to a display of another scale WPF gives it another size: once more, now that it is there.
-        if (GetWindowRect(Handle, out var r) && (r.Left != x || r.Top != y || r.Right - r.Left != w || r.Bottom - r.Top != h))
-            SetWindowPos(Handle, Topmosts, x, y, w, h, NoActivate | NoOwnerZOrder);
+        Put(x, y, w, h);
+        // (Something else moved it on the way: once more.)
+        if (GetWindowRect(Handle, out var r) && (r.Left != x || r.Top != y || r.Right - r.Left != w || r.Bottom - r.Top != h)) Put(x, y, w, h);
+    }
+
+    private void Put(int x, int y, int width, int height)
+    {
+        void Move() => SetWindowPos(Handle, Topmosts, x, y, width, height, NoActivate | NoOwnerZOrder);
+        if (steady is null) Move(); else steady.Placing(x, y, width, height, Move);
+    }
+
+    /// <summary>Its size in pixels stayed while its scale changed: then nobody told WPF that it has
+    /// another size in units now, and it would be drawn as large as before.</summary>
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        MainActor.Post(() =>
+        {
+            if (Handle == 0 || !IsVisible || !GetWindowRect(Handle, out var r)) return;
+            int w = r.Right - r.Left, h = r.Bottom - r.Top;
+            if (Math.Abs(ActualWidth * UiScale - w) <= 1.5 && Math.Abs(ActualHeight * UiScale - h) <= 1.5) return;
+            Put(r.Left, r.Top, w + 1, h);
+            Put(r.Left, r.Top, w, h);
+        });
     }
 
     private readonly FewTries tries = new();
@@ -107,7 +131,8 @@ public partial class KitteWindow : Window
     /// <summary>Moves it without changing its size.</summary>
     public void MoveTo(CGPoint topLeft)
     {
-        if (Handle != 0) SetWindowPos(Handle, Topmosts, (int)Math.Round(topLeft.X), (int)Math.Round(topLeft.Y), 0, 0, NoActivate | NoOwnerZOrder | NoSize);
+        if (Handle == 0 || !GetWindowRect(Handle, out var r)) return;
+        Put((int)Math.Round(topLeft.X), (int)Math.Round(topLeft.Y), r.Right - r.Left, r.Bottom - r.Top);
     }
 
     /// <summary>Where it is now, in global points.</summary>

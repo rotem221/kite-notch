@@ -25,6 +25,7 @@ public static partial class Program
         const string language = "--language=";
         Languages.Installed = Languages.From(args.FirstOrDefault(a => a.StartsWith(language, StringComparison.Ordinal))?[language.Length..]);
         #if KITTE_TEST_HOOKS
+        if (args.Contains("--circle")) return SelfTest.Circle(args);
         if (Array.IndexOf(args, "--hear") is >= 0 and var hear && hear + 1 < args.Length) return SelfTest.Hear(args[hear + 1]);
         Permissions.DrawAllGiven = Environment.GetEnvironmentVariable("KITTE_ALL_GIVEN") == "1";
         if (args.Contains("--english")) Languages.Current = AppLanguage.English;

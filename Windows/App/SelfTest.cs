@@ -41,6 +41,77 @@ public static partial class SelfTest
     }
 
 #if KITTE_TEST_HOOKS
+    /// <summary><c>--circle</c>: a window that gets another scale at each of its two sizes, as between
+    /// two displays (this PC has only one, so the check says what Windows would). With
+    /// <c>--unheld</c> only the guard is left, and with <c>--bare</c> nothing: then the program must
+    /// end as it did on a person's PC, with 0xC00000FD, or this check proves nothing.</summary>
+    public static int Circle(string[] args)
+    {
+        WriteToTheCaller();
+        SteadyWindow.Holds = !args.Contains("--unheld") && !args.Contains("--bare");
+        SteadyWindow.Guards = !args.Contains("--bare");
+        var failed = false;
+        void Report(bool ok, string what) { failed |= !ok; Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {what}"); }
+        _ = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+        MainActor.Adopt(new System.Windows.Threading.DispatcherSynchronizationContext());
+        // What Kitte does a moment later runs too.
+        static void Wait()
+        {
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.4) };
+            timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+        const int moved = 0x0047, scaled = 0x02E0;
+        var told = 0;
+        nint AsWindows(nint window, int message, nint w, nint l, ref bool handled)
+        {
+            if (message != moved) return 0;
+            var here = new Box();
+            GetWindowRect(window, ref here);
+            // At the larger size most of it is on the display of 100%, and at the smaller one on that of 150%.
+            var large = here.Right - here.Left >= 500;
+            var dpi = large ? 96 : 144;
+            if (dpi == said) return 0;
+            said = dpi;
+            told++;
+            var wide = large ? 400 : 600;
+            var wanted = new Box { Left = here.Left, Top = here.Top, Right = here.Left + wide, Bottom = here.Top + wide };
+            SendMessage(window, scaled, dpi | dpi << 16, ref wanted);
+            return 0;
+        }
+        var window = new KitteWindow { Content = new System.Windows.Controls.Border() };
+        new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+        window.PlaceAt(new CGRect(100, 100, 400, 400));
+        window.Show();
+        System.Windows.Interop.HwndSource.FromHwnd(window.Handle)!.AddHook(AsWindows);
+        said = 144;
+        foreach (var size in new[] { 600.0, 400, 600 })
+        {
+            told = 0;
+            window.PlaceAt(new CGRect(120, 120, size, size));
+            Wait();
+            var place = window.Place;
+            Console.WriteLine($"      told {told} times, {place.Width} x {place.Height}");
+            if (SteadyWindow.Holds) Report(told <= 4 && place == new CGRect(120, 120, size, size), $"between two displays: it comes to rest at the size it was given ({size})");
+        }
+        // Nobody of Kitte moves it now: a person, or Windows itself.
+        told = 0;
+        SetWindowPos(window.Handle, 0, 120, 120, 400, 400, 0x14);
+        Wait();
+        Console.WriteLine($"      told {told} times");
+        if (SteadyWindow.Holds) Report(told <= 8, "and also when something else moves it");
+        Report(true, "it is still open");
+        Console.Out.Flush();
+        return failed ? 1 : 0;
+    }
+    private static int said;
+    [StructLayout(LayoutKind.Sequential)] private struct Box { public int Left, Top, Right, Bottom; }
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageW")] private static partial nint SendMessage(nint window, int message, nint w, ref Box l);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool GetWindowRect(nint window, ref Box box);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
     /// <summary><c>--hear &lt;folder&gt;</c>: downloads the files of speech and says what it
     /// understands in every recording there (16 kHz, 16 bit, one channel).</summary>
     public static int Hear(string folder)
