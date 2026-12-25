@@ -106,8 +106,8 @@ any input source.
 ## Brains
 
 `ModelSession` is the only interface the loop needs. There are two brains, and
-both run through the maker's own program on this Mac, with the user's own API
-key: Claude (Claude Code) and Codex. They share one
+both run through the maker's own program on this Mac: Claude (Claude Code) with
+the user's own API key, and Codex with a key or the user's ChatGPT plan. They share one
 text protocol, described below, so every tool works with both;
 `LiveToolboxTests` checks that with real requests.
 
@@ -124,9 +124,11 @@ text protocol, described below, so every tool works with both;
 | `~/Library/Application Support/Kite/` | `settings.json`, `tasks.json` (text only, no screenshots) |
 
 
-## The keys
+## The keys and the plan
 
 `BrainKey` keeps one key for each brain in the login Keychain (service `app.kitenotch.kite.key`), checks a new one by asking its maker for the list of models, and hands it only to the process of that brain. It is never written to a file, the log, the settings or a prompt, and the user's own sign-in to Claude Code or Codex is neither read nor changed. Tests and `swift run` do not touch the Keychain: they read `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
+
+`ChatGPTPlan` signs in with a ChatGPT plan, the way OpenAI describes for open source apps that run on the user's own computer: the page opens in the browser, the answer comes back to an address on this Mac, and the sign-in is kept in the same Keychain. Codex gets a short-lived token through a provider of its own (`CodexServer`), never the lasting one, and Kite renews it. Only models that the plan and Codex both offer are used. There is no such way for a Claude plan, and none is offered.
 
 `Tests/fake_api.py` answers like both APIs on this Mac, so the whole way through the real Claude Code and Codex is checked with a made-up key and at no cost, including that no other sign-in is ever used.
 

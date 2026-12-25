@@ -131,7 +131,7 @@ cd kite-notch
 ./build.sh --open
 ```
 
-On the first run you choose a brain, Claude or Codex, and give permissions. You need an API key of your own, from [Anthropic](https://platform.claude.com/settings/keys) for Claude or from [OpenAI](https://platform.openai.com/api-keys) for Codex. You pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key stays in your Mac's Keychain. Kite speaks English and Hebrew: it starts in the Mac's language, and you can change that on the first screen and in Settings.
+On the first run you choose a brain, Claude or Codex, and give permissions. Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key or the sign-in stays in your Mac's Keychain. Kite speaks English and Hebrew: it starts in the Mac's language, and you can change that on the first screen and in Settings.
 
 **On Windows:** open `Kite-Setup.exe`. It installs for you alone. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
 

@@ -50,7 +50,7 @@
     <a class="btn win" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe">הורדה ל־Windows</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">לקוד</a>
   </div>
-  <p class="fine">חינם ובקוד פתוח. <span class="mac">‏macOS 26 ומעלה, Apple silicon.</span><span class="win">הגרסה הראשונה ל־Windows. ‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.</span> עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.</p>
+  <p class="fine">חינם ובקוד פתוח. <span class="mac">‏macOS 26 ומעלה, Apple silicon.</span><span class="win">הגרסה הראשונה ל־Windows. ‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.</span> עובד עם Claude דרך מפתח API משלך, או עם Codex דרך מנוי ChatGPT שלך או מפתח.</p>
 
   <div class="stage" id="stage">
     <div class="laptop">
@@ -161,13 +161,13 @@
 
 <section class="brains">
   <div>
-    <h2>עובד עם מפתח API של Anthropic</h2>
-    <p>‏Kite חושב עם Claude, דרך מפתח API שיוצרים אצל Anthropic. מעדיפים Codex? זה עובד אותו דבר, עם מפתח של OpenAI.</p>
-    <ol>
-      <li><b>יוצרים מפתח.</b> ב<a href="https://platform.claude.com/settings/keys">אתר של Anthropic</a> או ב<a href="https://platform.openai.com/api-keys">אתר של OpenAI</a>. כדאי לקבוע שם גם מגבלת הוצאה.</li>
-      <li><b>מדביקים ב־Kite.</b> הוא נשמר <span class="mac">ב־Keychain של המק</span><span class="win">ב״מנהל האישורים״ של Windows</span>, ונשלח רק לחברה שנתנה אותו.</li>
-      <li><b>משלמים לפי שימוש.</b> ישירות להם. ל־Kite לא משלמים כלום.</li>
-    </ol>
+    <h2>עובד עם מפתח API, או עם מנוי ChatGPT שלך</h2>
+    <p>‏Kite חושב עם Claude, דרך מפתח API שיוצרים אצל Anthropic. מעדיפים Codex? משתמשים במנוי ChatGPT שלך, או במפתח של OpenAI. <a href="https://help.openai.com">מידע נוסף על מנויי ChatGPT</a></p>
+    <ul>
+      <li><b>עם מנוי ChatGPT.</b> בוחרים Codex, ומאשרים בדפדפן, בדף של OpenAI. לא צריך ליצור מפתח, והשימוש נספר במגבלות של המנוי.</li>
+      <li><b>עם מפתח.</b> יוצרים אותו ב<a href="https://platform.claude.com/settings/keys">אתר של Anthropic</a> או ב<a href="https://platform.openai.com/api-keys">אתר של OpenAI</a>, קובעים שם מגבלת הוצאה, ומדביקים ב־Kite. משלמים להם לפי שימוש, ול־Kite לא משלמים כלום.</li>
+      <li><b>נשמר אצלך במחשב.</b> המפתח או ההתחברות נשמרים <span class="mac">ב־Keychain של המק</span><span class="win">ב״מנהל האישורים״ של Windows</span>, ונשלחים רק לחברה שנתנה אותם.</li>
+    </ul>
     <p>הוא מדבר עברית ואנגלית, ומתחיל בשפה של <span class="mac">המק</span><span class="win">המחשב</span>.</p>
   </div>
   <img class="mac" src="../media/he/brain.png" width="560" height="661" loading="lazy" alt="מסך ההפעלה הראשונה של Kite, עם בחירה בין Claude ל־Codex">
@@ -179,7 +179,7 @@
   <p class="lead">‏Kite התחיל ככלי אישי של אדם אחד, ואולי יועיל גם לך. <span class="mac">הכול כאן</span><span class="win">הוא עובד עכשיו גם ב־Windows, והכול כאן</span>: הממשק, כללי הבטיחות, הבדיקות, ואפילו הקוד שצייר את הסרטון למעלה.</p>
   <dl>
     <div><dt>שורות Swift</dt><dd dir="ltr">25,000+</dd></div>
-    <div><dt>בדיקות אוטומטיות</dt><dd dir="ltr">539</dd></div>
+    <div><dt>בדיקות אוטומטיות</dt><dd dir="ltr">562</dd></div>
     <div><dt>ספריות חיצוניות</dt><dd dir="ltr">0</dd></div>
     <div><dt>משתפים גרסה, משתפים את הקוד שלה</dt><dd dir="ltr">GPL-3.0</dd></div>
   </dl>
@@ -195,8 +195,8 @@ cd kite-notch
 <section class="faq">
   <h2>כדאי לדעת</h2>
   <div>
-    <details><summary><span>זה באמת חינם?</span></summary><p>כן. Kite לא עולה כלום. המוח עובד עם מפתח API משלך, של Anthropic (Claude) או של OpenAI (Codex), ומשלמים להם לפי שימוש. משימות ארוכות עולות יותר, ולכן כדאי לקבוע אצלם מגבלת הוצאה.</p></details>
-    <details><summary><span>אפשר להשתמש במנוי Claude או ChatGPT שלי?</span></summary><p>לא. Kite עובד רק עם מפתח API, ש־Anthropic ו־OpenAI מחייבות עליו בנפרד מהמנוי. הוא אף פעם לא מבקש את ההתחברות שלך ל־Claude או ל־ChatGPT.</p></details>
+    <details><summary><span>זה באמת חינם?</span></summary><p>כן. Kite לא עולה כלום. המוח הוא שלך: Codex דרך מנוי ChatGPT שלך, או Claude או Codex עם מפתח API, ואז משלמים ל־Anthropic או ל־OpenAI לפי שימוש. משימות ארוכות עולות יותר, ולכן כדאי לקבוע אצלם מגבלת הוצאה.</p></details>
+    <details><summary><span>אפשר להשתמש במנוי Claude או ChatGPT שלי?</span></summary><p>‏ChatGPT: כן. בוחרים Codex, לוחצים ״המשך עם ChatGPT״ ומאשרים בדף של OpenAI עצמה. השימוש נספר במגבלות של המנוי, ואפשר לראות ולהגביל אותו בהגדרות של ChatGPT. ‏Claude: רק עם מפתח API, כי Anthropic לא מאפשרת לאפליקציות אחרות להתחבר עם מנוי Claude. במנויי Max,‏ Ultra ו־Team שלה יש קרדיט API חודשי, והוא עובד עם מפתח.</p></details>
     <details><summary><span><span class="mac">macOS</span><span class="win">Windows</span> יחסום את ההתקנה?</span></summary><p><span class="mac">לא אמור לקרות. Apple בדקה את Kite לתוכנות זדוניות ואישרה אותו. בפעם הראשונה macOS שואל אם לפתוח אפליקציה מהאינטרנט, ובוחרים ״פתח״.</span><span class="win">אולי יופיע חלון כחול של Windows שמגן על המחשב, כי קובץ ההתקנה עדיין לא חתום. אם הקובץ הגיע מהקישור בדף הזה, לוחצים על ״מידע נוסף״ ואז על ״הפעל בכל זאת״. במחשב שבו Smart App Control פועל, Windows חוסם בלי כפתור כזה.</span></p></details>
     <details><summary><span>אילו הרשאות צריך?</span></summary><p><span class="mac">הקלטת מסך כדי לראות, נגישות כדי ללחוץ ולהקליד, ומיקרופון וזיהוי דיבור כדי לשמוע. Kite מלווה בכל אחת מהן.</span><span class="win">רק מיקרופון, ורק אם רוצים לדבר. כדי להבין דיבור, Kite מוריד פעם אחת כ־72 מ״ב לכל שפה, והקול נשאר במחשב. אפשר גם רק לכתוב.</span></p></details>
     <details><summary><span><span class="mac">צריך מק עם נוטש?</span><span class="win">איפה Kite נמצא על המסך?</span></span></summary><p><span class="mac">לא. במסך בלי נוטש, Kite מצייר לעצמו אי קטן בראש המסך.</span><span class="win">בקפסולה שחורה קטנה מעל שורת המשימות, ואפשר לגרור אותה למקום אחר. בין משימות נשאר רק הסמל שלו ליד השעון. ‏Ctrl+Alt+L מדליק את המיקרופון, ו־Ctrl+Alt+K פותח שורה לכתיבה.</span></p></details>
@@ -212,7 +212,7 @@ cd kite-notch
     <a class="btn win" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe">הורדה ל־Windows</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">לקוד</a>
   </div>
-  <p class="fine">חינם ובקוד פתוח. <span class="mac">‏macOS 26 ומעלה, Apple silicon.</span><span class="win">הגרסה הראשונה ל־Windows. ‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.</span> עובד עם מפתח API משלך: של Anthropic בשביל Claude, או של OpenAI בשביל Codex.</p>
+  <p class="fine">חינם ובקוד פתוח. <span class="mac">‏macOS 26 ומעלה, Apple silicon.</span><span class="win">הגרסה הראשונה ל־Windows. ‏Windows 10 או 11, עם מעבד Intel,‏ AMD או Arm.</span> עובד עם Claude דרך מפתח API משלך, או עם Codex דרך מנוי ChatGPT שלך או מפתח.</p>
   <footer>
     <p class="legal"><a href="terms.html">תנאי שימוש</a><a href="privacy.html">פרטיות</a><a href="accessibility.html">הצהרת נגישות</a><button type="button" data-ease>הגדרות נגישות</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">רישיון</a></p>
     <p>זכויות יוצרים 2026, יוצרי Kite. פרויקט עצמאי ברישיון GPL-3.0, בלי אחריות. הוא לא נוצר, אושר או מומן בידי Anthropic,‏ OpenAI,‏ Apple או Microsoft.</p>

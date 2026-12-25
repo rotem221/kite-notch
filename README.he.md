@@ -137,7 +137,7 @@ cd kite-notch
 
 <div dir="rtl">
 
-בפתיחה הראשונה בוחרים מוח, Claude או Codex, ומאשרים הרשאות. צריך מפתח API משלך: של [Anthropic](https://platform.claude.com/settings/keys) בשביל Claude, או של [OpenAI](https://platform.openai.com/api-keys) בשביל Codex. משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kite עצמו לא עולה כלום. המפתח נשמר ב-Keychain של המק. Kite מדבר עברית ואנגלית: השפה נקבעת לפי המק, ואפשר להחליף אותה במסך הראשון ובהגדרות.
+בפתיחה הראשונה בוחרים מוח, Claude או Codex, ומאשרים הרשאות. Claude עובד עם מפתח API משלך מ-[Anthropic](https://platform.claude.com/settings/keys). Codex עובד עם מנוי ChatGPT שלך, שמאשרים בדף של OpenAI, או עם מפתח מ-[OpenAI](https://platform.openai.com/api-keys). עם מפתח משלמים ישירות להם לפי שימוש, ולכן כדאי לקבוע אצלם מגבלת הוצאה. Kite עצמו לא עולה כלום. המפתח או ההתחברות נשמרים ב-Keychain של המק. Kite מדבר עברית ואנגלית: השפה נקבעת לפי המק, ואפשר להחליף אותה במסך הראשון ובהגדרות.
 
 **ב־Windows:** פותחים את `Kite-Setup.exe`. ההתקנה היא רק למשתמש שלך. הקובץ עדיין לא חתום, ולכן Windows עשוי להציג ״Windows הגן על המחשב שלך״. אם הורדת אותו מהקישור למעלה, לוחצים ״מידע נוסף״ ואז ״הפעל בכל זאת״. זו הגרסה הראשונה ל־Windows, והיא חדשה על מחשבים אמיתיים. הקוד שלה, ואיך בונים אותה: [Windows](Windows/README.he.md).
 

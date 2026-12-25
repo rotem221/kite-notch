@@ -48,7 +48,7 @@ To remove it: Settings, Apps, Installed apps, Kite. It asks whether to delete al
 
 1. **Three short pages** show how it works. The language is the one of the PC, and can be changed on the first page.
 2. **The brain:** Claude or Codex. If its program is not on the PC, a button opens a PowerShell window that installs it from its maker's site.
-3. **The key:** you need an API key of your own, from [Anthropic](https://platform.claude.com/settings/keys) for Claude or from [OpenAI](https://platform.openai.com/api-keys) for Codex. You pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key stays in Windows Credential Manager.
+3. **The key or the plan:** Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key or the sign-in stays in Windows Credential Manager.
 4. **Hearing:** the microphone, and one download of the files that turn speech into text (about 72 MB for each language). Sound stays on the PC. You can skip this and write to Kite.
 5. **By the clock:** Windows hides new icons. A button opens the place where you can show Kite's. "Start with Windows" is there too.
 

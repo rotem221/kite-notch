@@ -12,7 +12,7 @@ Built with documented macOS interfaces (ScreenCaptureKit, CGEvent, Accessibility
 
 - macOS 26 or later (tested on macOS 27.3, Apple silicon)
 - To build it: Xcode 27.3 or later (the macOS 27.3 SDK)
-- A brain: Claude Code with your own API key from Anthropic (the default, `claude-opus-5-6`), or Codex with your own API key from OpenAI
+- A brain: Claude Code with your own API key from Anthropic (the default, `claude-opus-5-6`), or Codex with your ChatGPT plan or your own API key from OpenAI
 
 ## Building and opening
 
@@ -42,9 +42,11 @@ After allowing screen recording, quit the app (⌘Q) and open it again.
 You choose it on the first run, and can change it in Settings › Advanced:
 
 - **Claude (the default):** Kite runs `claude -p` in the background. It is the Claude Code installed on your Mac, with the API key you gave Kite. If you also use Claude Code yourself, its own sign-in is not used and does not change. Claude Code runs there without tools, MCP servers or settings, so it only answers. Kite performs the actions, with the same approvals and blocks. If `claude` is missing, or the key is not accepted, Kite says so.
-- **Codex:** Kite runs `codex app-server` in the background, installed on your Mac or included with the Codex app, with the API key you gave Kite and in a folder of its own. Codex's own tools are off: commands, files, plugins and MCP servers. Every request it makes for a permission is refused, and its conversations are not saved to disk. Kite performs the actions, with the same approvals and blocks. An empty model means Codex's own default.
+- **Codex:** Kite runs `codex app-server` in the background, installed on your Mac or included with the Codex app, with your ChatGPT plan or the API key you gave Kite, and in a folder of its own. Codex's own tools are off: commands, files, plugins and MCP servers. Every request it makes for a permission is refused, and its conversations are not saved to disk. Kite performs the actions, with the same approvals and blocks. An empty model means Codex's own default.
 
-You make the key on the maker's site ([Anthropic](https://platform.claude.com/settings/keys), [OpenAI](https://platform.openai.com/api-keys)) and paste it into Kite. You pay the maker directly, for what you use. Every step of a task sends a picture of the screen, so long tasks cost more: set a spending limit on their site. The key is kept in your Mac's Keychain, and you replace or remove it in Settings › Advanced › Brain.
+**With a ChatGPT plan:** choose Codex, then Continue with ChatGPT, and approve on OpenAI's page. Kite uses the way OpenAI made for open source apps, and never sees your password. What Kite does counts towards the limits of your plan; you see and limit it in [ChatGPT's settings](https://chatgpt.com/settings/usage), and sign out in Settings › Advanced › Brain. On personal plans, OpenAI may use what is sent to improve its models unless you turn that off in ChatGPT's data controls. Claude has no such way: Anthropic does not let other apps sign in with a Claude plan.
+
+**With a key:** you make it on the maker's site ([Anthropic](https://platform.claude.com/settings/keys), [OpenAI](https://platform.openai.com/api-keys)) and paste it into Kite. You pay the maker directly, for what you use. Every step of a task sends a picture of the screen, so long tasks cost more: set a spending limit on their site. The key is kept in your Mac's Keychain, and you replace or remove it in Settings › Advanced › Brain.
 
 ### Language
 

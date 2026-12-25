@@ -50,7 +50,7 @@
     <a class="btn win" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe">Download for Windows</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">View the code</a>
   </div>
-  <p class="fine">Free and open source. <span class="mac">macOS 26 or later, Apple silicon.</span><span class="win">The first version for Windows. Windows 10 or 11, on Intel, AMD or Arm.</span> Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
+  <p class="fine">Free and open source. <span class="mac">macOS 26 or later, Apple silicon.</span><span class="win">The first version for Windows. Windows 10 or 11, on Intel, AMD or Arm.</span> Works with Claude through your own API key, or with Codex through your ChatGPT plan or a key.</p>
 
   <div class="stage" id="stage">
     <div class="laptop">
@@ -161,13 +161,13 @@
 
 <section class="brains">
   <div>
-    <h2>Works with your Anthropic API key</h2>
-    <p>Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? It works the same way with a key from OpenAI.</p>
-    <ol>
-      <li><b>Make a key.</b> On <a href="https://platform.claude.com/settings/keys">Anthropic’s site</a> or <a href="https://platform.openai.com/api-keys">OpenAI’s</a>. Set a spending limit there too.</li>
-      <li><b>Paste it into Kite.</b> It is kept in <span class="mac">your Mac’s Keychain</span><span class="win">Windows Credential Manager</span>, and goes only to the company that gave it.</li>
-      <li><b>Pay for what you use.</b> Directly to them. Nothing to Kite.</li>
-    </ol>
+    <h2>Works with an API key, or with your ChatGPT plan</h2>
+    <p>Kite thinks with Claude, through an API key you make at Anthropic. Prefer Codex? Use your ChatGPT plan, or a key from OpenAI. <a href="https://help.openai.com">Learn more about ChatGPT plans</a></p>
+    <ul>
+      <li><b>With a ChatGPT plan.</b> Choose Codex, and approve on OpenAI’s page in the browser. There is no key to make, and it counts towards the limits of your plan.</li>
+      <li><b>With a key.</b> Make one on <a href="https://platform.claude.com/settings/keys">Anthropic’s site</a> or <a href="https://platform.openai.com/api-keys">OpenAI’s</a>, set a spending limit there, and paste it into Kite. You pay them for what you use, and nothing to Kite.</li>
+      <li><b>Kept on your computer.</b> The key or the sign-in stays in <span class="mac">your Mac’s Keychain</span><span class="win">Windows Credential Manager</span>, and goes only to the company that gave it.</li>
+    </ul>
     <p>It speaks English and Hebrew, and starts in the language of your <span class="mac">Mac</span><span class="win">PC</span>.</p>
   </div>
   <img class="mac" src="media/en/brain.png" width="560" height="661" loading="lazy" alt="Kite’s first-run screen, with a choice between Claude and Codex">
@@ -179,7 +179,7 @@
   <p class="lead">Kite started as one person’s tool for their own Mac. <span class="mac">It may be useful on yours too. All of it is here</span><span class="win">It now runs on Windows too, and all of it is here</span>: the interface, the safety rules, the tests, even the code that drew the film above.</p>
   <dl>
     <div><dt>lines of Swift</dt><dd dir="ltr">25,000+</dd></div>
-    <div><dt>automatic tests</dt><dd dir="ltr">539</dd></div>
+    <div><dt>automatic tests</dt><dd dir="ltr">562</dd></div>
     <div><dt>outside libraries</dt><dd dir="ltr">0</dd></div>
     <div><dt>share your version, share its code</dt><dd dir="ltr">GPL-3.0</dd></div>
   </dl>
@@ -195,8 +195,8 @@ cd kite-notch
 <section class="faq">
   <h2>Good to know</h2>
   <div>
-    <details><summary><span>Is it really free?</span></summary><p>Yes. Kite costs nothing. The brain works with your own API key from Anthropic (Claude) or OpenAI (Codex), and you pay them for what you use. Longer tasks cost more, so set a spending limit on their site.</p></details>
-    <details><summary><span>Can I use my Claude or ChatGPT subscription?</span></summary><p>No. Kite works only with an API key, which Anthropic and OpenAI bill separately from a subscription. It never asks for your sign-in to Claude or ChatGPT.</p></details>
+    <details><summary><span>Is it really free?</span></summary><p>Yes. Kite costs nothing. The brain is yours: Codex on your ChatGPT plan, or Claude or Codex with an API key, where you pay Anthropic or OpenAI for what you use. Longer tasks cost more, so set a spending limit on their site.</p></details>
+    <details><summary><span>Can I use my Claude or ChatGPT subscription?</span></summary><p>ChatGPT: yes. Choose Codex, then Continue with ChatGPT, and approve on OpenAI’s own page. Kite counts towards your plan’s limits, and you can see and limit that in ChatGPT’s settings. Claude: only with an API key, because Anthropic does not let other apps sign in with a Claude plan. Its Max, Ultra and Team plans do include monthly API credits, and those work with a key.</p></details>
     <details><summary><span>Will <span class="mac">macOS</span><span class="win">Windows</span> block it?</span></summary><p><span class="mac">It shouldn’t. Apple has checked Kite for malware (notarization). The first time, macOS asks whether you want to open an app from the internet, and you choose Open.</span><span class="win">It may show “Windows protected your PC”, because the installer is not signed yet. If you got it from the link on this page, choose More info, then Run anyway. Where Smart App Control is on, Windows blocks it with no such button.</span></p></details>
     <details><summary><span>Which permissions does it need?</span></summary><p><span class="mac">Screen Recording to see, Accessibility to click and type, and the microphone and speech recognition to hear you. Kite walks you through each one.</span><span class="win">Only the microphone, and only if you want to talk. To understand speech, Kite downloads about 72 MB once for each language, and the sound stays on your PC. You can also just write.</span></p></details>
     <details><summary><span><span class="mac">Does my Mac need a notch?</span><span class="win">Where is Kite on the screen?</span></span></summary><p><span class="mac">No. On a screen without one, Kite draws its own small island at the top.</span><span class="win">In a small black capsule above the taskbar, and you can drag it somewhere else. Between tasks only its icon by the clock stays. Ctrl+Alt+L turns the microphone on, and Ctrl+Alt+K opens a line to write in.</span></p></details>
@@ -212,7 +212,7 @@ cd kite-notch
     <a class="btn win" href="https://github.com/rotem221/kite-notch/releases/latest/download/Kite-Setup.exe">Download for Windows</a>
     <a class="btn quiet" href="https://github.com/rotem221/kite-notch">View the code</a>
   </div>
-  <p class="fine">Free and open source. <span class="mac">macOS 26 or later, Apple silicon.</span><span class="win">The first version for Windows. Windows 10 or 11, on Intel, AMD or Arm.</span> Works with your own API key: from Anthropic for Claude, or from OpenAI for Codex.</p>
+  <p class="fine">Free and open source. <span class="mac">macOS 26 or later, Apple silicon.</span><span class="win">The first version for Windows. Windows 10 or 11, on Intel, AMD or Arm.</span> Works with Claude through your own API key, or with Codex through your ChatGPT plan or a key.</p>
   <footer>
     <p class="legal"><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="accessibility.html">Accessibility</a><button type="button" data-ease>Accessibility settings</button><a href="https://github.com/rotem221/kite-notch/blob/main/LICENSE">License</a></p>
     <p>Copyright 2026 the Kite authors. Kite is an independent project under the GPL-3.0, without warranty. It is not made, approved or sponsored by Anthropic, OpenAI, Apple or Microsoft.</p>
