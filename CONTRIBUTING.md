@@ -2,7 +2,7 @@
 
 Bug reports, ideas and pull requests are welcome, in English or in Hebrew.
 
-- **A bug:** open an issue with what you asked, what happened, and your macOS version. Leave out private things: screenshots of your screen, names, messages.
+- **A bug:** open an issue with what you asked, what happened, and your system and its version. Leave out private things: screenshots of your screen, names, messages.
 - **A security problem:** please don't open an issue. Use "Report a vulnerability" in the repository's Security tab.
 - **A change:** keep it small and about one thing. Every text people see is written in both languages, `say("עברית", "English")`; if you know only one, write it and say so. Run the tests first:
 

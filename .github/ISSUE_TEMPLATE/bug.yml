@@ -1,0 +1,27 @@
+name: Something went wrong / משהו השתבש
+description: Kitte did the wrong thing, stopped, or did not hear. In English or in Hebrew.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything here is public. Please leave out names, messages, keys and screenshots with private content.
+        הכול כאן גלוי לכולם. בלי שמות, הודעות, מפתחות או צילומי מסך עם תוכן פרטי.
+  - type: textarea
+    id: asked
+    attributes: { label: "What did you ask for? / מה ביקשת?" }
+    validations: { required: true }
+  - type: textarea
+    id: happened
+    attributes: { label: "What happened, and what did you expect? / מה קרה, ומה היה אמור לקרות?" }
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes: { label: "Computer / מחשב", options: [Mac, Windows 11, Windows 10] }
+    validations: { required: true }
+  - type: dropdown
+    id: brain
+    attributes: { label: "Brain / מוח", options: ["Claude, API key", "Codex, ChatGPT plan", "Codex, API key"] }
+  - type: input
+    id: version
+    attributes: { label: "Kitte's version / הגרסה של Kitte", placeholder: "1.0.0" }
+    validations: { required: true }

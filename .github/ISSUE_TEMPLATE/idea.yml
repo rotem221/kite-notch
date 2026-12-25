@@ -1,0 +1,10 @@
+name: An idea / רעיון
+description: Something Kitte could do, or do better. In English or in Hebrew.
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: "What would you like to be able to say to Kitte, and what should happen? / מה היית רוצה להגיד ל־Kitte, ומה צריך לקרות?" }
+    validations: { required: true }
+  - type: textarea
+    id: now
+    attributes: { label: "How do you do it today? / איך זה נעשה היום?" }
