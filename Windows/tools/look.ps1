@@ -53,7 +53,10 @@ function Same($Property, $Value) { New-Object System.Windows.Automation.Property
 $AE = [System.Windows.Automation.AutomationElement]
 function Get-Windows($Process) { @($desktop.FindAll($tree::Children, (Same $AE::ProcessIdProperty $Process.Id))) }
 function Get-Buttons($Process) {
-    foreach ($w in Get-Windows $Process) { $w.FindAll($tree::Descendants, (Same $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button))) }
+    # (A quiet link is pressed like a button.)
+    foreach ($w in Get-Windows $Process) {
+        foreach ($type in [System.Windows.Automation.ControlType]::Button, [System.Windows.Automation.ControlType]::Hyperlink) { $w.FindAll($tree::Descendants, (Same $AE::ControlTypeProperty $type)) }
+    }
 }
 function Show-Windows($Process, [string] $When) {
     foreach ($w in Get-Windows $Process) {
@@ -210,7 +213,7 @@ foreach ($language in 'he', 'en') {
     $p = Start-Scene $name "{`"setupDone`":false,`"language`":`"$language`",$codex}" @() 7
     $key = @('Or with an API key', ((-join [char[]] (0x5d0, 0x5d5, 0x20, 0x5e2, 0x5dd, 0x20, 0x5de, 0x5e4, 0x5ea, 0x5d7)) + ' API'))
     $there = Push-Button $p $key
-    Check ($there) "the first run offers the plan, and a key ($language)"
+    Check ([bool] $there) "the first run offers the plan, and a key ($language)"
     Start-Sleep 2; Save-Picture "$name-key"
     End-Scene $p $name
 }
