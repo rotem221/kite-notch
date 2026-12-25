@@ -10,7 +10,7 @@ namespace Kitte.App;
 /// <summary>Where Kitte starts.</summary>
 public static partial class Program
 {
-    private const string OneKitte = "KiteForWindows";
+    private const string OneKitte = KeptNames.OneKitte;
 
     [STAThread]
     public static int Main(string[] args)

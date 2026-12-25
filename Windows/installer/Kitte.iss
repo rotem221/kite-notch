@@ -210,13 +210,13 @@ Name: "startup"; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:St
 [InstallDelete]
 ; What an older version had and this one has not. Only where Kitte already is: the
 ; person may choose a folder that holds other things.
-Type: files; Name: "{app}\*.dll"; Check: IsKitteThere
-Type: files; Name: "{app}\*.json"; Check: IsKitteThere
-Type: files; Name: "{app}\*.txt"; Check: IsKitteThere
+Type: files; Name: "{app}\*.dll"; Check: WasThere
+Type: files; Name: "{app}\*.json"; Check: WasThere
+Type: files; Name: "{app}\*.txt"; Check: WasThere
 ; What it was called before.
-Type: files; Name: "{app}\Kite.exe"; Check: IsKitteThere
-Type: files; Name: "{autoprograms}\Kite.lnk"; Check: IsKitteThere
-Type: files; Name: "{autodesktop}\Kite.lnk"; Check: IsKitteThere
+Type: files; Name: "{app}\Kite.exe"; Check: WasThere
+Type: files; Name: "{autoprograms}\Kite.lnk"; Check: WasThere
+Type: files; Name: "{autodesktop}\Kite.lnk"; Check: WasThere
 
 [Files]
 #ifdef Arm64
@@ -250,7 +250,7 @@ Type: dirifempty; Name: "{app}"
 const
   Synchronize = $00100000;
   { Held by Kitte for as long as it runs (App\Program.cs). }
-  OneKitte = 'KitteForWindows';
+  OneKitte = 'KiteForWindows';
 
 function OpenProcess(Access: Cardinal; Inherit: BOOL; Id: Cardinal): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
@@ -282,6 +282,9 @@ var
   { The version that is on this PC already, and its folder. Empty: there is none. }
   ThereVersion, ThereFolder: String;
   OnDesktop: Boolean;
+  { Whether Kitte was in the chosen folder before anything was deleted from it. Asked once:
+    each deletion makes the folder look less like Kitte's. }
+  InFolder: Boolean;
 
 { What Windows lists under Settings > Apps, as long as the program itself is there too. }
 procedure LookForIt;
@@ -311,8 +314,15 @@ end;
 { Before anything is deleted or copied. }
 procedure CurStepChanged(Step: TSetupStep);
 begin
-  if Step = ssInstall then
-    OnDesktop := IsKitteThere and (FileExists(ExpandConstant('{autodesktop}\Kite.lnk')) or FileExists(ExpandConstant('{autodesktop}\Kitte.lnk')));
+  if Step <> ssInstall then
+    Exit;
+  InFolder := IsKitteThere;
+  OnDesktop := InFolder and (FileExists(ExpandConstant('{autodesktop}\Kite.lnk')) or FileExists(ExpandConstant('{autodesktop}\Kitte.lnk')));
+end;
+
+function WasThere: Boolean;
+begin
+  Result := InFolder;
 end;
 
 { Over another one the icon that is there gets its new name, and none is added. }
@@ -381,13 +391,13 @@ begin
       Result := MsgBox(CustomMessage('StillOpen'), mbInformation, MB_OKCANCEL) = IDOK;
 end;
 
-{ Kept by Windows, one for each brain (App\System\CredentialVault.cs), and a sign-in
+{ Kept by Windows, one for each brain (Core\KeptNames.cs), and a sign-in
   with ChatGPT in pieces (Core\ChatGPTPlan.cs). }
 procedure DeleteKey(Brain: String);
 var
   Code: Integer;
 begin
-  Exec(ExpandConstant('{sys}\cmdkey.exe'), '/delete:Kitte/' + Brain, '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\cmdkey.exe'), '/delete:Kite/' + Brain, '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);

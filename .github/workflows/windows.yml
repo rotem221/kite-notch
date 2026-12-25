@@ -121,10 +121,10 @@ jobs:
         run: |
           $r = gh release view $env:RELEASE -R $env:REPO --json isDraft,assets | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not $r.isDraft) { Write-Host 'it was already published'; exit 0 }
           $version = $env:RELEASE.TrimStart('v')
           foreach ($file in 'Kitte.dmg', "Kitte-$version-update.zip", 'Kitte-Setup.exe') {
             if ($r.assets.name -notcontains $file) { throw "$file is missing: the release was not published" }
           }
-          if (-not $r.isDraft) { Write-Host 'it was already published'; exit 0 }
           gh release edit $env:RELEASE -R $env:REPO --draft=false --latest
           exit $LASTEXITCODE

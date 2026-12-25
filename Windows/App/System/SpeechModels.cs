@@ -54,7 +54,7 @@ public sealed class SpeechModels : Observable
 
     /// <summary>%LOCALAPPDATA%\Kite\Speech: large files that can be fetched again
     /// do not belong in the part of the profile that moves between PCs.</summary>
-    internal static string Root { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kite", "Speech");
+    internal static string Root { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), KeptNames.Folder, "Speech");
 
     public AppLanguage Language { get; }
     /// <summary>How much sound the recogniser works on at a time, in seconds.</summary>

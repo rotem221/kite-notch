@@ -288,7 +288,7 @@ public sealed class JSONFileStore(string directory)
     /// <summary>Kitte itself, not a test. The app sets it once, at its start.</summary>
     public static bool IsApp { get; set; }
 
-    public static JSONFileStore ApplicationSupport(string appName = "Kite")
+    public static JSONFileStore ApplicationSupport(string appName = KeptNames.Folder)
     {
         // Checks use a folder of their own.
 #if KITTE_TEST_HOOKS

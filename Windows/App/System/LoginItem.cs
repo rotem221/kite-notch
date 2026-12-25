@@ -12,7 +12,7 @@ public sealed class LoginItem : Observable
     private const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
     /// <summary>What the user chose in Settings or in Task Manager for each of them.</summary>
     private const string Approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-    private const string Name = "Kite";
+    private const string Name = KeptNames.StartsWithWindows;
 
     public enum Standing { NotRegistered, Enabled, RequiresApproval }
 
