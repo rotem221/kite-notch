@@ -43,7 +43,7 @@ privacy=dict(title="Privacy", lead="Kitte has no server and no accounts, and the
 <h2>This web site</h2>
 <ul>
 <li>No cookies, no visitor counting, no ads, and no fonts or code from other companies.</li>
-<li>If you change the accessibility settings, or choose between Mac and Windows, your choice is saved in your own browser. It is not sent anywhere. “Reset everything” clears the accessibility settings.</li>
+<li>If you change the accessibility settings, choose between Mac and Windows, or change the language, your choice is saved in your own browser. The first time, the page picks Hebrew or English by your browser’s languages and your computer’s time zone. None of this is sent anywhere. “Reset everything” clears the accessibility settings.</li>
 <li>The site is hosted by Vercel, which sees your network address and browser type when it sends you the page, as with any site. The links to GitHub lead to GitHub, under its own privacy policy.</li>
 </ul>
 <h2>What the app sends, and to whom</h2>
@@ -148,7 +148,7 @@ privacy=dict(title="פרטיות", lead="ל־Kitte אין שרת ואין חשב
 <h2>האתר הזה</h2>
 <ul>
 <li>אין עוגיות, אין ספירת מבקרים, אין פרסומות, ואין גופנים או קוד של חברות אחרות.</li>
-<li>שינוי בהגדרות הנגישות, והבחירה בין Mac ל־Windows, נשמרים בדפדפן שלך בלבד ולא נשלחים לשום מקום. ״איפוס הכול״ מוחק את הגדרות הנגישות.</li>
+<li>שינוי בהגדרות הנגישות, הבחירה בין Mac ל־Windows ובחירת השפה נשמרים בדפדפן שלך בלבד. בכניסה הראשונה הדף בוחר עברית או אנגלית לפי שפות הדפדפן ואזור הזמן של המחשב. שום דבר מזה לא נשלח לשום מקום. ״איפוס הכול״ מוחק את הגדרות הנגישות.</li>
 <li>האתר מאוחסן ב־Vercel, שרואה את כתובת הרשת ואת סוג הדפדפן שלך כשהוא שולח את הדף, כמו בכל אתר. הקישורים ל־GitHub מובילים אליו, לפי מדיניות הפרטיות שלו.</li>
 </ul>
 <h2>מה האפליקציה שולחת, ולמי</h2>
