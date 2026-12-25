@@ -60,6 +60,12 @@ public readonly record struct CGRect(double X, double Y, double Width, double He
     public CGRect InsetBy(double dx, double dy) =>
         IsNull || Width - 2 * dx < 0 || Height - 2 * dy < 0 ? Null : new(X + dx, Y + dy, Width - 2 * dx, Height - 2 * dy);
     public CGRect OffsetBy(double dx, double dy) => IsNull ? this : this with { X = X + dx, Y = Y + dy };
+    /// <summary>By hand: the text that C# makes for a record tells every property, and
+    /// <see cref="Integral"/> is a rectangle too. Its text told its own, and so on without end,
+    /// until the stack was full and Windows closed Kitte (December 25, 2026).
+    /// RecordTextTests looks for another such type.</summary>
+    public override string ToString() => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"({X}, {Y}, {Width}, {Height})");
+
     /// <summary>The smallest whole-number rectangle around it.</summary>
     public CGRect Integral
     {

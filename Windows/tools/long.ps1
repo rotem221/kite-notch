@@ -87,7 +87,12 @@ else {
     Stop-Process -Id $p.Id -Force
 }
 $last = "$env:KITTE_DATA\last-words.txt"
-if ((Test-Path $last) -and (Get-Item $last).Length) { Get-Content $last -TotalCount 120 | ForEach-Object { Write-Host "      $_" } }
+if ((Test-Path $last) -and (Get-Item $last).Length) {
+    # (The calls that went round, and at the end who began it.)
+    Get-Content $last -TotalCount 40 | ForEach-Object { Write-Host "      $_" }
+    Write-Host '      ...'
+    Get-Content $last -Tail 40 | ForEach-Object { Write-Host "      $_" }
+}
 $log = "$env:KITTE_DATA\voice.log"
 if (Test-Path $log) {
     $lines = @(Get-Content $log)
