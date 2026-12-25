@@ -20,8 +20,8 @@ site = root / "site"
 repo = "https://github.com/rotem221/kite-notch"
 address = "https://kitte.app/"  # the public address of the site: the only place to change it
 
-# The files of the release as they are called now. The next ones are Kitte.dmg and Kitte-Setup.exe.
-files = ("Kite.dmg", "Kite-Setup.exe")
+# The files of the release.
+files = ("Kitte.dmg", "Kitte-Setup.exe")
 
 windows_ready = True  # False hides the download of Kitte-Setup.exe behind "coming soon"
 
