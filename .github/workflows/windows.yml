@@ -9,6 +9,10 @@ on:
       release:
         description: "The release that gets Kite-Setup.exe, for example v1.0.0. Empty: only a check."
         default: ""
+      pictures:
+        description: "Also write the pictures of every screen into the log, as text"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -47,6 +51,9 @@ jobs:
         run: |
           & tools\look.ps1 -Program (Resolve-Path out\Kite\win-x64\Kite.exe).Path -Hooks (Resolve-Path out\hooks\Kite.exe).Path -Out out\look -Setup (Resolve-Path out\Kite\Kite-Setup.exe).Path
           exit $LASTEXITCODE
+      - name: The pictures
+        if: always() && inputs.pictures
+        run: tools\look.ps1 -Out out\look -Print
   installer:
     needs: check
     if: inputs.release != ''

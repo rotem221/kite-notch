@@ -226,7 +226,7 @@ public sealed class WelcomeView : KitePage
             Brain.Waiting => (Say("ממתין להתקנה", "Waiting for the installation"), Say("כשהיא תסתיים, המסך הזה ימשיך לבד.", "When it is done, this window goes on by itself.")),
             Brain.NoKey when OffersPlan => (Say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), Say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kite עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kite itself is free.")),
             Brain.SigningIn => (Say("ממשיכים בדפדפן", "Go on in the browser"), Say("אחרי האישור בדף של OpenAI, המסך הזה ימשיך לבד.", "After you approve on OpenAI’s page, this window goes on by itself.")),
-            Brain.NoKey => (Say("מדביקים מפתח API", "Paste an API key"), Say($"יוצרים אותו באתר של {maker}, ומשלמים ישירות להם לפי שימוש.", $"You make it on {maker}’s site, and pay them directly for what you use.")),
+            Brain.NoKey => (Say("מדביקים מפתח API", "Paste an API key"), Say($"יוצרים אותו באתר של {maker}, ומשלמים ישירות להם לפי שימוש.", $"Make it on {maker}’s site. You pay them for what you use.")),
             Brain.Trying => (Say($"בודק ש-{name} עונה", $"Checking that {name} answers"), Say("עוד רגע.", "One moment.")),
             Brain.Ready when OnPlan => (PlanRow.Title, PlanRow.Meaning),
             Brain.Failed when OnPlan => (Say($"{name} לא עונה", $"{name} does not answer"), Say("ההתחברות תקינה, אבל לא הגיעה תשובה. אולי הגעת למגבלת השימוש במנוי.", "The sign-in is fine, but no answer came. You may have reached your plan’s limit.")),

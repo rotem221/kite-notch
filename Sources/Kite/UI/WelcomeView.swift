@@ -156,7 +156,7 @@ struct WelcomeView: View {
         case .waiting: (say("ממתין להתקנה", "Waiting for the installation"), say("כשהיא תסתיים, המסך הזה ימשיך לבד.", "When it is done, this window goes on by itself."))
         case .noKey where offersPlan: (say("משתמשים במנוי ChatGPT שלך", "Use your ChatGPT plan"), say("מאשרים בדפדפן, בדף של OpenAI. בלי מפתח, ולפי המגבלות של המנוי. Kite עצמו חינם.", "You approve it in the browser, on OpenAI’s page. No key, and the limits of your plan apply. Kite itself is free."))
         case .signingIn: (say("ממשיכים בדפדפן", "Go on in the browser"), say("אחרי האישור בדף של OpenAI, המסך הזה ימשיך לבד.", "After you approve on OpenAI’s page, this window goes on by itself."))
-        case .noKey: (say("מדביקים מפתח API", "Paste an API key"), say("יוצרים אותו באתר של \(maker), ומשלמים ישירות להם לפי שימוש.", "You make it on \(maker)’s site, and pay them directly for what you use."))
+        case .noKey: (say("מדביקים מפתח API", "Paste an API key"), say("יוצרים אותו באתר של \(maker), ומשלמים ישירות להם לפי שימוש.", "Make it on \(maker)’s site. You pay them for what you use."))
         case .trying: (say("בודק ש-\(name) עונה", "Checking that \(name) answers"), say("עוד רגע.", "One moment."))
         case .ready where onPlan: (say("Kite משתמש במנוי ChatGPT שלך", "You’re using your ChatGPT plan"), PlanRow.meaning)
         case .failed where onPlan: (say("\(name) לא עונה", "\(name) does not answer"), say("ההתחברות תקינה, אבל לא הגיעה תשובה. אולי הגעת למגבלת השימוש במנוי.", "The sign-in is fine, but no answer came. You may have reached your plan’s limit."))
@@ -168,7 +168,7 @@ struct WelcomeView: View {
             page(picture: .brain, title: title, text: text, note: asks ? nil : brain == .noKey || brain == .signingIn
                 ? say("Kite הוא פרויקט עצמאי, ולא מוצר של OpenAI. השימוש במנוי לפי התנאים שלה.", "Kite is independent, not an OpenAI product. OpenAI’s terms apply.")
                 : say("אפשר להחליף בכל רגע בהגדרות.", "You can change it any time in Settings."))
-            if asks { KeyField(kind: kind, pasted: $pasted, problem: problem).padding(.bottom, 14) }
+            if asks { KeyField(kind: kind, pasted: $pasted, problem: problem).padding(.bottom, kind == .codex ? 8 : 14) }
             if brain == .noKey, offersPlan, let told = signIn.problem { Text(AppLanguage.mark + told).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center).padding(.bottom, 10) }
             Group {
                 if brain == .noKey, kind == .codex {
