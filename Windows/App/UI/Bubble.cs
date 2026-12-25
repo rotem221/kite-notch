@@ -220,6 +220,7 @@ public sealed class BubbleController
         var something = view.HasSomething || State.Shown && (State.Hover || State.Near || held is not null);
         var wanted = State.Stays || something;
         Surroundings.Resting = !something;
+        if (something && Model.Settings.KiteHome == KiteHome.Taskbar) Greeting.Shared.MakeRoom();
         var full = wanted && Surroundings.FullScreen;
         if (!something) calledFor = false;
         else if (view.IsCalledFor) calledFor = true;

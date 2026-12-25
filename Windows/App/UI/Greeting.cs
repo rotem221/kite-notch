@@ -36,6 +36,9 @@ public sealed class Greeting
         Forms.Announce(view, GreetingView.Title + ". " + GreetingView.Place);
     }
 
+    /// <summary>Kite has something to say or is spoken to: it opens where this stands.</summary>
+    public void MakeRoom() => (window?.Content as GreetingView)?.Go();
+
     private void Close()
     {
         window?.Close();
@@ -163,6 +166,8 @@ public sealed class GreetingView : Decorator
         }
         await Leave();
     }
+
+    public void Go() => _ = Leave();
 
     /// <summary>Back to the clock it came from.</summary>
     private async Task Leave()

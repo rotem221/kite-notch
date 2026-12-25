@@ -351,7 +351,7 @@ else {
         $before = @(Get-Process | ForEach-Object { $_.Id })
         $p = Start-Task $name @((Calls '{"tool": "open_app", "name": "Command Prompt"}, {"tool": "type", "text": "echo kite > %TEMP%\\kite-proof.txt\n"}, {"tool": "screenshot"}'), 'It is over.') $(if ($answer -eq 'Deny') { '{"setupDone":true,"language":"en","kiteHome":"floating"}' } else { '{"setupDone":true,"language":"en"}' })
         $asked = Wait-For 25 { Get-Buttons $p | Where-Object { $_.Current.Name -eq $answer } | Select-Object -First 1 }
-        Save-Picture "$name-asks"; Show-Windows $p "$name asks"
+        Start-Sleep 1; Save-Picture "$name-asks"; Show-Windows $p "$name asks"
         Check ([bool] $asked) "${name}: it asks first"
         Check (-not (Test-Path $proof)) "${name}: nothing ran before the answer"
         if ($answer -eq 'Deny' -and $asked) {
