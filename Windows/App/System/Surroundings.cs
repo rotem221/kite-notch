@@ -3,17 +3,15 @@ using System.Windows.Automation;
 
 namespace Kite.App;
 
-/// <summary>What is around the capsule: which display, its free area, and what must not
+/// <summary>What is around the capsule, on the main display: its free area, and what must not
 /// be covered. The questions are asked in the background, ten times a second
 /// while somebody wants to know; the answers here are the last known ones, so
 /// nothing waits. (<see cref="Seat"/> decides the place.)</summary>
 public static class Surroundings
 {
     private static readonly object Gate = new();
-    private static CGPoint? work, nextClick;
+    private static CGPoint? nextClick;
 
-    /// <summary>Where Kite works: while it does, the capsule is on that display.</summary>
-    public static CGPoint? Work { get { lock (Gate) return work; } set { lock (Gate) work = value; } }
     /// <summary>Where Kite is about to click; null when it is done.</summary>
     public static CGPoint? NextClick { get { lock (Gate) return nextClick; } set { lock (Gate) nextClick = value; } }
 
@@ -59,8 +57,7 @@ public static class Surroundings
     {
         get
         {
-            if (AppDelegate.Shared?.Model.IsRunning != true) Work = null;
-            var place = Around.Value ?? Of(Native.MonitorFromPoint(default, 1 /* the main one */)) ?? new(new(0, 0, 1920, 1080), new(0, 0, 1920, 1040), 1, 0, []);
+            var place = Around.Value ?? Of(MainDisplay) ?? new(new(0, 0, 1920, 1080), new(0, 0, 1920, 1040), 1, 0, []);
             var inTheWay = place.OnTop.ToList();
             if (Field.Value is { } writing) inTheWay.Add(writing);
             if (NextClick is { } p) { var half = 24 * place.Scale; inTheWay.Add(new(p.X - half, p.Y - half, 2 * half, 2 * half)); }
@@ -73,14 +70,13 @@ public static class Surroundings
 
     // MARK: Asked in the background
 
+    /// <summary>Kite has one home, as it has the notch on the Mac: the main display, where the
+    /// taskbar with the clock is. It does not go after the window in use to another one.</summary>
+    private static nint MainDisplay => Native.MonitorFromPoint(default, 1 /* the main one */);
+
     private static Place? Look()
     {
-        nint monitor;
-        if (Work is { } at) monitor = Native.MonitorFromPoint(new() { X = (int)at.X, Y = (int)at.Y }, 2 /* the nearest */);
-        // (The desktop is one window over all displays: then where the mouse is.)
-        else if (FrontApp.Current is { AppId: not ("desktop" or "taskbar"), Window: not 0 } front) monitor = Native.MonitorFromWindow(front.Window, 2);
-        else { Native.GetCursorPos(out var mouse); monitor = Native.MonitorFromPoint(mouse, 2); }
-        return Of(monitor) is { } place ? place with { OnTop = WindowLookup.AlwaysOnTop(place.Display).ToValueList() } : null;
+        return Of(MainDisplay) is { } place ? place with { OnTop = WindowLookup.AlwaysOnTop(place.Display).ToValueList() } : null;
     }
 
     private static Place? Of(nint monitor) =>
@@ -142,6 +138,8 @@ public static class Surroundings
 
     private static bool FillsTheScreen()
     {
+        // What fills another display covers nothing here.
+        if (FrontApp.Current is { AppId: not ("desktop" or "taskbar"), Window: not 0 } at && Native.MonitorFromWindow(at.Window, 2) != MainDisplay) return false;
         // A game that owns the display, or presentation mode. (The state "busy" is
         // not asked: Kite's own clear layer over the display can cause it.)
         if (SHQueryUserNotificationState(out var state) == 0 && state is 3 or 4) return true;

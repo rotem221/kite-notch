@@ -229,6 +229,32 @@ foreach ($scene in @(
     End-Scene $p "$($scene.Name)-says"
 }
 
+# Listening, by its shortcut (Ctrl+Alt+L).
+function Press-Listen {
+    foreach ($k in 0x11, 0x12, 0x4C) { [Kite.Hand]::keybd_event($k, 1, 0, $none) }
+    foreach ($k in 0x4C, 0x12, 0x11) { [Kite.Hand]::keybd_event($k, 1, 2, $none) }
+    Start-Sleep 2
+}
+function Find-Text($Process, [string] $Words) { [bool] (Get-Windows $Process | Where-Object { $_.Current.Name -match $Words -or @($_.FindAll($tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match $Words }).Count }) }
+$env:KITE_ALL_GIVEN = '0'
+# In the first run it says what comes first, and tells of no trouble with hearing.
+$p = Start-Scene '37-first-run-listen' '{"setupDone":false,"language":"en"}' @() 6
+Press-Listen; Save-Picture '37-first-run-listen-pressed'; Show-Windows $p '37 pressed'
+Check (-not (Find-Text $p 'hear you|hard for me to hear')) 'the first run: no word about not hearing'
+Check ((Get-Content "$env:TEMP\kite-37-first-run-listen\voice.log" -Raw) -match 'listening waits for the first run') 'the first run: listening waits for it'
+End-Scene $p '37-first-run-listen'
+# Without the files of speech it starts quietly, and tells of it when listening is turned on.
+$p = Start-Scene '38-no-speech' '{"setupDone":true,"language":"en"}' @() 8
+Check (-not (Find-Text $p 'hear you|So that Kite can hear')) 'a start without speech: nothing is said and no window opens'
+End-Scene $p '38-no-speech'
+$env:KITE_ALL_GIVEN = '1'
+# Told not to look, then turned on: it looks again by itself.
+$p = Start-Scene '39-look-again' '{"setupDone":true,"language":"en"}' @('--heard', '2', '"stop looking"') 6
+Press-Listen; Save-Picture '39-look-again-on'; Show-Windows $p '39 turned on'
+$told = Get-Content "$env:TEMP\kite-39-look-again\voice.log" -Raw
+Check ($told -match '(?s)not looking at the screen.*looking again') 'told not to look, then turned on: it looks again'
+End-Scene $p '39-look-again'
+
 foreach ($scene in @(
     @{ Name = '20-settings'; Settings = '{"setupDone":true}'; Arguments = @('--settings'); Wait = 6 },
     @{ Name = '21-settings-english'; Settings = '{"setupDone":true,"language":"en"}'; Arguments = @('--settings'); Wait = 6 },

@@ -164,7 +164,8 @@ public sealed class AppDelegate
         UpdatePrompt.Shared.ShowDone(Model);
         Updater.Shared.Watch(release => UpdatePrompt.Shared.Offer(release, Model));
         if (!Model.Settings.SetupDone) ShowWelcome((WelcomeStep)Preferences.Int(WelcomeView.SavedStep));
-        else if (AppModel.NotGranted() is { Count: > 0 } missing) Model.TellMissing(missing);
+        // (What hearing lacks is told when the user turns listening on: not at every start to
+        // somebody who chose "Not Now" and writes to Kite.)
         else Greeting.Shared.ShowOnce(after: 2);
         Model.WatchPasswordFields();
         ClaudeCodeSession.OnRenew = pictures => VoiceLog.Write($"new conversation with the brain after {pictures} pictures");
@@ -473,6 +474,13 @@ public sealed class AppDelegate
     // MARK: Settings and the first run
 
     private Window? welcomeWindow;
+
+    /// <summary>The first run is not over: its window comes to the front, where it stands.</summary>
+    public void GoOnWithWelcome()
+    {
+        if (welcomeWindow is { } open) BringForward(open); else ShowWelcome((WelcomeStep)Preferences.Int(WelcomeView.SavedStep));
+    }
+    public bool IsWelcoming => welcomeWindow is not null;
 
     public void ShowWelcome(WelcomeStep? at = null)
     {

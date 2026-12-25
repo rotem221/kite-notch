@@ -14,7 +14,7 @@ public sealed partial class AppModel
     /// <summary>Opens the microphone in the background (setting "always listen").</summary>
     public void StartAmbient()
     {
-        if (!Settings.AlwaysListen || AmbientMuted || AmbientListening || Voice.IsListening) return;
+        if (!Settings.SetupDone || !Settings.AlwaysListen || AmbientMuted || AmbientListening || Voice.IsListening) return;
         // The apps on this PC, so their names are heard right.
         VoiceController.Vocabulary = [.. VoiceController.CommonNames.Concat(OpenAppNames()).Take(90)];
         var locale = Settings.VoiceLocale;
@@ -95,12 +95,30 @@ public sealed partial class AppModel
     /// this Kite only looks deaf. (On Windows only hearing can be missing.)</summary>
     public void TellMissing(IReadOnlyList<PermissionKind> kinds)
     {
+        // The window where it is given is open already.
+        if (AppDelegate.Shared?.IsWelcoming == true) { FinishSettingUp(); return; }
         var names = kinds.Select(k => k.Title()).Joined(", ");
         VoiceLog.Write($"missing permissions: {kinds.Select(k => k.ToString()).Joined(", ")}");
         BubbleLine = null;
         ShowOnScreen(Say($"אני לא שומע: חסר לי משהו ({names}). פתחתי חלון להשלמה.", $"I can't hear you: something is missing ({names}). I opened a window to finish it."),
                      anchor: null, isError: true, seconds: 20);
         AppDelegate.Shared?.ShowWelcome(WelcomeStep.Permissions);
+    }
+
+    /// <summary>Before the first run is over there is nothing to hear with yet, perhaps, and no
+    /// brain: that is no trouble to tell of. The window to go on in comes to the front.</summary>
+    private bool WaitsForSetup()
+    {
+        if (Settings.SetupDone) return false;
+        FinishSettingUp();
+        return true;
+    }
+
+    private void FinishSettingUp()
+    {
+        VoiceLog.Write("listening waits for the first run");
+        FlashLine(Say("קודם מסיימים להגדיר", "Finish setting up first"), 4);
+        AppDelegate.Shared?.GoOnWithWelcome();
     }
 
     private void TellNotHearing(string text, double seconds = 15)
@@ -206,6 +224,7 @@ public sealed partial class AppModel
     /// <summary>Push to talk, or (with hands-free on) start and end a conversation.</summary>
     public void ToggleListening()
     {
+        if (!IsListeningSession && WaitsForSetup()) return;
         if (Settings.AlwaysListen)
         {
             if (AmbientListening)
@@ -232,7 +251,7 @@ public sealed partial class AppModel
                 Engage();
                 Sounds.Play(InterfaceSound.Listen);
                 TellMicrophone();
-                Greet();
+                if (!LooksAgain()) Greet();
             }
             return;
         }
@@ -246,11 +265,20 @@ public sealed partial class AppModel
         ConversationActive = Settings.HandsFree;
         BeginListening(quiet: false);
         TellMicrophone();
-        Greet();
+        if (!LooksAgain()) Greet();
     }
 
     /// <summary>Said in Kite's message only when the user turns the microphone on.</summary>
     public static string Greeting => Say("מה עושים היום?", "What can I do for you?");
+
+    /// <summary>Told not to look, then turned off and on by the user: a fresh start, and nobody has
+    /// to say "you can look" first. (A password field still holds it.)</summary>
+    private bool LooksAgain()
+    {
+        if (!NotLooking) return false;
+        SetBlind(false, reason: Say("מסתכל שוב", "Looking again"));
+        return true;
+    }
 
     private void Greet()
     {
@@ -277,6 +305,7 @@ public sealed partial class AppModel
 
     public void ToggleListeningSession(bool byUser = true)
     {
+        if (!IsListeningSession && WaitsForSetup()) return;
         if (IsListeningSession)
         {
             HoldListening();
@@ -288,7 +317,8 @@ public sealed partial class AppModel
             ResumeListening();
             Called();
             Engage(20);
-            if (missing.Count > 0) TellMissing(missing); else if (byUser) Greet();
+            var looks = byUser && LooksAgain();
+            if (missing.Count > 0) TellMissing(missing); else if (byUser && !looks) Greet();
             VoiceLog.Write("listening started by the user");
         }
     }

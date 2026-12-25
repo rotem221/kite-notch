@@ -107,7 +107,7 @@ public sealed class InputController : IInputDriver
             case InputOperation.Drag d: AgentPoint = d.To; restore = true; break;
         }
         // The capsule goes to the display of the work, and out of the way.
-        if (op is not InputOperation.Move && AgentPoint is { } place && restore | op is InputOperation.LeftDown) Surroundings.Work = Surroundings.NextClick = place;
+        if (op is not InputOperation.Move && AgentPoint is { } place && restore | op is InputOperation.LeftDown) Surroundings.NextClick = place;
         // Waits as short as those here need Windows' finer clock.
         _ = timeBeginPeriod(1);
         try

@@ -19,8 +19,8 @@ namespace Kite.App;
 // where it stays (KiteHome): in the taskbar beside the clock, floating above it,
 // or as a tab at the upper edge. At rest it is small, without a word; or it is
 // there only while something is going on, and at rest only the icon by the clock. A soft blue light
-// runs around it while the user talks to Kite (with the voice's loudness) and
-// breathes while it works. Above it stands a message with a small arrow
+// is on its edge while the user talks to Kite (with the voice's loudness) and
+// breathes while it works, inside it and never around it. Above it stands a message with a small arrow
 // pointing down at it: longer answers, "for me?", questions and approvals.
 // The line to write in is the capsule itself, wider. Answers drawn elsewhere
 // on the screen are not part of this. (docs/PLACEMENT.md; on the Mac this is
@@ -143,7 +143,7 @@ public sealed class CapsuleState : Observable
     public bool HangsDown { get => hangsDown; set => Set(ref hangsDown, value); }
     private bool hangsDown;
     private CapsuleSize capsule = CapsuleSize.State;
-    /// <summary>What the light around it says.</summary>
+    /// <summary>What the light on it says.</summary>
     public CapsuleGlow.Mode Glow { get => glow; set => Set(ref glow, value); }
     private CapsuleGlow.Mode glow;
 }
@@ -161,9 +161,6 @@ public sealed class BubbleController
     public AppModel Model { get; }
     public CapsuleState State { get; } = new() { Shown = false };
     private readonly CapsuleView view;
-    /// <summary>The light has a window of its own that never takes the mouse: Windows gives
-    /// a click on the faintest light to the window it is in.</summary>
-    private readonly KiteWindow light = new() { ClickThrough = true };
     private readonly SeatKeeper keeper = new();
     private readonly CapsuleTravel travel;
     private readonly DispatcherTimer watch;
@@ -183,10 +180,8 @@ public sealed class BubbleController
     public BubbleController(AppModel model)
     {
         Model = model;
-        view = new CapsuleView(model, State, light: false);
+        view = new CapsuleView(model, State);
         Panel.Content = view;
-        light.Content = new CapsuleLights(State);
-        new WindowInteropHelper(light).EnsureHandle();
         travel = new CapsuleTravel(Put);
         model.Bubble = this;
         view.Refreshed += Follow;
@@ -206,7 +201,6 @@ public sealed class BubbleController
             if (model.BubbleExpanded && model.PendingQuestion is null && model.Draft.Trim().Length == 0) model.SetBubbleExpanded(false);
         };
         Panel.DpiChanged += (_, _) => MainActor.Post(() => { if (State.Shown) Put(travel.At); });
-        light.DpiChanged += (_, _) => MainActor.Post(() => { if (State.Shown) Put(travel.At); });
         Follow();
     }
 
@@ -254,7 +248,6 @@ public sealed class BubbleController
         Sit(jump: fresh);
         if (fresh)
         {
-            light.Show();
             Panel.Show();
             Put(travel.At);
         }
@@ -276,7 +269,6 @@ public sealed class BubbleController
             // (Unless it was called back meanwhile.)
             if (State.Shown) return;
             Panel.Hide();
-            light.Hide();
             keeper.Forget();
         });
         return length;
@@ -381,7 +373,6 @@ public sealed class BubbleController
         for (var i = 0; i < 60 && (over = Native.GetWindow(over, 3 /* GW_HWNDPREV */)) != 0; i++)
         {
             if (!FrontApp.IsTaskbar(Native.ClassOf(over))) continue;
-            light.Raise();
             Panel.Raise();
             return;
         }
@@ -391,9 +382,6 @@ public sealed class BubbleController
     /// display, of its upper one).</summary>
     private void Put(CGPoint foot)
     {
-        // The light first: each goes over the one before.
-        var glow = CapsuleLights.Canvas;
-        light.PlaceAt(new CGRect(foot.X - glow.Width / 2 * scale, foot.Y - (State.HangsDown ? CapsuleLights.Room : glow.Height - CapsuleLights.Room) * scale, glow.Width * scale, glow.Height * scale));
         Panel.PlaceAt(new CGRect(foot.X - Canvas.Width / 2 * scale, foot.Y - (State.HangsDown ? CapsuleView.Room : Canvas.Height - CapsuleView.Room) * scale, Canvas.Width * scale, Canvas.Height * scale));
     }
 
@@ -566,8 +554,7 @@ internal sealed class CapsuleTravel(Action<CGPoint> put)
 // MARK: - The view
 
 /// <summary>The capsule with its message above it, for a model and a state. The
-/// controller puts it in a window; elsewhere it is an element like any other,
-/// with its light drawn in it.</summary>
+/// controller puts it in a window; elsewhere it is an element like any other.</summary>
 public sealed class CapsuleView : Grid, IDisposable
 {
     /// <summary>Clear room below the capsule and around the message, for their shadows.</summary>
@@ -608,8 +595,7 @@ public sealed class CapsuleView : Grid, IDisposable
 
     /// <param name="model">What Kite does now.</param>
     /// <param name="state">Shared with whoever shows it.</param>
-    /// <param name="light">Its light is drawn around it here (else in a window of its own).</param>
-    public CapsuleView(AppModel model, CapsuleState state, bool light = true)
+    public CapsuleView(AppModel model, CapsuleState state)
     {
         this.model = model;
         this.state = state;
@@ -633,16 +619,15 @@ public sealed class CapsuleView : Grid, IDisposable
         middle.HorizontalAlignment = HorizontalAlignment.Center;
         foreach (WpfElement e in new WpfElement[] { start, middle, box, end }) inside.Children.Add(e);
         TextElement.SetForeground(inside, Brushes.White);
-        // Typing: a soft frame of light around the line.
+        // Typing: a frame of light on the line's edge.
         typingFrame = new Rectangle
         {
             Stroke = Ui.Frozen(new LinearGradientBrush(Theme.Pale, Theme.Halo, 90)), StrokeThickness = 1.6, IsHitTestVisible = false, Opacity = 0, RadiusX = 18, RadiusY = 18,
-            Effect = Ui.Shadow(10, 0, 0.55, Theme.Halo),
         };
         capsule = new Border
         {
             Background = Brushes.Black, CornerRadius = new CornerRadius(18), Width = CapsuleSize.State.Width, Height = CapsuleSize.State.Height, HorizontalAlignment = HorizontalAlignment.Center,
-            Child = new Grid { Children = { inside, typingFrame } }, Cursor = Cursors.Hand,
+            Child = new Grid { Children = { new CapsuleLights(state), inside, typingFrame } }, Cursor = Cursors.Hand,
         };
         capsule.SizeChanged += (_, e) =>
         {
@@ -695,7 +680,6 @@ public sealed class CapsuleView : Grid, IDisposable
 
         stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(Room), Children = { message, capsule }, RenderTransform = lift };
         Hang();
-        if (light) Children.Add(new CapsuleLights(state) { Width = CapsuleLights.Canvas.Width, Height = CapsuleLights.Canvas.Height, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(-200, -200, -200, Room - CapsuleLights.Room) });
         Children.Add(stack);
 
         stack.MouseEnter += (_, _) => Rest();
@@ -1122,7 +1106,7 @@ internal sealed class KiteBadge : PlainButton
     private static FrameworkElement Mark(bool listening)
     {
         var kite = Ui.Kite(22, 19, listening ? Theme.Brush(Theme.Glow) : Theme.Brush(Colors.White, 0.6));
-        if (listening) kite.Effect = Ui.Shadow(8, 0, 0.8, Theme.Halo);
+        if (listening) kite.Effect = Ui.Shadow(5, 0, 0.8, Theme.Halo); // (no wider than the black around it)
         return kite;
     }
 }
@@ -1337,13 +1321,12 @@ public sealed class MessageGround : FrameworkElement
 
 // MARK: - Light
 
-/// <summary>Both lights around the capsule, standing where the capsule stands: in the
-/// middle, <see cref="Room"/> above the lower edge.</summary>
+/// <summary>The capsule's lights. On the Mac they fall around the notch, over the black of
+/// the menu bar. Here the capsule stands on whatever is there (a light taskbar, a page, an
+/// icon beside it), where light around it is only a stain. So they are on the capsule itself:
+/// a thin line on its edge, and a glow from it inwards. Nothing is ever drawn outside it.</summary>
 public sealed class CapsuleLights : Grid
 {
-    public const double Room = 60;
-    public static readonly Size Canvas = new(CapsuleSize.Widest + 2 * Room, 90 + 2 * Room);
-
     public CapsuleLights(CapsuleState state)
     {
         FlowDirection = FlowDirection.LeftToRight;
@@ -1352,38 +1335,37 @@ public sealed class CapsuleLights : Grid
         Children.Add(new CapsulePulseLight(state));
     }
 
-    /// <summary>Where the capsule is in a piece of this size.</summary>
+    /// <summary>The capsule in a piece as large as it is.</summary>
     /// <remarks>(The tab goes on above the edge of the display, where its upper corners would be.)</remarks>
-    internal static Rect Body(Size all, CapsuleState s)
-    {
-        var more = s.IsTab ? 24 : 0;
-        return new((all.Width - s.Capsule.Width) / 2 + s.Slide, (s.HangsDown ? Room : all.Height - Room - s.Capsule.Height) - more, s.Capsule.Width, s.Capsule.Height + more);
-    }
+    internal static Rect Body(Size all, CapsuleState s) => s.IsTab ? new(0, -24, all.Width, all.Height + 24) : new(all);
 
-    /// <summary>Only around the capsule, never on it.</summary>
-    internal static Geometry Around(Size all, Rect body) => Ui.Frozen(new GeometryGroup
+    /// <summary>Along a part of the edge: brightest on it, and gone <paramref name="depth"/> further in.
+    /// The caller cuts off what is outside. (Clear lines over each other, each narrower than the
+    /// one before: a real blur is worked out by the processor, thirty times a second.)</summary>
+    internal static void Shine(DrawingContext dc, Geometry line, double strength, double depth)
     {
-        FillRule = FillRule.EvenOdd, Children = { new RectangleGeometry(new Rect(all)), new RectangleGeometry(body, Math.Min(22, body.Height / 2), Math.Min(22, body.Height / 2)) },
-    });
-
-    /// <summary>A line with soft edges: several clear ones over each other. (A real blur
-    /// of this size is worked out by the processor, thirty times a second.)</summary>
-    internal static void Soft(DrawingContext dc, Geometry line, Color color, double opacity, double width, double blur)
-    {
-        var layers = blur <= 0 ? 1 : (int)Math.Clamp(Math.Round(blur), 3, 9);
-        var each = 1 - Math.Pow(1 - Math.Clamp(opacity, 0, 0.98), 1.0 / layers);
+        strength = Math.Clamp(strength, 0, 1);
+        var layers = Math.Max(4, (int)Math.Ceiling(depth * 1.5));
+        double before = 0;
         for (var i = 0; i < layers; i++)
         {
-            var part = layers == 1 ? 0 : 1 - 2.0 * i / (layers - 1); // from the widest to the narrowest
-            var pen = new MediaPen(Theme.Brush(color, each), Math.Max(0.8, width + part * blur * 1.7)) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
-            pen.Freeze();
-            dc.DrawGeometry(null, pen, line);
+            double part = (i + 1.0) / layers, sum = 0.62 * strength * part * part;
+            Stroke(dc, line, Theme.Halo, 1 - (1 - sum) / (1 - before), 2 * depth * (1 - (double)i / layers));
+            before = sum;
         }
+        Stroke(dc, line, Theme.Pale, 0.85 * strength, 3);
+    }
+
+    internal static void Stroke(DrawingContext dc, Geometry line, Color color, double opacity, double width)
+    {
+        var pen = new MediaPen(Theme.Brush(color, opacity), width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+        dc.DrawGeometry(null, pen, line);
     }
 }
 
-/// <summary>The light around the capsule: while the user talks to Kite it follows the
-/// voice (wider and brighter as they speak); while Kite works it breathes.</summary>
+/// <summary>While the user talks to Kite the light follows the voice (deeper and brighter as
+/// they speak); while Kite works it breathes.</summary>
 public sealed class CapsuleGlow : LivePiece
 {
     public enum Mode { Off, Listening, Working }
@@ -1396,11 +1378,7 @@ public sealed class CapsuleGlow : LivePiece
     public CapsuleGlow(CapsuleState state)
     {
         this.state = state;
-        state.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(CapsuleState.Glow) or nameof(CapsuleState.Shown)) Check();
-            else if (e.PropertyName == nameof(CapsuleState.Capsule) && there > 0) InvalidateVisual();
-        };
+        state.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(CapsuleState.Glow) or nameof(CapsuleState.Shown)) Check(); };
     }
 
     private bool On => state.Glow != Mode.Off && state.Shown;
@@ -1419,16 +1397,12 @@ public sealed class CapsuleGlow : LivePiece
     protected override void OnRender(DrawingContext dc)
     {
         if (there <= 0.01 || shown == Mode.Off) return;
-        var body = CapsuleLights.Body(RenderSize, state);
-        var edge = CapsuleShape.Path(body);
+        var edge = CapsuleShape.Path(CapsuleLights.Body(RenderSize, state));
         var working = shown == Mode.Working;
-        double breath = 0.5 + 0.5 * Math.Sin(Now * (working ? 1.6 : 2.4)), l = eased;
-        var strength = (working ? 0.35 + 0.2 * breath : 0.55 + 0.1 * breath + 0.35 * l) * there;
-        var spread = working ? 0.2 + 0.1 * breath : 0.3 + 0.7 * l;
-        dc.PushClip(CapsuleLights.Around(RenderSize, body));
-        CapsuleLights.Soft(dc, edge, Theme.Halo, 0.9 * strength, 8 + 12 * spread, 8 + 9 * spread);
-        CapsuleLights.Soft(dc, edge, Theme.Pale, 0.9 * strength, 2.5 + 2 * spread, 2.5 + 2 * spread);
-        CapsuleLights.Soft(dc, edge, Colors.White, 0.35 * strength, 0.8, 0);
+        // (With Windows' animations off it is simply there.)
+        var breath = Theme.Moves ? 0.5 + 0.5 * Math.Sin(Now * (working ? 1.6 : 2.4)) : 0.5;
+        dc.PushClip(edge);
+        CapsuleLights.Shine(dc, edge, (working ? 0.45 + 0.35 * breath : 0.55 + 0.1 * breath + 0.35 * eased) * there, working ? 5 + 2 * breath : 5 + 6 * eased);
         dc.Pop();
     }
 }
@@ -1439,8 +1413,6 @@ public sealed class CapsuleGlow : LivePiece
 public sealed class CapsulePulseLight : LivePiece
 {
     private readonly CapsuleState state;
-    /// <summary>(Set only for drawing one moment in checks.)</summary>
-    public double? At { get; init; }
 
     public CapsulePulseLight(CapsuleState state)
     {
@@ -1454,26 +1426,19 @@ public sealed class CapsulePulseLight : LivePiece
     {
         if (state.Pulse is not { } pulse) return;
         var still = !Theme.Moves;
-        var light = pulse.Motion.Light(At ?? Now - pulse.Start, still);
+        var light = pulse.Motion.Light(Now - pulse.Start, still);
         if (light.Strength <= 0.003) return;
         var body = CapsuleLights.Body(RenderSize, state);
         var edge = CapsuleShape.Outline(body);
         var half = light.Reach / 2;
-        var lit = edge.Trimmed(0.5 - half, 0.5 + half).Part;
-        dc.PushClip(CapsuleLights.Around(RenderSize, body));
-        void Stroke(Geometry line, Color color, double opacity, double width, double blur) => CapsuleLights.Soft(dc, line, color, opacity * light.Strength, width, blur);
-        Stroke(lit, Theme.Halo, 0.95, 10 + 14 * light.Spread, 9 + 10 * light.Spread);
-        Stroke(lit, Theme.Pale, 0.95, 3 + 2 * light.Spread, 2.5 + 2 * light.Spread);
-        Stroke(lit, Colors.White, 0.7, 1.2, 0);
+        dc.PushClip(CapsuleShape.Path(body));
+        CapsuleLights.Shine(dc, edge.Trimmed(0.5 - half, 0.5 + half).Part, light.Strength, 4 + 6 * light.Spread);
         // The two ends lead, until they meet at the top.
         if (!still && light.Reach < 0.98)
         {
             var tip = Math.Min(0.05, half);
             foreach (var part in new[] { edge.Trimmed(0.5 - half, 0.5 - half + tip).Part, edge.Trimmed(0.5 + half - tip, 0.5 + half).Part })
-            {
-                Stroke(part, Theme.Hex("#CFE0FF"), 0.9, 7, 5);
-                Stroke(part, Colors.White, 1, 2.4, 0.8);
-            }
+                CapsuleLights.Stroke(dc, part, Colors.White, 0.9 * light.Strength, 3);
         }
         dc.Pop();
     }

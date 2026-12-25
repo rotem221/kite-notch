@@ -45,19 +45,19 @@ The two pages about the notification area ([design guide](https://learn.microsof
 "Floating" and "only when needed" can stand anywhere:
 
 - Take the capsule by its middle and let it go. Near an edge or near the middle it goes exactly there. Its right click menu then has "Back to the Usual Place".
-- The place is kept as a part of the free area, so it is the same one on every display and after a restart.
+- The place is kept as a part of the free area, so it is the same one after a restart, and when the display or its scaling changes.
 - In the upper half the message hangs under the capsule, with its arrow pointing up, and the capsule moves aside downwards. At a side it grows inwards. Cards and labels keep clear of wherever it is.
 
 ## The rules of the place
 
 They are in `Core/Seat.cs`, without any Windows call, and are tested.
 
-1. **Which display:** the one with the window in use. While Kite works: the one it works on.
+1. **Which display:** always the main one, where the taskbar with the clock is, also when the window in use is on another: Kite has one home, as it has the notch on the Mac, and the line to write in opens there too. (It used to go after the window in use, and the line then opened on the other display, away from the capsule.) Only what is about a place on the screen, such as a card with an answer, stands on the display Kite works on.
 2. **Height:** in its usual place, 12 units above the lower edge of the free area. A taskbar that hides itself leaves no trace in the free area, so its height is added, and it can slide in below the capsule. A taskbar at the top or at a side (Windows 10) needs nothing more.
 3. **It moves aside** (floating, and only when needed) for the text field the user writes in, for the place where Kite is about to click, and for any small window of another program that is always on top (the volume sign, voice typing, a video in a small window): first straight up, just above the thing in the way; if that would be higher than two fifths of the screen, to the side. (From a place that was chosen it may go a quarter of the screen.) It goes back only 1.5 s after the way is clear, so that it does not dance.
 4. **Kite's own clicks go through it.** Before every click, drag or scroll of its own the capsule stops taking the mouse, and takes it again right after.
 5. **It never takes the keyboard**, except the line to write in, which the user opened.
-6. **A program that fills the screen** (film, game, presentation): Kite goes away, wherever it stays, and does not come up by itself. It comes when it is spoken to, or when it needs an approval.
+6. **A program that fills the main display** (film, game, presentation): Kite goes away, wherever it stays, and does not come up by itself. It comes when it is spoken to, or when it needs an approval.
 7. **It is not in Kite's own pictures of the screen** (`WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004 and later). It is also missing from the user's own screenshots and recordings.
 8. Scaling: all sizes are in units of 1/96 inch times the scale of the display it is on.
 

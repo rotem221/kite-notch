@@ -78,10 +78,10 @@ The code was read once more only for faults of a first run, and the 25 that were
 - **The keyboard stays where you were:** with the caret in Notepad, click the capsule's buttons, the arrows of the guide and a card. Only a click on the writing line may take it.
 - **Not in pictures:** a Win+Shift+S picture shows no capsule, card or hint.
 - **In the taskbar:** open many programs until there is no room beside the clock, and close them; click the taskbar, open Start and the quick settings: Kite is there again each time and covers no button. Let the taskbar hide itself: Kite floats.
-- **Another place for Kite:** Settings, "Place on the screen", each of the four; the message hangs under it at the top. Floating: drag it by its middle, also on a second display with another scaling: it follows the hand, stays where it was let go, and is there after a restart. A plain click still opens the line, and its buttons still work.
+- **Another place for Kite:** Settings, "Place on the screen", each of the four; the message hangs under it at the top. Floating: drag it by its middle: it follows the hand, does not leave the main display, stays where it was let go, and is there after a restart. A plain click still opens the line, and its buttons still work.
 - **Dragging** a card or the guide while Notepad is in front: does it move with the mouse, or only when it is let go?
 - **Text at 125% and 150%:** no word is cut in long answers and in cards of one line.
-- **Two displays at 100% and 150%:** the panel, a card and Kite's pointer keep their size when they move between them. The settings window may be too tall on the larger one.
+- **Two displays at 100% and 150%:** with a window in use on the second one, the shortcut opens the line on the main one, right by the capsule. A film over the whole second display does not hide Kite. The panel, a card and Kite's pointer keep their size when they move between them. The settings window may be too tall on the larger one.
 - **High contrast:** the chosen item in a list can be read.
 - **A password field in a browser that was just opened:** listen, and click one. Kite says so within a second.
 - **A question of an administrator, and a locked screen, in the middle of a task:** the task waits and goes on afterwards, and no Ctrl or Shift stays pressed.

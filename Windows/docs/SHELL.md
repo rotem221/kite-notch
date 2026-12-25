@@ -24,7 +24,7 @@ The capsule is black with fully round ends. Its place comes from `SeatKeeper.Nex
 | At rest | 84 wide, without a word: the kite, and whether the microphone listens (red: muted). In the taskbar as tall as there is room, at the top a tab. "Only when needed": nothing on the screen, only the icon |
 | Muting and unmuting | the capsule says so for 1.5 s (red when muted) and leaves. Speaking is not needed to learn that Kite is muted |
 | Left click on the icon, or the shortcut | the capsule opens as the line to write in, 420×44, with the keyboard. Esc or a click elsewhere closes it |
-| Listening, working, waiting, paused | 210×36 (in the taskbar as wide as is free, up to 250): kite on one side, the state word in the middle, and the stop, continue or microphone button on the other. The same words, colours, bars and light as on the Mac. It rises 12 units while it fades in |
+| Listening, working, waiting, paused | 210×36 (in the taskbar as wide as is free, up to 250): kite on one side, the state word in the middle, and the stop, continue or microphone button on the other. The same words, colours and bars as on the Mac. The light is on the capsule itself, a line on its edge and a glow inwards, and never around it: here it stands on a light taskbar or on a page, and not on the black of a menu bar. It rises 12 units while it fades in |
 | Approval, question, message | grows upwards from the capsule, or stands above it, exactly as below the island on the Mac. Its bottom edge does not move |
 | Done | stays as long as on the Mac, then it is at rest again |
 | Another program fills the whole screen | does not come up by itself; comes when Kite is spoken to or needs an approval |
@@ -64,7 +64,7 @@ The interface is written in C#, not in XAML files: the Mac views are functions o
 | Start with Windows | `LoginItem` | `HKCU\…\Run` |
 | Updates | `Updater` | public GitHub releases of `KiteRepository`, without an account; the installer's SHA-256 checked first, and its signature when the running copy is signed. Without a repository: nothing |
 | The API keys | `CredentialVault` (`System/CredentialVault.cs`), an `IKeyStore` | Windows Credential Manager, for this user on this PC only |
-| What is around the capsule | `Surroundings` (`System/Surroundings.cs`) | the display with the window in use, its free area, a hidden taskbar (`ABM_GETAUTOHIDEBAREX`), what stands in the taskbar (UI Automation), the field with the keyboard (UI Automation, off the main thread, last known answer), small windows that are always on top (`EnumWindows`), a full screen (`SHQueryUserNotificationState` and the size of the window in front) |
+| What is around the capsule | `Surroundings` (`System/Surroundings.cs`) | the main display, its free area, a hidden taskbar (`ABM_GETAUTOHIDEBAREX`), what stands in the taskbar (UI Automation), the field with the keyboard (UI Automation, off the main thread, last known answer), small windows that are always on top (`EnumWindows`), a full screen (`SHQueryUserNotificationState` and the size of the window in front) |
 | Icon by the clock | `TrayIcon` | `Shell_NotifyIcon` with a fixed id, added again after `TaskbarCreated`, drawn anew for light, dark and scale |
 | Locked screen | `LockState` | `WTSRegisterSessionNotification` |
 | Log | `VoiceLog` | `%APPDATA%\Kite\voice.log`, with the same privacy rules |
