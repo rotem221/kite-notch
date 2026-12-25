@@ -202,6 +202,22 @@ public sealed class ElementReader : IElementProvider
     /// <param name="Id">Its id in the Start menu's list, when it is an app's button.</param>
     internal sealed record TaskbarButton(string Name, string? Id, CGRect Frame);
 
+    /// <summary>Everything that stands on the taskbar, for Kite's own place in it. Null when it
+    /// could not be read. Off the main thread.</summary>
+    internal static List<CGRect>? OnTaskbar(nint bar)
+    {
+        var all = new List<CGRect>();
+        using (Uia.Request(TreeScope.Element).Activate())
+            foreach (AutomationElement e in AutomationElement.FromHandle(bar).FindAll(TreeScope.Descendants, System.Windows.Automation.Condition.TrueCondition))
+            {
+                var c = e.Cached;
+                // (Only what is pressed or written in: the areas they stand in are larger than they are.)
+                if (c.IsOffscreen || c.ControlType != ControlType.Button && c.ControlType != ControlType.SplitButton && c.ControlType != ControlType.Edit && c.ControlType != ControlType.ListItem && c.ControlType != ControlType.MenuItem && c.ControlType != ControlType.CheckBox) continue;
+                if (Uia.Frame(e) is { Width: >= 2, Height: >= 2 } frame) all.Add(frame);
+            }
+        return all.Count == 0 ? null : all;
+    }
+
     /// <summary>The taskbar: open any app by name. Off the main thread.</summary>
     internal static List<TaskbarButton> TaskbarButtons()
     {
@@ -276,6 +292,9 @@ internal static class Uia
         private T value = default!;
         private DateTime wanted;
         private bool running;
+        private volatile bool slow;
+        /// <summary>Once in a second is enough: Kite only rests in sight.</summary>
+        public bool Slow { get => slow; set => slow = value; }
 
         public T Value
         {
@@ -304,9 +323,9 @@ internal static class Uia
                 lock (gate)
                 {
                     value = got;
-                    if ((DateTime.UtcNow - wanted).TotalSeconds > within) { running = false; return; }
+                    if ((DateTime.UtcNow - wanted).TotalSeconds > (slow ? Math.Max(within, 4) : within)) { running = false; return; }
                 }
-                await Task.Delay(TimeSpan.FromSeconds(every)).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromSeconds(slow ? Math.Max(every, 1) : every)).ConfigureAwait(false);
                 now = Asked(ask, none);
             }
         }

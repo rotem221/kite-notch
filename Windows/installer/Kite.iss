@@ -95,8 +95,8 @@ Name: "he"; MessagesFile: "compiler:Languages\Hebrew.isl"; LicenseFile: "license
 en.WelcomeLabel1=Welcome to Kite
 en.WelcomeLabel2=An assistant that sees the screen, clicks and types for you, and asks before it sends, pays or deletes.%n%nInstalling version {#AppVersion} takes about a minute. When it is done, Kite opens and helps you with the rest.
 en.FinishedHeadingLabel=Kite is ready
-en.FinishedLabel=Kite is installed. You will find it by the clock, and in the Start menu.
-en.FinishedLabelNoIcons=Kite is installed. You will find it by the clock.
+en.FinishedLabel=Kite is installed. It opens now, and you choose where on the screen it stays.
+en.FinishedLabelNoIcons=Kite is installed. It opens now, and you choose where on the screen it stays.
 he.WelcomeLabel1=ברוכים הבאים ל-Kite
 he.WelcomeLabel2=עוזר שרואה את המסך, לוחץ ומקליד בשבילך, ומבקש אישור לפני שהוא שולח, משלם או מוחק.%n%nההתקנה של גרסה {#AppVersion} נמשכת בערך דקה. בסיום Kite נפתח, ומלווה אותך בהמשך.
 ; (Inno Setup's own Hebrew speaks to a man; this speaks to everyone.)
@@ -152,10 +152,15 @@ en.PrivilegesRequiredOverrideText2=%1 can be installed only for you, or for ever
 en.PrivilegesRequiredOverrideCurrentUserRecommended=Only for &me (recommended)
 en.PrivilegesRequiredOverrideAllUsers=For &everyone on this PC
 he.FinishedHeadingLabel=Kite מוכן
-he.FinishedLabel=ההתקנה הסתיימה. Kite נמצא ליד השעון, ובתפריט התחל.
-he.FinishedLabelNoIcons=ההתקנה הסתיימה. Kite נמצא ליד השעון.
+he.FinishedLabel=ההתקנה הסתיימה. עכשיו Kite נפתח, ושם בוחרים איפה על המסך הוא יהיה.
+he.FinishedLabelNoIcons=ההתקנה הסתיימה. עכשיו Kite נפתח, ושם בוחרים איפה על המסך הוא יהיה.
 
 [CustomMessages]
+; The other language, by its own name, on the button that changes to it.
+en.OtherLanguage=he
+he.OtherLanguage=en
+en.OtherLanguageName=עברית
+he.OtherLanguageName=English
 en.OpenKite=Open Kite
 he.OpenKite=לפתוח את Kite
 en.Shortcuts=Shortcuts:
@@ -202,7 +207,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "Kite"; Flags: deletevalue; Tasks: startup; Check: not IsUpdate
 
 [Run]
-Filename: "{app}\Kite.exe"; Description: "{cm:OpenKite}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Kite.exe"; Parameters: "--language={language}"; Description: "{cm:OpenKite}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Kite.exe"; Flags: nowait runasoriginaluser; Check: IsUpdate
 
 [UninstallDelete]
@@ -234,6 +239,53 @@ end;
 function IsKiteThere: Boolean;
 begin
   Result := FileExists(ExpandConstant('{app}\Kite.exe')) and FileExists(ExpandConstant('{app}\Kite.Core.dll'));
+end;
+
+var
+  LanguageButton: TNewButton;
+  ChangingLanguage: Boolean;
+
+{ The wizard cannot change its language while it is open: it opens again in the other
+  one, for the same people, and this one closes. }
+procedure ChangeLanguage(Sender: TObject);
+var
+  Who: String;
+  Code: Integer;
+begin
+  if IsAdminInstallMode then
+    Who := ' /ALLUSERS'
+  else
+    Who := ' /CURRENTUSER';
+  if Exec(ExpandConstant('{srcexe}'), '/LANG=' + CustomMessage('OtherLanguage') + Who, '', SW_SHOWNORMAL, ewNoWait, Code) then
+  begin
+    ChangingLanguage := True;
+    WizardForm.Close;
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  LanguageButton := TNewButton.Create(WizardForm);
+  LanguageButton.Parent := WizardForm.CancelButton.Parent;
+  LanguageButton.Caption := CustomMessage('OtherLanguageName');
+  LanguageButton.Width := WizardForm.CancelButton.Width;
+  LanguageButton.Height := WizardForm.CancelButton.Height;
+  LanguageButton.Top := WizardForm.CancelButton.Top;
+  LanguageButton.Left := LanguageButton.Parent.ClientWidth - WizardForm.CancelButton.Left - WizardForm.CancelButton.Width;
+  LanguageButton.Anchors := [akLeft, akBottom];
+  LanguageButton.OnClick := @ChangeLanguage;
+end;
+
+{ Until the files are copied. }
+procedure CurPageChanged(Page: Integer);
+begin
+  LanguageButton.Visible := (Page <> wpPreparing) and (Page <> wpInstalling) and (Page <> wpFinished);
+end;
+
+procedure CancelButtonClick(Page: Integer; var Cancel, Confirm: Boolean);
+begin
+  if ChangingLanguage then
+    Confirm := False;
 end;
 
 function InitializeSetup: Boolean;

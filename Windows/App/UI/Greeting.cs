@@ -67,8 +67,15 @@ public sealed class GreetingView : Decorator
     {
         get
         {
-            var keys = (AppDelegate.Shared?.Model.Settings ?? new AppSettings()).Shortcut(ShortcutAction.Listen).Title;
-            return Say($"אני כאן, ליד השעון. לוחצים \u2066{keys}\u2069 ומדברים.", $"I live here, by the clock. Press {keys} and talk.");
+            var s = AppDelegate.Shared?.Model.Settings ?? new AppSettings();
+            var keys = s.Shortcut(ShortcutAction.Listen).Title;
+            var here = s.KiteHome switch
+            {
+                KiteHome.Floating => Say("אני כאן, על המסך.", "I live here, on the screen."),
+                KiteHome.Top => Say("אני כאן, למעלה באמצע.", "I live here, at the top."),
+                _ => Say("אני כאן, ליד השעון.", "I live here, by the clock."),
+            };
+            return here + Say($" לוחצים \u2066{keys}\u2069 ומדברים.", $" Press {keys} and talk.");
         }
     }
     public static string Example => Say("למשל: ״תפתח לי את היומן״", "Try: “Open my calendar”");

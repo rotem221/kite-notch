@@ -38,7 +38,7 @@ public static class Abilities
 
     public static string Line(this Ability a) => a switch
     {
-        Ability.Talk => Say("פשוט מדברים. ואפשר לכתוב, בלחיצה על הסמל ליד השעון:", "Just talk. Or write, with a click on the icon by the clock:") + $" \u2066{new AppSettings().Shortcut(ShortcutAction.Write).Title}\u2069",
+        Ability.Talk => Say("פשוט מדברים. ואפשר לכתוב, בלחיצה על Kite:", "Just talk. Or write, with a click on Kite:") + $" \u2066{new AppSettings().Shortcut(ShortcutAction.Write).Title}\u2069",
         Ability.Text => Say("הטקסט החדש נכנס במקום הישן. אפשר גם לתקן, לסכם או לתרגם.", "The new text replaces the old one. It can also fix, sum up or translate."),
         Ability.Work => Say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor."),
         Ability.Tell => Say("ממשיכים לעבוד, והוא שם לב במקומך.", "Go on working while it keeps an eye on things."),

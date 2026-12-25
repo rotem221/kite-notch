@@ -17,13 +17,42 @@ public static class Surroundings
     /// <summary>Where Kite is about to click; null when it is done.</summary>
     public static CGPoint? NextClick { get { lock (Gate) return nextClick; } set { lock (Gate) nextClick = value; } }
 
-    /// <summary>The place the user chose for the capsule.</summary>
-    public static CGPoint Spot => AppDelegate.Shared?.Model.Settings.CapsuleSpot ?? Seat.Usual;
+    /// <summary>The place the user chose for the capsule, as a part of the display. (In the taskbar:
+    /// right above it, for the line to write in and for what is drawn beside it.)</summary>
+    public static CGPoint Spot => AppDelegate.Shared?.Model.Settings is not { } s ? Seat.Usual : s.KiteHome switch
+    {
+        KiteHome.Taskbar => lastSlot is { } slot ? TaskbarSeat.Above(slot) : Seat.Usual,
+        KiteHome.Top => new(0.5, 0),
+        _ => s.CapsuleSpot,
+    };
+    private static TaskbarSlot? lastSlot;
 
     private sealed record Place(CGRect Display, CGRect Free, double Scale, double HiddenTaskbar, ValueList<CGRect> OnTop);
     private static readonly Uia.Latest<Place?> Around = new(Look, every: 0.1, within: 1, first: 0.1);
     private static readonly Uia.Latest<CGRect?> Field = new(FieldWithKeyboard, every: 0.15, within: 1);
     private static readonly Uia.Latest<bool> Full = new(FillsTheScreen, every: 0.5, within: 3, first: 0.1);
+
+    private static readonly Uia.Latest<TaskbarAnswer?> Bar = new(LookAtTaskbar, every: 1.5, within: 6, first: 0.25);
+    private sealed record TaskbarAnswer(TaskbarSlot? Slot);
+    private static TaskbarAnswer? lastBar;
+    private static int unread;
+    private static double? barAsked;
+
+    /// <summary>Kite only rests in sight: once in a second is enough.</summary>
+    public static bool Resting { set => Around.Slow = Field.Slow = Full.Slow = value; }
+
+    /// <summary>Kite's place in the taskbar; null when there is none. Not known in the first
+    /// moments: until then nothing is shown in another place. Main thread.</summary>
+    public static (bool Known, TaskbarSlot? Slot) InTaskbar
+    {
+        get
+        {
+            barAsked ??= PenClock.Now;
+            var answer = Bar.Value;
+            lastSlot = answer?.Slot;
+            return (answer is not null || PenClock.Now - barAsked > 4, lastSlot);
+        }
+    }
 
     /// <summary>Main thread.</summary>
     public static SeatSurroundings Now
@@ -35,7 +64,7 @@ public static class Surroundings
             var inTheWay = place.OnTop.ToList();
             if (Field.Value is { } writing) inTheWay.Add(writing);
             if (NextClick is { } p) { var half = 24 * place.Scale; inTheWay.Add(new(p.X - half, p.Y - half, 2 * half, 2 * half)); }
-            return new(place.Display, place.Free, place.Scale, place.HiddenTaskbar, inTheWay.Where(r => r.Intersects(place.Display)).ToValueList()) { Spot = Spot };
+            return new(place.Display, place.Free, place.Scale, place.HiddenTaskbar, inTheWay.Where(r => r.Intersects(place.Display)).ToValueList()) { Spot = Spot, IsTab = AppDelegate.Shared?.Model.Settings.KiteHome == KiteHome.Top };
         }
     }
 
@@ -56,6 +85,30 @@ public static class Surroundings
 
     private static Place? Of(nint monitor) =>
         Native.Monitor(monitor, out var whole, out var free, out _, out _) ? new(whole, free, Native.UiScaleOf(monitor), HiddenTaskbar(whole), []) : null;
+
+    /// <summary>The main taskbar: only a visible one, along the lower edge.</summary>
+    private static TaskbarAnswer? LookAtTaskbar()
+    {
+        var none = new TaskbarAnswer(null);
+        var bar = Native.FindWindowExW(0, 0, "Shell_TrayWnd", null);
+        if (bar == 0 || !Native.IsWindowVisible(bar) || !Native.GetWindowRect(bar, out var place)) return lastBar = none;
+        var monitor = Native.MonitorFromWindow(bar, 2);
+        if (!Native.Monitor(monitor, out var display, out _, out _, out _) || HiddenTaskbar(display) > 0) return lastBar = none;
+        var frame = place.Cg;
+        if (frame.Width < display.Width * 0.5 || Math.Abs(frame.MaxY - display.MaxY) > 2) return lastBar = none;
+        var taken = ElementReader.OnTaskbar(bar);
+        // A round without an answer (Explorer is busy) moves nothing.
+        if (taken is null) return ++unread < 6 ? lastBar : lastBar = none;
+        unread = 0;
+        // The clock and the icons beside it have a window of their own.
+        var clock = Native.FindWindowExW(bar, 0, "TrayNotifyWnd", null);
+        CGRect? tray = clock != 0 && Native.GetWindowRect(clock, out var t) && t.Cg is { Width: > 20 } c && c.Width < frame.Width / 2 ? c : null;
+        if (tray is { } end) taken.Add(end);
+        else if (taken.Count == 0) return lastBar = none;
+        // (Without it: the end that has something at its very edge.)
+        var atRight = tray is { } known ? known.MidX > frame.MidX : frame.MaxX - taken.Max(r => r.MaxX) <= taken.Min(r => r.MinX) - frame.MinX;
+        return lastBar = new(TaskbarSeat.Slot(new(display, frame, Native.UiScaleOf(monitor), atRight, taken.ToValueList())));
+    }
 
     /// <summary>The height of a taskbar at the bottom of this display that hides itself.</summary>
     private static unsafe double HiddenTaskbar(CGRect display)

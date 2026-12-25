@@ -1,6 +1,6 @@
 # What was checked, and what was not
 
-Kite for Windows was written and built on a Mac. It was then run on a real Windows, a rented computer at GitHub, by a check that takes pictures. **No person has used it on their own PC yet.** So this page keeps apart what was run and seen to work, and what was not.
+Kite for Windows was written and built on a Mac. It was then run on a real Windows, a rented computer at GitHub, by a check that takes pictures. **On a person's own PC it was installed and opened, and little more yet.** So this page keeps apart what was run and seen to work, and what was not.
 
 ## Run on Windows, and works
 
@@ -12,6 +12,8 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 | A whole task | "Write hello": Kite opened Notepad and wrote a line in English and in Hebrew, and the check read it back from Notepad |
 | A command in the terminal | Asked first. "Deny": it did not run. "Approve": it ran |
 | Stopping | Esc twice stopped a task in the middle |
+| Where Kite stays | Not seen on a real Windows yet: `tools/look.ps1` now opens all four |
+| A wrong choice in the first run | Back to every page before, and the other language on every page; the page stays the same one |
 | Another place | The capsule was dragged by the mouse in the middle of a task, stayed there with its message, and the place was kept. At the top the approval hangs under the capsule, and in the top left corner it works as well |
 | The first run | Every page opens, in Hebrew and in English, and nothing is cut |
 | The settings | The first page, in Hebrew, in English, and in dark |
@@ -53,8 +55,8 @@ A first round of corrections on the PC is to be expected.
 Each step needs the ones before it. When one fails, stop there: the log (`%APPDATA%\Kite\voice.log`) and what the build wrote say why.
 
 1. **Build:** `tools\build.ps1 -Only win-x64`. The tests pass, and there is `out\Kite\win-x64\Kite.exe`.
-2. **Open it.** The three pages, then the brain, the key and the microphone. The kite is by the clock.
-3. **Write a request:** click the kite, "open Notepad and write hello". The capsule comes up at the bottom, Notepad opens, the words are there, and the capsule goes.
+2. **Open it.** The pages, then the brain, the key, the microphone, and where Kite stays. Go back once and change the language once on the way. Then Kite is where you chose.
+3. **Write a request:** click the kite, "open Notepad and write hello". The capsule widens, Notepad opens, the words are there, and the capsule is small again.
 4. **Say one,** in Hebrew and in English. "Listening" shows from the first word.
 5. **Stop it in the middle:** Esc twice, the button, and the word "stop". The mouse and the keyboard are yours at once, and no key stays pressed.
 6. **An approval:** ask for a message to yourself in a mail or chat program. It asks once before it works there and once before it sends. Say no: nothing was sent.
@@ -75,7 +77,8 @@ The code was read once more only for faults of a first run, and the 25 that were
 
 - **The keyboard stays where you were:** with the caret in Notepad, click the capsule's buttons, the arrows of the guide and a card. Only a click on the writing line may take it.
 - **Not in pictures:** a Win+Shift+S picture shows no capsule, card or hint.
-- **Another place for Kite:** Settings, "Place on the screen", each of the six; the message hangs under it at the top. Drag it by its middle, also on a second display with another scaling: it follows the hand, stays where it was let go, and is there after a restart. A plain click still opens the line, and its buttons still work.
+- **In the taskbar:** open many programs until there is no room beside the clock, and close them; click the taskbar, open Start and the quick settings: Kite is there again each time and covers no button. Let the taskbar hide itself: Kite floats.
+- **Another place for Kite:** Settings, "Place on the screen", each of the four; the message hangs under it at the top. Floating: drag it by its middle, also on a second display with another scaling: it follows the hand, stays where it was let go, and is there after a restart. A plain click still opens the line, and its buttons still work.
 - **Dragging** a card or the guide while Notepad is in front: does it move with the mouse, or only when it is let go?
 - **Text at 125% and 150%:** no word is cut in long answers and in cards of one line.
 - **Two displays at 100% and 150%:** the panel, a card and Kite's pointer keep their size when they move between them. The settings window may be too tall on the larger one.

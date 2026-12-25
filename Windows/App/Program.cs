@@ -21,6 +21,9 @@ public static partial class Program
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         MainActor.Adopt(SynchronizationContext.Current!);
         if (args.Contains("--selftest")) return SelfTest.Run();
+        // (The installer opens Kite in its own language.)
+        const string language = "--language=";
+        Languages.Installed = Languages.From(args.FirstOrDefault(a => a.StartsWith(language, StringComparison.Ordinal))?[language.Length..]);
         #if KITE_TEST_HOOKS
         if (Array.IndexOf(args, "--hear") is >= 0 and var hear && hear + 1 < args.Length) return SelfTest.Hear(args[hear + 1]);
         Permissions.DrawAllGiven = Environment.GetEnvironmentVariable("KITE_ALL_GIVEN") == "1";
@@ -481,7 +484,7 @@ public sealed class AppDelegate
             Preferences.Remove(WelcomeView.SavedStep);
             welcomeWindow?.Close();
             Greeting.Shared.ShowOnce(after: 0.5);
-        }, step: step));
+        }, step: step, moved: to => step = to));
         var window = Ordinary("Kite", root);
         welcomeWindow = window;
         // Closed: its examples stop playing and nothing in it goes on.

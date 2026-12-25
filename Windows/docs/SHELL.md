@@ -1,13 +1,13 @@
 # How the Windows shell is built
 
-WPF, one process, one main thread, no window that stays open. At rest there is only an icon by the clock; while something is going on, a capsule above the taskbar. `PLACEMENT.md` says why, and its rules bind.
+WPF, one process, one main thread. At rest there is a small capsule where the person chose (in the taskbar, floating, or at the top), or only an icon by the clock; it widens while something is going on. `PLACEMENT.md` says why, and its rules bind.
 
 ## The windows
 
 | Window | Kind |
 |---|---|
 | Icon by the clock (`System/TrayIcon.cs`) | `Shell_NotifyIcon`. Left click: the line to write in. Right click: the menu |
-| Capsule and its message (`UI/Bubble.cs`) | a `KiteWindow` at the bottom, in the middle, above the taskbar, or where the user put it. Takes the mouse only on the capsule and on the message. Not there at rest |
+| Capsule and its message (`UI/Bubble.cs`) | a `KiteWindow` in the place that was chosen (`Core/KiteHome.cs`). Takes the mouse only on the capsule and on the message. "Only when needed": not there at rest |
 | Kite's pointer (`UI/Overlay.cs`) | a **small** `KiteWindow` that is moved, so that nothing large is redrawn 60 times a second. Never takes the mouse |
 | Marks on the screen, "show it something" (`UI/Overlay.cs`) | one see-through `KiteWindow` per display, only while there is something to show |
 | Cards (`UI/Cards.cs`) | one `KiteWindow` each |
@@ -17,16 +17,16 @@ WPF, one process, one main thread, no window that stays open. At rest there is o
 
 ## The icon and the capsule
 
-The capsule is black with fully round ends. Its place comes from `SeatKeeper.Next` (`Core/Seat.cs`), asked again 10 times a second while it is shown, with what `Surroundings` (`System/Surroundings.cs`) sees.
+The capsule is black with fully round ends. Its place comes from `SeatKeeper.Next` (`Core/Seat.cs`), asked again 10 times a second while something is going on and up to once a second at rest, with what `Surroundings` (`System/Surroundings.cs`) sees; in the taskbar from `TaskbarSeat` (`Core/KiteHome.cs`).
 
 | State | What is there, in units of 1/96 inch |
 |---|---|
-| At rest | nothing on the screen, only the icon. Microphone muted: the icon is red |
+| At rest | 84 wide, without a word: the kite, and whether the microphone listens (red: muted). In the taskbar as tall as there is room, at the top a tab. "Only when needed": nothing on the screen, only the icon |
 | Muting and unmuting | the capsule says so for 1.5 s (red when muted) and leaves. Speaking is not needed to learn that Kite is muted |
 | Left click on the icon, or the shortcut | the capsule opens as the line to write in, 420×44, with the keyboard. Esc or a click elsewhere closes it |
-| Listening, working, waiting, paused | 210×36: kite on one side, the state word in the middle, and the stop, continue or microphone button on the other. The same words, colours, bars and light as on the Mac. It rises 12 units while it fades in |
+| Listening, working, waiting, paused | 210×36 (in the taskbar as wide as is free, up to 250): kite on one side, the state word in the middle, and the stop, continue or microphone button on the other. The same words, colours, bars and light as on the Mac. It rises 12 units while it fades in |
 | Approval, question, message | grows upwards from the capsule, or stands above it, exactly as below the island on the Mac. Its bottom edge does not move |
-| Done | stays as long as on the Mac, then fades |
+| Done | stays as long as on the Mac, then it is at rest again |
 | Another program fills the whole screen | does not come up by itself; comes when Kite is spoken to or needs an approval |
 
 `Bubble.LetThrough()` makes the window ignore the mouse at once (`WS_EX_TRANSPARENT`) and returns an `IDisposable` that ends it. `InputController` takes it, through a hook set at the start, around every click, drag and scroll of its own.
@@ -64,7 +64,7 @@ The interface is written in C#, not in XAML files: the Mac views are functions o
 | Start with Windows | `LoginItem` | `HKCU\…\Run` |
 | Updates | `Updater` | public GitHub releases of `KiteRepository`, without an account; the installer's SHA-256 checked first, and its signature when the running copy is signed. Without a repository: nothing |
 | The API keys | `CredentialVault` (`System/CredentialVault.cs`), an `IKeyStore` | Windows Credential Manager, for this user on this PC only |
-| What is around the capsule | `Surroundings` (`System/Surroundings.cs`) | the display with the window in use, its free area, a hidden taskbar (`ABM_GETAUTOHIDEBAREX`), the field with the keyboard (UI Automation, off the main thread, last known answer), small windows that are always on top (`EnumWindows`), a full screen (`SHQueryUserNotificationState` and the size of the window in front) |
+| What is around the capsule | `Surroundings` (`System/Surroundings.cs`) | the display with the window in use, its free area, a hidden taskbar (`ABM_GETAUTOHIDEBAREX`), what stands in the taskbar (UI Automation), the field with the keyboard (UI Automation, off the main thread, last known answer), small windows that are always on top (`EnumWindows`), a full screen (`SHQueryUserNotificationState` and the size of the window in front) |
 | Icon by the clock | `TrayIcon` | `Shell_NotifyIcon` with a fixed id, added again after `TaskbarCreated`, drawn anew for light, dark and scale |
 | Locked screen | `LockState` | `WTSRegisterSessionNotification` |
 | Log | `VoiceLog` | `%APPDATA%\Kite\voice.log`, with the same privacy rules |

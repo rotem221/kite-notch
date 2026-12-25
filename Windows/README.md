@@ -4,7 +4,7 @@
 
 Version 1.0.0 · Windows 10 (2004) or later, Windows 11 is better · x64 and Arm · Open source (GPL-3.0) · [עברית](README.he.md)
 
-Kite lives by the clock. It sees what is open, clicks and types with a cursor of its own, and checks that it worked. Before sending, paying or deleting it asks you, unless you turned that off in Settings.
+Kite stays in the taskbar by the clock, floats on the screen, or sits at the top: you choose. It sees what is open, clicks and types with a cursor of its own, and checks that it worked. Before sending, paying or deleting it asks you, unless you turned that off in Settings.
 
 What was checked, how, and what still has to be seen on a real PC: [docs/CHECKED.md](docs/CHECKED.md).
 
@@ -46,11 +46,11 @@ To remove it: Settings, Apps, Installed apps, Kite. It asks whether to delete al
 
 ## The first run
 
-1. **Three short pages** show how it works. The language is the one of the PC, and can be changed on the first page.
+1. **Three short pages** show how it works. The language is the one you chose in the installer. On every page you can change it, and go back.
 2. **The brain:** Claude or Codex. If its program is not on the PC, a button opens a PowerShell window that installs it from its maker's site.
 3. **The key or the plan:** Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kite itself costs nothing. The key or the sign-in stays in Windows Credential Manager.
 4. **Hearing:** the microphone, and one download of the files that turn speech into text (about 72 MB for each language). Sound stays on the PC. You can skip this and write to Kite.
-5. **By the clock:** Windows hides new icons. A button opens the place where you can show Kite's. "Start with Windows" is there too.
+5. **Where Kite stays:** in the taskbar, floating, at the top, or only when needed. You can change it any time in Settings. "Start with Windows" is there too.
 
 Then press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> and talk, or click the kite and write.
 

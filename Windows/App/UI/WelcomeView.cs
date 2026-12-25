@@ -8,13 +8,12 @@ using System.Windows.Media;
 namespace Kite.App;
 
 /// <summary>The steps of the first run (<c>WelcomeView.Step</c> on the Mac). The last one is
-/// Windows' own: the Mac's Kite is always in sight, and an icon by the clock is
-/// not, until the person says so.</summary>
+/// Windows' own: on the Mac the notch is the place, and here the person chooses one.</summary>
 public enum WelcomeStep { Talk, Work, Approve, More, Brain, Permissions, Place }
 
 /// <summary>The first time Kite opens: what it does, the brain, what it needs to hear, and
-/// its place by the clock. One button on every screen. It comes back at the step
-/// it stopped at.</summary>
+/// where it stays. One button on every screen, a way back, and the other language.
+/// It comes back at the step it stopped at.</summary>
 public sealed class WelcomeView : KitePage
 {
     public enum Brain { Checking, Missing, Waiting, NoKey, SigningIn, Trying, Ready, Failed }
@@ -34,9 +33,12 @@ public sealed class WelcomeView : KitePage
     private readonly PlanSignIn signIn = new();
     /// <summary>Codex with a key, and not with a ChatGPT plan.</summary>
     private bool byKey;
+    private readonly Action<WelcomeStep>? moved;
 
-    public WelcomeView(AppModel model, Action finish, WelcomeStep step = WelcomeStep.Talk) : base(model)
+    /// <param name="moved">Told of every step, so that the window built anew in the other language is at the same one.</param>
+    public WelcomeView(AppModel model, Action finish, WelcomeStep step = WelcomeStep.Talk, Action<WelcomeStep>? moved = null) : base(model)
     {
+        this.moved = moved;
         this.model = model;
         this.finish = finish;
         this.step = Enum.IsDefined(step) ? step : WelcomeStep.Talk;
@@ -51,7 +53,7 @@ public sealed class WelcomeView : KitePage
         top = new Live(Top);
         foot = new Live(Foot);
         var whole = new DockPanel { Width = Size.Width - 56, Height = Size.Height - 56, Margin = new Thickness(28) };
-        var bottom = Ui.Column(0, foot, Dots());
+        var bottom = Ui.Column(0, foot, Ways());
         DockPanel.SetDock(bottom, Dock.Bottom);
         whole.Children.Add(bottom);
         // (Words that came out longer than there is room for are drawn smaller, and not cut.)
@@ -78,7 +80,11 @@ public sealed class WelcomeView : KitePage
 
     private void Go(WelcomeStep to)
     {
+        // (A sign-in in the browser that was left open is over.)
+        signIn.Cancel();
+        if (brain == Brain.SigningIn) brain = Brain.NoKey;
         step = to;
+        moved?.Invoke(to);
         Preferences.Set(SavedStep, (int)to);
         Child = null;
         Redraw();
@@ -96,7 +102,7 @@ public sealed class WelcomeView : KitePage
     {
         WelcomeStep.Talk => Page(new WelcomePicture(WelcomePicture.Kind.Talk),
             Say($"לוחצים \u2066{Listen}\u2069 ומדברים", $"Press {Listen} and talk"),
-            Say("Kite גר ליד השעון. הקיצור מתחיל הקשבה, ועוד פעם מפסיקה. אפשר גם לכתוב לו, בלחיצה על הסמל או:", "Kite lives by the clock. The shortcut starts listening, and again stops it. You can also write to it, with a click on the icon or:") + ListenShortcutRow.Keys(ShortcutAction.Write),
+            Say("הקיצור מתחיל הקשבה, ועוד פעם מפסיקה. אפשר גם לכתוב ל-Kite, בלחיצה עליו או:", "The shortcut starts listening, and again stops it. You can also write to Kite, with a click on it or:") + ListenShortcutRow.Keys(ShortcutAction.Write),
             Say("כשההקשבה פועלת, מה שנאמר נשלח למוח של Kite כדי להבין אם פונים אליו.", "While it listens, what is said goes to Kite’s brain, to tell whether you mean Kite.")),
         WelcomeStep.Work => Page(new WelcomePicture(WelcomePicture.Kind.Work), Say("Kite עובד מול העיניים", "Kite works in front of you"),
             Say("הוא רואה את המסך, לוחץ ומקליד עם סמן משלו.", "It sees the screen, and clicks and types with its own cursor."),
@@ -140,12 +146,20 @@ public sealed class WelcomeView : KitePage
         return button;
     }
 
-    private Panel Dots()
+    /// <summary>The way back, where one is, and the other language: on every screen, so that a
+    /// wrong choice is never more than a click away.</summary>
+    private Grid Ways()
     {
         var look = Look.Now;
-        var row = Ui.Row(7, [.. Enum.GetValues<WelcomeStep>().Select(s => (WpfElement)Ui.Dot(7, s == step ? look.Accent : look.Control))]);
-        row.HorizontalAlignment = HorizontalAlignment.Center;
-        row.Margin = new Thickness(0, 14, 0, 0);
+        var dots = Ui.Row(7, [.. Enum.GetValues<WelcomeStep>().Select(s => (WpfElement)Ui.Dot(7, s == step ? look.Accent : look.Control))]);
+        dots.HorizontalAlignment = HorizontalAlignment.Center;
+        dots.VerticalAlignment = VerticalAlignment.Center;
+        PlainButton Way(string symbol, string text, Action action, HorizontalAlignment side) => new(Ui.Row(6, Theme.Icon(symbol, 11, look.Second), Forms.Text(text, Forms.Body, look.Second)), text, action, hint: false)
+        { HorizontalAlignment = side, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(-8, 0, -8, 0) };
+        var row = new Grid { Height = 28, Margin = new Thickness(0, 8, 0, -6), Children = { dots } };
+        if (step > WelcomeStep.Talk) row.Children.Add(Way(Theme.Direction == FlowDirection.RightToLeft ? "chevron.right" : "chevron.left", Say("הקודם", "Back"), () => Go(step - 1), HorizontalAlignment.Left));
+        var other = model.Settings.Language.Other();
+        row.Children.Add(Way("globe", other.Title(), () => model.Settings = model.Settings with { Language = other }, HorizontalAlignment.Right));
         return row;
     }
 
@@ -176,20 +190,15 @@ public sealed class WelcomeView : KitePage
             case WelcomeStep.Place: main = MainButton(Say("מתחילים", "Start"), finish); break;
             default: main = MainButton(Say("המשך", "Continue"), Next); break;
         }
-        // The other language at the start; "later" where something can wait.
-        var other = model.Settings.Language == AppLanguage.Hebrew ? AppLanguage.English : AppLanguage.Hebrew;
+        // "Later", where something can wait.
         var canWait = step switch
         {
-            WelcomeStep.Talk => true,
             WelcomeStep.Brain => brain != Brain.Ready,
             WelcomeStep.Permissions => MissingKind is not null && SpeechModels.Current.State is not (SpeechState.Downloading or SpeechState.Checking),
             _ => false,
         };
-        var name = step == WelcomeStep.Talk ? other.Title() : Say("אחר כך", "Not Now");
-        var quiet = new PlainButton(Forms.Text(name, Forms.Body, Look.Now.Second), name, () =>
-        {
-            if (step == WelcomeStep.Talk) model.Settings = model.Settings with { Language = other }; else Next();
-        }, hint: false) { HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(8, 2, 8, 2) };
+        var name = Say("אחר כך", "Not Now");
+        var quiet = new PlainButton(Forms.Text(name, Forms.Body, Look.Now.Second), name, Next, hint: false) { HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(8, 2, 8, 2) };
         if (!canWait) quiet.Visibility = Visibility.Hidden;
         return Ui.Column(7, main, quiet);
     }
@@ -203,7 +212,6 @@ public sealed class WelcomeView : KitePage
 
     private void Next()
     {
-        signIn.Cancel();
         if (step == WelcomeStep.Place) finish(); else Go(step + 1);
     }
 
@@ -419,14 +427,9 @@ public sealed class WelcomeView : KitePage
 
     private StackPanel PlacePage()
     {
-        var page = Page(new WelcomePicture(WelcomePicture.Kind.Place), Say("Kite גר ליד השעון", "Kite lives by the clock"),
-            Say("Windows מסתיר סמלים חדשים. אפשר לבקש ממנו להשאיר את Kite גלוי.", "Windows hides new icons. You can have it keep Kite in sight."), null);
-        var show = Forms.Button(Say("להציג ליד השעון", "Show by the clock"), () => Permissions.OpenSettings("ms-settings:taskbar"));
-        show.HorizontalAlignment = HorizontalAlignment.Center;
-        page.Children.Add(show.Above(2));
+        heading = HomeChoice.Title;
         // The last choice, once nothing else is waiting.
-        page.Children.Add(((FrameworkElement)Forms.Section(null, null, new LoginItemToggle())).Above(8));
-        return page;
+        return Ui.Column(12, new HomeChoice(model), Forms.Section(null, null, new LoginItemToggle()));
     }
 
     /// <summary>For an update: Kite only closes. Its installer waits for that, and opens the new

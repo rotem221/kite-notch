@@ -10,6 +10,8 @@ public sealed record SeatSurroundings(CGRect Display, CGRect Free, double Scale,
 {
     /// <summary>The place the user chose for the capsule (<see cref="Seat.Usual"/> until then).</summary>
     public CGPoint Spot { get; init; } = Seat.Usual;
+    /// <summary>It is the tab at the upper edge of the display, and stays there.</summary>
+    public bool IsTab { get; init; }
 }
 
 /// <summary>
@@ -64,6 +66,7 @@ public static class Seat
     /// <summary>Its place when nothing is in the way.</summary>
     public static CGRect Home(CGSize size, SeatSurroundings s)
     {
+        if (s.IsTab) return new(Math.Round(s.Free.MidX - size.Width / 2), Math.Round(s.Free.MinY), size.Width, size.Height);
         // (Around the same middle, and from the same edge, however large it is.)
         var x = s.Free.MinX + s.Spot.X * s.Free.Width - size.Width / 2;
         var y = s.Free.MinY + s.Spot.Y * s.Free.Height - (HangsDown(s.Spot) ? 0 : size.Height);
@@ -75,7 +78,7 @@ public static class Seat
     public static CGRect Place(CGSize size, SeatSurroundings s)
     {
         var home = Home(size, s);
-        if (Free(home, s)) return home;
+        if (s.IsTab || Free(home, s)) return home;
         var gap = Gap * s.Scale;
         var down = HangsDown(s.Spot);
         // As far as this, and from a chosen place in the middle of the display a quarter of it.
@@ -142,7 +145,7 @@ public sealed class SeatKeeper
     public CGRect Next(CGSize size, SeatSurroundings s, double now)
     {
         var wanted = Seat.Place(size, s);
-        if (Current is not { } seat) { Current = wanted; return wanted; }
+        if (s.IsTab || Current is not { } seat) { clearSince = null; Current = wanted; return wanted; }
         // It grew or shrank at home: still at home. (At a side its middle moves.)
         if (seat == Seat.Home(seat.Size, s) && wanted == Seat.Home(size, s)) { clearSince = null; Current = wanted; return wanted; }
         // Elsewhere: around the same middle and from the same edge.

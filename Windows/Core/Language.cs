@@ -18,6 +18,11 @@ public static class Languages
 
     /// <summary>What this PC is set to: Hebrew, or English for everything else.</summary>
     public static AppLanguage OfThisPC => Preferred.StartsWith("he", StringComparison.Ordinal) || Preferred.StartsWith("iw", StringComparison.Ordinal) ? AppLanguage.Hebrew : AppLanguage.English;
+    /// <summary>The one that was chosen in the installer.</summary>
+    public static AppLanguage? Installed { get; set; }
+    /// <summary>What the first run begins with. (Every page of it can change it.)</summary>
+    public static AppLanguage First => Installed ?? OfThisPC;
+    public static AppLanguage Other(this AppLanguage l) => l == AppLanguage.Hebrew ? AppLanguage.English : AppLanguage.Hebrew;
     private static string Preferred => CultureInfo.InstalledUICulture.Name.ToLowerInvariant() is { Length: > 0 } n && CultureInfo.CurrentUICulture.Name.Length == 0 ? n : CultureInfo.CurrentUICulture.Name.ToLowerInvariant();
 
     /// <summary>Put before a Hebrew line, so that one starting with an English

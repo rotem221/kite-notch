@@ -55,7 +55,7 @@ function Get-Windows($Process) { @($desktop.FindAll($tree::Children, (Same $AE::
 function Get-Buttons($Process) {
     # (A quiet link is pressed like a button.)
     foreach ($w in Get-Windows $Process) {
-        foreach ($type in [System.Windows.Automation.ControlType]::Button, [System.Windows.Automation.ControlType]::Hyperlink) { $w.FindAll($tree::Descendants, (Same $AE::ControlTypeProperty $type)) }
+        foreach ($type in [System.Windows.Automation.ControlType]::Button, [System.Windows.Automation.ControlType]::RadioButton, [System.Windows.Automation.ControlType]::Hyperlink) { $w.FindAll($tree::Descendants, (Same $AE::ControlTypeProperty $type)) }
     }
 }
 function Show-Windows($Process, [string] $When) {
@@ -173,6 +173,61 @@ $p = Start-Scene '18-first-run-hebrew' '{"setupDone":false,"language":"he"}' @()
 foreach ($i in 1..6) { if (-not (Push-Button $p $next)) { break }; Start-Sleep 2; Save-Picture "18-first-run-hebrew-$i" }
 End-Scene $p '18-first-run-hebrew'
 $env:KITE_ALL_GIVEN = '1'
+
+# A wrong choice at the start: back, and the other language, in the middle of the first run.
+$hebrew = -join [char[]] (0x5e2, 0x5d1, 0x5e8, 0x5d9, 0x5ea)
+$p = Start-Scene '16-first-run-way-back' '{"setupDone":false,"language":"en"}' @() 6
+Check (-not (Push-Button $p @('Back'))) 'the first page has no way back'
+Push-Button $p @('Continue') | Out-Null; Start-Sleep 1
+Push-Button $p @('Continue') | Out-Null; Start-Sleep 1
+$there = Push-Button $p @($hebrew); Start-Sleep 2
+Save-Picture '16-first-run-other-language'; Show-Windows $p '16 in Hebrew'
+$words = @(Get-Buttons $p | ForEach-Object { $_.Current.Name })
+Check ($there -and $words -contains 'English' -and $words -contains $next[0]) 'the third page changes to Hebrew'
+$step = (Get-Content "$env:TEMP\kite-16-first-run-way-back\preferences.json" -Raw | ConvertFrom-Json).SetupStep
+Check ($step -eq 2) "and it is still the third page ($step)"
+$back = -join [char[]] (0x5d4, 0x5e7, 0x5d5, 0x5d3, 0x5dd)
+foreach ($i in 1, 2) { Push-Button $p @($back) | Out-Null; Start-Sleep 1 }
+$step = (Get-Content "$env:TEMP\kite-16-first-run-way-back\preferences.json" -Raw | ConvertFrom-Json).SetupStep
+Check ($step -eq 0) "twice back is the first page ($step)"
+Push-Button $p @('English') | Out-Null; Start-Sleep 1
+Save-Picture '16-first-run-back-at-the-start'
+End-Scene $p '16-first-run-way-back'
+
+# Where Kite stays: chosen on the last page, and it goes there at once.
+foreach ($language in 'he', 'en') {
+    $name = "17-first-run-place-$language"
+    New-Item "$env:TEMP\kite-$name" -ItemType Directory -Force | Out-Null
+    [IO.File]::WriteAllText("$env:TEMP\kite-$name\preferences.json", '{"SetupStep":6}')
+    $p = Start-Scene $name "{`"setupDone`":false,`"language`":`"$language`"}" @() 7
+    if ($language -eq 'en') {
+        foreach ($place in 'Floating', 'At the top', 'Only when needed', 'In the taskbar') {
+            $there = Push-Button $p @($place)
+            Start-Sleep 2; Save-Picture "$name-$($place -replace ' ', '-')"
+            $kept = Get-Content "$env:TEMP\kite-$name\settings.json" -Raw
+            Write-Host "      ${place}: $([regex]::Match($kept, 'kiteHome[^,}]*').Value)"
+            Check ([bool] $there) "the place can be chosen: $place"
+        }
+    }
+    End-Scene $p $name
+}
+foreach ($scene in @(
+    @{ Name = '33-home-taskbar'; Settings = '{"setupDone":true,"language":"en","kiteHome":"taskbar"}' },
+    @{ Name = '34-home-floating'; Settings = '{"setupDone":true,"language":"en","kiteHome":"floating"}' },
+    @{ Name = '35-home-top'; Settings = '{"setupDone":true,"language":"he","kiteHome":"top"}' },
+    @{ Name = '36-home-when-needed'; Settings = '{"setupDone":true,"language":"he","kiteHome":"whenNeeded"}' })) {
+    $p = Start-Scene $scene.Name $scene.Settings @() 6
+    # The shortcut opens the line to write in, at that place.
+    foreach ($k in 0x11, 0x12, 0x4B) { [Kite.Hand]::keybd_event($k, 1, 0, $none) }
+    foreach ($k in 0x4B, 0x12, 0x11) { [Kite.Hand]::keybd_event($k, 1, 2, $none) }
+    Start-Sleep 2; Save-Picture "$($scene.Name)-line"; Show-Windows $p "$($scene.Name) line"
+    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+    Start-Sleep 2; Save-Picture "$($scene.Name)-again"
+    End-Scene $p $scene.Name
+    # What it has to say.
+    $p = Start-Scene "$($scene.Name)-says" $scene.Settings @('--task', '"hello"') 5
+    End-Scene $p "$($scene.Name)-says"
+}
 
 foreach ($scene in @(
     @{ Name = '20-settings'; Settings = '{"setupDone":true}'; Arguments = @('--settings'); Wait = 6 },
@@ -294,7 +349,7 @@ else {
         $name = if ($answer -eq 'Deny') { '61-no' } else { '62-yes' }
         Remove-Item $proof -ErrorAction SilentlyContinue
         $before = @(Get-Process | ForEach-Object { $_.Id })
-        $p = Start-Task $name @((Calls '{"tool": "open_app", "name": "Command Prompt"}, {"tool": "type", "text": "echo kite > %TEMP%\\kite-proof.txt\n"}, {"tool": "screenshot"}'), 'It is over.') $(if ($answer -eq 'Deny') { '{"setupDone":true,"language":"en"}' } else { '{"setupDone":true,"language":"en","capsuleSpot":[0.5,0]}' })
+        $p = Start-Task $name @((Calls '{"tool": "open_app", "name": "Command Prompt"}, {"tool": "type", "text": "echo kite > %TEMP%\\kite-proof.txt\n"}, {"tool": "screenshot"}'), 'It is over.') $(if ($answer -eq 'Deny') { '{"setupDone":true,"language":"en","kiteHome":"floating"}' } else { '{"setupDone":true,"language":"en","capsuleSpot":[0.5,0]}' })
         $asked = Wait-For 25 { Get-Buttons $p | Where-Object { $_.Current.Name -eq $answer } | Select-Object -First 1 }
         Save-Picture "$name-asks"; Show-Windows $p "$name asks"
         Check ([bool] $asked) "${name}: it asks first"

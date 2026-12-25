@@ -165,16 +165,17 @@ public sealed record AppSettings
     public bool SmartModel { get; set; } = true;
     /// <summary>The message of the capsule: "glass" or "black" (<c>notchLook</c> on the Mac).</summary>
     public string CapsuleLook { get; set; } = "glass";
-    /// <summary>Where the capsule comes up, as a part of the display (<see cref="Seat.Named"/>).
-    /// (Only on Windows: on the Mac the notch is the place.)</summary>
+    /// <summary>Where Kite can be seen. (Only on Windows: on the Mac the notch is the place.)</summary>
+    public KiteHome KiteHome { get; set; }
+    /// <summary>Where the floating capsule is, as a part of the display (<see cref="Seat.Named"/>).</summary>
     public CGPoint CapsuleSpot { get; set; } = Seat.Usual;
     /// <summary>The first-time setup was seen. Settings saved before it existed count as done.</summary>
     public bool SetupDone { get; set; }
     /// <summary>Turns listening on and off, from any app.</summary>
     public KeyShortcut ListenShortcut { get; set; } = ShortcutAction.Listen.Original();
 
-    /// <summary>What a new person starts with: Claude Code, in the language of their PC.</summary>
-    public static AppSettings FirstRun => new() { Language = Languages.OfThisPC, VoiceLocale = Languages.OfThisPC.VoiceLocale(), CapsuleLook = "black" };
+    /// <summary>What a new person starts with: Claude Code, in the language of the installer or of their PC.</summary>
+    public static AppSettings FirstRun => new() { Language = Languages.First, VoiceLocale = Languages.First.VoiceLocale(), CapsuleLook = "black" };
 
     public ImageLimits ImageLimits => ImageLimits.Standard with { MaxLongEdge = Math.Max(640, Math.Min(MaxLongEdge, 2576)) };
 
@@ -185,7 +186,16 @@ public sealed record AppSettings
 /// version) or cannot be read takes its default, and the rest is kept.</summary>
 public sealed class AppSettingsConverter : LenientConverter<AppSettings>
 {
-    protected override AppSettings Start(JsonElement saved, JsonSerializerOptions options) => new() { SetupDone = true };
+    protected override AppSettings Start(JsonElement saved, JsonSerializerOptions options)
+    {
+        var start = new AppSettings { SetupDone = true };
+        try
+        {
+            if (saved.TryGetProperty("capsuleSpot", out var spot) && spot.Deserialize<CGPoint>(options) is var at && Seat.IsSpot(at)) start.KiteHome = KiteHomes.After(at);
+        }
+        catch (JsonException) { }
+        return start;
+    }
     protected override bool Keeps(string property, object value) =>
         property switch
         {

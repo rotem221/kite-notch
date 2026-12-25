@@ -213,24 +213,16 @@ internal sealed class GeneralRows(AppModel model) : SettingsPart(model, nameof(A
             Forms.Row(Say("אישור לפני פעולה", "Ask before acting"), s.Policy.Mode == ConfirmationMode.Open ? Say("לא שואל לפני שום פעולה", "Does not ask before any action") : null, mode),
             Forms.Row(Say("שפה", "Language"), null, new Choice<AppLanguage>(Say("שפה", "Language"), Enum.GetValues<AppLanguage>().Select(l => (l, l.Title())), s.Language, l => Change(s => s with { Language = l }, redraw: true))),
             Forms.Row(Say("שפת הדיבור", "Speech language"), null, new Choice<string>(Say("שפת הדיבור", "Speech language"), speech, s.VoiceLocale, l => Change(s => s with { VoiceLocale = l }, redraw: true))),
-            Forms.Row(Say("מקום על המסך", "Place on the screen"), Say("אפשר גם לגרור את Kite למקום אחר", "You can also drag Kite to another place"), PlaceChoice(s.CapsuleSpot)),
+            Forms.Row(HomeChoice.Row, HomeChoice.Words(s.KiteHome), new Choice<KiteHome>(HomeChoice.Row, Enum.GetValues<KiteHome>().Select(h => (h, h.Title())), s.KiteHome, h =>
+            {
+                Change(s => s with { KiteHome = h }, redraw: true);
+                HomeChoice.Appear(Model, h);
+            })),
             new SpeechFilesRow(model),
             new LoginItemToggle(),
             Forms.SwitchRow(Say("הקשבה רציפה", "Keep listening"), null, s.AlwaysListen, on => Change(s => s with { AlwaysListen = on })),
             new ListenShortcutRow(model),
             Forms.SwitchRow(Say("צלילים", "Sounds"), null, s.SoundsEnabled, on => Change(s => s with { SoundsEnabled = on })));
-    }
-
-    private Choice<CGPoint> PlaceChoice(CGPoint now)
-    {
-        var all = Seat.Named.ToList();
-        if (!all.Any(p => p.Spot == now)) all.Add((now, Say("המקום שגררת אליו", "Where you dragged it")));
-        return new Choice<CGPoint>(Say("מקום על המסך", "Place on the screen"), all, now, spot =>
-        {
-            Change(s => s with { CapsuleSpot = spot }, redraw: true);
-            // It shows itself there for a moment.
-            if (!Model.IsRunning) Model.FlashLine(Say("אני כאן", "I’m here"), 2.5);
-        });
     }
 
     private bool AskOpen() => Forms.Ask(Window.GetWindow(this), Say("להפעיל מצב פתוח?", "Turn on open mode?"),

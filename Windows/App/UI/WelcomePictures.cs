@@ -8,28 +8,26 @@ using System.Windows.Media.Animation;
 namespace Kite.App;
 
 /// <summary>The pictures of the first-run screens: Kite's own interface, moving
-/// (<see cref="KiteScene"/>), Kite beside the brains to choose from, and the place
-/// by the clock where it lives.</summary>
+/// (<see cref="KiteScene"/>), and Kite beside the brains to choose from.</summary>
 public sealed class WelcomePicture : Decorator
 {
-    public enum Kind { Talk, Work, Approve, Brain, Place }
+    public enum Kind { Talk, Work, Approve, Brain }
 
     public static readonly Size Size = new(444, 277);
-    /// <summary>Of the pictures with more than words under them: a key to paste, a switch.</summary>
+    /// <summary>Of the picture with more than words under it: a key to paste.</summary>
     private const double Low = 200;
 
     /// <param name="chosen">The picture of the brains is also where one is chosen.</param>
     public WelcomePicture(Kind kind, ProviderKind chosen = ProviderKind.ClaudeCode, Action<ProviderKind>? choose = null)
     {
         Width = Size.Width;
-        Height = kind is Kind.Brain or Kind.Place ? Low : Size.Height;
+        Height = kind is Kind.Brain ? Low : Size.Height;
         Child = kind switch
         {
             Kind.Talk => new KiteScenePlayer(KiteScene.Kind.Talk, Size.Width),
             Kind.Work => new KiteScenePlayer(KiteScene.Kind.Work, Size.Width),
             Kind.Approve => new KiteScenePlayer(KiteScene.Kind.Approve, Size.Width),
-            Kind.Brain => Ground(Link(chosen, choose ?? (_ => { }))),
-            _ => Ground(Corner()),
+            _ => Ground(Link(chosen, choose ?? (_ => { }))),
         };
     }
 
@@ -90,46 +88,30 @@ public sealed class WelcomePicture : Decorator
         words.VerticalAlignment = VerticalAlignment.Center;
         return new BrainTile(Ui.Row(10, icon, words), Brand.Name(kind) + ", " + (kind == ProviderKind.Codex ? Say("מנוי או מפתח", "Plan or key") : Say("מפתח API", "API key")), on, () => choose(kind));
     }
+}
 
-    // MARK: By the clock
+/// <summary>One of several to choose from: a button that says whether it is the chosen one.</summary>
+internal class ChoiceTile(WpfElement inside, string name, bool on, Action action) : PlainButton(inside, name, action, hint: false)
+{
+    protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this, on);
 
-    /// <summary>The end of the taskbar, larger than it is, with Kite's icon in it.</summary>
-    private static FrameworkElement Corner()
+    private sealed class Peer(ChoiceTile owner, bool on) : ButtonAutomationPeer(owner), System.Windows.Automation.Provider.ISelectionItemProvider
     {
-        var ink = Theme.Brush(Theme.Ink);
-        var kite = Ui.Kite(40, 33, ink);
-        kite.HorizontalAlignment = HorizontalAlignment.Center;
-        kite.VerticalAlignment = VerticalAlignment.Center;
-        var place = Ui.Box(kite, Brushes.White, 14, stroke: Theme.Brush(Theme.Blue), line: 3);
-        place.Width = place.Height = 62;
-        var more = new System.Windows.Shapes.Path { Data = Ui.Frozen(Geometry.Parse("M0,7 L7,0 L14,7")), Stroke = Theme.Brush(Theme.Ink, 0.7), StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
-        more.VerticalAlignment = VerticalAlignment.Center;
-        var clock = Ui.Column(2, Ui.Text("10:24", 19, ink, FontWeights.Medium), Ui.Text("24/03/2026", 14, Theme.Brush(Theme.Ink, 0.7)));
-        foreach (var line in clock.Children.OfType<TextBlock>()) line.TextAlignment = TextAlignment.Right;
-        clock.VerticalAlignment = VerticalAlignment.Center;
-        var row = Ui.Row(20, more, place, clock);
-        row.HorizontalAlignment = HorizontalAlignment.Right;
-        row.Margin = new Thickness(0, 0, 24, 0);
-        var bar = Ui.Box(row, Theme.Brush(Theme.Hex("#EEF3FC"), 0.94), 0);
-        bar.Height = 88;
-        bar.VerticalAlignment = VerticalAlignment.Bottom;
-        // (The lower part of a full picture.)
-        var whole = new Grid { Height = Size.Height, Margin = new Thickness(0, Low - Size.Height, 0, 0) };
-        whole.Children.Add(new System.Windows.Shapes.Path { Data = Ui.Frozen(Geometry.Parse("M0,150 C90,100 190,130 280,150 C350,166 400,140 444,118 L444,277 L0,277 Z")), Fill = Theme.Brush(Theme.Hex("#7FA5FA"), 0.75) });
-        whole.Children.Add(new System.Windows.Shapes.Path { Data = Ui.Frozen(Geometry.Parse("M0,196 C110,158 230,160 320,184 C370,196 410,186 444,172 L444,277 L0,277 Z")), Fill = Theme.Brush(Theme.Hex("#5F86F2"), 0.8) });
-        whole.Children.Add(bar);
-        return whole;
+        public override object? GetPattern(PatternInterface pattern) => pattern == PatternInterface.SelectionItem ? this : base.GetPattern(pattern);
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.RadioButton;
+        public bool IsSelected => on;
+        public System.Windows.Automation.Provider.IRawElementProviderSimple? SelectionContainer => null;
+        public void Select() => owner.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        public void AddToSelection() => Select();
+        public void RemoveFromSelection() { }
     }
 }
 
-/// <summary>One of the brains in the picture: a button that says whether it is the chosen one.</summary>
-internal sealed class BrainTile : PlainButton
+/// <summary>One of the brains in the picture.</summary>
+internal sealed class BrainTile : ChoiceTile
 {
-    private readonly bool on;
-
-    public BrainTile(WpfElement inside, string name, bool on, Action action) : base(inside, name, action, hint: false)
+    public BrainTile(WpfElement inside, string name, bool on, Action action) : base(inside, name, on, action)
     {
-        this.on = on;
         Width = 172;
         Height = 78;
         Padding = new Thickness(14, 0, 14, 0);
@@ -138,19 +120,6 @@ internal sealed class BrainTile : PlainButton
         Background = Theme.Brush(Colors.White, on ? 0.92 : 0.45);
         BorderBrush = Theme.Brush(Theme.Ink);
         BorderThickness = new Thickness(on ? 2.5 : 0);
-    }
-
-    protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
-
-    private sealed class Peer(BrainTile owner) : ButtonAutomationPeer(owner), System.Windows.Automation.Provider.ISelectionItemProvider
-    {
-        public override object? GetPattern(PatternInterface pattern) => pattern == PatternInterface.SelectionItem ? this : base.GetPattern(pattern);
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.RadioButton;
-        public bool IsSelected => owner.on;
-        public System.Windows.Automation.Provider.IRawElementProviderSimple? SelectionContainer => null;
-        public void Select() => owner.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-        public void AddToSelection() => Select();
-        public void RemoveFromSelection() { }
     }
 }
 

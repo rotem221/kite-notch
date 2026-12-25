@@ -14,10 +14,11 @@ using MediaPen = System.Windows.Media.Pen;
 
 namespace Kite.App;
 
-// Kite has no place of its own on the screen while it rests: only its icon by
-// the clock. When something is going on a black capsule comes up above the
-// taskbar, in the middle: at its start the kite (while it works, Stop), in the
-// middle a word for what it does, at its end the microphone. A soft blue light
+// Kite is a black capsule: at its start the kite (while it works, Stop), in the
+// middle a word for what it does, at its end the microphone. The user chooses
+// where it stays (KiteHome): in the taskbar beside the clock, floating above it,
+// or as a tab at the upper edge. At rest it is small, without a word; or it is
+// there only while something is going on, and at rest only the icon by the clock. A soft blue light
 // runs around it while the user talks to Kite (with the voice's loudness) and
 // breathes while it works. Above it stands a message with a small arrow
 // pointing down at it: longer answers, "for me?", questions and approvals.
@@ -98,6 +99,8 @@ public readonly record struct CapsuleSize(double Width, double Height)
 {
     /// <summary>With a state word. It grows for a longer one.</summary>
     public static readonly CapsuleSize State = new(210, 36);
+    /// <summary>At rest in sight: the kite and the microphone.</summary>
+    public static readonly CapsuleSize Rest = new(TaskbarSeat.Rest, 36);
     /// <summary>The line to write in. It grows upwards with a second and a third line.</summary>
     public static readonly CapsuleSize Line = new(420, 44);
     /// <summary>No word makes it wider than this.</summary>
@@ -124,6 +127,18 @@ public sealed class CapsuleState : Observable
     private CapsulePulse? pulse;
     /// <summary>How large the capsule is at this moment of its movement.</summary>
     public CapsuleSize Capsule { get => capsule; set => Set(ref capsule, value); }
+    /// <summary>It stays in sight at rest too, without a word.</summary>
+    public bool Stays { get => stays; set => Set(ref stays, value); }
+    private bool stays;
+    /// <summary>Its place in the taskbar, while it is there.</summary>
+    public TaskbarSlot? Slot { get => slot; set => Set(ref slot, value); }
+    private TaskbarSlot? slot;
+    /// <summary>It hangs from the upper edge of the display, square at the top.</summary>
+    public bool IsTab { get => isTab; set => Set(ref isTab, value); }
+    private bool isTab;
+    /// <summary>How far to the right of its place it stands: in the taskbar the end at the
+    /// clock stays, and the other one moves.</summary>
+    public double Slide => slot is { } s ? TaskbarSeat.Slide(s.Grows, capsule.Width) : 0;
     /// <summary>It is in the upper half of the display: the message is under it.</summary>
     public bool HangsDown { get => hangsDown; set => Set(ref hangsDown, value); }
     private bool hangsDown;
@@ -180,6 +195,8 @@ public sealed class BubbleController
         watch = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(0.1) };
         watch.Tick += (_, _) => { if (State.Shown) Sit(); Follow(); };
         Foreground.Watch();
+        // The taskbar comes to the front when it is used, and over what stands in it.
+        Foreground.Changed += () => { if (State.Slot is not null) { Above(); Job.After(0.15, Above); } };
         Screens.Changed += () => { if (State.Shown) { keeper.Forget(); Sit(jump: true); } };
         Panel.Activated += (_, _) => State.IsKey = true;
         Panel.Deactivated += (_, _) =>
@@ -199,10 +216,15 @@ public sealed class BubbleController
     private void Follow()
     {
         if (leavingForGood) return;
-        var wanted = view.HasSomething || State.Shown && (State.Hover || State.Near || held is not null);
+        State.Stays = Model.Settings.KiteHome != KiteHome.WhenNeeded;
+        var something = view.HasSomething || State.Shown && (State.Hover || State.Near || held is not null);
+        var wanted = State.Stays || something;
+        Surroundings.Resting = !something;
         var full = wanted && Surroundings.FullScreen;
-        if (!wanted) calledFor = false;
+        if (!something) calledFor = false;
         else if (view.IsCalledFor) calledFor = true;
+        // Its place in the taskbar is not known yet: a moment, and not first somewhere else.
+        if (wanted && !State.Shown && !view.NeedsUser && Model.Settings.KiteHome == KiteHome.Taskbar && !Surroundings.InTaskbar.Known) { if (!watch.IsEnabled) watch.Start(); return; }
         // A film, a game or a presentation: only when the user turned to Kite, or Kite needs them.
         var up = !Model.PillMinimized && !Model.PillAsKite && wanted && (!full || view.NeedsUser || calledFor);
         if (up) Rise();
@@ -211,7 +233,7 @@ public sealed class BubbleController
             // (Between two states there is a moment with none.)
             leaveTask = Job.After(0.25, () => { leaveTask = null; Fold(); });
         }
-        var pace = up || State.Shown ? 0.1 : 1;
+        var pace = something && (up || State.Shown) ? 0.1 : State.Slot is not null && State.Shown ? 0.25 : 1;
         if (watch.Interval.TotalSeconds != pace) watch.Interval = TimeSpan.FromSeconds(pace);
         if (up || State.Shown || wanted && !Model.PillMinimized) { if (!watch.IsEnabled) watch.Start(); }
         else watch.Stop();
@@ -222,6 +244,7 @@ public sealed class BubbleController
         leaveTask?.Cancel();
         leaveTask = null;
         if (State.Shown) { Sit(); return; }
+        Home();
         hideTask?.Cancel();
         hideTask = null;
         // (Called back while it was leaving: from where it is.)
@@ -296,6 +319,17 @@ public sealed class BubbleController
     private void Sit(bool jump = false)
     {
         if (held is not null) return;
+        Home();
+        if (State.Slot is { } slot)
+        {
+            // In the taskbar. (Kite's own clicks go through it: nothing moves it aside.)
+            var other = scale != slot.Scale;
+            scale = slot.Scale;
+            keeper.Forget();
+            travel.Go(new CGPoint(slot.Middle.X, slot.Middle.Y + slot.Height / 2 * scale), jump || other || !Panel.IsVisible);
+            Above();
+            return;
+        }
         var around = Surroundings.Now;
         if (aside is { } a)
         {
@@ -306,7 +340,9 @@ public sealed class BubbleController
                 around = around with { InTheWay = around.InTheWay.Adding(new CGRect(a.At.X - half, a.At.Y - half, 2 * half, 2 * half)) };
             }
         }
-        var moved = scale != around.Scale;
+        // (To another display at once, and not all the way across.)
+        var moved = scale != around.Scale || display is { } was && was != around.Display;
+        display = around.Display;
         scale = around.Scale;
         if (spot != around.Spot) { spot = around.Spot; keeper.Forget(); }
         if (State.HangsDown != Seat.HangsDown(spot))
@@ -319,6 +355,35 @@ public sealed class BubbleController
         var need = view.Needs;
         var seat = keeper.Next(new CGSize(Math.Ceiling(need.Width * scale), Math.Ceiling(need.Height * scale)), around, PenClock.Now);
         travel.Go(new CGPoint(seat.MidX, State.HangsDown ? seat.MinY : seat.MaxY), jump || moved || !Panel.IsVisible);
+    }
+
+    private CGRect? display;
+
+    /// <summary>In the taskbar, unless it is the line to write in, which has no room there and
+    /// opens right above it. It goes from one to the other from where it is seen.</summary>
+    private void Home()
+    {
+        State.IsTab = Model.Settings.KiteHome == KiteHome.Top;
+        var slot = Model.Settings.KiteHome == KiteHome.Taskbar ? Surroundings.InTaskbar.Slot : null;
+        if (view.IsLine) slot = null;
+        if (slot == State.Slot) return;
+        var before = State.Slide;
+        State.Slot = slot;
+        if (State.Slide != before) travel.Go(new CGPoint(travel.At.X + (before - State.Slide) * scale, travel.At.Y), atOnce: true);
+    }
+
+    /// <summary>Back over the taskbar, when that has come over it.</summary>
+    private void Above()
+    {
+        if (State.Slot is null || !State.Shown || !Panel.IsVisible) return;
+        nint over = Panel.Handle;
+        for (var i = 0; i < 60 && (over = Native.GetWindow(over, 3 /* GW_HWNDPREV */)) != 0; i++)
+        {
+            if (!FrontApp.IsTaskbar(Native.ClassOf(over))) continue;
+            light.Raise();
+            Panel.Raise();
+            return;
+        }
     }
 
     /// <summary>The middle of the capsule's lower edge is put here (in the upper half of the
@@ -384,7 +449,7 @@ public sealed class BubbleController
     {
         if (!Panel.IsVisible || !State.Shown || Model.PillMinimized) return null;
         double w = view.Needs.Width * scale, h = view.Needs.Height * scale;
-        return new CGRect(travel.Target.X - w / 2, State.HangsDown ? travel.Target.Y : travel.Target.Y - h, w, h);
+        return new CGRect(travel.Target.X + State.Slide * scale - w / 2, State.HangsDown ? travel.Target.Y : travel.Target.Y - h, w, h);
     }
 
     /// <summary>The kite in the capsule (global points): Kite's cursor sets off from here
@@ -400,7 +465,7 @@ public sealed class BubbleController
         }
         // (The kite is where reading starts: right in Hebrew, left in English.)
         var side = (w / 2 - CapsuleView.End / 2) * (Theme.Direction == FlowDirection.RightToLeft ? 1 : -1);
-        return new CGPoint(travel.Target.X + side * scale, travel.Target.Y + (State.HangsDown ? h : -h) / 2 * scale);
+        return new CGPoint(travel.Target.X + (State.Slide + side) * scale, travel.Target.Y + (State.HangsDown ? h : -h) / 2 * scale);
     }
 
     /// <summary>The line takes typing: the only time Kite asks for the keyboard.</summary>
@@ -430,7 +495,8 @@ public sealed class BubbleController
     /// clear for a moment; here it has somewhere to go.)</summary>
     public void Avoid(CGPoint global)
     {
-        if (PillQuartzFrame() is not { } r) return;
+        // (In the taskbar and at the upper edge it stays: the click goes through it.)
+        if (State.Slot is not null || State.IsTab || PillQuartzFrame() is not { } r) return;
         var near = 12 * scale;
         if (!r.InsetBy(-near, -near).Contains(global)) return;
         aside = (global, PenClock.Now + 1.6);
@@ -580,14 +646,15 @@ public sealed class CapsuleView : Grid, IDisposable
         capsule.SizeChanged += (_, e) =>
         {
             var round = Math.Min(22, e.NewSize.Height / 2);
-            capsule.CornerRadius = new CornerRadius(round);
+            capsule.CornerRadius = state.IsTab ? new CornerRadius(0, 0, round, round) : new CornerRadius(round);
             typingFrame.RadiusX = typingFrame.RadiusY = round;
             state.Capsule = new CapsuleSize(e.NewSize.Width, e.NewSize.Height);
+            Slide();
         };
         // It can be taken to another place. (Its buttons keep their own clicks.)
         capsule.MouseLeftButtonDown += (_, e) =>
         {
-            if (e.Handled || IsLine || Dragged is null) return;
+            if (e.Handled || IsLine || Dragged is null || state.Slot is not null || state.IsTab) return;
             taken = capsule.PointToScreen(e.GetPosition(capsule));
             capsule.CaptureMouse();
         };
@@ -647,6 +714,8 @@ public sealed class CapsuleView : Grid, IDisposable
             state.Follow(Refresh, nameof(CapsuleState.Hover), nameof(CapsuleState.Near), nameof(CapsuleState.IsKey)),
             state.Follow(Presence, nameof(CapsuleState.Shown)),
             state.Follow(Hang, nameof(CapsuleState.HangsDown)),
+            state.Follow(() => { Slide(); Refresh(); }, nameof(CapsuleState.Slot), nameof(CapsuleState.Stays)),
+            state.Follow(() => { var round = Math.Min(22, capsule.ActualHeight / 2); capsule.CornerRadius = state.IsTab ? new CornerRadius(0, 0, round, round) : new CornerRadius(round); Refresh(); }, nameof(CapsuleState.IsTab)),
         ];
         up = state.Shown;
         if (!up) { stack.Opacity = 0; lift.Y = Away(12); }
@@ -669,6 +738,9 @@ public sealed class CapsuleView : Grid, IDisposable
         ground.HangsDown = down;
     }
 
+    /// <summary>(In a right-to-left window to the right is to the left.)</summary>
+    private void Slide() => lift.X = state.Slide * (FlowDirection == FlowDirection.RightToLeft ? -1 : 1);
+
     /// <summary>On the side it comes from: below, or in the upper half of the display above.</summary>
     private double Away(double way) => state.HangsDown ? -way : way;
 
@@ -685,7 +757,9 @@ public sealed class CapsuleView : Grid, IDisposable
     /// <summary>It says that the microphone was just closed.</summary>
     public bool IsMutedNotice => model.MicrophoneJustChanged && !model.IsListeningSession && model.WorkState is null && !IsLine && !WaitsForUser;
 
-    /// <summary>Anything to say at all; else Kite rests and nothing is on the screen.</summary>
+    /// <summary>In sight, and nothing goes on: the kite and the microphone, without a word.</summary>
+    private bool Rests => state.Stays && !HasSomething;
+    /// <summary>Anything to say at all; else Kite rests.</summary>
     public bool HasSomething => WaitsForUser || model.BubbleExpanded || model.WorkState is not null || model.BubbleLine is not null || model.MicrophoneJustChanged || model.NotLooking || AskedToListen;
     /// <summary>It cannot go on, or tell what it must, without being seen.</summary>
     public bool NeedsUser => WaitsForUser || model.BubbleExpanded || model.MicrophoneJustChanged;
@@ -717,23 +791,25 @@ public sealed class CapsuleView : Grid, IDisposable
     public void Refresh()
     {
         // In another language now: every part is built again.
-        if (FlowDirection != Theme.Direction) { FlowDirection = Theme.Direction; box.Box.TypedByLanguage(); look = null; }
+        if (FlowDirection != Theme.Direction) { FlowDirection = Theme.Direction; box.Box.TypedByLanguage(); look = null; Slide(); }
         var says = Says();
         var tall = says.Icon == Sign.None && !Fits(says.Text);
         var (kind, text) = MessageNow(says, tall);
         offering = kind == "offer";
         var draft = model.Draft.Trim().Length > 0;
+        // What has no room in the taskbar stands above it, and the capsule itself needs no word.
+        var word = Rests || tall && state.Slot is not null ? "" : tall ? "Kite" : says.Text;
         var next = new Look(
             Start: model.IsRunning ? model.IsPaused ? "paused" : "stop" : Listening ? "kite on" : "kite",
-            Middle: IsLine ? "" : $"{says.Icon}|{(tall ? "Kite" : says.Text)}",
-            End: (model.IsRunning && model.IsPaused ? "wide " : "") + (IsLine && draft ? "send" : state.Hover ? Listening ? "mute" : "unmute" : Listening ? HeardLive ? "voice" : "on" : "muted"),
+            Middle: IsLine ? "" : $"{says.Icon}|{word}",
+            End: (model.IsRunning && model.IsPaused ? "wide " : "") + (IsLine && draft ? "send" : state.Hover ? Listening ? "mute" : "unmute" : Listening ? HeardLive ? "voice" : Rests ? "rest" : "on" : "muted"),
             Message: kind is null ? null : $"{kind}|{text}|{model.Following}|{model.IsRunning}",
             Line: IsLine, Black: model.Settings.CapsuleLook == "black");
         var old = look;
         look = next;
         if (old?.Start != next.Start || old.Line != next.Line) start.Content = StartSide(next.Line);
         if (old?.End != next.End || old.Line != next.Line) end.Content = Side(EndSide(), next.Line);
-        if (old?.Middle != next.Middle) Middle(says.Icon, tall ? "Kite" : says.Text);
+        if (old?.Middle != next.Middle) Middle(says.Icon, word);
         if (old?.Line != next.Line)
         {
             box.Visibility = next.Line ? Visibility.Visible : Visibility.Collapsed;
@@ -779,7 +855,8 @@ public sealed class CapsuleView : Grid, IDisposable
 
     private static double Wide(string text) => PenStrokes.Words(text, WordSize, FontWeights.Medium, Brushes.White).WidthIncludingTrailingWhitespace;
     /// <summary>A few words are in the capsule itself; more stand above it.</summary>
-    private bool Fits(string text) => !text.Has("\n") && Wide(text) <= CapsuleSize.Widest - 2 * EndsWide - 16;
+    private bool Fits(string text) => !text.Has("\n") && Wide(text) <= Widest - 2 * EndsWide - 16;
+    private double Widest => state.Slot?.Widest ?? CapsuleSize.Widest;
 
     private void Middle(Sign sign, string text)
     {
@@ -795,7 +872,8 @@ public sealed class CapsuleView : Grid, IDisposable
         var word = Ui.Text(text.RtlLines(), WordSize, sign == Sign.Muted ? Theme.Brush(Theme.Muted) : Brushes.White, FontWeights.Medium, lines: 1);
         word.Margin = new Thickness(icon is null ? 0 : 7, 0, 0, 0);
         word.MaxWidth = CapsuleSize.Widest - 2 * End - 10;
-        middle.Content = Ui.Row(0, icon, word);
+        middle.Content = text.Length == 0 ? icon : Ui.Row(0, icon, word);
+        if (text.Length == 0) return;
         Tell(word, text);
     }
 
@@ -829,7 +907,7 @@ public sealed class CapsuleView : Grid, IDisposable
             return new CircleButton("mic.slash.fill", // to mute, and then (red) muted
                 Listening ? Say("הפסק להקשיב (המיקרופון נסגר)", "Stop listening (the microphone closes)") : Say("התחל להקשיב", "Start Listening"),
                 Listening ? Colors.White : Theme.Muted, Listening ? Colors.Black : Colors.White, () => model.ToggleListeningSession(), icon: 10);
-        if (Listening) return new ListeningLight(HeardLive);
+        if (Listening) return new ListeningLight(HeardLive, calm: Rests);
         return Theme.Icon("mic.slash.fill", 12, Theme.Brush(Theme.Muted)).Named(Say("מושתק", "Muted"));
     }
 
@@ -853,7 +931,11 @@ public sealed class CapsuleView : Grid, IDisposable
         else
         {
             middle.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            size = CapsuleSize.State with { Width = Math.Clamp(Math.Ceiling(middle.DesiredSize.Width) + 2 * EndsWide + 12, CapsuleSize.State.Width, CapsuleSize.Widest) };
+            var words = Math.Ceiling(middle.DesiredSize.Width);
+            var ends = words + 2 * EndsWide + (words == 0 ? 8 : 12);
+            size = new CapsuleSize(
+                Rests ? CapsuleSize.Rest.Width : Math.Clamp(ends, state.Slot is null ? CapsuleSize.State.Width : CapsuleSize.Rest.Width, Widest),
+                state.Slot?.Height ?? (Rests && state.IsTab ? 30 : CapsuleSize.State.Height));
         }
         if (size == wanted) return;
         wanted = size;
@@ -923,7 +1005,7 @@ public sealed class CapsuleView : Grid, IDisposable
             .Add(Say("היסטוריה ופעולות", "History and Actions"), () => model.Panel?.Toggle())
             .Add(Say("הגדרות…", "Settings…"), () => AppDelegate.Shared?.ShowSettings())
             .Add(Say("הסתר את Kite", "Hide Kite"), () => model.PillMinimized = true);
-        if (model.Settings.CapsuleSpot != Seat.Usual) menu.Add(Say("החזר למקום הרגיל", "Back to the Usual Place"), () => model.Settings = model.Settings with { CapsuleSpot = Seat.Usual });
+        if (model.Settings.KiteHome is KiteHome.Floating or KiteHome.WhenNeeded && model.Settings.CapsuleSpot != Seat.Usual) menu.Add(Say("החזר למקום הרגיל", "Back to the Usual Place"), () => model.Settings = model.Settings with { CapsuleSpot = Seat.Usual });
         menu.Show(window);
     }
 
@@ -1115,9 +1197,14 @@ public sealed class ListeningLight : LivePiece
     private readonly Brush ink;
     private readonly SmoothLevel smooth = new();
     private double level, drawn = -1;
+    private readonly bool calm;
+    private int beat;
 
-    public ListeningLight(bool engaged = false)
+    /// <param name="engaged">The user talks to Kite now.</param>
+    /// <param name="calm">Kite only rests in sight: a third of the pictures is enough.</param>
+    public ListeningLight(bool engaged = false, bool calm = false)
     {
+        this.calm = calm;
         ink = Theme.Brush(engaged ? "#6E93FF" : "#4A6FE0");
         Width = Height = 22;
         AutomationProperties.SetName(this, Say("המיקרופון פתוח", "The microphone is open"));
@@ -1126,6 +1213,7 @@ public sealed class ListeningLight : LivePiece
     protected override bool IsNew()
     {
         level = smooth.Next(MicLevel.Shared.Current);
+        if (calm && ++beat % 3 != 0) return false;
         // (In a quiet room the bars rest, and nothing is drawn.)
         return level > 0.01 || drawn > 0.01;
     }
@@ -1262,7 +1350,12 @@ public sealed class CapsuleLights : Grid
     }
 
     /// <summary>Where the capsule is in a piece of this size.</summary>
-    internal static Rect Body(Size all, CapsuleState s) => new((all.Width - s.Capsule.Width) / 2, s.HangsDown ? Room : all.Height - Room - s.Capsule.Height, s.Capsule.Width, s.Capsule.Height);
+    /// <remarks>(The tab goes on above the edge of the display, where its upper corners would be.)</remarks>
+    internal static Rect Body(Size all, CapsuleState s)
+    {
+        var more = s.IsTab ? 24 : 0;
+        return new((all.Width - s.Capsule.Width) / 2 + s.Slide, (s.HangsDown ? Room : all.Height - Room - s.Capsule.Height) - more, s.Capsule.Width, s.Capsule.Height + more);
+    }
 
     /// <summary>Only around the capsule, never on it.</summary>
     internal static Geometry Around(Size all, Rect body) => Ui.Frozen(new GeometryGroup

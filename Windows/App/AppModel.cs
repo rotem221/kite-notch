@@ -416,6 +416,8 @@ public sealed partial class AppModel : Observable, IAgentDelegate
         capturer.MayLook = axReader.MayLook = () => !Blind;
         capturer.StillWanted = () => IsRunning;
         settings = store.Load<AppSettings>("settings.json") ?? AppSettings.FirstRun;
+        // Installed again in another language, before the first run was over.
+        if (!settings.SetupDone && Languages.Installed is { } chosen && chosen != settings.Language) (settings.Language, settings.VoiceLocale) = (chosen, chosen.VoiceLocale());
         known = Copy(settings);
         Languages.Current = settings.Language;
         tasks = store.Load<List<TaskRecord>>("tasks.json") ?? [];

@@ -291,31 +291,28 @@ public sealed class KiteScene : FrameworkElement
 
     /// <summary>The capsule above the taskbar: the kite, the word for what it does, and its
     /// button or the bars of the voice.</summary>
-    /// <param name="k">How far it has come up.</param>
+    /// <param name="k">How far it has widened. At rest it is small, and the bars are still.</param>
     private void Capsule(double k, bool working, string? word = null)
     {
-        if (k <= 0) return;
         word ??= working ? Say("עובד", "Working") : Say("מקשיב", "Listening");
-        Faded(k, () => Moved(0, 11 * (1 - k), () =>
+        const double h = 30;
+        var w = 74 + 102 * k;
+        var r = R(320 - w / 2, Middle - h / 2, w, h);
+        Shade(r, h / 2, 9, 3, 0.35);
+        Box(r, Fill(black), h / 2);
+        KiteAt(At(new Point(320 + w / 2 - 19, Middle)), 23, 19, Fill(Theme.Glow));
+        Print(word, 12.5, FontWeights.Medium, Colors.White, new Point(320, Middle), opacity: Math.Clamp(2 * k - 1, 0, 1));
+        var end = At(new Point(320 - w / 2 + 19, Middle));
+        if (working)
         {
-            const double w = 176, h = 30;
-            var r = R(320 - w / 2, Middle - h / 2, w, h);
-            Shade(r, h / 2, 9, 3, 0.35);
-            Box(r, Fill(black), h / 2);
-            KiteAt(At(new Point(320 + w / 2 - 19, Middle)), 23, 19, Fill(Theme.Glow));
-            Print(word, 12.5, FontWeights.Medium, Colors.White, new Point(320, Middle));
-            var end = At(new Point(320 - w / 2 + 19, Middle));
-            if (working)
-            {
-                d.DrawEllipse(Brushes.White, null, end, 9.5, 9.5);
-                Box(new Rect(end.X - 3.6, end.Y - 3.6, 7.2, 7.2), Fill(black), 1.4);
-            }
-            else for (var i = 0; i < 4; i++)
-            {
-                var tall = 5 + 10 * Math.Abs(Math.Sin(t * 5 + i * 1.1));
-                Box(new Rect(end.X - 9 + 5.2 * i, end.Y - tall / 2, 2.8, tall), Fill(light), 1.4);
-            }
-        }));
+            d.DrawEllipse(Brushes.White, null, end, 9.5, 9.5);
+            Box(new Rect(end.X - 3.6, end.Y - 3.6, 7.2, 7.2), Fill(black), 1.4);
+        }
+        else for (var i = 0; i < 4; i++)
+        {
+            var tall = 5 + 10 * k * Math.Abs(Math.Sin(t * 5 + i * 1.1));
+            Box(new Rect(end.X - 9 + 5.2 * i, end.Y - tall / 2, 2.8, tall), Fill(light, 0.45 + 0.55 * k), 1.4);
+        }
     }
 
     /// <summary>What Kite says, over the capsule.</summary>
@@ -450,7 +447,7 @@ public sealed class KiteScene : FrameworkElement
 
     private void Talk()
     {
-        // At rest there is only the icon by the clock: the shortcut opens the capsule.
+        // At rest the capsule is small: the shortcut starts listening, and it widens.
         var press = t is > 0.95 and < 1.2;
         Faded(Smooth(0.1, 0.4) * (1 - Smooth(1.5, 1.8)), () =>
         {
