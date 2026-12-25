@@ -794,7 +794,7 @@ public sealed class CapsuleView : Grid, IDisposable
         // In another language now: every part is built again.
         if (FlowDirection != Theme.Direction) { FlowDirection = Theme.Direction; box.Box.TypedByLanguage(); look = null; Slide(); }
         var says = Says();
-        var tall = says.Icon == Sign.None && !Fits(says.Text);
+        var tall = (says.Icon == Sign.None || state.Slot is not null) && !Fits(says.Text, says.Icon == Sign.None ? 0 : 27);
         var (kind, text) = MessageNow(says, tall);
         offering = kind == "offer";
         var draft = model.Draft.Trim().Length > 0;
@@ -856,7 +856,7 @@ public sealed class CapsuleView : Grid, IDisposable
 
     private static double Wide(string text) => PenStrokes.Words(text, WordSize, FontWeights.Medium, Brushes.White).WidthIncludingTrailingWhitespace;
     /// <summary>A few words are in the capsule itself; more stand above it.</summary>
-    private bool Fits(string text) => !text.Has("\n") && Wide(text) <= Widest - 2 * EndsWide - 16;
+    private bool Fits(string text, double icon = 0) => !text.Has("\n") && Wide(text) + icon <= Widest - 2 * EndsWide - 16;
     private double Widest => state.Slot?.Widest ?? CapsuleSize.Widest;
 
     private void Middle(Sign sign, string text)

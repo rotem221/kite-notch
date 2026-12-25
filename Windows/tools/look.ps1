@@ -329,7 +329,8 @@ else {
     $p = Start-Task '60-task' @((Calls '{"tool": "open_app", "name": "Notepad"}, {"tool": "type", "text": "Hello from Kite, \u05e9\u05dc\u05d5\u05dd"}, {"tool": "screenshot"}'), 'It is written.')
     foreach ($i in 1..5) { Start-Sleep 2; Save-Picture "60-task-$i" }
     $wanted = "Hello from Kite, $([char]0x5e9)$([char]0x5dc)$([char]0x5d5)$([char]0x5dd)"
-    $written = Wait-For 10 {
+    # (The brain may be out of reach for some seconds: Kite waits for it, and so does this.)
+    $written = Wait-For 30 {
         foreach ($n in Get-Process notepad -ErrorAction SilentlyContinue) {
             $page = [Kite.Hand]::FindWindowEx($n.MainWindowHandle, [IntPtr]::Zero, 'Edit', [NullString]::Value)
             $text = New-Object Text.StringBuilder 300
@@ -379,6 +380,14 @@ else {
         # (Only what this check opened: the PC's own work may run in such a window.)
         Get-Process cmd, WindowsTerminal -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue
     }
+
+    # The brain is out of reach: long words stand whole above the taskbar.
+    $env:KITE_FAKE_API = 'http://127.0.0.1:8799'
+    $p = Start-Scene '64-offline' '{"setupDone":true,"language":"en"}' @('--no-takeover', '--task-delay', '3', '--task', '"write hello"') 9
+    foreach ($i in 1..3) { Save-Picture "64-offline-$i"; Start-Sleep 2 }
+    Show-Windows $p '64 out of reach'
+    End-Scene $p '64-offline'
+    Remove-Item Env:KITE_FAKE_API
 
     # Esc twice stops it at once.
     $p = Start-Task '63-stop' @((Calls '{"tool": "wait", "duration": 30}, {"tool": "type", "text": "too late"}'), 'It is over.') '{"setupDone":true,"language":"he","kiteHome":"top"}'
