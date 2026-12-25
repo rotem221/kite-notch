@@ -2,6 +2,17 @@ import AppKit
 import KiteKit
 import SwiftUI
 
+/// The first run in its window. In the other language it is drawn anew, and
+/// goes on from the same step.
+struct WelcomeWindow: View {
+    let model: AppModel
+    let finish: () -> Void
+    @State var step: WelcomeView.Step
+    var body: some View {
+        WelcomeView(model: model, finish: finish, step: step, moved: { step = $0 }).inLanguage(of: model)
+    }
+}
+
 /// The first time Kite opens: four pictures, the brain, and the permissions.
 /// One button on every screen. It comes back at the step it stopped at
 /// (macOS may reopen Kite in the middle).
@@ -12,6 +23,8 @@ struct WelcomeView: View {
     var finish: () -> Void
 
     @State var step: Step
+    /// Told of every step.
+    var moved: (Step) -> Void = { _ in }
     /// (Set from outside only for drawing the screens in checks.)
     @State var brain: Brain = .checking
     @State private var asked: Set<Permissions.Kind> = []
@@ -54,13 +67,13 @@ struct WelcomeView: View {
                 case .permissions: permissions
                 }
                 button
-                dots
+                ways
             }
         }
         .padding(28)
         .frame(width: Self.size.width, height: Self.size.height)
         .environment(\.layoutDirection, AppLanguage.current.direction)
-        .onChange(of: step) { UserDefaults.standard.set(step.rawValue, forKey: Self.savedStep) }
+        .onChange(of: step) { UserDefaults.standard.set(step.rawValue, forKey: Self.savedStep); moved(step) }
         .task(id: step) { await watch() }
     }
 
@@ -86,14 +99,32 @@ struct WelcomeView: View {
             .keyboardShortcut(.defaultAction)
     }
 
-    private var dots: some View {
-        HStack(spacing: 7) {
-            ForEach(Step.allCases, id: \.self) { s in
-                Circle().fill(s == step ? Color.accentColor : Color.primary.opacity(0.15)).frame(width: 7, height: 7)
+    /// The way back, where one is, and the other language: on every screen, so
+    /// that a wrong choice is never more than a click away.
+    private var ways: some View {
+        let other: AppLanguage = model.settings.language == .hebrew ? .english : .hebrew
+        return ZStack {
+            HStack(spacing: 7) {
+                ForEach(Step.allCases, id: \.self) { s in
+                    Circle().fill(s == step ? Color.accentColor : Color.primary.opacity(0.15)).frame(width: 7, height: 7)
+                }
+            }
+            .accessibilityHidden(true)
+            HStack {
+                if step != .talk { way("chevron.backward", say("הקודם", "Back"), action: back) }
+                Spacer()
+                way("globe", other.title) { model.settings.language = other }
             }
         }
-        .padding(.top, 16)
-        .accessibilityHidden(true)
+        .padding(.top, 10)
+        .padding(.bottom, -6)
+    }
+
+    private func way(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) { Image(systemName: symbol).imageScale(.small); Text(title) }.padding(.vertical, 4).contentShape(.rect)
+        }
+        .buttonStyle(.plain).foregroundStyle(.secondary).pointerStyle(.link)
     }
 
     /// The one button, and a quiet one under it where there is a choice.
@@ -115,10 +146,9 @@ struct WelcomeView: View {
             case .permissions:
                 mainButton(missing == nil ? say("מתחילים", "Start") : say("המשך", "Continue")) { if let missing { ask(missing) } else { finish() } }
             }
-            // The other language at the start; "later" where something can wait.
-            let other: AppLanguage = model.settings.language == .hebrew ? .english : .hebrew
-            Button(step == .talk ? other.title : needsReopen ? say("כבר אישרתי, לפתוח מחדש", "Already Allowed, Reopen") : say("אחר כך", "Not Now")) {
-                if step == .talk { model.settings.language = other } else if needsReopen { Self.reopen() } else { next() }
+            // "Later", where something can wait.
+            Button(needsReopen ? say("כבר אישרתי, לפתוח מחדש", "Already Allowed, Reopen") : say("אחר כך", "Not Now")) {
+                if needsReopen { Self.reopen() } else { next() }
             }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
                 .opacity(canWait ? 1 : 0).disabled(!canWait)
@@ -127,7 +157,6 @@ struct WelcomeView: View {
 
     private var canWait: Bool {
         switch step {
-        case .talk: true
         case .brain: brain != .ready
         case .permissions: missing != nil
         default: false
@@ -135,9 +164,21 @@ struct WelcomeView: View {
     }
 
     private func next() {
-        signIn.cancel()
         guard let after = Step(rawValue: step.rawValue + 1) else { finish(); return }
-        step = after
+        go(to: after)
+    }
+
+    private func back() {
+        if let before = Step(rawValue: step.rawValue - 1) { go(to: before) }
+    }
+
+    private func go(to other: Step) {
+        // (A sign-in in the browser that was left open is over.)
+        signIn.cancel()
+        if brain == .signingIn { brain = .noKey }
+        // Left in the middle of a check: it is made again when the step is back.
+        if brain == .trying { brain = .checking }
+        step = other
     }
 
     // MARK: The brain

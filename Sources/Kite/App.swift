@@ -504,7 +504,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showWelcome(at step: WelcomeView.Step? = nil) {
         welcomeWindow?.close()
-        let view = WelcomeView(model: model, finish: { [weak self] in
+        let view = WelcomeWindow(model: model, finish: { [weak self] in
             guard let self else { return }
             self.model.settings.setupDone = true
             self.model.saveSettings()
@@ -512,7 +512,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.welcomeWindow?.close()
             Greeting.shared.showOnce(after: 0.5)
         }, step: step ?? .talk)
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view.inLanguage(of: model)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "Kite"
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.titleVisibility = .hidden

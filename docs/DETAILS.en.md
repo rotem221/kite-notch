@@ -50,7 +50,7 @@ You choose it on the first run, and can change it in Settings › Advanced:
 
 ### Language
 
-English or Hebrew, including the direction of the screen. The first run starts in the Mac's language; change it on the first screen or in Settings › Language. "Speech language" is the language Kite listens in. It changes along with the language, and you can also set it on its own.
+English or Hebrew, including the direction of the screen. The first run starts in the Mac's language; change it on any of its screens or in Settings › Language. "Speech language" is the language Kite listens in. It changes along with the language, and you can also set it on its own.
 
 ## Using it
 
