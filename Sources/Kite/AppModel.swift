@@ -1777,7 +1777,7 @@ final class AppModel: AgentDelegate {
                 called()
                 engage()
                 sounds.play(.listen)
-                greet()
+                if !looksAgain() { greet() }
             }
             return
         }
@@ -1788,11 +1788,19 @@ final class AppModel: AgentDelegate {
         }
         conversationActive = settings.handsFree
         beginListening(quiet: false)
-        greet()
+        if !looksAgain() { greet() }
     }
 
     /// Said under the notch only when the user turns the microphone on.
     static var greeting: String { say("מה עושים היום?", "What can I do for you?") }
+
+    /// Told not to look, then turned off and on by the user: a fresh start, and nobody has to
+    /// say "you can look" first. (A password field still holds it.)
+    private func looksAgain() -> Bool {
+        guard notLooking else { return false }
+        setBlind(false, reason: say("מסתכל שוב", "Looking again"))
+        return true
+    }
 
     private func greet() {
         guard !isRunning, pendingQuestion == nil, pendingConfirmation == nil, pendingMaybe == nil else { return }
@@ -1812,7 +1820,8 @@ final class AppModel: AgentDelegate {
             resumeListening()
             called()
             engage(seconds: 20)
-            if !missing.isEmpty { tellMissing(missing) } else if byUser { greet() }
+            let looks = byUser && looksAgain()
+            if !missing.isEmpty { tellMissing(missing) } else if byUser, !looks { greet() }
             VoiceLog.write("listening started by the user")
         }
     }
