@@ -255,6 +255,20 @@ foreach ($scene in @(
     End-Scene $p "$($scene.Name)-says"
 }
 
+# The welcome: the kite writes the name, the capsule opens, the kite flies there, and then the words.
+foreach ($scene in @(
+    @{ Name = '29-welcome-taskbar'; Settings = '{"setupDone":true,"language":"he","kiteHome":"taskbar"}' },
+    @{ Name = '29-welcome-top'; Settings = '{"setupDone":true,"language":"en","kiteHome":"top"}' },
+    @{ Name = '29-welcome-floating'; Settings = '{"setupDone":true,"language":"he","kiteHome":"floating"}' })) {
+    $p = Start-Scene $scene.Name $scene.Settings @() 1
+    foreach ($i in 10..32) { Save-Picture "$($scene.Name)-$i"; Start-Sleep -Milliseconds 120 }
+    Start-Sleep 1; Save-Picture "$($scene.Name)-words"; Show-Windows $p "$($scene.Name) words"
+    Check (@(Get-Windows $p).Count -ge 2) "$($scene.Name): the card and the capsule are there"
+    Start-Sleep 9; Save-Picture "$($scene.Name)-after"
+    Check (@(Get-Windows $p).Count -eq 1) "$($scene.Name): the card left by itself, and the capsule stayed"
+    End-Scene $p $scene.Name
+}
+
 # Listening, by its shortcut (Ctrl+Alt+L).
 function Press-Listen {
     foreach ($k in 0x11, 0x12, 0x4C) { [Kitte.Hand]::keybd_event($k, 1, 0, $none) }

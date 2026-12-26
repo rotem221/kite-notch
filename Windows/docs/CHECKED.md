@@ -77,6 +77,7 @@ Each step needs the ones before it. When one fails, stop there: the log (`%APPDA
 The code was read once more only for faults of a first run, and the 25 that were found are fixed. These could not be settled by reading:
 
 - **The keyboard stays where you were:** with the caret in Notepad, click the capsule's buttons, the arrows of the guide and a card. Only a click on the writing line may take it.
+- **The welcome:** after the first run the kite writes the name in a card, the capsule opens, the kite flies to its place in it, and then the words come. In each of the four places, with sound, and once with Windows' animations off (then only the words). It has not been seen on a PC yet.
 - **Not in pictures:** a Win+Shift+S picture shows no capsule, card or hint.
 - **In the taskbar:** open many programs until there is no room beside the clock, and close them; click the taskbar, open Start and the quick settings: Kitte is there again each time and covers no button. Let the taskbar hide itself: Kitte floats.
 - **Another place for Kitte:** Settings, "Place on the screen", each of the four; the message hangs under it at the top. Floating: drag it by its middle: it follows the hand, does not leave the main display, stays where it was let go, and is there after a restart. A plain click still opens the line, and its buttons still work.

@@ -53,7 +53,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/$exe"
 sed -e "s/__BUILD__/$(date +%Y%m%d%H%M)/" "$here/Info.plist.in" > "$app/Contents/Info.plist"
-cp -R "$here"/Resources/*.lproj "$app/Contents/Resources/"
+cp -R "$here"/Resources/*.lproj "$here/Resources/Intro" "$app/Contents/Resources/"
 cp "$here/LICENSE" "$app/Contents/Resources/LICENSE.txt"; cp "$here/docs/CREDITS.md" "$app/Contents/Resources/CREDITS.txt"
 if [[ -d "$here/Icon/AppIcon.icon" ]]; then
   car="$here/Resources/Assets.car"

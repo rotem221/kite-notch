@@ -36,7 +36,7 @@ strip -S -x "$app/Contents/MacOS/Kitte" 2>/dev/null
 sed -e "s/__BUILD__/$(git -C "$here" show -s --format=%cd --date=format:%Y%m%d%H%M HEAD)/" "$here/Info.plist.in" > "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set KitteRelease true" "$app/Contents/Info.plist"  # a copy that updates itself
 cp -X "$here/Resources/Assets.car" "$here/Resources/AppIcon.icns" "$app/Contents/Resources/"
-cp -RX "$here"/Resources/*.lproj "$app/Contents/Resources/"  # what macOS asks, in both languages
+cp -RX "$here"/Resources/*.lproj "$here/Resources/Intro" "$app/Contents/Resources/"  # what macOS asks, in both languages
 cp "$here/LICENSE" "$app/Contents/Resources/LICENSE.txt"; cp "$here/docs/CREDITS.md" "$app/Contents/Resources/CREDITS.txt"  # every copy carries its license
 xattr -cr "$app"
 codesign --force --options runtime --entitlements "$here/Kitte.entitlements" --sign "$identity" "$app" 2>&1 | grep -v "replacing existing" || true

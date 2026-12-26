@@ -11,6 +11,7 @@ WPF, one process, one main thread. At rest there is a small capsule where the pe
 | Kitte's pointer (`UI/Overlay.cs`) | a **small** `KitteWindow` that is moved, so that nothing large is redrawn 60 times a second. Never takes the mouse |
 | Marks on the screen, "show it something" (`UI/Overlay.cs`) | one see-through `KitteWindow` per display, only while there is something to show |
 | Cards (`UI/Cards.cs`) | one `KitteWindow` each |
+| The welcome, once (`UI/Greeting.cs`) | one `KitteWindow`: a card beside Kitte's place, with room for the way of the kite from it to the capsule. What there is to draw at each moment is in `Core/KitteIntro.cs`, and `UI/KitteIntroView.cs` draws it. The capsule stays away until the name is written |
 | Settings, first run, guide, history | ordinary windows, one at a time, opened by the user |
 
 `KitteWindow` (`UI/KitteWindow.cs`) is the base of all the floating ones: borderless, always on top, not in the taskbar or Alt+Tab, never activated by a click (unless asked: `TakesKeyboard`), left out of captures. Places and sizes are given in **global points = physical pixels** with `PlaceAt(CGRect)`; inside the window WPF's own units apply, and `UiScale` is the ratio. Ordinary windows are left out of captures too (`CaptureShield.Hide(window)`).

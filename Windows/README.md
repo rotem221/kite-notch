@@ -54,6 +54,8 @@ To remove it: Settings, Apps, Installed apps, Kitte. It asks whether to delete a
 4. **Hearing:** the microphone, and one download of the files that turn speech into text (about 72 MB for each language). Sound stays on the PC. You can skip this and write to Kitte.
 5. **Where Kitte stays:** in the taskbar, floating, at the top, or only when needed. You can change it any time in Settings. "Start with Windows" is there too.
 
+At the end a small card opens beside Kitte's place: the kite writes its name in it, flies to its place, and the card says how to begin. It shows once, and a click closes it.
+
 Then press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> and talk, or click the kite and write.
 
 ## Privacy and safety

@@ -120,11 +120,18 @@ function Walk([string] $Language, [switch] $Again, [switch] $Kept, [string] $Fol
     Check (Test-Path "$([Environment]::GetFolderPath('Programs'))\Kitte.lnk") "$Language`: it is in the Start menu"
     $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Kite -ErrorAction SilentlyContinue
     if (-not $Kept) { Check (-not $run) "$called`: it does not start with Windows, because nobody asked" }
+    # (The first time on a new PC it opens slowly: wait for its words, and say how long it took.)
+    $word = if ($Language -eq 'he') { 'English' } else { Word 0x5e2, 0x5d1, 0x5e8, 0x5d9, 0x5ea }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
     Start-Sleep 5
-    $kite = @(Get-Process Kitte -ErrorAction SilentlyContinue)
+    do {
+        $kite = @(Get-Process Kitte -ErrorAction SilentlyContinue)
+        $names = @($AE::RootElement.FindAll($tree::Children, $all) | Where-Object { @($kite.Id) -contains $_.Current.ProcessId } | ForEach-Object { $_.FindAll($tree::Descendants, $all) } | ForEach-Object { $_.Current.Name })
+        $there = $names -contains $word
+        if (-not $there) { Start-Sleep 1 }
+    } until ($there -or $clock.Elapsed.TotalSeconds -gt 30)
     Check ($kite.Count -eq 1) "$Language`: Finish opens Kitte"
-    $names = @($AE::RootElement.FindAll($tree::Children, $all) | Where-Object { @($kite.Id) -contains $_.Current.ProcessId } | ForEach-Object { $_.FindAll($tree::Descendants, $all) } | ForEach-Object { $_.Current.Name })
-    Check ($names -contains $(if ($Language -eq 'he') { 'English' } else { Word 0x5e2, 0x5d1, 0x5e8, 0x5d9, 0x5ea })) "$Language`: and Kitte opens in the language of the installer"
+    Check $there "$Language`: and Kitte opens in the language of the installer ($([int] $clock.Elapsed.TotalSeconds) s)"
     $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $picture = New-Object System.Drawing.Bitmap $b.Width, $b.Height
     $g = [System.Drawing.Graphics]::FromImage($picture); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)

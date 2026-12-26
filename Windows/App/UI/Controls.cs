@@ -187,6 +187,9 @@ public sealed class Spring(double response, double damping) : IMotion
     /// <summary>Out of the edge of the screen, with a small bounce.</summary>
     public static readonly Spring Arrive = new(0.55, 0.72);
 
+    /// <summary>The capsule opens softly: no bounce, and no sharp beginning.</summary>
+    public static readonly Spring Open = new(CapsuleMotion.Unfold, 1);
+
     private readonly double pace = 2 * Math.PI / response;
     private readonly double held = Math.Clamp(damping, 0.05, 1);
 

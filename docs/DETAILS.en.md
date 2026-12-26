@@ -27,6 +27,8 @@ The script builds, wraps the result in `~/Applications/Kitte.app`, signs it and 
 
 The first run shows a few short screens: how it works, choosing a brain (Claude or Codex), and permissions. The examples are always there: say "what can you do?", or open Settings › How It Works.
 
+When you finish, the kite writes its name in a small window under the notch and flies to its place up there, and the window says how to begin. It shows once. A click closes it.
+
 On macOS 27.3 and later, you choose which apps Kitte may click and type in. Kitte asks for another app when it needs it.
 
 | Permission | What for | Needed |

@@ -181,6 +181,9 @@ public sealed class AppDelegate
         panel = new PanelController(Model) { OpenSettingsAction = () => ShowSettings() };
         overlay = new OverlayController(Model.OverlayModel);
         Model.Overlay = overlay;
+        // The first time, the capsule comes when the welcome has written Kitte's name.
+        var greets = Model.Settings.SetupDone && Greeting.Shared.IsDue && !args.Contains(LastRun.Argument);
+        if (greets) Model.PillAsKitte = true;
         bubble = new BubbleController(Model);
         Model.Bubble ??= bubble;
         // Kitte's own clicks go through the capsule, never into it.
@@ -190,7 +193,7 @@ public sealed class AppDelegate
         SetUpHotKeys();
         SetUpSystem();
         // The microphone stays closed until the user turns it on.
-        Model.Sounds.Play(InterfaceSound.Open);
+        if (!greets) Model.Sounds.Play(InterfaceSound.Open);
         if (Model.Settings.ShowPanelOnLaunch) panel.Show();
         UpdatePrompt.Shared.ShowDone(Model);
         Updater.Shared.Watch(release => UpdatePrompt.Shared.Offer(release, Model));
@@ -198,7 +201,7 @@ public sealed class AppDelegate
         // (What hearing lacks is told when the user turns listening on: not at every start to
         // somebody who chose "Not Now" and writes to Kitte.)
         else if (args.Contains(LastRun.Argument)) Job.After(1.5, () => Model.FlashLine(Say("Kitte נסגר בגלל תקלה ונפתח שוב", "Kitte closed because of a fault, and opened again"), 8));
-        else Greeting.Shared.ShowOnce(after: 2);
+        else if (greets) Greeting.Shared.ShowOnce(after: 0.6, bubble, Model.Sounds);
         Model.WatchPasswordFields();
         ClaudeCodeSession.OnRenew = pictures => VoiceLog.Write($"new conversation with the brain after {pictures} pictures");
         ClaudeCodeProcess.OnLaunch = warm => VoiceLog.Write(warm ? "model process: ready (started ahead)" : "model process: started now");
@@ -525,7 +528,10 @@ public sealed class AppDelegate
             Model.Change(s => s.SetupDone = true);
             Preferences.Remove(WelcomeView.SavedStep);
             welcomeWindow?.Close();
-            Greeting.Shared.ShowOnce(after: 0.5);
+            if (!Greeting.Shared.IsDue) return;
+            // It leaves, and comes back with the welcome.
+            bubble.Depart(() => { });
+            Greeting.Shared.ShowOnce(after: 0.6, bubble, Model.Sounds);
         }, step: step, moved: to => step = to));
         var window = Ordinary("Kitte", root);
         welcomeWindow = window;

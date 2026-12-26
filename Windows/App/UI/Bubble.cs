@@ -127,6 +127,9 @@ public sealed class CapsuleState : Observable
     private CapsulePulse? pulse;
     /// <summary>How large the capsule is at this moment of its movement.</summary>
     public CapsuleSize Capsule { get => capsule; set => Set(ref capsule, value); }
+    /// <summary>The kite is on its way here (<see cref="Greeting"/>): its place is empty until it comes.</summary>
+    public bool KiteAway { get => kiteAway; set => Set(ref kiteAway, value); }
+    private bool kiteAway;
     /// <summary>It stays in sight at rest too, without a word.</summary>
     public bool Stays { get => stays; set => Set(ref stays, value); }
     private bool stays;
@@ -214,7 +217,7 @@ public sealed class BubbleController
         var something = view.HasSomething || State.Shown && (State.Hover || State.Near || held is not null);
         var wanted = State.Stays || something;
         Surroundings.Resting = !something;
-        if (something && Model.Settings.KitteHome == KitteHome.Taskbar) Greeting.Shared.MakeRoom();
+        if (something) Greeting.Shared.MakeRoom();
         var full = wanted && Surroundings.FullScreen;
         if (!something) calledFor = false;
         else if (view.IsCalledFor) calledFor = true;
@@ -455,6 +458,29 @@ public sealed class BubbleController
         // (The kite is where reading starts: right in Hebrew, left in English.)
         var side = (w / 2 - CapsuleView.End / 2) * (Theme.Direction == FlowDirection.RightToLeft ? 1 : -1);
         return new CGPoint(travel.Target.X + (State.Slide + side) * scale, travel.Target.Y + (State.HangsDown ? h : -h) / 2 * scale);
+    }
+
+    /// <summary>The middle of the kite in the capsule as it is seen now; null while it is not.</summary>
+    public CGPoint? KiteNow => Panel.IsVisible && State.Shown ? view.Kite : null;
+
+    /// <summary>The same for a Kitte that rests, before it is there; null: not known yet.</summary>
+    public CGPoint? KittePlace
+    {
+        get
+        {
+            var home = Model.Settings.KitteHome;
+            if (home == KitteHome.WhenNeeded) return Corner.Clock;
+            var side = (CapsuleSize.Rest.Width / 2 - CapsuleView.End / 2) * (Theme.Direction == FlowDirection.RightToLeft ? 1 : -1);
+            if (home == KitteHome.Taskbar)
+            {
+                var (known, slot) = Surroundings.InTaskbar;
+                if (!known) return null;
+                if (slot is not null) return new CGPoint(slot.Middle.X + side * slot.Scale, slot.Middle.Y);
+            }
+            var around = Surroundings.Now;
+            var at = Seat.Home(new CGSize(CapsuleSize.Rest.Width * around.Scale, (home == KitteHome.Top ? 30 : CapsuleSize.Rest.Height) * around.Scale), around).Center;
+            return new CGPoint(at.X + side * around.Scale, at.Y);
+        }
     }
 
     /// <summary>The line takes typing: the only time Kitte asks for the keyboard.</summary>
@@ -699,6 +725,7 @@ public sealed class CapsuleView : Grid, IDisposable
             state.Follow(Refresh, nameof(CapsuleState.Hover), nameof(CapsuleState.Near), nameof(CapsuleState.IsKey)),
             state.Follow(Presence, nameof(CapsuleState.Shown)),
             state.Follow(Hang, nameof(CapsuleState.HangsDown)),
+            state.Follow(() => start.Move(OpacityProperty, state.KiteAway ? 0 : 1, new Ease(state.KiteAway ? 0 : 0.3)), nameof(CapsuleState.KiteAway)),
             state.Follow(() => { Slide(); Refresh(); }, nameof(CapsuleState.Slot), nameof(CapsuleState.Stays)),
             state.Follow(() => { RoundOff(capsule.ActualHeight); Refresh(); }, nameof(CapsuleState.IsTab)),
         ];
@@ -746,6 +773,17 @@ public sealed class CapsuleView : Grid, IDisposable
     /// <summary>The microphone was opened for one request: everything said is for Kitte.</summary>
     private bool AskedToListen => model.Voice.IsListening && !model.AmbientListening;
     private bool WaitsForUser => model.PendingConfirmation is not null || model.PendingMaybe is not null || model.PendingQuestion is not null;
+
+    /// <summary>The middle of the kite, in pixels of the screen.</summary>
+    public CGPoint? Kite
+    {
+        get
+        {
+            if (!start.IsVisible || start.ActualWidth <= 0 || PresentationSource.FromVisual(start) is null) return null;
+            var p = start.PointToScreen(new Point(start.ActualWidth / 2, start.ActualHeight / 2));
+            return new CGPoint(p.X, p.Y);
+        }
+    }
 
     /// <summary>The capsule is the line to write in.</summary>
     public bool IsLine => model.BubbleExpanded || model.PendingQuestion is not null;
@@ -954,10 +992,15 @@ public sealed class CapsuleView : Grid, IDisposable
         {
             capsule.BeginAnimation(WidthProperty, null);
             if (Theme.Moves && stack.Opacity < 0.05) { capsule.Width = Math.Min(80, wanted.Width); lift.Y = Away(12); }
-            capsule.Move(WidthProperty, wanted.Width, Spring.Arrive);
-            lift.Move(TranslateTransform.YProperty, 0, new Spring(0.42, 0.82));
+            capsule.Move(WidthProperty, wanted.Width, Spring.Open);
+            lift.Move(TranslateTransform.YProperty, 0, Spring.Open);
+            stack.Move(OpacityProperty, 1, new Ease(0.3));
+            // What is in it comes when there is room for it. (A word for the user does not wait.)
+            inside.BeginAnimation(OpacityProperty, null);
             inside.Opacity = 1;
-            stack.Move(OpacityProperty, 1, new Ease(0.2));
+            if (!Theme.Moves || !Rests) return;
+            inside.Opacity = 0;
+            inside.Move(OpacityProperty, 1, new Ease(0.45), after: 0.3);
             return;
         }
         nearTask?.Cancel();

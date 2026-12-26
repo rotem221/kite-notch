@@ -58,6 +58,46 @@ enum Main {
             _ = NSApplication.shared
             HotKeyCenter.check()
         }
+        // Only the welcome, as after an install, and then it quits. (An app made for a look
+        // says so in its Info.plist, so that a double click is enough.)
+        if CommandLine.arguments.contains("--greeting-demo") || Bundle.main.object(forInfoDictionaryKey: "KitteGreetingDemo") != nil {
+            let app = NSApplication.shared
+            app.setActivationPolicy(.accessory)
+            // Its own empty data, and an island that only shows: clicks go through it.
+            let data = FileManager.default.temporaryDirectory.appendingPathComponent("KitteGreetingDemo", isDirectory: true)
+            try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            setenv("KITTE_DATA", data.path, 1)
+            setenv("KITTE_VOICE_LOG", data.appendingPathComponent("voice.log").path, 1)
+            let model = AppModel()
+            let bubble = BubbleController(model: model)
+            bubble.asideUntil = .distantFuture
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                print("card", Date().timeIntervalSince1970)
+                Greeting.shared.show(sounds: model.sounds, bubble: bubble, opensNotch: {
+                    print("notch", Date().timeIntervalSince1970)
+                    bubble.setMinimized(false)
+                }, closed: { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { bubble.setMinimized(true) { exit(0) } } })
+            }
+            app.run()
+        }
+        // Its moments as pictures, with nothing on the screen: the folder Intro, and where to.
+        if let i = CommandLine.arguments.firstIndex(of: "--greeting-pictures"), CommandLine.arguments.indices.contains(i + 2) {
+            _ = NSApplication.shared
+            guard let intro = KitteIntro(folder: URL(fileURLWithPath: CommandLine.arguments[i + 1])) else { print("no intro"); exit(1) }
+            if CommandLine.arguments.contains("--english") { AppLanguage.current = .english }
+            let side: CGFloat = AppLanguage.current == .hebrew ? 115.5 : -115.5
+            for (n, time) in [0.9, 2.75, 3.2, 3.3, 3.35, 3.4, 3.45, 3.5, 3.55, 3.6, 3.7, 3.8].enumerated() {
+                let r = ImageRenderer(content: GreetingCard(intro: intro, words: false, above: 46, home: CGPoint(x: 210 + side, y: 16), moment: time)
+                    .padding(.top, 46).frame(width: 420, height: 270, alignment: .top)
+                    .background(alignment: .top) { NotchShape(bottom: 13, flare: 7).fill(.black).frame(width: 291, height: 32) }
+                    .background(Color(white: 0.62)).environment(\.layoutDirection, AppLanguage.current.direction))
+                r.scale = 2
+                guard let image = r.cgImage else { continue }
+                print(n, image.width, image.height)
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 2]).appendingPathComponent("\(n).png"))
+            }
+            exit(0)
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--notch-demo"), CommandLine.arguments.indices.contains(i + 1) {
             _ = NSApplication.shared
             NotchDemo.render(to: CommandLine.arguments[i + 1])
@@ -143,7 +183,7 @@ enum Main {
             state.at = Ability.allCases.firstIndex(of: a)!
             shots.append(("tour-\(a)", TourView.size, AnyView(TourView(state: state, open: true))))
         }
-        shots.append(("greeting", GreetingView.size, AnyView(GreetingView(finished: true) {})))
+        shots.append(("greeting", GreetingView.size, AnyView(GreetingView(finished: true))))
         shots.append(("panel", NSSize(width: 380, height: 560), AnyView(PanelView(model: model).inLanguage(of: model))))
         shots.append(("kite-in-hebrew-window", NSSize(width: 120, height: 100), AnyView(KiteShape().fill(.blue).environment(\.layoutDirection, AppLanguage.current.direction))))
         for dark in [false, true] {
@@ -190,17 +230,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setUpDock()
         setUpHotKeys()
         // The microphone stays closed until the user presses the kite (or the hotkey).
-        // Opening: the island grows out of the notch.
-        if model.pillMinimized {
+        // Opening: the island grows out of the notch. The first time, only when the
+        // greeting has written Kitte's name.
+        let missing = Permissions.Kind.allCases.filter { $0.state != .granted }
+        let greets = model.settings.setupDone && missing.isEmpty && Greeting.shared.isDue
+        if model.pillMinimized || greets {
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.playMinimize(false) }
         }
         giveFocusBack(after: 0.2)
-        model.sounds.play(.open)
+        if !greets { model.sounds.play(.open) }
         if model.settings.showPanelOnLaunch { panel.show() }
         UpdatePrompt.shared.showDone(model: model)
         Updater.shared.watch { [weak self] release in if let self { UpdatePrompt.shared.offer(release, model: self.model) } }
-        if !model.settings.setupDone { showWelcome(at: WelcomeView.Step(rawValue: UserDefaults.standard.integer(forKey: WelcomeView.savedStep))) } else if case let missing = Permissions.Kind.allCases.filter({ $0.state != .granted }), !missing.isEmpty { model.tellMissing(missing) } else { Greeting.shared.showOnce(after: 2) }
+        if !model.settings.setupDone { showWelcome(at: WelcomeView.Step(rawValue: UserDefaults.standard.integer(forKey: WelcomeView.savedStep))) } else if !missing.isEmpty { model.tellMissing(missing) } else { greet(after: 0.6) }
         model.watchPasswordFields()
         ClaudeCodeSession.onRenew = { VoiceLog.write("new conversation with the brain after \($0) pictures") }
         ClaudeCodeProcess.onLaunch = { warm in VoiceLog.write(warm ? "model process: ready (started ahead)" : "model process: started now") }
@@ -411,6 +454,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// The welcome, once: the island opens in the middle of it.
+    private func greet(after seconds: Double) {
+        Greeting.shared.showOnce(after: seconds, sounds: model.sounds, bubble: bubble) { [weak self] in
+            if let self, !self.model.pillMinimized { self.playMinimize(false) }
+        }
+    }
+
     /// Show / hide: the island's wings grow out of the notch, or fold back
     /// into it.
     private func playMinimize(_ minimized: Bool) {
@@ -511,7 +561,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.model.saveSettings()
             UserDefaults.standard.removeObject(forKey: WelcomeView.savedStep)
             self.welcomeWindow?.close()
-            Greeting.shared.showOnce(after: 0.5)
+            guard Greeting.shared.isDue else { return }
+            // The island folds into the notch, and opens again when the name is written.
+            if !self.model.pillMinimized { self.playMinimize(true) }
+            self.greet(after: 0.6)
         }, step: step ?? .talk)
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "Kitte"

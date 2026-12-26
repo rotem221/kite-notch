@@ -55,6 +55,21 @@ public sealed partial class SoundFX
         return true;
     }
 
+    /// <summary>A sound that was made beforehand (stereo, <see cref="SoundDesign.SampleRate"/>). Returns
+    /// what fades it out; null when the sounds are off.</summary>
+    public Action? PlayRecorded(short[] samples)
+    {
+        if (!Enabled || samples.Length == 0) return null;
+        var voice = new Ringing(samples, Volume);
+        lock (gate)
+        {
+            playing.Add(voice);
+            if (thread is null) { thread = new Thread(Mix) { IsBackground = true, Name = "Kitte sounds" }; thread.Start(); }
+        }
+        wake.Set();
+        return () => { lock (gate) voice.Fade(0.2); };
+    }
+
     /// <summary>The closing sound when Kitte quits: its ring fades early, so that
     /// quitting stays quick. Returns the seconds to wait for it.</summary>
     public double PlayGoodbye() => Start(InterfaceSound.Close, endsAfter: 0.55) ? 1.2 : 0;

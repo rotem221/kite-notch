@@ -63,6 +63,8 @@ final class NotchState {
     var isKey = false
     /// The light of arriving or leaving, while it runs.
     var pulse: NotchPulse?
+    /// The kite is on its way here (the welcome): its place is empty until it lands.
+    var kiteAway = false
 }
 
 struct NotchPulse: Equatable {
@@ -84,7 +86,7 @@ final class BubbleController {
     private var hideTask: Task<Void, Never>?
     /// Until then Kitte is acting under the island: clicks go through it, also
     /// while its own pointer passes over (which would make it take clicks again).
-    private var asideUntil = Date.distantPast
+    var asideUntil = Date.distantPast
     private var nearTask: Task<Void, Never>?
     private var screenObserver: Any?
 
@@ -183,6 +185,13 @@ final class BubbleController {
         panel.orderFrontRegardless()
     }
 
+    /// The kite's place, in points from the top middle of the screen.
+    var kiteHome: CGPoint {
+        place()
+        let side = state.notch.width / 2 + Self.wing / 2
+        return CGPoint(x: AppLanguage.current == .hebrew ? side : -side, y: state.notch.height / 2)
+    }
+
     // Arriving and leaving: the wings grow out of the notch, or fold back in.
 
     func prepareArrival() {
@@ -196,7 +205,7 @@ final class BubbleController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             self?.light(.arriving)
             self?.model.pillAsKitte = false
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { completion() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + NotchMotion.unfold) { completion() }
         }
     }
 
@@ -326,11 +335,14 @@ struct NotchView: View {
         .onChange(of: showsMessage, initial: true) { state.hasMessage = showsMessage }
     }
 
-    /// The wings: out with a small bounce, back in smoothly to the end.
+    /// The wings: out softly, slowing to the end; back in smoothly.
     private var folding: Animation {
         if still { return .easeInOut(duration: 0.2) }
-        return model.pillAsKitte ? .easeIn(duration: NotchMotion.fold).delay(NotchMotion.foldDelay) : .spring(response: 0.55, dampingFraction: 0.72)
+        return model.pillAsKitte ? .easeIn(duration: NotchMotion.fold).delay(NotchMotion.foldDelay) : .smooth(duration: NotchMotion.unfold)
     }
+
+    /// What is on the wings comes when there is room for it, and goes with them.
+    private var filling: Animation { collapsed || still ? folding : .easeOut(duration: 0.45).delay(0.3) }
 
     // MARK: Island
 
@@ -350,16 +362,17 @@ struct NotchView: View {
                     HStack(spacing: 6) { taskControls }
                 } else {
                     KitteBadge(listening: listening, hover: false) { model.toggleListeningSession() }
+                        .opacity(state.kiteAway ? 0 : 1)
                 }
             }
+            .opacity(collapsed ? 0 : 1).animation(filling, value: collapsed)
             .frame(width: wing)
-            .opacity(collapsed ? 0 : 1)
             Spacer(minLength: state.notch.width)
             // Left wing: always the sound meter, so Stop never covers it; under
             // the pointer it becomes the microphone switch. (The menu: right click.)
             HStack(spacing: 6) { soundSide }
+                .opacity(collapsed ? 0 : 1).animation(filling, value: collapsed)
                 .frame(width: wing)
-            .opacity(collapsed ? 0 : 1)
         }
         .frame(width: islandWidth, height: state.notch.height)
         .clipped()
