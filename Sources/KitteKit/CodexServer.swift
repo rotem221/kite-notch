@@ -554,7 +554,7 @@ public final class CodexRunner: ClaudeCodeRunner {
         if ["exceeded your current quota", "insufficient_quota"].contains(where: message.contains) { return BrainKey.empty(.codex) }
         switch error?["codexErrorInfo"]?.stringValue {
         case "usageLimitExceeded", "sessionBudgetExceeded": return BrainKey.empty(.codex)
-        case "modelNotFound": return .plain(say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מתקדם › מוח.", "This model is not available in your account. Choose another in Settings › Advanced › Brain."))
+        case "modelNotFound": return .plain(say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מוח.", "This model is not available in your account. Choose another in Settings › Brain."))
         case "rateLimitExceeded", "serverOverloaded": return .plain(say("Codex עמוס כרגע. אפשר לנסות שוב עוד רגע.", "Codex is busy right now. Try again in a moment."))
         default: return .badResponse("Codex: \(message)")
         }
@@ -569,7 +569,7 @@ final class CodexProcess: CodexWire {
 
     init(web: Bool = false, token: String? = nil) throws {
         guard let executable = CodexServer.findExecutable() else {
-            throw ProviderError.plain(say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Codex is not on this Mac. Install it, or choose another brain, in Settings › Advanced › Brain."))
+            throw ProviderError.plain(say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מוח.", "Codex is not on this Mac. Install it, or choose another brain, in Settings › Brain."))
         }
         let folder = JSONFileStore.applicationSupport().directory.appendingPathComponent("codex", isDirectory: true)
         // Nothing of the person's own Codex, or of a Claude Code session Kitte was started from.

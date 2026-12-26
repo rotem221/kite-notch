@@ -3,15 +3,52 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// One short page: what people really change. What Kitte remembers and the
-/// rare choices are one step behind it.
+/// The settings by subject, with the subjects always at the side: one click to
+/// each, and nothing hidden behind another page.
 struct SettingsView: View {
-    enum Page: String, CaseIterable { case general, memory, advanced, about }
-    static let size = CGSize(width: 480, height: 548)
+    enum Page: String, CaseIterable, Identifiable {
+        case general, voice, brain, approvals, memory, about
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .general: say("כללי", "General")
+            case .voice: say("דיבור", "Voice")
+            case .brain: say("מוח", "Brain")
+            case .approvals: say("אישורים", "Approvals")
+            case .memory: say("זיכרון", "Memory")
+            case .about: say("אודות", "About")
+            }
+        }
+        /// Plain lines in one colour; the page about Kitte has the kite itself.
+        var symbol: String? {
+            switch self {
+            case .general: "gearshape"
+            case .voice: "mic"
+            case .brain: "brain"
+            case .approvals: "hand.raised"
+            case .memory: "book.closed"
+            case .about: nil
+            }
+        }
+    }
+    /// The kite as a symbol, so that the sidebar colours it like the others.
+    private static let kite: NSImage = {
+        let image = NSImage(size: CGSize(width: 22, height: 18), flipped: true) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.addPath(KiteGlyph.cgPath(in: rect))
+            context.fillPath()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+
+    static let size = CGSize(width: 680, height: 590)
+    private static let side: CGFloat = 178
 
     @Bindable var model: AppModel
     @State private var page: Page
-
     private let plan: ChatGPTPlan
 
     init(model: AppModel, page: Page = .general, plan: ChatGPTPlan = .shared) {
@@ -21,37 +58,53 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if page != .general {
-                HStack {
-                    Button { page = .general } label: { Image(systemName: "chevron.backward").fontWeight(.semibold).frame(width: 18, height: 20) }
-                        .buttonStyle(.glass).buttonBorderShape(.circle)
-                        .help(say("חזרה", "Back")).accessibilityLabel(say("חזרה", "Back"))
-                        .keyboardShortcut("[", modifiers: .command)
-                    Spacer()
-                }
-                .overlay { Text(title).fontWeight(.semibold) }
-                .padding(.horizontal, 20).padding(.top, 14)
-            }
-            switch page {
-            case .general: GeneralSettings(model: model, page: $page)
-            case .memory: MemorySettings(model: model)
-            case .advanced: AdvancedSettings(model: model, plan: plan)
-            case .about: AboutView()
+        HStack(spacing: 0) {
+            sidebar
+            VStack(spacing: 0) {
+                Text(page.title).font(.system(size: 17, weight: .semibold)).accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
+                content.id(page)
             }
         }
-        // One surface: the row of "Back" and the page under it.
         .scrollContentBackground(.hidden)
+        .ignoresSafeArea()
         .frame(width: Self.size.width, height: Self.size.height)
         .environment(\.layoutDirection, AppLanguage.current.direction)
     }
 
-    private var title: String {
+    /// One pane of glass, as in the Mac's own settings.
+    private var sidebar: some View {
+        List(selection: Binding { page } set: { if let new = $0 { page = new } }) {
+            ForEach(Page.allCases) { item in
+                Label {
+                    // Said here: the list leaves the first page bold after another is chosen.
+                    Text(item.title).fontWeight(item == page ? .semibold : .regular)
+                } icon: {
+                    Group {
+                        if let symbol = item.symbol { Image(systemName: symbol).font(.system(size: 14)) } else { Image(nsImage: Self.kite) }
+                    }
+                    .foregroundStyle(Color.primary).frame(width: 22, height: 22)
+                }
+                .padding(.vertical, 3)
+                .tag(item)
+            }
+        }
+        .listStyle(.sidebar)
+        // Under the window's own buttons.
+        .padding(.top, 34)
+        .frame(width: Self.side)
+        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .padding(8)
+    }
+
+    @ViewBuilder private var content: some View {
         switch page {
-        case .general: ""
-        case .memory: say("מה Kitte זוכר", "What Kitte Remembers")
-        case .advanced: say("מתקדם", "Advanced")
-        case .about: say("אודות", "About")
+        case .general: GeneralSettings(model: model)
+        case .voice: VoiceSettings(model: model)
+        case .brain: Form { ModelSection(model: model, plan: plan) }.formStyle(.grouped)
+        case .approvals: ApprovalSettings(model: model)
+        case .memory: MemorySettings(model: model)
+        case .about: AboutView()
         }
     }
 }
@@ -67,15 +120,6 @@ private func toggle(_ title: String, _ detail: String?, _ isOn: Binding<Bool>) -
 
 private struct GeneralSettings: View {
     @Bindable var model: AppModel
-    @Binding var page: SettingsView.Page
-    @State private var askingOpen = false
-
-    /// The open mode is turned on only after its warning.
-    private var mode: Binding<ConfirmationMode> {
-        Binding { model.settings.policy.mode } set: { new in
-            if new == .open { askingOpen = true } else { model.settings.policy.mode = new }
-        }
-    }
 
     var body: some View {
         Form {
@@ -87,6 +131,93 @@ private struct GeneralSettings: View {
                     Button(say("השלמה", "Finish")) { AppDelegate.shared?.showWelcome(at: .permissions) }
                 }
             }
+            Section {
+                Picker(say("שפה", "Language"), selection: $model.settings.language) {
+                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
+                }
+                LoginItemToggle()
+                Toggle(say("צלילים", "Sounds"), isOn: $model.settings.soundsEnabled)
+            }
+            Section {
+                LabeledContent(say("איך זה עובד", "How It Works")) {
+                    Button(say("פתיחת המדריך", "Open the Guide")) { model.openGuideFromMenu() }
+                }
+            }
+            Section(say("עדכונים", "Updates")) { UpdateRow(model: model) }
+            PermissionSection(model: model)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+// MARK: - Voice
+
+private struct VoiceSettings: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(say("שפת הדיבור", "Speech language"), selection: $model.settings.voiceLocale) {
+                    Text("עברית").tag("he-IL")
+                    Text("English").tag("en-US")
+                    if model.settings.voiceLocale == "en-GB" { Text("English (UK)").tag("en-GB") }
+                }
+                Toggle(say("הקשבה רציפה", "Keep listening"), isOn: $model.settings.alwaysListen)
+                ListenShortcutRow(model: model)
+            }
+            MicrophoneSection()
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// How loud the Mac makes the microphone. Other apps turn it down too, so it
+/// is read again while it is on the screen.
+private struct MicrophoneSection: View {
+    @State private var level = MicInput.level
+
+    var body: some View {
+        if let level {
+            Section {
+                LabeledContent(say("עוצמת המיקרופון", "Microphone level")) {
+                    HStack(spacing: 10) {
+                        Slider(value: Binding { level } set: { MicInput.set($0); self.level = $0 }, in: 0...1)
+                            .frame(width: 150).accessibilityLabel(say("עוצמת המיקרופון", "Microphone level"))
+                        Text("\(MicVolume.percent(level))%").monospacedDigit().foregroundStyle(.secondary).frame(width: 42, alignment: .trailing)
+                    }
+                }
+            } footer: {
+                Text(MicVolume.isLow(level)
+                    ? say("המיקרופון מונמך, ו־Kitte עלול לשמוע פחות טוב. מומלץ בערך \(MicVolume.percent(MicVolume.good))%.", "The microphone is turned down, and Kitte may hear you less well. About \(MicVolume.percent(MicVolume.good))% is best.")
+                    : say("אפליקציות שיחה והכתבה מנמיכות אותו לפעמים. כשזה מפריע, Kitte יציע להעלות.", "Apps for calls and dictation sometimes turn it down. When that gets in the way, Kitte offers to raise it."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    if let now = MicInput.level, abs(now - (self.level ?? 0)) > 0.005 { self.level = now }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Approvals
+
+private struct ApprovalSettings: View {
+    @Bindable var model: AppModel
+    @State private var askingOpen = false
+
+    /// The open mode is turned on only after its warning.
+    private var mode: Binding<ConfirmationMode> {
+        Binding { model.settings.policy.mode } set: { new in
+            if new == .open { askingOpen = true } else { model.settings.policy.mode = new }
+        }
+    }
+
+    var body: some View {
+        Form {
             Section {
                 Picker(selection: mode) {
                     Text(say("תמיד", "Always")).tag(ConfirmationMode.everyAction)
@@ -106,41 +237,12 @@ private struct GeneralSettings: View {
                 } message: {
                     Text(say("כל מה שתבקש יבוצע בלי לשאול: גם שליחה, מחיקה, תשלום ופקודות. Kitte יכול לטעות, ולא הכול אפשר לבטל.", "Everything you ask for is done without asking: sending, deleting, paying and commands too. Kitte can make mistakes, and not everything can be undone."))
                 }
-                Picker(say("שפה", "Language"), selection: $model.settings.language) {
-                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
-                }
-                Picker(say("שפת הדיבור", "Speech language"), selection: $model.settings.voiceLocale) {
-                    Text("עברית").tag("he-IL")
-                    Text("English").tag("en-US")
-                    if model.settings.voiceLocale == "en-GB" { Text("English (UK)").tag("en-GB") }
-                }
-                LoginItemToggle()
-                Toggle(say("הקשבה רציפה", "Keep listening"), isOn: $model.settings.alwaysListen)
-                ListenShortcutRow(model: model)
-                Toggle(say("צלילים", "Sounds"), isOn: $model.settings.soundsEnabled)
+                toggle(say("שמירה, סגירת חלון וביטול בלי אישור", "Save, close a window and undo without asking"), nil, $model.settings.policy.everydayWithoutAsking)
+                toggle(say("מצב הדמיה", "Simulation"), say("רק מראה מה היה קורה, בלי לבצע", "Only shows what would happen"), $model.settings.dryRun)
             }
-            Section {
-                link(say("מה Kitte זוכר", "What Kitte Remembers")) { page = .memory }
-                link(say("איך זה עובד", "How It Works")) { model.openGuideFromMenu() }
-                link(say("מתקדם", "Advanced")) { page = .advanced }
-                link(say("אודות", "About")) { page = .about }
-            }
-            Section { UpdateRow(model: model) }
+            SafetySections(model: model)
         }
         .formStyle(.grouped)
-    }
-
-    private func link(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title)
-                Spacer()
-                Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            // The whole row, not only the line of its words.
-            .padding(.vertical, 9).contentShape(.rect).padding(.vertical, -9)
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -185,21 +287,7 @@ private struct UpdateRow: View {
     }
 }
 
-// MARK: - Advanced
-
-private struct AdvancedSettings: View {
-    @Bindable var model: AppModel
-    let plan: ChatGPTPlan
-
-    var body: some View {
-        Form {
-            ModelSection(model: model, plan: plan)
-            SafetySections(model: model)
-            PermissionSection(model: model)
-        }
-        .formStyle(.grouped)
-    }
-}
+// MARK: - Brain
 
 private struct ModelSection: View {
     @Bindable var model: AppModel
@@ -234,8 +322,6 @@ private struct ModelSection: View {
                 Text(say("גבוה מאוד", "Very High")).tag("xhigh")
                 Text(say("מקסימלי", "Maximum")).tag("max")
             }
-        } header: {
-            Text(say("מוח", "Brain"))
         } footer: {
             Text(footer).font(.caption).foregroundStyle(.secondary)
         }
@@ -329,23 +415,19 @@ private struct SafetySections: View {
 
     var body: some View {
         Group {
-            Section(say("פעולות", "Actions")) {
-                toggle(say("שמירה, סגירת חלון וביטול בלי אישור", "Save, close a window and undo without asking"), nil, $model.settings.policy.everydayWithoutAsking)
-                toggle(say("מצב הדמיה", "Simulation"), say("רק מראה מה היה קורה, בלי לבצע", "Only shows what would happen"), $model.settings.dryRun)
-            }
             Section {
                 AppList(ids: $model.settings.policy.sensitiveApps)
             } header: {
                 Text(say("אפליקציות רגישות", "Sensitive apps"))
             } footer: {
-                Text(say("Kitte שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kitte asks once before it works in them, and again before sending, deleting or paying.")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLanguage.mark + say("Kitte שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kitte asks once before it works in them, and again before sending, deleting or paying.")).font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 AppList(ids: $model.settings.policy.blockedApps)
             } header: {
                 Text(say("אפליקציות חסומות", "Blocked apps"))
             } footer: {
-                Text(say("Kitte לא פועל בהן בכלל.", "Kitte does not act in them at all.")).font(.caption).foregroundStyle(.secondary)
+                Text(AppLanguage.mark + say("Kitte לא פועל בהן בכלל.", "Kitte does not act in them at all.")).font(.caption).foregroundStyle(.secondary)
             }
         }
     }

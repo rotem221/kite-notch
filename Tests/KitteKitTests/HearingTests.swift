@@ -34,3 +34,27 @@ import Testing
         #expect(HearingTrouble.now(open: 60, peak: -30, voice: 40, words: true) == nil)
     }
 }
+
+@Suite struct TheLoudnessOfTheMicrophone {
+    @Test func raisingIsOfferedOnlyWhenItWasTurnedDown() {
+        #expect(MicVolume.isLow(0.47))
+        #expect(MicVolume.isLow(0))
+        #expect(!MicVolume.isLow(0.82))
+        #expect(!MicVolume.isLow(MicVolume.good))
+        // A microphone the Mac does not control.
+        #expect(!MicVolume.isLow(nil))
+    }
+
+    @Test func aPercentIsALoudness() {
+        #expect(MicVolume.level(percent: 80) == 0.8)
+        #expect(MicVolume.level(percent: 100) == 1)
+        #expect(MicVolume.level(percent: 0) == nil)
+        #expect(MicVolume.level(percent: 180) == nil)
+        #expect(MicVolume.level(percent: .nan) == nil)
+        #expect(MicVolume.percent(0.470588) == 47)
+    }
+
+    @Test func theToolIsOffered() {
+        #expect(KitteTools.all.contains { $0.name == KitteTools.microphoneVolume })
+    }
+}

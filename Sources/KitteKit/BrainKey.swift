@@ -110,10 +110,10 @@ public enum BrainKey {
     }
 
     nonisolated static func missing(_ kind: ProviderKind) -> ProviderError {
-        .plain(say("חסר מפתח API. מוסיפים אותו בהגדרות › מתקדם › מוח.", "The API key is missing. Add it in Settings › Advanced › Brain."))
+        .plain(say("חסר מפתח API. מוסיפים אותו בהגדרות › מוח.", "The API key is missing. Add it in Settings › Brain."))
     }
     nonisolated static func refused(_ kind: ProviderKind) -> ProviderError {
-        .plain(say("מפתח ה-API לא מתקבל. מחליפים אותו בהגדרות › מתקדם › מוח.", "The API key is not accepted. Replace it in Settings › Advanced › Brain."))
+        .plain(say("מפתח ה-API לא מתקבל. מחליפים אותו בהגדרות › מוח.", "The API key is not accepted. Replace it in Settings › Brain."))
     }
     nonisolated static func empty(_ kind: ProviderKind) -> ProviderError {
         let maker = kind == .codex ? "OpenAI" : "Anthropic"

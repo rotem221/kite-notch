@@ -113,9 +113,11 @@ final class AppModel: AgentDelegate {
     var ambientListening = false
     /// Talking with the user right now: speech counts without the wake word.
     var engaged = false
-    var isEngaged: Bool { engaged || isRunning || pendingQuestion != nil || pendingConfirmation != nil || pendingMaybe != nil }
+    var isEngaged: Bool { engaged || isRunning || pendingQuestion != nil || pendingConfirmation != nil || pendingMaybe != nil || micOffer != nil }
     /// Speech that might have been meant for Kitte: shown under the pill to confirm.
     var pendingMaybe: String? { didSet { if pendingMaybe != nil { pillMinimized = false } } }
+    /// The microphone is turned down to this percent: "raise it?" waits for a yes.
+    var micOffer: Int? { didSet { if micOffer != nil { pillMinimized = false } } }
     /// Another app holds the microphone (a call): only the wake word counts.
     var callApp: String?
     /// Any other app that has the microphone open, a call or not.
@@ -1280,7 +1282,7 @@ final class AppModel: AgentDelegate {
     private var hearingChecks = 0
     private func checkHearing() {
         hearingChecks += 1
-        if hearingChecks == 2 { VoiceLog.write(voice.channelsLine) }
+        if hearingChecks == 2 { VoiceLog.write(voice.channelsLine + micLevelLine) }
         if voice.trouble == .notOpening {
             guard !toldNotOpening else { return }
             toldNotOpening = true
@@ -1293,6 +1295,7 @@ final class AppModel: AgentDelegate {
         hearingTold += 1
         VoiceLog.write("not hearing (\(trouble)); \(voice.channelsLine)")
         guard hearingTold == 2 else { voice.reopen(); return }
+        if trouble != .notOpening, offerLouder() { return }
         switch trouble {
         case .silent: tellNotHearing(say("המיקרופון פתוח, אבל לא מגיע ממנו קול. כדאי לבדוק איזה מיקרופון נבחר בהגדרות המערכת › צליל.", "The microphone is open but no sound comes from it. Check which one is chosen in System Settings › Sound."))
         case .noWords where voice.isNoisy: tellHardToHear(.noise)
@@ -1314,12 +1317,74 @@ final class AppModel: AgentDelegate {
         // Music or a video in the room: once, until the microphone is opened again.
         guard toKitte ? Date().timeIntervalSince(hardToldAt) > 60 : !hardTold else { return }
         hardTold = true
-        VoiceLog.write("hard to hear (\(trouble))")
+        VoiceLog.write("hard to hear (\(trouble))" + micLevelLine)
+        if trouble == .faint, toKitte, offerLouder() { hardToldAt = Date(); return }
         tellHardToHear(trouble)
     }
     private var hardChecks = 0
     private var hardTold = false
     private var hardToldAt = Date.distantPast
+
+    // MARK: The loudness of the microphone
+
+    /// For the log: a number only.
+    private var micLevelLine: String { MicInput.level.map { ", microphone level \(MicVolume.percent($0))%" } ?? "" }
+
+    /// Another app turned the microphone down: Kitte asks to raise it. False
+    /// when that is not the trouble, or something else waits for a yes.
+    private func offerLouder() -> Bool {
+        guard let level = MicInput.level, MicVolume.isLow(level), !micOfferRefused, !isRunning,
+              pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil else { return false }
+        VoiceLog.write("microphone level \(MicVolume.percent(level))%: offering to raise it")
+        bubbleLine = nil
+        micOffer = MicVolume.percent(level)
+        engage(seconds: 20)
+        sounds.play(.wait)
+        micOfferTask?.cancel()
+        micOfferTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation { self?.micOffer = nil }
+        }
+        return true
+    }
+    private var micOfferTask: Task<Void, Never>?
+    /// "No" holds until the microphone is turned on again.
+    private var micOfferRefused = false
+
+    func resolveMicOffer(_ yes: Bool) {
+        guard micOffer != nil else { return }
+        dropMicOffer()
+        guard yes else { micOfferRefused = true; return }
+        engage()
+        let now = setMicrophone(to: MicVolume.good)
+        voice.refresh()
+        if let now {
+            showOnScreen(say("העליתי את המיקרופון ל־\(now)%.", "I raised the microphone to \(now)%."), anchor: nil, seconds: 4)
+        } else {
+            tellNotHearing(say("לא הצלחתי להעלות את המיקרופון. אפשר לעשות את זה בהגדרות המערכת › צליל › קלט.", "I could not raise the microphone. You can do it in System Settings › Sound › Input."))
+        }
+    }
+
+    /// Another question came up: a "yes" now is for that one.
+    private func dropMicOffer() {
+        micOfferTask?.cancel()
+        micOffer = nil
+    }
+
+    /// The percent it is at now, or nil when this microphone can't be set.
+    private func setMicrophone(to level: Double) -> Int? {
+        guard MicInput.set(level), let now = MicInput.level.map(MicVolume.percent) else { return nil }
+        VoiceLog.write("microphone level set to \(now)%")
+        return now
+    }
+
+    func microphoneVolume(_ level: Double?) -> String {
+        guard let before = MicInput.level else { return "The Mac does not control how loud this microphone is; it may have a button of its own." }
+        guard let level else { return "The microphone is at \(MicVolume.percent(before))%." }
+        guard let now = setMicrophone(to: level) else { return "It could not be changed; it is at \(MicVolume.percent(before))%." }
+        return "The microphone was at \(MicVolume.percent(before))% and is now at \(now)%."
+    }
 
     private func tellHardToHear(_ trouble: HearingTrouble) {
         hardToldAt = Date()
@@ -1335,6 +1400,7 @@ final class AppModel: AgentDelegate {
         hardChecks = 0
         toldNotOpening = false
         hardTold = false
+        micOfferRefused = false
         callWatch?.invalidate()
         callWatch = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -1369,7 +1435,7 @@ final class AppModel: AgentDelegate {
     /// The user is in a chat (with people or with another AI): what they say is
     /// often dictated into it, also when it sounds like a request.
     private var inChat: Bool {
-        guard !justCalled, pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil else { return false }
+        guard !justCalled, pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil, micOffer == nil else { return false }
         return Addressee.isChatApp(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     }
 
@@ -1491,7 +1557,7 @@ final class AppModel: AgentDelegate {
         let context = AddressContext(
             engaged: isEngaged,
             inCall: callApp != nil,
-            awaitingAnswer: pendingQuestion != nil || pendingConfirmation != nil || pendingMaybe != nil,
+            awaitingAnswer: pendingQuestion != nil || pendingConfirmation != nil || pendingMaybe != nil || micOffer != nil,
             appNames: NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap { $0.localizedName?.lowercased() },
             awaitingYesNo: pendingConfirmation != nil,
             afterTask: !isRunning && lastFinishedAt.map { Date().timeIntervalSince($0) < 120 } == true,
@@ -1526,6 +1592,11 @@ final class AppModel: AgentDelegate {
         }
         switch verdict {
         case .addressed(let t):
+            if micOffer != nil, let yes = VoiceCommands.confirmation(t) {
+                resolveMicOffer(yes)
+                utterance = UtteranceTracker()
+                return
+            }
             if let maybe = pendingMaybe, let yes = VoiceCommands.confirmation(t) {
                 resolveMaybe(yes ? maybe : nil)
                 utterance = UtteranceTracker()
@@ -1600,7 +1671,8 @@ final class AppModel: AgentDelegate {
             room: room.described(except: text),
             workingOn: isRunning ? currentTaskRequest : nil,
             kitteAsked: pendingQuestion ?? pendingConfirmation.map { "an approval, yes or no: \($0.title) \($0.detail)" }
-                ?? pendingMaybe.map { "\"Did you mean me?\", yes or no, about: \($0)" },
+                ?? pendingMaybe.map { "\"Did you mean me?\", yes or no, about: \($0)" }
+                ?? micOffer.map { "\"The microphone is turned down to \($0)%. Raise it?\", yes or no" },
             front: front, inCall: callApp != nil)
         VoiceLog.write("addressee: asking the brain")
         return Task { [weak self] in
@@ -1626,6 +1698,10 @@ final class AppModel: AgentDelegate {
             self.room.add(text, side: answer == .kite ? .kite : answer == .other ? .others : .unclear)
             switch answer {
             case .kite:
+                if self.micOffer != nil, let yes = VoiceCommands.confirmation(text) {
+                    self.resolveMicOffer(yes)
+                    return
+                }
                 if let maybe = self.pendingMaybe, let yes = VoiceCommands.confirmation(text) {
                     self.resolveMaybe(yes ? maybe : nil)
                     return
@@ -1676,7 +1752,7 @@ final class AppModel: AgentDelegate {
     /// The words being said now were found to be for someone else.
     private var judgedForOther = false
     private func judgeInFlow(_ text: String) {
-        guard settings.actWhileSpeaking, !judgedInFlow, !utteranceCleared, !justCalled, pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil,
+        guard settings.actWhileSpeaking, !judgedInFlow, !utteranceCleared, !justCalled, pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil, micOffer == nil,
               Addressee.afterWakeWord(text) == nil, SpeechIntent.words(text).count >= 5 else { return }
         // In a chat (often dictation) or among people a few words are not
         // enough: those are judged at a breath, and again at the end.
@@ -1746,6 +1822,7 @@ final class AppModel: AgentDelegate {
 
     /// "Did you mean me?" under the pill, for a few seconds.
     private func askMaybe(_ text: String) {
+        dropMicOffer()
         pendingMaybe = text
         engage(seconds: 10)
         maybeTask?.cancel()
@@ -1814,7 +1891,7 @@ final class AppModel: AgentDelegate {
     }
 
     private func greet() {
-        guard !isRunning, pendingQuestion == nil, pendingConfirmation == nil, pendingMaybe == nil else { return }
+        guard !isRunning, pendingQuestion == nil, pendingConfirmation == nil, pendingMaybe == nil, micOffer == nil else { return }
         flashLine(Self.greeting, seconds: 5)
     }
 
@@ -2591,6 +2668,7 @@ final class AppModel: AgentDelegate {
     func confirm(_ request: ConfirmationRequest) async -> ConfirmationDecision {
         VoiceLog.write("asking the user to approve (\(request.risk)): \(request.reasons.joined(separator: "; ")) · front \(FrontApp.context().frontmostBundleID ?? "?")")
         if let waiter = confirmWaiter { waiter.resume(returning: .deny(reason: "superseded")) }
+        dropMicOffer()
         pendingConfirmation = request
         confirmationShown = Date()
         overlayModel.confirmTarget = request.target
@@ -2611,6 +2689,7 @@ final class AppModel: AgentDelegate {
             waited += 0.3
         }
         guard isRunning, loop?.isStopping != true else { return nil }
+        dropMicOffer()
         pendingQuestion = question
         // The question itself goes on the screen, like any answer; the notch only waits.
         showOnScreen("❓ " + question, anchor: nil, seconds: 600)

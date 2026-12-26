@@ -94,6 +94,7 @@ enum UICheck {
             }
         }
         await shot("notch-maybe", BubbleController.canvas, inset: 0, island(model { $0.pendingMaybe = say("תפתח את המצגת של מחר", "open tomorrow’s slides") }))
+        await shot("notch-microphone", BubbleController.canvas, inset: 0, island(model { $0.micOffer = 47 }))
         await shot("notch-typing", BubbleController.canvas, inset: 0, island(model { $0.bubbleExpanded = true }))
         await shot("notch-draft", BubbleController.canvas, inset: 0, island(model { $0.bubbleExpanded = true; $0.draft = say("תפתח את המצגת", "open the slides") }))
         notch.near = true
@@ -107,7 +108,7 @@ enum UICheck {
                 m.memory.routines = [Routine(request: say("להשקות את הגינה", "water the garden"), steps: ["a", "b"], seconds: 4)]
                 m.settings.contextNotes = [ContextNote(text: say("הדפדפן שלי הוא Safari", "My browser is Safari"))]
             }
-            await shot("settings-\(page.rawValue)", SettingsView.size, inset: 0, wait: page == .advanced ? 3 : 0.6, plain: true, SettingsView(model: m, page: page))
+            await shot("settings-\(page.rawValue)", SettingsView.size, inset: 0, wait: page == .brain ? 3 : 0.6, plain: true, SettingsView(model: m, page: page))
         }
         func entries(_ m: AppModel) {
             m.append(.init(kind: .user, text: say("תשלח לדנה את הסיכום", "Send Dana the summary")))
@@ -237,6 +238,9 @@ enum UICheck {
         let m = model { $0.pendingMaybe = "x" }
         _ = await click(say("לא", "No"), on: m, island(m))
         check("notch: \(say("לא", "No"))", m.pendingMaybe == nil)
+        let quiet = model { $0.micOffer = 47 }
+        _ = await click(say("לא", "No"), on: quiet, island(quiet))
+        check("notch: a microphone left as it is", quiet.micOffer == nil)
         // (Stopping and going on themselves are in the tests: here, that the press arrives.)
         let paused = model { $0.isRunning = true; $0.isPaused = true }
         check("notch: \(say("המשך", "Continue"))", await click(say("המשך", "Continue"), on: paused, island(paused)))

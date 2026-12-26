@@ -117,6 +117,8 @@ public protocol AgentDelegate: AnyObject {
     func runningAppContext(named name: String) -> RiskContext?
     /// Quits an app (Finder: closes its windows). Nil when done, else what to tell the model.
     func quitApp(named name: String) async -> String?
+    /// Sets how loud the microphone is (0…1), or only reads it. Returns what to tell the model.
+    func microphoneVolume(_ level: Double?) -> String
     /// Opens an http(s) address. Returns nil when done, else an error text.
     func openURL(_ url: URL, app: String?) async -> String?
     /// Chooses a menu bar item of the front app. Nil when done, else an error text.
@@ -155,6 +157,7 @@ public extension AgentDelegate {
     func openApp(named name: String) async -> String? { "Opening apps is not available." }
     func runningAppContext(named name: String) -> RiskContext? { nil }
     func quitApp(named name: String) async -> String? { "Closing apps is not available." }
+    func microphoneVolume(_ level: Double?) -> String { "Not available." }
     func openURL(_ url: URL, app: String?) async -> String? { "Opening addresses is not available." }
     func remember(kind: MemoryItem.Kind, text: String) -> String { "Memory is not available." }
     func riskContext(at point: CGPoint?) -> RiskContext { riskContext() }
@@ -959,7 +962,7 @@ public final class AgentLoop {
             // ("mailto:dana@…" has no "://" and is no site.)
             return !["http", "https"].contains(url.scheme?.lowercased() ?? "") || url.query != nil || url.user != nil
         }
-        return [KitteTools.press, KitteTools.replaceSelection, KitteTools.watchMe, KitteTools.chooseMenu, KitteTools.quitApp, KitteTools.requestConfirmation].contains(call.name)
+        return [KitteTools.press, KitteTools.replaceSelection, KitteTools.watchMe, KitteTools.chooseMenu, KitteTools.quitApp, KitteTools.microphoneVolume, KitteTools.requestConfirmation].contains(call.name)
     }
 
     /// The step put off because the user said more. Chosen again by the brain,
@@ -2048,6 +2051,15 @@ public final class AgentLoop {
             try checkStop()
             _ = await screen.waitForScreen(since: started, minimum: 0.4)
             return ToolResult(toolUseID: call.id, toolset: nil, content: [.text(note ?? "\(shown) is closed.")] + (try await screenContent()))
+
+        case KitteTools.microphoneVolume:
+            guard let delegate else { return .text(call, "Not available.", isError: true) }
+            guard let asked = call.input["percent"]?.doubleValue else { return .text(call, delegate.microphoneVolume(nil)) }
+            guard let level = MicVolume.level(percent: asked) else { return .text(call, "percent = 1 to 100.", isError: true) }
+            emit(.actionStarted(id: call.id, summary: say("מיקרופון ל־\(MicVolume.percent(level))%", "Microphone to \(MicVolume.percent(level))%"), symbol: "mic", risk: .none))
+            let note = delegate.microphoneVolume(level)
+            emit(.actionFinished(id: call.id, success: true, message: nil))
+            return .text(call, note)
 
         case KitteTools.remember:
             let kind = MemoryItem.Kind(rawValue: call.input["kind"]?.stringValue ?? "fact") ?? .fact

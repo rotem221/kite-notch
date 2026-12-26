@@ -32,6 +32,11 @@ for l in he en; do
   draw pages-$l --welcome-demo "$work/pages-$l" $x &
   draw cards-$l --cards-demo "$work/cards-$l" $x &
 done
+# (The settings have a side of glass: only a real window draws it.)
+for l in he en; do for look in light dark; do
+  x=(); [[ $l == en ]] && x+=(--english); [[ $look == dark ]] && x+=(--dark)
+  draw set-$l-$look --ui-check "$work/set-$l-$look" $x &
+done; done
 draw cat --draw-demo "$here/tools/media/cat.json" "$work/cat" &
 wait
 
@@ -55,7 +60,7 @@ for l in he en; do
     for n in step-1-talk step-2-work step-3-approve step-4-more step-5-brain step-6-permissions; do print -r -- "file '$w/$n.mkv'"; done > "$w/list.txt"
     gif "$m/onboarding.gif" -f concat -safe 0 -i "$w/list.txt" -filter_complex "$small" &
     fit "$w/step-1-talk.png" "$m/screen-talk.png" 560; fit "$w/step-5-brain.png" "$m/screen-brain.png" 560; fit "$w/step-6-permissions.png" "$m/screen-permissions.png" 560
-    fit "$w/settings-general.png" "$m/screen-settings.png" 720; fit "$w/settings-general-dark.png" "$m/screen-settings-dark.png" 720
+    cp "$work/set-$l-light/settings-voice.png" "$m/screen-settings.png"; cp "$work/set-$l-dark/settings-voice.png" "$m/screen-settings-dark.png"
     cp "$w/update.png" "$m/screen-update.png"; cp "$r"/architecture{,-dark}.png "$m/"
     cp "$c/3-done-list.png" "$m/card-list.png"; cp "$c/10-table.png" "$m/card-table.png"; cp "$c/5-steps.png" "$m/card-steps.png"
     wait

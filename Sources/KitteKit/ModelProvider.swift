@@ -156,6 +156,6 @@ public enum SessionFactory {
 @MainActor
 final class MissingClaudeRunner: ClaudeCodeRunner {
     func exchange(_ line: String) async throws -> [JSONValue] {
-        throw ProviderError.plain(say("Claude Code לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Claude Code is not on this Mac. Install it, or choose another brain, in Settings › Advanced › Brain."))
+        throw ProviderError.plain(say("Claude Code לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מוח.", "Claude Code is not on this Mac. Install it, or choose another brain, in Settings › Brain."))
     }
 }

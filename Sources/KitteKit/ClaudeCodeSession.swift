@@ -380,7 +380,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
         }
         if has("credit balance") { return BrainKey.empty(.claudeCode) }
         if has("selected model", "model_not_found") {
-            return .plain(say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מתקדם › מוח.", "This model is not available in your account. Choose another in Settings › Advanced › Brain."))
+            return .plain(say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מוח.", "This model is not available in your account. Choose another in Settings › Brain."))
         }
         if m.contains("context") { return .badResponse(explained(message)) }
         if has("limit") && has("hit your", "reached", "usage limit", "resets") {

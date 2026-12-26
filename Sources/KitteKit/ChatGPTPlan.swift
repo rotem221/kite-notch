@@ -216,11 +216,11 @@ public final class ChatGPTPlan {
     // MARK: Using it
 
     static var signInAgain: ProviderError {
-        .plain(say("ההתחברות ל-ChatGPT הסתיימה. מתחברים שוב בהגדרות › מתקדם › מוח.", "The ChatGPT sign-in has ended. Sign in again in Settings › Advanced › Brain."))
+        .plain(say("ההתחברות ל-ChatGPT הסתיימה. מתחברים שוב בהגדרות › מוח.", "The ChatGPT sign-in has ended. Sign in again in Settings › Brain."))
     }
 
     static var notAccepted: ProviderError {
-        .plain(say("OpenAI לא קיבלה את ההתחברות ל-ChatGPT. מתנתקים ומתחברים שוב בהגדרות › מתקדם › מוח.", "OpenAI did not accept the ChatGPT sign-in. Sign out and in again in Settings › Advanced › Brain."))
+        .plain(say("OpenAI לא קיבלה את ההתחברות ל-ChatGPT. מתנתקים ומתחברים שוב בהגדרות › מוח.", "OpenAI did not accept the ChatGPT sign-in. Sign out and in again in Settings › Brain."))
     }
     static var limitReached: ProviderError {
         .plain(say("הגעת למגבלת השימוש במנוי ChatGPT, או למגבלה שנקבעה בו ל-Kitte. רואים ומשנים אותה ב-chatgpt.com/settings/usage.", "You reached the limit of your ChatGPT plan, or the one set there for Kitte. See and change it at chatgpt.com/settings/usage."))
@@ -228,7 +228,7 @@ public final class ChatGPTPlan {
     /// These words are about the limit, so the page that shows it is offered.
     public nonisolated static func isLimit(_ text: String) -> Bool { text.contains("chatgpt.com/settings/usage") }
     static var notEligible: ProviderError {
-        .plain(say("אי אפשר להשתמש ב-Kitte במנוי ChatGPT של החשבון הזה. אפשר להשתמש במפתח API, בהגדרות › מתקדם › מוח.", "Kitte cannot use the ChatGPT plan of this account. You can use an API key, in Settings › Advanced › Brain."))
+        .plain(say("אי אפשר להשתמש ב-Kitte במנוי ChatGPT של החשבון הזה. אפשר להשתמש במפתח API, בהגדרות › מוח.", "Kitte cannot use the ChatGPT plan of this account. You can use an API key, in Settings › Brain."))
     }
     static var busy: ProviderError {
         .plain(say("ChatGPT לא זמין כרגע. אפשר לנסות שוב עוד רגע.", "ChatGPT is not available right now. Try again in a moment."))

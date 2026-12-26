@@ -562,7 +562,7 @@ struct NotchView: View {
     // Live: a question, an approval, "for me?", or the typing box.
 
     private var showsLive: Bool {
-        model.pendingQuestion != nil || model.pendingConfirmation != nil || model.pendingMaybe != nil || model.bubbleExpanded
+        model.pendingQuestion != nil || model.pendingConfirmation != nil || model.pendingMaybe != nil || model.micOffer != nil || model.bubbleExpanded
     }
 
     private var live: some View {
@@ -576,6 +576,17 @@ struct NotchView: View {
                     HStack(spacing: 8) {
                         Button(say("כן, בצע", "Yes, Do It")) { model.resolveMaybe(maybe) }.buttonStyle(SolidButton(fill: SolidButton.blue))
                         Button(say("לא", "No")) { model.resolveMaybe(nil) }.buttonStyle(SolidButton())
+                        Spacer(minLength: 0)
+                        Text(say("או אמור ״כן״", "or say “yes”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                    }
+                }
+            } else if let percent = model.micOffer {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(say("קשה לי לשמוע: המיקרופון מונמך ל־\(percent)%.", "It’s hard for me to hear: the microphone is turned down to \(percent)%.").rtlLines)
+                        .font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Button(say("להעלות ל־\(MicVolume.percent(MicVolume.good))%", "Raise to \(MicVolume.percent(MicVolume.good))%")) { model.resolveMicOffer(true) }.buttonStyle(SolidButton(fill: SolidButton.blue))
+                        Button(say("לא", "No")) { model.resolveMicOffer(false) }.buttonStyle(SolidButton())
                         Spacer(minLength: 0)
                         Text(say("או אמור ״כן״", "or say “yes”")).font(.system(size: 10.5)).foregroundStyle(.secondary)
                     }

@@ -80,6 +80,27 @@ enum Main {
             }
             app.run()
         }
+        // Only the settings window, on data of its own, and it quits when it closes.
+        if CommandLine.arguments.contains("--settings-demo") || Bundle.main.object(forInfoDictionaryKey: "KitteSettingsDemo") != nil {
+            let app = NSApplication.shared
+            app.setActivationPolicy(.regular)
+            let data = FileManager.default.temporaryDirectory.appendingPathComponent("KitteSettingsDemo", isDirectory: true)
+            try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            setenv("KITTE_DATA", data.path, 1)
+            setenv("KITTE_VOICE_LOG", data.appendingPathComponent("voice.log").path, 1)
+            let delegate = AppDelegate()
+            delegate.showSettings()
+            // Goes to the last page by itself, to see the list after a change.
+            if CommandLine.arguments.contains("--walk") {
+                func table(in view: NSView?) -> NSTableView? { (view as? NSTableView) ?? view?.subviews.lazy.compactMap { table(in: $0) }.first }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    guard let list = table(in: app.windows.first { $0.isVisible }?.contentView) else { return print("no list") }
+                    list.selectRowIndexes([list.numberOfRows - 1], byExtendingSelection: false)
+                }
+            }
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { _ in exit(0) }
+            app.run()
+        }
         // Its moments as pictures, with nothing on the screen: the folder Intro, and where to.
         if let i = CommandLine.arguments.firstIndex(of: "--greeting-pictures"), CommandLine.arguments.indices.contains(i + 2) {
             _ = NSApplication.shared
@@ -168,7 +189,7 @@ enum Main {
         shots += [("brain-plan", page, codex(.noKey)), ("brain-plan-key", page, codex(.noKey, byKey: true)), ("brain-plan-browser", page, codex(.signingIn)),
                   ("brain-plan-ready", page, codex(.ready, on: true)), ("brain-plan-failed", page, codex(.failed, on: true))]
         for (name, plan) in [("none", ChatGPTPlan.shared), ("on", .drawn(on: true)), ("ended", .drawn(on: false))] {
-            shots.append(("settings-plan-\(name)", SettingsView.size, AnyView(SettingsView(model: codexModel, page: .advanced, plan: plan))))
+            shots.append(("settings-plan-\(name)", SettingsView.size, AnyView(SettingsView(model: codexModel, page: .brain, plan: plan))))
         }
         shots += WelcomePicture.Kind.allCases.map { ("picture-\($0)", NSSize(width: 444, height: 277), AnyView(WelcomePicture(kind: $0))) }
         shots += Permissions.Kind.allCases.map { ("guide-\($0)", NSSize(width: 320, height: PermissionGuideView.height($0)), AnyView(PermissionGuideView(kind: $0, done: false, close: {}))) }
@@ -584,11 +605,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showSettings() {
         if settingsWindow == nil {
             let controller = NSHostingController(rootView: SettingsView(model: model).inLanguage(of: model))
+            // The page goes up under the window's own buttons.
+            controller.safeAreaRegions = []
             let window = NSWindow(contentViewController: controller)
             window.title = say("הגדרות Kitte", "Kitte Settings")
-            window.styleMask = [.titled, .closable]
+            window.styleMask = [.titled, .closable, .fullSizeContentView]
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            // An empty toolbar: the buttons stand well inside the glass, as in the Mac's own settings.
+            window.toolbar = NSToolbar()
+            window.toolbarStyle = .unified
             window.isReleasedWhenClosed = false
-            window.center()
+            window.setContentSize(SettingsView.size)
+            // In the very middle the first time (`center()` puts it higher up);
+            // afterwards where the user left it.
+            if !window.setFrameUsingName("KitteSettings"), let screen = NSScreen.main?.visibleFrame {
+                window.setFrameOrigin(NSPoint(x: (screen.midX - window.frame.width / 2).rounded(), y: (screen.midY - window.frame.height / 2).rounded()))
+            }
+            window.setFrameAutosaveName("KitteSettings")
             settingsWindow = window
         }
         model.refreshPermissions()

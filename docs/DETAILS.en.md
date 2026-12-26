@@ -41,18 +41,18 @@ After allowing screen recording, quit the app (⌘Q) and open it again.
 
 ### The brain
 
-You choose it on the first run, and can change it in Settings › Advanced:
+You choose it on the first run, and can change it in Settings › Brain:
 
 - **Claude (the default):** Kitte runs `claude -p` in the background. It is the Claude Code installed on your Mac, with the API key you gave Kitte. If you also use Claude Code yourself, its own sign-in is not used and does not change. Claude Code runs there without tools, MCP servers or settings, so it only answers. Kitte performs the actions, with the same approvals and blocks. If `claude` is missing, or the key is not accepted, Kitte says so.
 - **Codex:** Kitte runs `codex app-server` in the background, installed on your Mac or included with the Codex app, with your ChatGPT plan or the API key you gave Kitte, and in a folder of its own. Codex's own tools are off: commands, files, plugins and MCP servers. Every request it makes for a permission is refused, and its conversations are not saved to disk. Kitte performs the actions, with the same approvals and blocks. An empty model means Codex's own default.
 
-**With a ChatGPT plan:** choose Codex, then Continue with ChatGPT, and approve on OpenAI's page. Kitte uses the way OpenAI made for open source apps, and never sees your password. What Kitte does counts towards the limits of your plan; you see and limit it in [ChatGPT's settings](https://chatgpt.com/settings/usage), and sign out in Settings › Advanced › Brain. On personal plans, OpenAI may use what is sent to improve its models unless you turn that off in ChatGPT's data controls. Claude has no such way: Anthropic does not let other apps sign in with a Claude plan.
+**With a ChatGPT plan:** choose Codex, then Continue with ChatGPT, and approve on OpenAI's page. Kitte uses the way OpenAI made for open source apps, and never sees your password. What Kitte does counts towards the limits of your plan; you see and limit it in [ChatGPT's settings](https://chatgpt.com/settings/usage), and sign out in Settings › Brain. On personal plans, OpenAI may use what is sent to improve its models unless you turn that off in ChatGPT's data controls. Claude has no such way: Anthropic does not let other apps sign in with a Claude plan.
 
-**With a key:** you make it on the maker's site ([Anthropic](https://platform.claude.com/settings/keys), [OpenAI](https://platform.openai.com/api-keys)) and paste it into Kitte. You pay the maker directly, for what you use. Every step of a task sends a picture of the screen, so long tasks cost more: set a spending limit on their site. The key is kept in your Mac's Keychain, and you replace or remove it in Settings › Advanced › Brain.
+**With a key:** you make it on the maker's site ([Anthropic](https://platform.claude.com/settings/keys), [OpenAI](https://platform.openai.com/api-keys)) and paste it into Kitte. You pay the maker directly, for what you use. Every step of a task sends a picture of the screen, so long tasks cost more: set a spending limit on their site. The key is kept in your Mac's Keychain, and you replace or remove it in Settings › Brain.
 
 ### Language
 
-English or Hebrew, including the direction of the screen. The first run starts in the Mac's language; change it on any of its screens or in Settings › Language. "Speech language" is the language Kitte listens in. It changes along with the language, and you can also set it on its own.
+English or Hebrew, including the direction of the screen. The first run starts in the Mac's language; change it on any of its screens or in Settings › General. "Speech language" is the language Kitte listens in. It changes along with the language, and you can also set it on its own.
 
 ## Using it
 
@@ -61,14 +61,14 @@ English or Hebrew, including the direction of the screen. The first run starts i
 | The kite in the notch | One click starts listening, another stops. While it works there is a stop button. A small message appears below only when needed: a question, an approval, or "For me?" |
 | A written request | Rest the pointer on the notch and click the line that shows, or press ⌃⌥K from any app. Press Return to send |
 | A spoken request | ⌃⌥L turns listening on and off from any app, and so does a click on the kite. The shortcut can be changed in Settings. Speak freely: a task, a correction, an answer, "yes", "no" or "stop". Work begins while you are still talking, and what you add reaches the model as it works. There are no spoken answers |
-| Keep listening | Settings › Keep listening. The microphone stays open until the next click, and Kitte acts only when you talk to it. "Kitte…" at the start of a sentence always counts. Without the name it decides by the words: a clear request to the computer is carried out, a doubtful one asks "For me?", and talk with others is dropped |
+| Keep listening | Settings › Voice › Keep listening. The microphone stays open until the next click, and Kitte acts only when you talk to it. "Kitte…" at the start of a sentence always counts. Without the name it decides by the words: a clear request to the computer is carried out, a doubtful one asks "For me?", and talk with others is dropped |
 | "Stop looking" | Say "stop looking", also in the middle of a sentence, during a task or in a call, for example before you type a card number. Kitte stops at once: no pictures, no reading of the screen, and the task waits. A line under the notch says so until you say "you can look", or turn listening off and on. In a password field it happens by itself |
-| When it is hard to hear | With a lot of noise, or when another app holds the microphone, Kitte says so on the screen and suggests speaking closer or typing. If the microphone does not open, it tries again by itself |
+| When it is hard to hear | With a lot of noise, or when another app holds the microphone, Kitte says so on the screen and suggests speaking closer or typing. If the microphone does not open, it tries again by itself. If another app turned the microphone down, it offers to raise it to 80%: click, or say "yes". You can also ask ("turn the microphone up"), or move it in Settings › Voice |
 | Open when the Mac starts | Settings › Open when the Mac starts, or at the end of the first run. Off until you turn it on. macOS keeps the choice, and you can also turn it off in System Settings › General › Login Items |
 | Selected text | Select text and say "make it shorter", "fix it" or "translate to Spanish". The selected text goes to the brain with your request, and the result takes its place. Where the text can't be edited, the answer comes as a card |
 | Work while you talk to others | “Draw what I explain on the board while I talk”, or “update the table while I go over it with my partner”. Kitte hears each word as it is said and works with the mouse and keyboard in the app that is open, without asking or answering in the middle. A phone call, words to someone else, or going to another app stay out of the work. At the end say “Kitte, I'm done”. “Stop” stops at once, and after five minutes of silence it ends by itself. If an approval is needed in the middle, say just “yes” or “no”, or use the button. A “yes” inside a sentence to others approves nothing. |
 | "Tell me when…" | "Tell me when the download is done": Kitte watches that window in the background, also while another window covers it, and says when it happens. Up to three things at once, for two hours unless you say otherwise and 10 hours at most. Pictures are compared on the Mac, and only one that changed goes to the brain. "Stop watching" ends it |
-| Show it how | "Watch how I make a report", do it as usual, and say "I'm done". Kitte notes which app and control you clicked and what you typed, the brain turns that into steps, and next time you ask for it by name. Password fields, long numbers and blocked apps are not noted. What it learned is listed in What Kitte Remembers |
+| Show it how | "Watch how I make a report", do it as usual, and say "I'm done". Kitte notes which app and control you clicked and what you typed, the brain turns that into steps, and next time you ask for it by name. Password fields, long numbers and blocked apps are not noted. What it learned is listed in Settings › Memory |
 | A guide | "What can you do?" or "give me a tour" opens a window with moving examples and sentences to say. One subject works too: "a tour of selected text". "Next", "back" and "enough" work by voice, Esc closes it, and a real request closes it and is carried out. Also in Settings › How It Works |
 | Kitte's cursor | A cursor of its own glides to each target before the action. After a click, a scroll or a drag, your mouse returns to where you left it |
 | Answers on the screen | Short and large: one line, or a headline with up to 3–4 points, unless you ask for detail. The model can also make cards of its own: any size, colour and place, with lists, numbered steps, tables and code. You can select and copy the text, and drag a card |
@@ -80,8 +80,8 @@ English or Hebrew, including the direction of the screen. The first run starts i
 | Approve a sensitive action | "Approve" or "Deny", or say "yes" or "no". Another answer counts as no, plus a new instruction; when what you said is unclear, the question stays open |
 | Show it something | ⌃⌥D: mark the screen with a pen, a rectangle, an ellipse, an arrow or text. The marks are in the screenshots the model gets |
 | Full panel | From the menu. New task and history are at its top. A follow-up in the same task keeps the context |
-| What it knows about you | Settings › What Kitte Remembers |
-| Simulation | Settings › Advanced: shows every action on the screen without performing it. Good for a first try |
+| What it knows about you | Settings › Memory |
+| Simulation | Settings › Approvals: shows every action on the screen without performing it. Good for a first try |
 
 ### Drawing
 
