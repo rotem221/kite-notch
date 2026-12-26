@@ -370,6 +370,9 @@ final class AppModel: AgentDelegate {
         releaseSpeechHold()
     }
 
+    /// What was said around an approval that waits in the talk.
+    @ObservationIgnored private var talkQuestion = TalkQuestion()
+
     /// True: these words belong to the talk. A stop said to Kitte, an answer it
     /// waits for and what the user says about their privacy do not.
     private func partOfTalk(_ text: String, whole: Bool) -> Bool {
@@ -379,10 +382,18 @@ final class AppModel: AgentDelegate {
             if whole { stop() } else { holdForWords(text) }
             return true
         }
-        // An approval is answered by name or by hand: a "yes" among people is
-        // an answer to them.
-        if pendingConfirmation != nil, Addressee.afterWakeWord(text) != nil { return false }
+        // An approval waits: a sentence that is only a yes or a no answers it,
+        // with the name or without it.
+        let said = talkQuestion.read(text, whole: whole, asked: pendingConfirmation == nil ? nil : confirmationShown)
+        if said == .toKitte { return false }
         if speechHold != nil { releaseSpeechHold() }
+        if case .answer(let yes, let talk) = said {
+            guard whole else { return true }
+            VoiceLog.write("the approval was answered in the talk: \(yes ? "yes" : "no")")
+            loop.heard(talk)
+            resolveConfirmation(yes ? .approve : .deny(reason: nil))
+            return true
+        }
         if whole, VoiceCommands.isStopListening(text) || VoiceCommands.isStopLooking(text) { return false }
         if whole {
             loop.heard(text)
@@ -1893,7 +1904,8 @@ final class AppModel: AgentDelegate {
         VoiceLog.write("final: \(VoiceLog.said(text))")
         if stoppedByVoice { stoppedByVoice = false; utterance = UtteranceTracker(); return }
         if teaching { utterance = UtteranceTracker(); spokenEntryID = nil; heardWhileTeaching(text); return }
-        if partOfTalk(text, whole: true) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
+        // (In the background this was already asked, with the name still there.)
+        if !ambientListening, partOfTalk(text, whole: true) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
         if Tour.shared.isOpen, utterance.sent == nil, GuideTalk.move(text) != nil, guided(text) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
         let step = utterance.end(text)
         VoiceLog.write("end → \(VoiceLog.described(step))")
@@ -1926,7 +1938,7 @@ final class AppModel: AgentDelegate {
         if !ambientListening, toldAboutLooking(said, whole: false) { return }
         // (In the background the words were already told apart.)
         guard let text = ambientListening ? said : afterTalk(said, whole: false) else { return }
-        if teaching || partOfTalk(text, whole: false) { return }
+        if teaching || !ambientListening && partOfTalk(text, whole: false) { return }
         if !isRunning, SpeechIntent.words(text).count <= 2 { prewarmModels() }
         hear()
         lookAhead()

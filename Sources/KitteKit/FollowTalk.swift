@@ -65,6 +65,31 @@ public struct TalkFeed: Sendable, Equatable {
     }
 }
 
+/// An approval that waits in the middle of a talk: which of the words answer it.
+public struct TalkQuestion: Sendable {
+    public enum Said: Equatable, Sendable {
+        /// Said to the others.
+        case talk
+        case answer(yes: Bool, talk: String)
+        /// Something else said to Kitte by its name: a correction.
+        case toKitte
+    }
+    /// What was said of the sentence under way before the question was seen.
+    private var before = ""
+    /// Nobody reads a question and answers it sooner; the recognizer is that late.
+    static let glance: TimeInterval = 0.7
+
+    public init() {}
+
+    /// `asked`: when the approval came up; nil while none waits.
+    public mutating func read(_ text: String, whole: Bool, asked: Date?, at now: Date = Date()) -> Said {
+        defer { if whole { before = "" } }
+        guard let asked, now.timeIntervalSince(asked) >= Self.glance else { before = text; return .talk }
+        if let a = FollowTalk.answer(text, after: before) { return .answer(yes: a.yes, talk: a.talk) }
+        return FollowTalk.callsKitte(text) ? .toKitte : .talk
+    }
+}
+
 /// Working along with what the user says to others (viewers of a stream, a
 /// class, a meeting): in any app, with the mouse and the keyboard, while they talk.
 public enum FollowTalk {
@@ -88,6 +113,46 @@ public enum FollowTalk {
         if let named = Addressee.afterWakeWord(text), only(VoiceCommands.words(named)[...], VoiceCommands.stopWords) { return true }
         if let i = w.lastIndex(where: { ["קייט", "קיט", "kite", "kitte"].contains($0) }), only(w[(i + 1)...], VoiceCommands.holdWords) { return true }
         return !w.isEmpty && w.count <= 2 && w.allSatisfy { VoiceCommands.holdWords.contains($0) }
+    }
+
+    /// A yes or a no to an approval, said while Kitte works along with a talk:
+    /// the sentence is that and nothing more, by name ("Kitte, yes") or without
+    /// it. `before`: what was already said of the sentence when the question came
+    /// up, which answers nothing. `talk`: the words of it that belong to the talk.
+    public static func answer(_ text: String, after before: String = "") -> (yes: Bool, talk: String)? {
+        let said = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let new = rest(of: text, after: before).split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !new.isEmpty else { return nil }
+        let old = Array(said.dropLast(new.count))
+        if let yes = settles(new.joined(separator: " "), named: false) { return (yes, old.joined(separator: " ")) }
+        // By its name, also at the end of a sentence said to the others.
+        if let i = new.lastIndex(where: { VoiceCommands.words($0).contains(where: names.contains) }),
+           let yes = settles(new[(i + 1)...].joined(separator: " "), named: true) {
+            let greeting = i > 0 && ["היי", "הי", "hey", "hi"].contains(VoiceCommands.words(new[i - 1]).first ?? "")
+            return (yes, (old + new[..<(greeting ? i - 1 : i)]).joined(separator: " "))
+        }
+        // The name as the recognizer often writes it ("כעת כן").
+        if let named = Addressee.afterWakeWord(new.joined(separator: " ")), let yes = settles(named, named: false) { return (yes, old.joined(separator: " ")) }
+        return nil
+    }
+
+    /// Said to Kitte by its name, and not a word that only sounds like it.
+    static func callsKitte(_ text: String) -> Bool {
+        Addressee.afterWakeWord(text) != nil && VoiceCommands.words(text).prefix(3).contains { names.contains($0) || $0 == "kitty" }
+    }
+
+    private static let names: Set<String> = ["קייט", "קיט", "kite", "kitte"]
+    /// "Okay" and "sure" are said to people all the time: without the name only
+    /// a plain yes counts.
+    private static let plainYes: Set<String> = ["כן", "מאשר", "מאשרת", "מאושר", "תאשר", "תאשרי", "yes", "yeah", "yep", "yup", "approve", "approved", "confirm", "confirmed"]
+    private static let plainNo: Set<String> = ["לא", "אל", "דחה", "תדחה", "תדחי", "בטל", "תבטל", "תבטלי", "no", "nope", "not", "don't", "dont", "deny", "denied", "reject", "cancel"]
+
+    private static func settles(_ text: String, named: Bool) -> Bool? {
+        let w = VoiceCommands.words(text)
+        if VoiceCommands.confirmation(text) == true { return named || w.contains(where: plainYes.contains) ? true : nil }
+        guard w.count <= 4, w.contains(where: plainNo.contains),
+              w.allSatisfy({ plainNo.contains($0) || VoiceCommands.besideYes.contains($0) || ["תודה", "תאשר", "תאשרי", "thanks", "thank", "approve"].contains($0) }) else { return nil }
+        return false
     }
 
     static let how = """

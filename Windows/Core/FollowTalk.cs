@@ -76,6 +76,36 @@ public sealed class TalkFeed
     }
 }
 
+/// <summary>An approval that waits in the middle of a talk: which of the words answer it.</summary>
+public sealed class TalkQuestion
+{
+    public abstract record Said
+    {
+        /// <summary>Said to the others.</summary>
+        public sealed record Talk : Said;
+        public sealed record Answer(bool Yes, string Before) : Said;
+        /// <summary>Something else said to Kitte by its name: a correction.</summary>
+        public sealed record ToKitte : Said;
+    }
+
+    /// <summary>What was said of the sentence under way before the question was seen.</summary>
+    private string before = "";
+    /// <summary>Nobody reads a question and answers it sooner; the recognizer is that late.</summary>
+    internal const double Glance = 0.7;
+
+    /// <summary>`asked`: when the approval came up; null while none waits.</summary>
+    public Said Read(string text, bool whole, DateTime? asked, DateTime? at = null)
+    {
+        try
+        {
+            if (asked is not { } shown || ((at ?? DateTime.UtcNow) - shown).TotalSeconds < Glance) { before = text; return new Said.Talk(); }
+            if (FollowTalk.Answer(text, before) is { } a) return new Said.Answer(a.Yes, a.Talk);
+            return FollowTalk.CallsKitte(text) ? new Said.ToKitte() : new Said.Talk();
+        }
+        finally { if (whole) before = ""; }
+    }
+}
+
 /// <summary>Working along with what the user says to others (viewers of a
 /// stream, a class, a meeting): in any app, with the mouse and the keyboard,
 /// while they talk.</summary>
@@ -115,6 +145,47 @@ public static partial class FollowTalk
         var i = w.FindLastIndex(x => Names.Contains(x));
         if (i >= 0 && Only([.. w.Skip(i + 1)], VoiceCommands.HoldWords)) return true;
         return w.Count > 0 && w.Count <= 2 && w.All(VoiceCommands.HoldWords.Contains);
+    }
+
+    /// <summary>A yes or a no to an approval, said while Kitte works along with a talk:
+    /// the sentence is that and nothing more, by name ("Kitte, yes") or without
+    /// it. `after`: what was already said of the sentence when the question came
+    /// up, which answers nothing. `Talk`: the words of it that belong to the talk.</summary>
+    public static (bool Yes, string Talk)? Answer(string text, string after = "")
+    {
+        string[] said = text.Words(), fresh = Rest(text, after).Words();
+        if (fresh.Length == 0) return null;
+        var old = said.Take(said.Length - fresh.Length).ToArray();
+        if (Settles(fresh.Joined(" "), named: false) is { } plain) return (plain, old.Joined(" "));
+        // By its name, also at the end of a sentence said to the others.
+        var i = Array.FindLastIndex(fresh, x => VoiceCommands.Words(x).Any(Names.Contains));
+        if (i >= 0 && Settles(fresh.Skip(i + 1).Joined(" "), named: true) is { } called)
+        {
+            var greeting = i > 0 && Greetings.Contains(VoiceCommands.Words(fresh[i - 1]).FirstOrDefault() ?? "");
+            return (called, old.Concat(fresh.Take(greeting ? i - 1 : i)).Joined(" "));
+        }
+        // The name as the recognizer often writes it ("כעת כן").
+        if (Addressee.AfterWakeWord(fresh.Joined(" ")) is { } rest && Settles(rest, named: false) is { } yes) return (yes, old.Joined(" "));
+        return null;
+    }
+
+    /// <summary>Said to Kitte by its name, and not a word that only sounds like it.</summary>
+    internal static bool CallsKitte(string text) =>
+        Addressee.AfterWakeWord(text) is not null && VoiceCommands.Words(text).Take(3).Any(x => Names.Contains(x) || x == "kitty");
+
+    private static readonly string[] Greetings = ["היי", "הי", "hey", "hi"];
+    /// <summary>"Okay" and "sure" are said to people all the time: without the name only
+    /// a plain yes counts.</summary>
+    private static readonly HashSet<string> PlainYes = ["כן", "מאשר", "מאשרת", "מאושר", "תאשר", "תאשרי", "yes", "yeah", "yep", "yup", "approve", "approved", "confirm", "confirmed"];
+    private static readonly HashSet<string> PlainNo = ["לא", "אל", "דחה", "תדחה", "תדחי", "בטל", "תבטל", "תבטלי", "no", "nope", "not", "don't", "dont", "deny", "denied", "reject", "cancel"];
+    private static readonly HashSet<string> BesideNo = ["תודה", "תאשר", "תאשרי", "thanks", "thank", "approve"];
+
+    private static bool? Settles(string text, bool named)
+    {
+        var w = VoiceCommands.Words(text);
+        if (VoiceCommands.Confirmation(text) == true) return named || w.Any(PlainYes.Contains) ? true : null;
+        if (w.Count > 4 || !w.Any(PlainNo.Contains) || !w.All(x => PlainNo.Contains(x) || VoiceCommands.BesideYes.Contains(x) || BesideNo.Contains(x))) return null;
+        return false;
     }
 
     internal static readonly string How = $"""

@@ -18,7 +18,8 @@ public sealed partial class AppModel
         VoiceLog.Write($"final: {VoiceLog.Said(text)}");
         if (stoppedByVoice) { stoppedByVoice = false; utterance = new UtteranceTracker(); return; }
         if (Teaching) { utterance = new UtteranceTracker(); spokenEntryID = null; HeardWhileTeaching(text); return; }
-        if (PartOfTalk(text, whole: true)) { utterance = new UtteranceTracker(); spokenEntryID = null; return; }
+        // (In the background this was already asked, with the name still there.)
+        if (!AmbientListening && PartOfTalk(text, whole: true)) { utterance = new UtteranceTracker(); spokenEntryID = null; return; }
         if (Tour.Shared.IsOpen && utterance.Sent is null && GuideTalk.Move(text) is not null && Guided(text)) { utterance = new UtteranceTracker(); spokenEntryID = null; return; }
         var step = utterance.End(text);
         VoiceLog.Write($"end → {VoiceLog.Described(step)}");
@@ -56,7 +57,7 @@ public sealed partial class AppModel
         if (!AmbientListening && ToldAboutLooking(said, whole: false)) return;
         // (In the background the words were already told apart.)
         if ((AmbientListening ? said : AfterTalk(said, whole: false)) is not { } text) return;
-        if (Teaching || PartOfTalk(text, whole: false)) return;
+        if (Teaching || !AmbientListening && PartOfTalk(text, whole: false)) return;
         if (!IsRunning && SpeechIntent.Words(text).Count <= 2) PrewarmModels();
         Hear();
         LookAhead();

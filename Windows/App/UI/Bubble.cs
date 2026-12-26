@@ -1480,7 +1480,7 @@ public sealed class CompactConfirmation : StackPanel
         var buttons = Ui.Row(8,
             new SolidButton(Say("אשר", "Approve"), () => model.ResolveConfirmation(ConfirmationDecision.Approve.It), dangerous ? SolidButton.Red : SolidButton.Blue),
             new SolidButton(Say("דחה", "Deny"), () => model.ResolveConfirmation(new ConfirmationDecision.Deny(null))));
-        var row = Ui.Spread(8, buttons, Ui.Text(model.Following ? Say("או אמור ״קייט, כן״", "or say “Kitte, yes”") : Say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”"), 10.5, quiet, lines: 1));
+        var row = Ui.Spread(8, buttons, Ui.Text(Say("או אמור ״כן״ / ״לא״", "or say “yes” / “no”"), 10.5, quiet, lines: 1));
         row.Margin = new Thickness(0, 8, 0, 0);
         Children.Add(row);
         AutomationProperties.SetName(this, request.Title + (why.Length > 0 ? "\n" + why : ""));

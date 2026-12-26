@@ -59,6 +59,41 @@ import Testing
     @Test(arguments: [("עצור", true), ("קייט תעצור", true), ("די מגניב", false), ("ואז האוטו עצור ליד הבית", false), ("רגע אני שותה מים", false), ("stop", true)])
     func onlyAPlainStopStops(_ text: String, _ yes: Bool) { #expect(FollowTalk.isStop(text) == yes) }
 
+    /// An approval in a talk: a yes or a no by itself settles it, as anywhere else.
+    @Test(arguments: [
+        ("כן", true), ("כן.", true), ("קייט, כן", true), ("קייט כן", true), ("היי קייט כן", true), ("כעת כן", true), ("כן קייט", true), ("כן, תשלח", true), ("קייט אוקיי", true), ("אני מאשר", true),
+        ("yes", true), ("Kitte, yes", true), ("Hey Kitte yes", true), ("yes please", true), ("Kitte, go ahead", true),
+        ("לא", false), ("קייט, לא", false), ("לא תודה", false), ("אל תשלח", false), ("no", false), ("Kitte, no", false), ("don’t send it", false),
+    ]) func aPlainYesOrNoAnswersInATalk(_ text: String, _ yes: Bool) {
+        #expect(FollowTalk.answer(text)?.yes == yes, "\(text)")
+        var q = TalkQuestion()
+        #expect(q.read(text, whole: true, asked: Date().addingTimeInterval(-3)) == .answer(yes: yes, talk: ""), "\(text)")
+        #expect(q.read(text, whole: true, asked: nil) == .talk)
+    }
+
+    @Test(arguments: ["כן אמא", "כן, ואז הגשם יורד", "אוקיי", "בסדר", "קדימה", "אז זה לא ככה", "לא נכון", "okay", "sure", "yes and then the rain falls", "it is not like that", "כן אבל לדנה", "הים כעת עולה", "קיץ", ""])
+    func wordsToOthersAnswerNothing(_ text: String) {
+        var q = TalkQuestion()
+        #expect(q.read(text, whole: true, asked: Date().addingTimeInterval(-3)) == .talk, "\(text)")
+    }
+
+    @Test func onlyWhatIsSaidAfterTheQuestionAnswersIt() {
+        let asked = Date()
+        var q = TalkQuestion()
+        // The sentence under way when it came up is the talk's; what follows it answers.
+        #expect(q.read("והמים עולים למעלה", whole: false, asked: nil, at: asked) == .talk)
+        #expect(q.read("והמים עולים למעלה אל העננים", whole: false, asked: asked, at: asked.addingTimeInterval(0.4)) == .talk)
+        #expect(q.read("והמים עולים למעלה אל העננים כן", whole: true, asked: asked, at: asked.addingTimeInterval(3)) == .answer(yes: true, talk: "והמים עולים למעלה אל העננים"))
+        // A yes that was already in the air approves nothing, and the next one does.
+        #expect(q.read("כן", whole: false, asked: asked, at: asked.addingTimeInterval(0.3)) == .talk)
+        #expect(q.read("כן", whole: true, asked: asked, at: asked.addingTimeInterval(2)) == .talk)
+        #expect(q.read("כן", whole: true, asked: asked, at: asked.addingTimeInterval(5)) == .answer(yes: true, talk: ""))
+        // By name at the end of a sentence to others.
+        #expect(q.read("אז ככה זה נראה קייט כן", whole: true, asked: asked, at: asked.addingTimeInterval(9)) == .answer(yes: true, talk: "אז ככה זה נראה"))
+        // Something else by name is a correction.
+        #expect(q.read("קייט, תשלח את זה לדנה במקום", whole: true, asked: asked, at: asked.addingTimeInterval(12)) == .toKitte)
+    }
+
     @Test func wordsReachTheBrainWhileTheHandsStillWork() async {
         let brain = Brain([toolTurn(follow()), toolTurn(click(10), click(20), click(30)), toolTurn(click(40)), toolTurn(follow(false)), endTurn("סיימתי")])
         let delegate = FakeDelegate(), input = FakeInput(), l = make(brain, delegate, input)

@@ -225,6 +225,9 @@ public sealed partial class AppModel
         ReleaseSpeechHold();
     }
 
+    /// <summary>What was said around an approval that waits in the talk.</summary>
+    private readonly TalkQuestion talkQuestion = new();
+
     /// <summary>True: these words belong to the talk. A stop said to Kitte, an answer it
     /// waits for and what the user says about their privacy do not.</summary>
     private bool PartOfTalk(string text, bool whole)
@@ -236,10 +239,19 @@ public sealed partial class AppModel
             if (whole) Stop(); else HoldForWords(text);
             return true;
         }
-        // An approval is answered by name or by hand: a "yes" among people is
-        // an answer to them.
-        if (PendingConfirmation is not null && Addressee.AfterWakeWord(text) is not null) return false;
+        // An approval waits: a sentence that is only a yes or a no answers it,
+        // with the name or without it.
+        var said = talkQuestion.Read(text, whole, PendingConfirmation is null ? null : confirmationShown);
+        if (said is TalkQuestion.Said.ToKitte) return false;
         if (speechHold is not null) ReleaseSpeechHold();
+        if (said is TalkQuestion.Said.Answer answer)
+        {
+            if (!whole) return true;
+            VoiceLog.Write($"the approval was answered in the talk: {(answer.Yes ? "yes" : "no")}");
+            working.Heard(answer.Before);
+            ResolveConfirmation(answer.Yes ? ConfirmationDecision.Approve.It : new ConfirmationDecision.Deny(null));
+            return true;
+        }
         if (whole && (VoiceCommands.IsStopListening(text) || VoiceCommands.IsStopLooking(text))) return false;
         if (whole)
         {
