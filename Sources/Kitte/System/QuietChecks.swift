@@ -139,6 +139,31 @@ enum QuietChecks {
         print("     shortcuts registered anew \(changes) times")
     }
 
+    /// `--island-check`: Kitte acts under its own island, below the wallpaper. It stays
+    /// in sight the whole time, and only its clicks pass. Nothing is pressed.
+    static func island() async {
+        func check(_ name: String, _ ok: Bool) { print(ok ? "ok  " : "FAIL", name) }
+        let model = AppModel(), bubble = BubbleController(model: model)
+        bubble.panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 10)
+        model.bubbleLine = "Working"
+        bubble.show(restoring: false)
+        try? await Task.sleep(for: .seconds(1))
+        guard let r = bubble.pillQuartzFrame(), !r.isEmpty else { return check("the island is there", false) }
+        check("the message is there too", r.height > 50)
+        var faintest = 1.0, takes = false
+        for n in 0..<40 {
+            if n % 8 == 0, n < 24 { bubble.avoid(CGPoint(x: r.midX, y: r.maxY - 8)) }
+            faintest = min(faintest, bubble.panel.alphaValue)
+            if n < 24 { takes = takes || !bubble.panel.ignoresMouseEvents }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        check("three clicks under it, and it never went away (\(faintest))", faintest == 1)
+        check("the clicks pass through it", !takes)
+        bubble.avoid(CGPoint(x: r.midX, y: r.maxY - 8))
+        model.pendingQuestion = "?"
+        check("a question takes clicks at once", bubble.asideUntil < Date())
+    }
+
     /// `--tour-check`: the guide, asked for and moved in by words, in a window
     /// too clear to be seen. Nothing is sent and nothing is seen.
     static func tour() async {

@@ -83,7 +83,6 @@ final class BubbleController {
     let model: AppModel
     let state = NotchState()
     private var monitors: [Any] = []
-    private var hideTask: Task<Void, Never>?
     /// Until then Kitte is acting under the island: clicks go through it, also
     /// while its own pointer passes over (which would make it take clicks again).
     var asideUntil = Date.distantPast
@@ -288,19 +287,20 @@ final class BubbleController {
         panel.sharingType = visible ? .readOnly : .none
     }
 
-    /// Steps out of the way for a moment when the agent acts under the message.
+    /// The agent acts under the island or the message: for a moment its clicks go
+    /// through them. They stay in sight, so the user never loses Kitte while it works.
     func avoid(_ global: CGPoint) {
         guard panel.isVisible, let r = pillQuartzFrame() else { return }
         guard r.insetBy(dx: -12, dy: -12).contains(global) else { return }
-        panel.alphaValue = 0
         panel.ignoresMouseEvents = true
         asideUntil = Date().addingTimeInterval(1.6)
-        hideTask?.cancel()
-        hideTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 1_600_000_000)
-            guard !Task.isCancelled, let self else { return }
-            self.panel.animator().alphaValue = 1
-        }
+    }
+
+    /// Kitte waits for the user: a click on the message is for the message again.
+    func takeClicks() {
+        guard asideUntil != .distantFuture else { return } // (one that only shows)
+        asideUntil = .distantPast
+        track()
     }
 }
 

@@ -30,8 +30,8 @@ final class AppModel: AgentDelegate {
     var phase: AgentPhase = .idle
     var isRunning = false
     var draft = ""
-    var pendingConfirmation: ConfirmationRequest? { didSet { if pendingConfirmation != nil { pillMinimized = false } } }
-    var pendingQuestion: String? { didSet { if pendingQuestion != nil { pillMinimized = false } } }
+    var pendingConfirmation: ConfirmationRequest? { didSet { if pendingConfirmation != nil { pillMinimized = false; bubble?.takeClicks() } } }
+    var pendingQuestion: String? { didSet { if pendingQuestion != nil { pillMinimized = false; bubble?.takeClicks() } } }
     /// The current step, in a small glass drop that comes out of the pill.
     var statusLine: String?
     var activeDisplay: String = ""
@@ -3036,9 +3036,11 @@ final class AppModel: AgentDelegate {
         case .key, .type, .holdKey: capturer.focus = WindowLookup.frontWindowRect()
         default: capturer.focus = global.flatMap { WindowLookup.focusRect(at: $0) }
         }
-        if Self.isKeyboard(action) { await giveBackKeyboard() }
-        panel?.avoid(point)
-        bubble?.avoid(point)
+        if Self.isKeyboard(action) { await giveBackKeyboard() } else {
+            // (Keys land in no place: where the pointer was left has no part in them.)
+            panel?.avoid(point)
+            bubble?.avoid(point)
+        }
         if global != nil { cards.avoid(point) } // never click through a bubble
         // The cursor shows where it acts: only its way there takes time.
         // (Without the live picture nothing says when the screen is ready.)

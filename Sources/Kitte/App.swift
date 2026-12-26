@@ -45,6 +45,11 @@ enum Main {
             Task { await QuietChecks.tour(); exit(0) }
             NSApplication.shared.run()
         }
+        if CommandLine.arguments.contains("--island-check") {
+            NSApplication.shared.setActivationPolicy(.accessory)
+            Task { await QuietChecks.island(); exit(0) }
+            NSApplication.shared.run()
+        }
         if CommandLine.arguments.contains("--choose-check") {
             NSApplication.shared.setActivationPolicy(.accessory)
             Task { await QuietChecks.choose(); exit(0) }
