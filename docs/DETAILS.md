@@ -17,7 +17,7 @@
 ## התקנה והפעלה
 
 ```bash
-cd Kitte
+cd kite-notch
 ./build.sh --open
 ```
 
@@ -168,4 +168,4 @@ Tests/KitteKitTests/
 build.sh               בנייה + התקנה ל-~/Applications
 ```
 
-נתונים: `~/Library/Application Support/Kite/` (`settings.json`, `tasks.json`: טקסט בלבד, בלי צילומי מסך). Kitte לא שומר סיסמאות או מפתחות.
+נתונים: `~/Library/Application Support/Kite/` (`settings.json`, `tasks.json`: טקסט בלבד, בלי צילומי מסך). אין בקבצים האלה סיסמאות או מפתחות: המפתח או ההתחברות נמצאים ב-Keychain של המק.

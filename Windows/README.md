@@ -40,7 +40,7 @@ Only for your own kind of PC, and faster: add `-Only win-x64`. (Without x64 no i
 
 ## Installing
 
-Open `Kitte-Setup.exe`: the one from the [latest version](https://github.com/rotem221/kite-notch/releases/latest/download/Kitte-Setup.exe), or the one you built. It installs for you alone and asks for no administrator. A copy you built is not signed, so Windows may say "Windows protected your PC": click More info, then Run anyway. Do that only with a file you built yourself or got from a place you trust. Where Smart App Control is on, a program that is not signed is blocked with no such button; there you need a signed copy (`-SignCommand`).
+Open `Kitte-Setup.exe`: the one from the [latest version](https://github.com/rotem221/kite-notch/releases/latest/download/Kitte-Setup.exe), or the one you built. It installs for you alone and asks for no administrator. For everyone on the PC, choose that on its first page; Windows then asks for one. A copy you built is not signed, so Windows may say "Windows protected your PC": click More info, then Run anyway. Do that only with a file you built yourself or got from a place you trust. Where Smart App Control is on, a program that is not signed is blocked with no such button; there you need a signed copy (`-SignCommand`).
 
 Kitte is already on the PC? Open the new installer over it. It says which version is there, closes Kitte, and replaces its files in the same folder. Your settings and what Kitte remembers stay.
 
@@ -58,8 +58,8 @@ Then press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> and talk, or click the ki
 
 ## Privacy and safety
 
-- **What leaves the PC:** during a task, your request, any text you selected and screenshots go to the brain you chose. So do pictures of a window you asked Kitte to watch, and what you do while you show it something. While Kitte listens, the words it heard go there too, to tell whether they were meant for Kitte.
-- **What stays on the PC:** sound, history, memory, settings and the activity log.
+- **What leaves the PC:** during a task, your request, any text you selected and screenshots go to the brain you chose, with whatever Kitte remembers that matters for the task. So do pictures of a window you asked Kitte to watch, and what you do while you show it something. While Kitte listens, the words it heard go there too, to tell whether they were meant for Kitte.
+- **What is kept on the PC:** history, memory, settings and the activity log. Sound never leaves it. The people who make Kitte receive none of it.
 - **Sensitive programs** (mail, terminals, Windows Settings and what you add): Kitte asks once before it works in them, and again before sending, deleting or paying. In password managers it does not act at all. Both lists are in Settings.
 - **Stop at once:** Esc twice, the stop button, or say "stop".
 - It can make mistakes. Read before you approve.

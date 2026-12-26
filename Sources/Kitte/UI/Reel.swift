@@ -84,7 +84,7 @@ struct ArchitecturePicture: View {
             .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(blue.opacity(dark ? 0.14 : 0.09)))
             .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(blue.opacity(0.5), lineWidth: 1.5))
             arrow(say("טקסט וצילומי מסך", "Text and screenshots"), say("הצעד הבא", "The next step"))
-            part("brain.head.profile.fill", say("המוח", "The brain"), [say("Claude או Codex, עם מפתח API של המשתמש", "Claude or Codex, with the person’s own API key")], width: 380)
+            part("brain.head.profile.fill", say("המוח", "The brain"), [say("Claude, עם מפתח API", "Claude, with an API key"), say("או Codex, עם מנוי ChatGPT או מפתח API", "or Codex, with a ChatGPT plan or an API key")], width: 380)
         }
         .padding(28)
         .frame(width: 720)

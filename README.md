@@ -106,8 +106,8 @@ The core (`KitteKit`) does not depend on a screen or a keyboard, so it can be te
 
 ## Privacy and safety
 
-- **What leaves the computer:** during a task, your request, any text you selected and screenshots go to the brain you chose (Claude or Codex). So do pictures of a window you asked Kitte to watch, and what you do while you show it something. While Kitte listens, sentences it heard go there too, to tell whether they were meant for Kitte. When something has to be looked up online, the brain searches for it itself.
-- **What stays on it:** history, memory, settings and the activity log.
+- **What leaves the computer:** during a task, your request, any text you selected and screenshots go to the brain you chose (Claude or Codex), with whatever Kitte remembers that matters for the task. So do pictures of a window you asked Kitte to watch, and what you do while you show it something. While Kitte listens, sentences it heard go there too, to tell whether they were meant for Kitte. When something has to be looked up online, the brain searches for it itself. On a Mac, macOS turns speech into text, and the recording may be processed by Apple; on Windows the sound stays on the PC. The whole list: [privacy](https://kitte.app/privacy.html).
+- **What is kept on it:** history, memory, settings and the activity log. The people who make Kitte receive none of it.
 - **Stop at once:** Esc twice, the stop button, or say "stop".
 - **Not to look:** say "stop looking", and it sees nothing on the screen until you say "you can look" or turn listening off and on.
 - **Passwords:** Kitte is not meant to type them. Type them yourself.
@@ -134,9 +134,9 @@ cd kite-notch
 ./build.sh --open
 ```
 
-On the first run, on both systems, you choose a brain, Claude or Codex, and give permissions. Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kitte itself costs nothing. The key or the sign-in stays in your Mac's Keychain, or in Windows Credential Manager. Kitte speaks English and Hebrew: it starts in the computer's language, and you can change that on the first screen and in Settings.
+On the first run, on both systems, you choose a brain, Claude or Codex, and give permissions. Kitte works through the brain's own program, Claude Code or Codex. If it is not on the computer, a button on that screen installs it from its maker's site. Claude works with an API key of your own from [Anthropic](https://platform.claude.com/settings/keys). Codex works with your ChatGPT plan, which you approve on OpenAI's page, or with a key from [OpenAI](https://platform.openai.com/api-keys). With a key you pay them directly for what you use, so set a spending limit on their site; Kitte itself costs nothing. The key or the sign-in stays in your Mac's Keychain, or in Windows Credential Manager. Kitte speaks English and Hebrew: it starts in the computer's language, and you can change that on the first screen and in Settings.
 
-**On Windows:** open `Kitte-Setup.exe`. It installs for you alone. On the first run you also choose where Kitte stays: in the taskbar beside the clock, floating above it, at the top, or only when it is needed. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. If Kitte is already installed, the installer sees it, replaces its files and keeps your settings. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
+**On Windows:** open `Kitte-Setup.exe`. It installs for you alone, or for everyone on the PC if you choose that. On the first run you also choose where Kitte stays: in the taskbar beside the clock, floating above it, at the top, or only when it is needed. It is not signed yet, so Windows may say "Windows protected your PC": if you got it from the link above, choose More info, then Run anyway. If Kitte is already installed, the installer sees it, replaces its files and keeps your settings. This is the first version for Windows, and it is new on real PCs. Its code, and how to build it: [Windows](Windows/README.md).
 
 ## More to read
 

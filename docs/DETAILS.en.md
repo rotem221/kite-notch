@@ -17,7 +17,7 @@ Built with documented macOS interfaces (ScreenCaptureKit, CGEvent, Accessibility
 ## Building and opening
 
 ```bash
-cd Kitte
+cd kite-notch
 ./build.sh --open
 ```
 
@@ -145,4 +145,4 @@ Tests/KitteKitTests/
 build.sh           builds and installs to ~/Applications
 ```
 
-Data: `~/Library/Application Support/Kite/` (`settings.json`, `tasks.json`: text only, no screenshots). Kitte stores no passwords or keys.
+Data: `~/Library/Application Support/Kite/` (`settings.json`, `tasks.json`: text only, no screenshots). There are no passwords or keys in these files: the key or the sign-in is in your Mac's Keychain.
