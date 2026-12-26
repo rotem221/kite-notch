@@ -135,10 +135,11 @@ footer{margin-top:auto;color:#fff;font-size:calc(14px*var(--z));padding-top:150p
   .code{padding:24px 20px 84px}.hero .go{width:100%}.hero .btn:not(.small){flex:1 1 auto;padding:0 14px}}
 
 /* The logo is alive: the kite floats and wags its tail, and a hand near it is a gust of wind. */
-.brand .k{transform-box:view-box;transform-origin:92px 215px;animation:float 5.2s ease-in-out infinite}.brand .tl{transform-box:view-box;transform-origin:92px 230px;animation:wag 1.7s ease-in-out infinite alternate}
+.brand .k{transform-box:view-box;transform-origin:92px 215px;animation:float 5.2s ease-in-out -1.05s infinite}.brand .tl{transform-box:view-box;transform-origin:92px 230px;animation:wag 1.7s ease-in-out -.8s infinite alternate}
 @keyframes float{0%,100%{transform:translate(0,3px) rotate(-1.6deg)}45%{transform:translate(5px,-7px) rotate(2.4deg)}70%{transform:translate(2px,-3px) rotate(-.6deg)}}@keyframes wag{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}
-.brand .word path{transform:translateY(0);transition:transform .5s cubic-bezier(.3,1.7,.5,1) calc(var(--i)*45ms)}
-@media(hover:hover){.brand:hover .k{animation-duration:1.5s}.brand:hover .tl{animation-duration:.28s}.brand:hover .word path{transform:translateY(-24px)}}
+.logo-wait .brand svg{opacity:0}.brand.writing :is(.k,.tl){animation:none}
+.brand:not(.writing) .word path{transform:translateY(0);transition:transform .5s cubic-bezier(.3,1.7,.5,1) calc(var(--i)*45ms)}
+@media(hover:hover){.brand:hover .k{animation-duration:1.5s}.brand:hover .tl{animation-duration:.28s}.brand:not(.writing):hover .word path{transform:translateY(-24px)}}
 
 /* Back to the top, with a ring that shows how far down you are; and the accessibility settings. */
 .float{position:fixed;z-index:18;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:50px;height:50px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:rgb(255 255 255/.8);-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 0 0 1px rgb(16 28 53/.1),0 10px 26px rgb(16 28 53/.18);cursor:pointer;transition:translate .5s cubic-bezier(.32,1.28,.5,1),scale .28s var(--ease),opacity .25s,background .15s,visibility .25s}

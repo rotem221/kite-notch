@@ -18,6 +18,8 @@
     $('#motion').media = set.motion ? 'not all' : 'all';
   };
   html.classList.add('js'); apply();
+  // The logo waits to be written (logo.js), and never for long.
+  if (html.hasAttribute('data-front') && !window.still.matches) { html.classList.add('logo-wait'); setTimeout(() => html.classList.remove('logo-wait'), 1500); }
 
   // The page speaks of a Mac or of a PC with Windows: the visitor's own, unless
   // the link says otherwise (?for=windows) or the switch was used before.
