@@ -1,6 +1,6 @@
 """The words of the other pages: terms of use, privacy and accessibility."""
 
-updated = dict(en="Last updated: December 25, 2026", he="עודכן לאחרונה: 25 בדצמבר 2026")
+updated = dict(en="Last updated: December 26, 2026", he="עודכן לאחרונה: 26 בדצמבר 2026")
 
 docs = dict(en=dict(
 terms=dict(title="Terms of use", lead="Kitte is free, it runs on your computer, and it works with your own API key or your ChatGPT plan. This is what that means for you.", body="""
@@ -39,10 +39,11 @@ terms=dict(title="Terms of use", lead="Kitte is free, it runs on your computer, 
 <h2>Changes and questions</h2>
 <p>If this page changes, the date above changes, and every earlier version stays in the project’s history. Questions: <a href="{repo}/issues">open an issue on GitHub</a>. Issues are public, so leave out private details.</p>
 """),
-privacy=dict(title="Privacy", lead="Kitte has no server and no accounts, and the people who make it receive nothing about you.", body="""
+privacy=dict(title="Privacy", lead="Kitte has no server and no accounts, and the app tells the people who make it nothing about you.", body="""
 <h2>This web site</h2>
 <ul>
-<li>No cookies, no visitor counting, no ads, and no fonts or code from other companies.</li>
+<li>No cookies, no ads, and no fonts from other companies.</li>
+<li>Visits are counted by Vercel, the company that hosts the site: which page, which site you came from, the country and city, and the type of device, system and browser. It uses no cookie. What tells one visitor from another is replaced every day, so nobody is followed from day to day or to other sites. We see totals only, not who you are.</li>
 <li>If you change the accessibility settings, choose between Mac and Windows, or change the language, your choice is saved in your own browser. The first time, the page picks Hebrew or English by your browser’s languages and your computer’s time zone. None of this is sent anywhere. “Reset everything” clears the accessibility settings.</li>
 <li>The site is hosted by Vercel, which sees your network address and browser type when it sends you the page, as with any site. The links to GitHub lead to GitHub, under its own privacy policy.</li>
 </ul>
@@ -144,10 +145,11 @@ terms=dict(title="תנאי שימוש", lead="‏Kitte חינם, רץ על המ�
 <h2>שינויים ושאלות</h2>
 <p>אם הדף הזה משתנה, גם התאריך שלמעלה משתנה, וכל נוסח קודם נשאר בהיסטוריה של הפרויקט. שאלות: <a href="{repo}/issues">פותחים פנייה ב־GitHub</a>. הפניות שם פומביות, אז לא כותבים בהן פרטים אישיים.</p>
 """),
-privacy=dict(title="פרטיות", lead="ל־Kitte אין שרת ואין חשבונות, ומי שבונה אותו לא מקבל שום מידע עליך.", body="""
+privacy=dict(title="פרטיות", lead="ל־Kitte אין שרת ואין חשבונות, והאפליקציה לא מעבירה למי שבונה אותה שום מידע עליך.", body="""
 <h2>האתר הזה</h2>
 <ul>
-<li>אין עוגיות, אין ספירת מבקרים, אין פרסומות, ואין גופנים או קוד של חברות אחרות.</li>
+<li>אין עוגיות, אין פרסומות, ואין גופנים של חברות אחרות.</li>
+<li>הכניסות נספרות על ידי Vercel, החברה שמאחסנת את האתר: איזה דף, מאיזה אתר הגעת, המדינה והעיר, וסוג המכשיר, המערכת והדפדפן. זה נעשה בלי עוגיות. מה שמבדיל בין מבקרים מתחלף בכל יום, ולכן אין מעקב מיום ליום או לאתרים אחרים. אנחנו רואים רק סיכומים, ולא מי נכנס.</li>
 <li>שינוי בהגדרות הנגישות, הבחירה בין Mac ל־Windows ובחירת השפה נשמרים בדפדפן שלך בלבד. בכניסה הראשונה הדף בוחר עברית או אנגלית לפי שפות הדפדפן ואזור הזמן של המחשב. שום דבר מזה לא נשלח לשום מקום. ״איפוס הכול״ מוחק את הגדרות הנגישות.</li>
 <li>האתר מאוחסן ב־Vercel, שרואה את כתובת הרשת ואת סוג הדפדפן שלך כשהוא שולח את הדף, כמו בכל אתר. הקישורים ל־GitHub מובילים אליו, לפי מדיניות הפרטיות שלו.</li>
 </ul>
