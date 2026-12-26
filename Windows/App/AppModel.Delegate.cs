@@ -219,8 +219,12 @@ public sealed partial class AppModel
         // Asked now: a click just before may have gone into a password field. Then the task is
         // held here, and nothing is typed.
         if (action is ComputerAction.Type && !IsDryRun && await WindowLookup.FocusedIsSecureNow()) { HoldBeforePassword(); return; }
-        Panel?.Avoid(point);
-        Bubble?.Avoid(point);
+        // (Keys land in no place: where the pointer was left has no part in them.)
+        if (!IsKeyboard(action))
+        {
+            Panel?.Avoid(point);
+            Bubble?.Avoid(point);
+        }
         if (at is not null) Cards.Avoid(point); // never click through a bubble
         // The cursor shows where it acts: only its way there takes time.
         // (Without the live picture nothing says when the screen is ready.)
