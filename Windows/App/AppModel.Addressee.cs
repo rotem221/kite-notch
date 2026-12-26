@@ -10,7 +10,7 @@ public sealed partial class AppModel
     /// <summary>The user is in a chat (with people or with another AI): what they say is
     /// often dictated into it, also when it sounds like a request.</summary>
     private bool InChat =>
-        !JustCalled && PendingConfirmation is null && PendingQuestion is null && PendingMaybe is null && Addressee.IsChatApp(FrontApp.Context().FrontmostAppId);
+        !JustCalled && PendingConfirmation is null && PendingQuestion is null && PendingMaybe is null && MicOffer is null && Addressee.IsChatApp(FrontApp.Context().FrontmostAppId);
 
     /// <summary>Live words in the background: shown and acted on only when they are for us.</summary>
     private void AmbientPartial(string said)
@@ -137,7 +137,7 @@ public sealed partial class AppModel
         var context = new AddressContext(
             engaged: IsEngaged,
             inCall: CallApp is not null,
-            awaitingAnswer: PendingQuestion is not null || PendingConfirmation is not null || PendingMaybe is not null,
+            awaitingAnswer: PendingQuestion is not null || PendingConfirmation is not null || PendingMaybe is not null || MicOffer is not null,
             appNames: OpenAppNames().Select(n => n.Lower()).ToList(),
             awaitingYesNo: PendingConfirmation is not null,
             afterTask: !IsRunning && lastFinishedAt is { } ended && Since(ended) < 120,
@@ -172,6 +172,12 @@ public sealed partial class AppModel
         {
             case AddressVerdict.Addressed(var t):
             {
+                if (MicOffer is not null && VoiceCommands.Confirmation(t) is { } raise)
+                {
+                    ResolveMicOffer(raise);
+                    utterance = new UtteranceTracker();
+                    return;
+                }
                 if (PendingMaybe is { } maybe && VoiceCommands.Confirmation(t) is { } yes)
                 {
                     ResolveMaybe(yes ? maybe : null);
@@ -251,7 +257,8 @@ public sealed partial class AppModel
         var around = room.Described(except: text);
         var working = IsRunning ? CurrentTaskRequest : null;
         var asked = PendingQuestion ?? (PendingConfirmation is { } c ? $"an approval, yes or no: {c.Title} {c.Detail}" : null)
-            ?? (PendingMaybe is { } m ? $"\"Did you mean me?\", yes or no, about: {m}" : null);
+            ?? (PendingMaybe is { } m ? $"\"Did you mean me?\", yes or no, about: {m}" : null)
+            ?? (MicOffer is { } low ? $"\"The microphone is turned down to {low}%. Raise it?\", yes or no" : null);
         var inCall = CallApp is not null;
         VoiceLog.Write("addressee: asking the brain");
         return MainActor.Start(async () =>
@@ -290,6 +297,11 @@ public sealed partial class AppModel
             room.Add(text, answer switch { AddresseeQuestion.Answer.Kitte => RoomTalkSide.Kitte, AddresseeQuestion.Answer.Other => RoomTalkSide.Others, _ => RoomTalkSide.Unclear });
             if (answer == AddresseeQuestion.Answer.Kitte)
             {
+                if (MicOffer is not null && VoiceCommands.Confirmation(text) is { } raise)
+                {
+                    ResolveMicOffer(raise);
+                    return;
+                }
                 if (PendingMaybe is { } maybe && VoiceCommands.Confirmation(text) is { } yes)
                 {
                     ResolveMaybe(yes ? maybe : null);
@@ -349,7 +361,7 @@ public sealed partial class AppModel
     private bool judgedForOther;
     private void JudgeInFlow(string text)
     {
-        if (!Settings.ActWhileSpeaking || judgedInFlow || utteranceCleared || JustCalled || PendingConfirmation is not null || PendingQuestion is not null || PendingMaybe is not null
+        if (!Settings.ActWhileSpeaking || judgedInFlow || utteranceCleared || JustCalled || PendingConfirmation is not null || PendingQuestion is not null || PendingMaybe is not null || MicOffer is not null
             || Addressee.AfterWakeWord(text) is not null || SpeechIntent.Words(text).Count < 5) return;
         // In a chat (often dictation) or among people a few words are not
         // enough: those are judged at a breath, and again at the end.
@@ -404,6 +416,7 @@ public sealed partial class AppModel
     /// <summary>"Did you mean me?" in Kitte's message, for a few seconds.</summary>
     private void AskMaybe(string text)
     {
+        DropMicOffer();
         PendingMaybe = text;
         Engage(10);
         maybeTask?.Cancel();

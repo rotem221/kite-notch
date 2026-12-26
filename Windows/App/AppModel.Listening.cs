@@ -133,7 +133,7 @@ public sealed partial class AppModel
     private void CheckHearing()
     {
         hearingChecks += 1;
-        if (hearingChecks == 2) VoiceLog.Write(Voice.ChannelsLine);
+        if (hearingChecks == 2) VoiceLog.Write(Voice.ChannelsLine + MicLevelLine);
         if (Voice.Trouble == HearingTrouble.NotOpening)
         {
             if (toldNotOpening) return;
@@ -147,6 +147,7 @@ public sealed partial class AppModel
         hearingTold += 1;
         VoiceLog.Write($"not hearing ({trouble}); {Voice.ChannelsLine}");
         if (hearingTold != 2) { Voice.Reopen(); return; }
+        if (trouble != HearingTrouble.NotOpening && OfferLouder()) return;
         switch (trouble)
         {
             case HearingTrouble.Silent:
@@ -175,7 +176,8 @@ public sealed partial class AppModel
         // Music or a video in the room: once, until the microphone is opened again.
         if (toKitte ? hardToldAt is { } at && Since(at) < 60 : hardTold) return;
         hardTold = true;
-        VoiceLog.Write($"hard to hear ({trouble})");
+        VoiceLog.Write($"hard to hear ({trouble})" + MicLevelLine);
+        if (trouble == HearingTrouble.Faint && toKitte && OfferLouder()) { hardToldAt = DateTime.UtcNow; return; }
         TellHardToHear(trouble);
     }
     private int hardChecks;
@@ -198,6 +200,7 @@ public sealed partial class AppModel
         hardChecks = 0;
         toldNotOpening = false;
         hardTold = false;
+        micOfferRefused = false;
         callWatch?.Stop();
         callWatch = Every(3, () =>
         {
@@ -282,7 +285,7 @@ public sealed partial class AppModel
 
     private void Greet()
     {
-        if (IsRunning || PendingQuestion is not null || PendingConfirmation is not null || PendingMaybe is not null) return;
+        if (IsRunning || PendingQuestion is not null || PendingConfirmation is not null || PendingMaybe is not null || MicOffer is not null) return;
         FlashLine(Greeting, 5);
     }
 

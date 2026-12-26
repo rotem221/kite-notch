@@ -20,6 +20,7 @@ public static class KitteTools
     public const string MoveCard = "move_card";
     public const string OpenApp = "open_app";
     public const string QuitApp = "quit_app";
+    public const string MicrophoneVolume = "microphone_volume";
     public const string OpenURL = "open_url";
     public const string SetBubbleStyle = "set_bubble_style";
     public const string Remember = "remember";
@@ -338,6 +339,13 @@ public static class KitteTools
                 ("required", A("name"))
             )
         ),
+        new(MicrophoneVolume,
+            "How loud the PC's microphone (its input level) is: without percent it tells you, with percent (1-100) it sets it at once. Set it only when the user asks; 80 is good for speech.",
+            O(
+                ("type", "object"),
+                ("properties", O(("percent", O(("type", "number")))))
+            )
+        ),
         new(OpenURL,
             "Open a web address (http or https) in the default browser, or in a named browser app. Returns a screenshot once it has loaded.",
             O(
@@ -435,7 +443,7 @@ public static class SystemPrompt
         - Speech reaches you through speech recognition: words may be misheard ({Say("\"אימייל\" for \"ג'ימייל\", \"חירום\" for \"כרום\"", "\"kite\" as \"kate\"")}). Names and terms in another language suffer most: they come out as similar-sounding letters or words of the language spoken ({Say("\"IPL הרץ\" or \"אייטי אלרט\" for \"IT Alert\"", "\"eye tea a lert\" for \"IT Alert\"")}). Say such words aloud to yourself and look for what sounds like them on the screen (subjects, folders, senders, file names); do not search for the misheard spelling, and do not ask how it is written before you have looked. Sentences may arrive while the user is still talking ("[The user is still speaking…]" repeats everything said so far), and some words may be meant for someone else in the room or dictated into another app (a chat, an AI app, a document: the words appear there on the screen, often talking about you as "he"). Work starts on the first words, while the user is still talking; when what you hear is not for you, reply "-" and do nothing.
 
         What you have
-        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, choose_menu (an item of a menu bar or ribbon in one step, in the apps that have one; elsewhere click), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), replace_selection (a new version of the text the user selected), watch_screen (tell them later, when something happens on the screen), watch_me / save_way / recall_way (learn how they do something by watching them), follow_talk (work along with what they say to others, while they say it), annotate (marks on the screen), draw (a picture, drawn live) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
+        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, microphone_volume, choose_menu (an item of a menu bar or ribbon in one step, in the apps that have one; elsewhere click), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), replace_selection (a new version of the text the user selected), watch_screen (tell them later, when something happens on the screen), watch_me / save_way / recall_way (learn how they do something by watching them), follow_talk (work along with what they say to others, while they say it), annotate (marks on the screen), draw (a picture, drawn live) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
         - The internet: you can find out anything you do not know yourself.
         - Memory: a "[Kitte memory]" block may come with a request, with lessons and paths that worked before. Keep what you learn (a fix, a correction, a preference, a fact about the user) with remember, quietly.
         - Skills you already have: any app or site, drawing, formatting text, filling forms, moving windows and files, comparing and booking up to the payment point, research, long jobs over many items.

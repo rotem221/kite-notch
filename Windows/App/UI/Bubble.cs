@@ -772,7 +772,7 @@ public sealed class CapsuleView : Grid, IDisposable
     private bool HeardLive => model.Voice.IsListening && (!model.AmbientListening || model.IsEngaged);
     /// <summary>The microphone was opened for one request: everything said is for Kitte.</summary>
     private bool AskedToListen => model.Voice.IsListening && !model.AmbientListening;
-    private bool WaitsForUser => model.PendingConfirmation is not null || model.PendingMaybe is not null || model.PendingQuestion is not null;
+    private bool WaitsForUser => model.PendingConfirmation is not null || model.PendingMaybe is not null || model.MicOffer is not null || model.PendingQuestion is not null;
 
     /// <summary>The middle of the kite, in pixels of the screen.</summary>
     public CGPoint? Kite
@@ -1059,6 +1059,7 @@ public sealed class CapsuleView : Grid, IDisposable
     {
         if (model.PendingConfirmation is { } request) return ("approve", request.Id.ToString());
         if (model.PendingMaybe is { } maybe) return ("maybe", maybe);
+        if (model.MicOffer is { } percent) return ("louder", percent.Plain());
         if (model.PendingQuestion is not null) return ("question", "");
         // The line has taken the place of the word: the word goes above it.
         if (model.BubbleExpanded) return model.IsRunning && model.WorkState is { } work ? ("work", work.Text) : (null, "");
@@ -1090,6 +1091,7 @@ public sealed class CapsuleView : Grid, IDisposable
         {
             "approve" => new CompactConfirmation(model.PendingConfirmation!, model, quiet) { Width = 300 },
             "maybe" => Maybe(text, quiet),
+            "louder" => Louder(text, quiet),
             // The question is on the screen; here only the place to answer.
             "question" => Ui.Text(Say("❓ מחכה לתשובה שלך", "❓ Waiting for your answer"), 13.5, null, FontWeights.SemiBold),
             "work" => Ui.Text(text.RtlLines(), 12, quiet, lines: 1),
@@ -1122,6 +1124,17 @@ public sealed class CapsuleView : Grid, IDisposable
         var all = Ui.Column(8, Ui.Text(Say("בשבילי?", "For me?"), 11, quiet, lines: 1), said, Ui.Spread(8, buttons, Ui.Text(Say("או אמור ״כן״", "or say “yes”"), 10.5, quiet, lines: 1)));
         all.Width = 300;
         AutomationProperties.SetName(all, Say("בשבילי?", "For me?") + " " + maybe);
+        return all;
+    }
+
+    private FrameworkElement Louder(string percent, Brush quiet)
+    {
+        var words = Say($"קשה לי לשמוע: המיקרופון מונמך ל־{percent}%.", $"It’s hard for me to hear: the microphone is turned down to {percent}%.");
+        var good = MicVolume.Percent(MicVolume.Good);
+        var buttons = Ui.Row(8, new SolidButton(Say($"להעלות ל־{good}%", $"Raise to {good}%"), () => model.ResolveMicOffer(true), SolidButton.Blue), new SolidButton(Say("לא", "No"), () => model.ResolveMicOffer(false)));
+        var all = Ui.Column(8, Ui.Text(words.RtlLines(), 13, null, FontWeights.Medium, lines: 3), Ui.Spread(8, buttons, Ui.Text(Say("או אמור ״כן״", "or say “yes”"), 10.5, quiet, lines: 1)));
+        all.Width = 300;
+        AutomationProperties.SetName(all, words);
         return all;
     }
 

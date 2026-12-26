@@ -11,17 +11,19 @@ using Microsoft.Win32;
 
 namespace Kitte.App;
 
-/// <summary>The pages of Settings (<c>SettingsView.Page</c> on the Mac).</summary>
-public enum SettingsPage { General, Memory, Advanced, About }
+/// <summary>The settings by subject (<c>SettingsView.Page</c> on the Mac).</summary>
+public enum SettingsPage { General, Voice, Brain, Approvals, Memory, About }
 
-/// <summary>One short page: what people really change. What Kitte remembers and the
-/// rare choices are one step behind it.</summary>
+/// <summary>The settings by subject, with the subjects always at the side: one click to
+/// each, and nothing hidden behind another page.</summary>
 public sealed class SettingsView : KittePage
 {
-    public static readonly Size Size = new(500, 600);
+    public static readonly Size Size = new(700, 600);
+    private const double Side = 184;
 
     private readonly AppModel model;
     private SettingsPage page;
+    private SideItem? chosen;
 
     public SettingsView(AppModel model, SettingsPage page = SettingsPage.General) : base(model)
     {
@@ -31,16 +33,7 @@ public sealed class SettingsView : KittePage
         Height = Size.Height;
         // (Shorter on a small screen, or one where everything is much enlarged: its pages scroll.)
         MaxHeight = Math.Max(320, SystemParameters.WorkArea.Height - 56);
-        // The usual ways back: Alt with the arrow, and the button on the side of a mouse.
-        PreviewKeyDown += (_, e) =>
-        {
-            if (this.page == SettingsPage.General) return;
-            if (e.Key == Key.BrowserBack || e.Key == Key.System && e.SystemKey is Key.Left or Key.Right && e.SystemKey == BackArrow && Keyboard.Modifiers == ModifierKeys.Alt) { e.Handled = true; Page = SettingsPage.General; }
-        };
-        MouseDown += (_, e) => { if (e.ChangedButton == System.Windows.Input.MouseButton.XButton1 && this.page != SettingsPage.General) { e.Handled = true; Page = SettingsPage.General; } };
     }
-
-    private static Key BackArrow => Languages.Current == AppLanguage.Hebrew ? Key.Right : Key.Left;
 
     public SettingsPage Page
     {
@@ -52,51 +45,102 @@ public sealed class SettingsView : KittePage
             // (Not drawn over the old one: that would keep its place in the page.)
             Child = null;
             Redraw();
-            Dispatcher.BeginInvoke(() => MoveFocus(new TraversalRequest(FocusNavigationDirection.First)));
+            Dispatcher.BeginInvoke(() => chosen?.Focus());
         }
     }
 
     protected override WpfElement Draw()
     {
-        var whole = new DockPanel();
-        if (page != SettingsPage.General)
+        var look = Look.Now;
+        var items = new StackPanel();
+        foreach (var one in Enum.GetValues<SettingsPage>())
         {
-            // (The arrow points to where the page came from.)
-            var arrow = Theme.Icon(Languages.Current == AppLanguage.Hebrew ? "chevron.right" : "chevron.left", 12, Look.Now.Text);
-            var back = new RowPress(arrow, Say("חזרה", "Back"), () => Page = SettingsPage.General, small: true) { Width = 32, Height = 32, Margin = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Left };
-            var title = Forms.Text(Title, 15, weight: FontWeights.SemiBold).Centered();
-            title.VerticalAlignment = VerticalAlignment.Center;
-            System.Windows.Automation.AutomationProperties.SetHeadingLevel(title, System.Windows.Automation.AutomationHeadingLevel.Level1);
-            var bar = new Grid { Margin = new Thickness(18, 10, 18, 2) };
-            bar.Children.Add(title);
-            bar.Children.Add(back);
-            DockPanel.SetDock(bar, Dock.Top);
-            whole.Children.Add(bar);
+            var item = new SideItem(one, one == page, () => Page = one);
+            if (one == page) chosen = item;
+            items.Children.Add(item);
         }
-        whole.Children.Add(page switch
+        // Up and down go from subject to subject.
+        KeyboardNavigation.SetDirectionalNavigation(items, KeyboardNavigationMode.Cycle);
+        var side = Ui.Box(items, look.Section, 12, new Thickness(8), stroke: look.Line);
+        side.Width = Side;
+        side.Margin = new Thickness(12, 4, 0, 12);
+        DockPanel.SetDock(side, Dock.Left);
+
+        var title = Forms.Text(Title(page), 17, weight: FontWeights.SemiBold).Centered();
+        title.Margin = new Thickness(20, 12, 20, 4);
+        System.Windows.Automation.AutomationProperties.SetHeadingLevel(title, System.Windows.Automation.AutomationHeadingLevel.Level1);
+        DockPanel.SetDock(title, Dock.Top);
+        var right = new DockPanel();
+        right.Children.Add(title);
+        right.Children.Add(page switch
         {
-            SettingsPage.General => new GeneralSettings(model, next => Page = next),
+            SettingsPage.General => new GeneralSettings(model),
+            SettingsPage.Voice => Groups(new VoiceRows(model), new MicrophoneSection()),
+            SettingsPage.Brain => Groups(new ModelSection(model)),
+            SettingsPage.Approvals => Groups(new ApprovalRows(model), new SafetySections(model)),
             SettingsPage.Memory => new MemorySettings(model),
-            SettingsPage.Advanced => new AdvancedSettings(model),
             _ => new AboutView(),
         });
+        var whole = new DockPanel();
+        whole.Children.Add(side);
+        whole.Children.Add(right);
         return whole;
     }
 
-    private string Title => page switch
+    internal static string Title(SettingsPage page) => page switch
     {
-        SettingsPage.Memory => Say("מה Kitte זוכר", "What Kitte Remembers"),
-        SettingsPage.Advanced => Say("מתקדם", "Advanced"),
-        SettingsPage.About => Say("אודות", "About"),
-        _ => "",
+        SettingsPage.General => Say("כללי", "General"),
+        SettingsPage.Voice => Say("דיבור", "Voice"),
+        SettingsPage.Brain => Say("מוח", "Brain"),
+        SettingsPage.Approvals => Say("אישורים", "Approvals"),
+        SettingsPage.Memory => Say("זיכרון", "Memory"),
+        _ => Say("אודות", "About"),
+    };
+
+    /// <summary>Plain lines in one colour; the page about Kitte has the kite itself.</summary>
+    internal static FrameworkElement Icon(SettingsPage page, Brush brush) => page switch
+    {
+        SettingsPage.General => Theme.Icon("gearshape", 17, brush),
+        SettingsPage.Voice => Theme.Icon("mic", 17, brush),
+        SettingsPage.Brain => Theme.BrainMark(19, brush),
+        SettingsPage.Approvals => Theme.Icon("checkmark.shield", 17, brush),
+        SettingsPage.Memory => Theme.Icon("book.closed", 17, brush),
+        _ => Theme.KiteMark(20, brush),
     };
 
     /// <summary>The rows of a page, one group under the other.</summary>
     internal static WpfElement Groups(params WpfElement?[] groups)
     {
         var inside = Ui.Column(0, groups);
-        inside.Margin = new Thickness(20, 16, 20, 4);
+        inside.Margin = new Thickness(20, 10, 20, 4);
         return Forms.Scroll(inside);
+    }
+}
+
+/// <summary>One subject at the side.</summary>
+internal sealed class SideItem : ChoiceTile
+{
+    public SideItem(SettingsPage page, bool on, Action open) : base(Inside(page, on), SettingsView.Title(page), on, open)
+    {
+        Height = 38;
+        Margin = new Thickness(0, 0, 0, 2);
+        Padding = new Thickness(10, 0, 10, 0);
+        HorizontalAlignment = HorizontalAlignment.Stretch;
+        HorizontalContentAlignment = HorizontalAlignment.Left;
+        Radius = new CornerRadius(8);
+        var plain = SystemParameters.HighContrast;
+        var rest = on ? plain ? Look.Now.Accent : Look.Now.Control : Ui.AlmostClear;
+        Background = rest;
+        if (on) return;
+        MouseEnter += (_, _) => Background = Look.Now.Over;
+        MouseLeave += (_, _) => Background = rest;
+    }
+
+    private static FrameworkElement Inside(SettingsPage page, bool on)
+    {
+        var ink = on && SystemParameters.HighContrast ? Look.Now.OnAccent : Look.Now.Text;
+        var icon = new Border { Width = 22, Child = SettingsView.Icon(page, ink) };
+        return Ui.Row(10, icon, Forms.Text(SettingsView.Title(page), Forms.Body, ink, on ? FontWeights.SemiBold : FontWeights.Normal, lines: 1));
     }
 }
 
@@ -157,20 +201,17 @@ internal sealed class GeneralSettings : Decorator
 {
     private readonly AppModel model;
 
-    public GeneralSettings(AppModel model, Action<SettingsPage> open)
+    public GeneralSettings(AppModel model)
     {
         this.model = model;
         Child = SettingsView.Groups(
             new Live(Missing, (model, [nameof(AppModel.MissingPermissions)])),
             new GeneralRows(model),
-            Forms.Section(null, null,
-                Forms.RowButton(Say("מה Kitte זוכר", "What Kitte Remembers"), () => open(SettingsPage.Memory)),
-                Forms.RowButton(Say("איך זה עובד", "How It Works"), model.OpenGuideFromMenu),
-                Forms.RowButton(Say("מתקדם", "Advanced"), () => open(SettingsPage.Advanced)),
-                Forms.RowButton(Say("אודות", "About"), () => open(SettingsPage.About))),
+            Forms.Section(null, null, Forms.Row(Say("איך זה עובד", "How It Works"), null, Forms.Button(Say("פתיחת המדריך", "Open the Guide"), model.OpenGuideFromMenu))),
             // Without a place where versions are published there is nothing to look for:
             // the version itself is on the About page.
-            Updater.Repo.Length == 0 ? null : Forms.Section(null, null, new UpdateRow(model)));
+            Updater.Repo.Length == 0 ? null : Forms.Section(Say("עדכונים", "Updates"), null, new UpdateRow(model)),
+            new PermissionSection(model));
     }
 
     private WpfElement? Missing()
@@ -180,10 +221,99 @@ internal sealed class GeneralSettings : Decorator
         return Forms.Section(null, null, Forms.Row(Forms.Words(Say($"חסר אישור: {names}", $"Missing permission: {names}"), null),
             Forms.Button(Say("השלמה", "Finish"), () => AppDelegate.Shared?.ShowWelcome(WelcomeStep.Permissions))));
     }
-
 }
 
-internal sealed class GeneralRows(AppModel model) : SettingsPart(model, nameof(AppModel.IsRunning))
+internal sealed class GeneralRows(AppModel model) : SettingsPart(model)
+{
+    protected override WpfElement Rows()
+    {
+        var s = Model.Settings;
+        return Forms.Section(null, null,
+            Forms.Row(Say("שפה", "Language"), null, new Choice<AppLanguage>(Say("שפה", "Language"), Enum.GetValues<AppLanguage>().Select(l => (l, l.Title())), s.Language, l => Change(s => s with { Language = l }, redraw: true))),
+            Forms.Row(HomeChoice.Row, HomeChoice.Words(s.KitteHome), new Choice<KitteHome>(HomeChoice.Row, Enum.GetValues<KitteHome>().Select(h => (h, h.Title())), s.KitteHome, h =>
+            {
+                Change(s => s with { KitteHome = h }, redraw: true);
+                HomeChoice.Appear(Model, h);
+            })),
+            new LoginItemToggle(),
+            Forms.SwitchRow(Say("צלילים", "Sounds"), null, s.SoundsEnabled, on => Change(s => s with { SoundsEnabled = on })));
+    }
+}
+
+// MARK: - Voice
+
+internal sealed class VoiceRows(AppModel model) : SettingsPart(model)
+{
+    protected override WpfElement Rows()
+    {
+        var s = Model.Settings;
+        var speech = new List<(string, string)> { ("he-IL", "עברית"), ("en-US", "English") };
+        if (s.VoiceLocale == "en-GB") speech.Add(("en-GB", "English (UK)"));
+        return Forms.Section(null, null,
+            Forms.Row(Say("שפת הדיבור", "Speech language"), null, new Choice<string>(Say("שפת הדיבור", "Speech language"), speech, s.VoiceLocale, l => Change(s => s with { VoiceLocale = l }, redraw: true))),
+            new SpeechFilesRow(Model),
+            Forms.SwitchRow(Say("הקשבה רציפה", "Keep listening"), null, s.AlwaysListen, on => Change(s => s with { AlwaysListen = on })),
+            new ListenShortcutRow(Model));
+    }
+}
+
+/// <summary>How loud Windows makes the microphone. Other apps turn it down too, so it
+/// is read again while it is on the screen.</summary>
+internal sealed class MicrophoneSection : Decorator
+{
+    private double? level = MicInput.Level;
+    private LevelBar? bar;
+    private TextBlock? percent, foot;
+    private Job? watching;
+
+    public MicrophoneSection()
+    {
+        Draw();
+        Loaded += (_, _) => watching = Job.Start(async cancel =>
+        {
+            while (await MainActor.Sleep(1, cancel))
+            {
+                if (bar?.IsMouseCaptured == true) continue;
+                var now = MicInput.Level;
+                if (now is null != level is null) { level = now; Draw(); }
+                else if (now is { } n && Math.Abs(n - level!.Value) > 0.005) { level = n; bar!.Show(n); Tell(n); }
+            }
+        });
+        Unloaded += (_, _) => watching?.Cancel();
+    }
+
+    private void Draw()
+    {
+        (bar, percent, foot) = (null, null, null);
+        if (level is not { } now) { Child = null; return; }
+        var name = Say("עוצמת המיקרופון", "Microphone level");
+        bar = new LevelBar(name, now, to => { MicInput.Set(to); level = to; Tell(to); });
+        percent = Forms.Text("", brush: Look.Now.Second, lines: 1);
+        percent.Width = 42;
+        // (In Hebrew too the sign comes after the number, at the edge of the row.)
+        percent.FlowDirection = FlowDirection.LeftToRight;
+        percent.TextAlignment = Theme.Direction == FlowDirection.RightToLeft ? TextAlignment.Left : TextAlignment.Right;
+        var rows = Forms.Section(null, null, Forms.Row(name, null, bar, percent));
+        rows.Margin = new Thickness(0);
+        foot = Forms.Quiet("");
+        foot.Margin = new Thickness(14, 6, 14, 18);
+        Tell(now);
+        Child = Ui.Column(0, rows, foot);
+    }
+
+    private void Tell(double now)
+    {
+        var good = MicVolume.Percent(MicVolume.Good);
+        percent!.Text = $"{MicVolume.Percent(now)}%";
+        foot!.Text = Languages.Mark + (MicVolume.IsLow(now)
+            ? Say($"המיקרופון מונמך, ו־Kitte עלול לשמוע פחות טוב. מומלץ בערך {good}%.", $"The microphone is turned down, and Kitte may hear you less well. About {good}% is best.")
+            : Say("אפליקציות שיחה והכתבה מנמיכות אותו לפעמים. כשזה מפריע, Kitte יציע להעלות.", "Apps for calls and dictation sometimes turn it down. When that gets in the way, Kitte offers to raise it."));
+    }
+}
+
+// MARK: - Approvals
+
+internal sealed class ApprovalRows(AppModel model) : SettingsPart(model, nameof(AppModel.IsRunning))
 {
     protected override WpfElement Rows()
     {
@@ -207,22 +337,10 @@ internal sealed class GeneralRows(AppModel model) : SettingsPart(model, nameof(A
             // Kitte itself must not be able to turn approvals off while it works.
             IsEnabled = !model.IsRunning,
         };
-        var speech = new List<(string, string)> { ("he-IL", "עברית"), ("en-US", "English") };
-        if (s.VoiceLocale == "en-GB") speech.Add(("en-GB", "English (UK)"));
         return Forms.Section(null, null,
             Forms.Row(Say("אישור לפני פעולה", "Ask before acting"), s.Policy.Mode == ConfirmationMode.Open ? Say("לא שואל לפני שום פעולה", "Does not ask before any action") : null, mode),
-            Forms.Row(Say("שפה", "Language"), null, new Choice<AppLanguage>(Say("שפה", "Language"), Enum.GetValues<AppLanguage>().Select(l => (l, l.Title())), s.Language, l => Change(s => s with { Language = l }, redraw: true))),
-            Forms.Row(Say("שפת הדיבור", "Speech language"), null, new Choice<string>(Say("שפת הדיבור", "Speech language"), speech, s.VoiceLocale, l => Change(s => s with { VoiceLocale = l }, redraw: true))),
-            Forms.Row(HomeChoice.Row, HomeChoice.Words(s.KitteHome), new Choice<KitteHome>(HomeChoice.Row, Enum.GetValues<KitteHome>().Select(h => (h, h.Title())), s.KitteHome, h =>
-            {
-                Change(s => s with { KitteHome = h }, redraw: true);
-                HomeChoice.Appear(Model, h);
-            })),
-            new SpeechFilesRow(model),
-            new LoginItemToggle(),
-            Forms.SwitchRow(Say("הקשבה רציפה", "Keep listening"), null, s.AlwaysListen, on => Change(s => s with { AlwaysListen = on })),
-            new ListenShortcutRow(model),
-            Forms.SwitchRow(Say("צלילים", "Sounds"), null, s.SoundsEnabled, on => Change(s => s with { SoundsEnabled = on })));
+            Forms.SwitchRow(Say("שמירה, סגירת חלון וביטול בלי אישור", "Save, close a window and undo without asking"), null, s.Policy.EverydayWithoutAsking, on => ChangePolicy(p => p with { EverydayWithoutAsking = on })),
+            Forms.SwitchRow(Say("מצב הדמיה", "Simulation"), Say("רק מראה מה היה קורה, בלי לבצע", "Only shows what would happen"), s.DryRun, on => Change(x => x with { DryRun = on })));
     }
 
     private bool AskOpen() => Forms.Ask(Window.GetWindow(this), Say("להפעיל מצב פתוח?", "Turn on open mode?"),
@@ -318,12 +436,7 @@ internal sealed class UpdateRow : Decorator
     };
 }
 
-// MARK: - Advanced
-
-internal sealed class AdvancedSettings : Decorator
-{
-    public AdvancedSettings(AppModel model) => Child = SettingsView.Groups(new ModelSection(model), new SafetySections(model), new PermissionSection(model));
-}
+// MARK: - Brain
 
 internal sealed class ModelSection(AppModel model) : SettingsPart(model)
 {
@@ -343,7 +456,7 @@ internal sealed class ModelSection(AppModel model) : SettingsPart(model)
         var p = Model.Settings.Provider;
         var models = Models;
         if (!models.Any(m => m.Id == p.Model)) models.Add((p.Model, p.Model));
-        return Forms.Section(Say("מוח", "Brain"), Footer,
+        return Forms.Section(null, Footer,
             Forms.Row(Say("מוח", "Brain"), null, new Choice<ProviderKind>(Say("מוח", "Brain"), Enum.GetValues<ProviderKind>().Select(k => (k, Brand.Name(k))), Kind, k =>
             {
                 status = null;
@@ -488,9 +601,6 @@ internal sealed class SafetySections(AppModel model) : SettingsPart(model)
     {
         var s = Model.Settings;
         return Ui.Column(0,
-            Forms.Section(Say("פעולות", "Actions"), null,
-                Forms.SwitchRow(Say("שמירה, סגירת חלון וביטול בלי אישור", "Save, close a window and undo without asking"), null, s.Policy.EverydayWithoutAsking, on => ChangePolicy(p => p with { EverydayWithoutAsking = on })),
-                Forms.SwitchRow(Say("מצב הדמיה", "Simulation"), Say("רק מראה מה היה קורה, בלי לבצע", "Only shows what would happen"), s.DryRun, on => Change(x => x with { DryRun = on }))),
             Forms.Section(Say("אפליקציות רגישות", "Sensitive apps"), Say("Kitte שואל פעם אחת לפני שהוא עובד בהן, ושוב לפני שליחה, מחיקה או תשלום.", "Kitte asks once before it works in them, and again before sending, deleting or paying."),
                 new AppList(s.Policy.SensitiveApps, ids => ChangePolicy(p => p with { SensitiveApps = ids }, redraw: true))),
             Forms.Section(Say("אפליקציות חסומות", "Blocked apps"), Say("Kitte לא פועל בהן בכלל.", "Kitte does not act in them at all."),

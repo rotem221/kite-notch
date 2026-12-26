@@ -226,7 +226,8 @@ public sealed class AppDelegate
         static double Seconds(string text, double otherwise) => text.Number() ?? otherwise;
         if (args.Contains("--dry-run")) Model.DryRunOverride = true;
         if (args.Contains("--no-takeover")) Model.TakeoverPauseDisabled = true;
-        if (args.Contains("--settings")) Job.After(1, () => ShowSettings(args.Contains("--advanced") ? SettingsPage.Advanced : null));
+        if (args.Contains("--settings")) Job.After(1, () => ShowSettings(At("--page", 1) is >= 0 and var p && Enum.TryParse<SettingsPage>(args[p + 1], true, out var named) ? named : null));
+        if (args.Contains("--mic-offer")) Job.After(1, Model.TestMicOffer);
         if (At("--spoken", 3) is >= 0 and var s) Job.After(0.8, () => Model.TestSpoken(first: args[s + 1], full: args[s + 3], after: Seconds(args[s + 2], 2)));
         if (args.Contains("--look-demo")) Job.After(3, Model.TestLook);
         if (args.Contains("--glide-demo")) Job.After(1, Model.TestGlide);

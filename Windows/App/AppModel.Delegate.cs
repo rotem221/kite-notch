@@ -130,6 +130,7 @@ public sealed partial class AppModel
         confirmWaiter = waiter;
         // (Before it is told: a window that redraws at once must not count an older "yes".)
         confirmationShown = DateTime.UtcNow;
+        DropMicOffer();
         PendingConfirmation = request;
         OverlayModel.ConfirmTarget = request.Target;
         Surface();
@@ -149,6 +150,7 @@ public sealed partial class AppModel
         if (!IsRunning || loop?.IsStopping == true) return null;
         var waiter = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         answerWaiter = waiter;
+        DropMicOffer();
         PendingQuestion = question;
         // The question itself goes on the screen, like any answer; the capsule only waits.
         ShowOnScreen("❓ " + question, anchor: null, seconds: 600);

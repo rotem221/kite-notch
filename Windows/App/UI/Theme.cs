@@ -98,8 +98,32 @@ public static class Theme
         "person.wave" => "\uE77B",
         "plus.bubble" => "\uE8F2",
         "terminal" => "\uE756",
+        "book.closed" => "\uE82D",
+        "checkmark.shield" => "\uEA18",
+        "person.2" => "\uE716",
+        "chevron.left.forwardslash.chevron.right" => "\uE943",
+        "doc.text" => "\uE8A5",
+        "star" => "\uE734",
+        "checkmark.seal" => "\uE9D5",
         _ => "\uE9CE",
     };
+
+    /// <summary>A brain in plain lines, like the icons beside it: Windows' font of icons has none (view box 0 0 20 20).</summary>
+    private static readonly Geometry BrainLines = Frozen(Geometry.Parse(
+        "M10,4.2 L10,15.6 " +
+        "M10,4.2 C9.6,2.3 6.6,2.2 6.1,4.4 C4.2,4.4 3.3,6.4 4.2,7.8 C2.3,8.6 2.3,11.2 4,12 C3.3,13.8 4.6,15.4 6.2,15.3 C6.7,17.6 9.6,17.5 10,15.6 M10,8.2 C9.2,8.2 8,7.8 7.7,6.7 M4,12 C5,12.5 6.2,12.2 6.7,11.3 M10,12.6 C9.1,12.6 8.3,13 8,13.9 " +
+        "M10,4.2 C10.4,2.3 13.4,2.2 13.9,4.4 C15.8,4.4 16.7,6.4 15.8,7.8 C17.7,8.6 17.7,11.2 16,12 C16.7,13.8 15.4,15.4 13.8,15.3 C13.3,17.6 10.4,17.5 10,15.6 M10,8.2 C10.8,8.2 12,7.8 12.3,6.7 M16,12 C15,12.5 13.8,12.2 13.3,11.3 M10,12.6 C10.9,12.6 11.7,13 12,13.9"));
+
+    public static FrameworkElement BrainMark(double size, Brush brush)
+    {
+        var lines = BrainLines.Clone();
+        lines.Transform = new ScaleTransform(size / 20, size / 20);
+        return new System.Windows.Shapes.Path
+        {
+            Data = Frozen(lines), Stroke = brush, StrokeThickness = size / 20 * 1.15, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            Width = size, Height = size, Stretch = Stretch.None, FlowDirection = FlowDirection.LeftToRight,
+        };
+    }
 
     /// <summary>The three shapes of the kite (view box -6 -8 350 290).</summary>
     public static readonly Geometry KiteShape = Frozen(Geometry.Parse(

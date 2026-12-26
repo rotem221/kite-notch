@@ -222,6 +222,7 @@ public sealed partial class AppModel
         earlyTimer?.Cancel();
         early = null;
         PendingMaybe = null;
+        DropMicOffer();
         ReleaseSpeechHold();
     }
 

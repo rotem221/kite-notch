@@ -148,9 +148,9 @@ public static class BrainKey
     }
 
     internal static ProviderError Missing(ProviderKind kind) =>
-        new ProviderError.Plain(Say("חסר מפתח API. מוסיפים אותו בהגדרות › מתקדם › מוח.", "The API key is missing. Add it in Settings › Advanced › Brain."));
+        new ProviderError.Plain(Say("חסר מפתח API. מוסיפים אותו בהגדרות › מוח.", "The API key is missing. Add it in Settings › Brain."));
     internal static ProviderError Refused(ProviderKind kind) =>
-        new ProviderError.Plain(Say("מפתח ה-API לא מתקבל. מחליפים אותו בהגדרות › מתקדם › מוח.", "The API key is not accepted. Replace it in Settings › Advanced › Brain."));
+        new ProviderError.Plain(Say("מפתח ה-API לא מתקבל. מחליפים אותו בהגדרות › מוח.", "The API key is not accepted. Replace it in Settings › Brain."));
     internal static ProviderError Empty(ProviderKind kind) =>
         new ProviderError.Plain(Say($"נגמר הקרדיט בחשבון ה-API של {Maker(kind)}. מוסיפים קרדיט באתר שלהם, או בוחרים מוח אחר בהגדרות.", $"The {Maker(kind)} API account has run out of credit. Add some on their site, or choose another brain in Settings."));
 

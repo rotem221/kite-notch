@@ -249,6 +249,17 @@ public sealed partial class AgentLoop
                 return Answer("The area is on the clipboard as an image: click where it should go and press ctrl+v.");
             }
 
+            case KitteTools.MicrophoneVolume:
+            {
+                if (Delegate is not { } app) return NotAvailable();
+                if (call.Input["percent"]?.DoubleValue is not { } asked) return Answer(app.MicrophoneVolume(null));
+                if (MicVolume.Level(percent: asked) is not { } level) return Answer("percent = 1 to 100.", isError: true);
+                Started(call, Say($"מיקרופון ל־{MicVolume.Percent(level)}%", $"Microphone to {MicVolume.Percent(level)}%"), "mic");
+                var note = app.MicrophoneVolume(level);
+                Finished(call, true);
+                return Answer(note);
+            }
+
             case KitteTools.QuitApp:
             {
                 var name = Text("name") ?? "";

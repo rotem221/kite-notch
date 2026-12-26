@@ -392,7 +392,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
             return new ProviderError.Plain(Say("צריך גרסה חדשה יותר של Claude Code. בחלון PowerShell: claude update", "Kitte needs a newer Claude Code. In a PowerShell window: claude update"));
         if (Has("credit balance")) return BrainKey.Empty(ProviderKind.ClaudeCode);
         if (Has("selected model", "model_not_found"))
-            return new ProviderError.Plain(Say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מתקדם › מוח.", "This model is not available in your account. Choose another in Settings › Advanced › Brain."));
+            return new ProviderError.Plain(Say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מוח.", "This model is not available in your account. Choose another in Settings › Brain."));
         if (Has("context")) return new ProviderError.BadResponse(Explained(message));
         if (Has("limit") && Has("hit your", "reached", "usage limit", "resets"))
         {

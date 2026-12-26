@@ -177,7 +177,7 @@ function End-Scene($Process, [string] $Name) { Close-Kitte $Process $Name; Read-
 function Set-Dark([int] $Light) { Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' AppsUseLightTheme $Light -Type DWord }
 # Every icon, as this Windows draws it.
 $glyphs = [regex]::Matches([IO.File]::ReadAllText("$PSScriptRoot\..\App\UI\Theme.cs"), '"([\w.]+)"[^\r\n]*=> "\\u([0-9A-F]{4})"')
-$sheet = New-Object System.Drawing.Bitmap 1200, 760
+$sheet = New-Object System.Drawing.Bitmap 1200, 900
 $g = [System.Drawing.Graphics]::FromImage($sheet)
 $g.Clear([System.Drawing.Color]::White)
 $family = @([System.Drawing.FontFamily]::Families.Name) -match '^Segoe (Fluent Icons|MDL2 Assets)$' | Select-Object -First 1
@@ -311,15 +311,40 @@ foreach ($scene in @(
     @{ Name = '20-settings'; Settings = '{"setupDone":true}'; Arguments = @('--settings'); Wait = 6 },
     @{ Name = '21-settings-english'; Settings = '{"setupDone":true,"language":"en"}'; Arguments = @('--settings'); Wait = 6 },
     @{ Name = '22-settings-dark'; Dark = 1; Settings = '{"setupDone":true}'; Arguments = @('--settings'); Wait = 6 },
+    @{ Name = '20-settings-voice'; Settings = '{"setupDone":true}'; Arguments = @('--settings', '--page', 'voice'); Wait = 5 },
+    @{ Name = '20-settings-brain'; Settings = '{"setupDone":true}'; Arguments = @('--settings', '--page', 'brain'); Wait = 5 },
+    @{ Name = '20-settings-approvals'; Settings = '{"setupDone":true}'; Arguments = @('--settings', '--page', 'approvals'); Wait = 6 },
+    @{ Name = '20-settings-memory'; Settings = '{"setupDone":true}'; Arguments = @('--settings', '--page', 'memory'); Wait = 5 },
+    @{ Name = '20-settings-about'; Settings = '{"setupDone":true}'; Arguments = @('--settings', '--page', 'about'); Wait = 5 },
+    @{ Name = '21-settings-about-english'; Settings = '{"setupDone":true,"language":"en"}'; Arguments = @('--settings', '--page', 'about'); Wait = 5 },
+    @{ Name = '22-settings-voice-dark'; Dark = 1; Settings = '{"setupDone":true}'; Arguments = @('--settings', '--page', 'voice'); Wait = 5 },
+    @{ Name = '28-microphone-low'; Mic = '47'; Settings = '{"setupDone":true}'; Arguments = @('--mic-offer'); Wait = 5 },
+    @{ Name = '28-microphone-low-english'; Mic = '47'; Settings = '{"setupDone":true,"language":"en"}'; Arguments = @('--mic-offer'); Wait = 5 },
     @{ Name = '30-task-no-key'; Settings = '{"setupDone":true}'; Arguments = @('--task', '"hello"'); Wait = 5 },
     @{ Name = '31-task-top'; Settings = '{"setupDone":true,"capsuleSpot":[0.5,0]}'; Arguments = @('--task', '"hello"'); Wait = 5 },
     @{ Name = '32-task-top-left'; Settings = '{"setupDone":true,"capsuleSpot":[0,0]}'; Arguments = @('--task', '"hello"'); Wait = 5 },
     @{ Name = '40-card'; Settings = '{"setupDone":true}'; Arguments = @('--glide-demo'); Wait = 3 })) {
     if ($scene.Dark) { Set-Dark 0 }
+    # (These PCs have no microphone: one is drawn.)
+    $env:KITTE_MIC_SHOWN = $(if ($scene.Mic) { $scene.Mic } else { '80' })
     $p = Start-Scene $scene.Name $scene.Settings $scene.Arguments $scene.Wait
     End-Scene $p $scene.Name
     if ($scene.Dark) { Set-Dark 1 }
 }
+# One click to each subject, and the chosen one is marked. A "yes" raises the microphone.
+$p = Start-Scene '20-settings-walk' '{"setupDone":true,"language":"en"}' @('--settings') 5
+foreach ($page in 'Voice', 'Brain', 'Approvals', 'Memory', 'About', 'General') {
+    $there = Push-Button $p @($page); Start-Sleep 1
+    $marked = @(Get-Buttons $p | Where-Object { $_.Current.Name -eq $page } | ForEach-Object { $_.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected })
+    Check ($there -and $marked -contains $true) "settings: $page opens with one click"
+}
+End-Scene $p '20-settings-walk'
+$env:KITTE_MIC_SHOWN = '47'
+$p = Start-Scene '28-microphone-yes' '{"setupDone":true,"language":"en"}' @('--mic-offer') 5
+$there = Push-Button $p @('Raise to 80%'); Start-Sleep 1; Save-Picture '28-microphone-raised'
+Check ([bool] $there -and (Get-Content "$env:TEMP\kite-28-microphone-yes\voice.log" -Raw) -match 'microphone level set to 80%') 'the microphone is raised by a yes'
+End-Scene $p '28-microphone-yes'
+$env:KITTE_MIC_SHOWN = ''
 
 # Codex on a ChatGPT plan: drawn only, with nobody's account. (Something that is called
 # codex.exe is enough for Kitte to believe that Codex is installed; it answers nothing.)
@@ -335,7 +360,7 @@ foreach ($scene in @(
     @{ Name = '25-settings-plan-ended'; Settings = "{`"setupDone`":true,`"language`":`"en`",$codex}"; Shown = 'ended' },
     @{ Name = '26-settings-plan-english'; Settings = "{`"setupDone`":true,`"language`":`"en`",$codex}"; Shown = '' })) {
     $env:KITTE_PLAN_SHOWN = $scene.Shown
-    $p = Start-Scene $scene.Name $scene.Settings @('--settings', '--advanced') 7
+    $p = Start-Scene $scene.Name $scene.Settings @('--settings', '--page', 'brain') 7
     End-Scene $p $scene.Name
 }
 $env:KITTE_PLAN_SHOWN = ''

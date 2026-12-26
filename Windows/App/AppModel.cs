@@ -30,6 +30,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
         [nameof(PendingQuestion)] = [nameof(IsEngaged)],
         [nameof(PendingConfirmation)] = [nameof(IsEngaged)],
         [nameof(PendingMaybe)] = [nameof(IsEngaged)],
+        [nameof(MicOffer)] = [nameof(IsEngaged)],
         [nameof(AmbientListening)] = [nameof(IsListeningSession)],
         [nameof(ConversationActive)] = [nameof(IsListeningSession)],
         [nameof(DryRunOverride)] = [nameof(IsDryRun)],
@@ -235,7 +236,7 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     /// <summary>Talking with the user right now: speech counts without the wake word.</summary>
     public bool Engaged { get => engaged; private set => Put(ref engaged, value); }
     private bool engaged;
-    public bool IsEngaged => Engaged || IsRunning || PendingQuestion is not null || PendingConfirmation is not null || PendingMaybe is not null;
+    public bool IsEngaged => Engaged || IsRunning || PendingQuestion is not null || PendingConfirmation is not null || PendingMaybe is not null || MicOffer is not null;
     /// <summary>Speech that might have been meant for Kitte: shown under the pill to confirm.</summary>
     public string? PendingMaybe
     {

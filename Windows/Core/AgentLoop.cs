@@ -112,6 +112,8 @@ public interface IAgentDelegate
     RiskContext? RunningAppContext(string named) => null;
     /// <summary>Quits an app (File Explorer: closes its windows). Null when done, else what to tell the model.</summary>
     Task<string?> QuitApp(string named) => Task.FromResult<string?>("Closing apps is not available.");
+    /// <summary>Sets how loud the microphone is (0…1), or only reads it. Returns what to tell the model.</summary>
+    string MicrophoneVolume(double? level) => "Not available.";
     /// <summary>Opens an http(s) address. Returns null when done, else an error text.</summary>
     Task<string?> OpenURL(Uri url, string? app) => Task.FromResult<string?>("Opening addresses is not available.");
     /// <summary>Chooses an item of the front app's own menu. Null when done, else an error text.</summary>

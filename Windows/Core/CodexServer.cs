@@ -658,7 +658,7 @@ public sealed class CodexRunner : IClaudeCodeRunner
         return error?["codexErrorInfo"]?.StringValue switch
         {
             "usageLimitExceeded" or "sessionBudgetExceeded" => BrainKey.Empty(ProviderKind.Codex),
-            "modelNotFound" => new ProviderError.Plain(Say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מתקדם › מוח.", "This model is not available in your account. Choose another in Settings › Advanced › Brain.")),
+            "modelNotFound" => new ProviderError.Plain(Say("המודל הזה לא זמין בחשבון. בוחרים אחר בהגדרות › מוח.", "This model is not available in your account. Choose another in Settings › Brain.")),
             "rateLimitExceeded" or "serverOverloaded" => new ProviderError.Plain(Say("Codex עמוס כרגע. אפשר לנסות שוב עוד רגע.", "Codex is busy right now. Try again in a moment.")),
             _ => new ProviderError.BadResponse($"Codex: {message}"),
         };
@@ -674,7 +674,7 @@ internal sealed class CodexProcess : ICodexWire
     public CodexProcess(bool web = false, string? token = null)
     {
         if (CodexServer.FindExecutable() is not { } executable)
-            throw new ProviderError.Plain(Say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Codex is not on this PC. Install it, or choose another brain, in Settings › Advanced › Brain."));
+            throw new ProviderError.Plain(Say("Codex לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מוח.", "Codex is not on this PC. Install it, or choose another brain, in Settings › Brain."));
         var data = JSONFileStore.ApplicationSupport().Directory;
         List<string> flags = CodexServer.Arguments(web, plan: token is not null);
         if (BrainKey.StandIn is { } standIn) flags.AddRange(["-c", $"openai_base_url=\"{standIn}/v1\""]);

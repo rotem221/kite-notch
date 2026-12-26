@@ -153,7 +153,7 @@ public sealed partial class AgentLoop
     /// <summary>Clicks, drags, keys and typing: their outcome is known without looking.</summary>
     private static bool HandsOnly(ToolCall call) => call.Name == KitteTools.FollowTalk || ActionOf(call)?.IsInput == true;
 
-    private static readonly string[] Changing = [KitteTools.Press, KitteTools.ReplaceSelection, KitteTools.WatchMe, KitteTools.ChooseMenu, KitteTools.QuitApp, KitteTools.RequestConfirmation];
+    private static readonly string[] Changing = [KitteTools.Press, KitteTools.ReplaceSelection, KitteTools.WatchMe, KitteTools.ChooseMenu, KitteTools.QuitApp, KitteTools.MicrophoneVolume, KitteTools.RequestConfirmation];
 
     /// <summary>A step that is hard to take back if the user's next words change the
     /// request. Looking, waiting, scrolling and opening an app are not.</summary>

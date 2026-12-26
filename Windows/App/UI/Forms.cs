@@ -544,6 +544,69 @@ public sealed class Switch : ToggleButton
     private sealed class Peer(Switch owner) : ToggleButtonAutomationPeer(owner) { protected override string GetLocalizedControlTypeCore() => Say("מתג", "switch"); }
 }
 
+/// <summary>From nothing to all of it, by dragging or with the arrows.</summary>
+public sealed class LevelBar : Slider
+{
+    private const double Knob = 8;
+    private bool quiet;
+
+    public LevelBar(string name, double value, Action<double> set)
+    {
+        Template = null;
+        Width = 150;
+        Height = 22;
+        (Minimum, Maximum, SmallChange, LargeChange) = (0, 1, 0.05, 0.1);
+        FocusVisualStyle = null;
+        this.Named(name, hint: false);
+        Value = value;
+        ValueChanged += (_, _) => { InvalidateVisual(); if (!quiet) set(Value); };
+        GotKeyboardFocus += (_, _) => InvalidateVisual();
+        LostKeyboardFocus += (_, _) => InvalidateVisual();
+    }
+
+    /// <summary>Changed elsewhere: shown, without it being the person's choice.</summary>
+    public void Show(double value)
+    {
+        quiet = true;
+        Value = value;
+        quiet = false;
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        e.Handled = true;
+        Focus();
+        CaptureMouse();
+        Take(e);
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (IsMouseCaptured) Take(e);
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        ReleaseMouseCapture();
+    }
+
+    private void Take(MouseEventArgs e) => Value = Math.Clamp((e.GetPosition(this).X - Knob) / (Width - 2 * Knob), 0, 1);
+
+    protected override void OnRender(DrawingContext d)
+    {
+        var look = Look.Now;
+        double x = Knob + Value * (Width - 2 * Knob), y = Height / 2;
+        d.DrawRectangle(Ui.AlmostClear, null, new Rect(0, 0, Width, Height));
+        d.DrawRoundedRectangle(SystemParameters.HighContrast ? look.Edge : look.Control, null, new Rect(0, y - 2, Width, 4), 2, 2);
+        d.DrawRoundedRectangle(look.Accent, null, new Rect(0, y - 2, x, 4), 2, 2);
+        d.DrawEllipse(look.OnAccent, new Pen(look.Accent, 2.5), new Point(x, y), Knob - 1.25, Knob - 1.25);
+        if (IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice) d.DrawEllipse(null, new Pen(look.Text, 2), new Point(x, y), Knob + 2, Knob + 2);
+    }
+}
+
 // MARK: - Fields
 
 /// <summary>A line to write in, with light words in it while it is empty.</summary>

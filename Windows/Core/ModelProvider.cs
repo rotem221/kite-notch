@@ -160,5 +160,5 @@ public static class SessionFactory
 internal sealed class MissingClaudeRunner : IClaudeCodeRunner
 {
     public Task<IReadOnlyList<JSONValue>> Exchange(string line, CancellationToken cancel = default) =>
-        throw new ProviderError.Plain(Say("Claude Code לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מתקדם › מוח.", "Claude Code is not on this PC. Install it, or choose another brain, in Settings › Advanced › Brain."));
+        throw new ProviderError.Plain(Say("Claude Code לא נמצא במחשב. מתקינים אותו, או בוחרים מוח אחר, בהגדרות › מוח.", "Claude Code is not on this PC. Install it, or choose another brain, in Settings › Brain."));
 }

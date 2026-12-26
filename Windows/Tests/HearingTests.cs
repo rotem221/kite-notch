@@ -34,4 +34,28 @@ public sealed class HearingTests
         Expect(HearingTrouble.Now(open: 9, peak: -30, voice: 5, words: false) == HearingTrouble.NoWords);
         Expect(HearingTrouble.Now(open: 60, peak: -30, voice: 40, words: true) is null);
     }
+
+    // The microphone that another app turned down.
+
+    [Test] public void RaisingIsOfferedOnlyWhenItWasTurnedDown()
+    {
+        Expect(MicVolume.IsLow(0.47));
+        Expect(MicVolume.IsLow(0));
+        Expect(!MicVolume.IsLow(0.82));
+        Expect(!MicVolume.IsLow(MicVolume.Good));
+        // A microphone Windows does not control.
+        Expect(!MicVolume.IsLow(null));
+    }
+
+    [Test] public void APercentIsALoudness()
+    {
+        Same(MicVolume.Level(percent: 80), 0.8);
+        Same(MicVolume.Level(percent: 100), 1.0);
+        Expect(MicVolume.Level(percent: 0) is null);
+        Expect(MicVolume.Level(percent: 180) is null);
+        Expect(MicVolume.Level(percent: double.NaN) is null);
+        Same(MicVolume.Percent(0.470588), 47);
+    }
+
+    [Test] public void TheToolIsOffered() => Expect(KitteTools.All.Any(t => t.Name == KitteTools.MicrophoneVolume));
 }
