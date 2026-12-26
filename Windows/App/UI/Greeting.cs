@@ -208,7 +208,8 @@ public sealed class GreetingView : Decorator
             FlowDirection = Theme.Direction,
             Children =
             {
-                new Border { Background = TourView.Paper, CornerRadius = new CornerRadius(26), Effect = Ui.FloatingShadow() },
+                // (The light on the paper comes from the left in both languages.)
+                new Border { Background = TourView.Paper, CornerRadius = new CornerRadius(26), Effect = Ui.FloatingShadow(), FlowDirection = FlowDirection.LeftToRight },
                 new Border { BorderBrush = Theme.Brush(Colors.White, 0.7), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(26), Child = words },
             },
         };

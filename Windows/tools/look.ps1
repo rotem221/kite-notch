@@ -256,10 +256,21 @@ foreach ($scene in @(
 }
 
 # The welcome: the kite writes the name, the capsule opens, the kite flies there, and then the words.
+# (These PCs come with Windows' animations off, and then there are only the words: the last scene.)
+Add-Type -Namespace KitteLook -Name Moves -MemberDefinition '
+[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(uint what, uint a, IntPtr value, uint how);
+[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(uint what, uint a, out int value, uint how);
+public static bool Now { get { int on; SystemParametersInfo(0x1042, 0, out on, 0); return on != 0; } }
+public static void Set(bool on) { SystemParametersInfo(0x1043, 0, on ? new IntPtr(1) : IntPtr.Zero, 2); }'
+$moved = [KitteLook.Moves]::Now
+Write-Host "      Windows' animations were $(if ($moved) { 'on' } else { 'off' })"
 foreach ($scene in @(
     @{ Name = '29-welcome-taskbar'; Settings = '{"setupDone":true,"language":"he","kiteHome":"taskbar"}' },
     @{ Name = '29-welcome-top'; Settings = '{"setupDone":true,"language":"en","kiteHome":"top"}' },
-    @{ Name = '29-welcome-floating'; Settings = '{"setupDone":true,"language":"he","kiteHome":"floating"}' })) {
+    @{ Name = '29-welcome-floating'; Settings = '{"setupDone":true,"language":"he","kiteHome":"floating"}' },
+    @{ Name = '29-welcome-still'; Still = $true; Settings = '{"setupDone":true,"language":"he","kiteHome":"taskbar"}' })) {
+    [KitteLook.Moves]::Set(-not $scene.Still)
+    Check ([KitteLook.Moves]::Now -ne [bool]$scene.Still) "$($scene.Name): Windows' animations are as the scene needs them"
     $p = Start-Scene $scene.Name $scene.Settings @() 1
     foreach ($i in 10..32) { Save-Picture "$($scene.Name)-$i"; Start-Sleep -Milliseconds 120 }
     Start-Sleep 1; Save-Picture "$($scene.Name)-words"; Show-Windows $p "$($scene.Name) words"
@@ -268,6 +279,7 @@ foreach ($scene in @(
     Check (@(Get-Windows $p).Count -eq 1) "$($scene.Name): the card left by itself, and the capsule stayed"
     End-Scene $p $scene.Name
 }
+[KitteLook.Moves]::Set($moved)
 
 # Listening, by its shortcut (Ctrl+Alt+L).
 function Press-Listen {

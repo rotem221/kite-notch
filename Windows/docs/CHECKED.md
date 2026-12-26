@@ -15,6 +15,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 | Where Kitte stays | Each of the four places was chosen on the last page of the first run and Kitte went there at once. In the taskbar it stood beside the clock and covered nothing, showed "Working" there during a task, and the line to write in opened right above it. A taskbar that is full, that hides itself or is right-to-left, and a second display, were not seen |
 | A wrong choice in the first run | Back to every page before, and the other language on every page; the page stays the same one |
 | Another place | The capsule was dragged by the mouse in the middle of a task, stayed there with its message, and the place was kept. At the top the approval hangs under the capsule, and in the top left corner it works as well |
+| The welcome after it | The kite writes the name in a card, the capsule opens, the kite flies to its place there, and then the words come: in the taskbar, floating and at the top. With Windows' animations off there are only the words. It leaves by itself |
 | The first run | Every page opens, in Hebrew and in English, and nothing is cut |
 | The settings | The first page, in Hebrew, in English, and in dark |
 | Writing | Ctrl+Alt+K opens the line, and it has the keyboard; Esc closes it |
@@ -77,7 +78,7 @@ Each step needs the ones before it. When one fails, stop there: the log (`%APPDA
 The code was read once more only for faults of a first run, and the 25 that were found are fixed. These could not be settled by reading:
 
 - **The keyboard stays where you were:** with the caret in Notepad, click the capsule's buttons, the arrows of the guide and a card. Only a click on the writing line may take it.
-- **The welcome:** after the first run the kite writes the name in a card, the capsule opens, the kite flies to its place in it, and then the words come. In each of the four places, with sound, and once with Windows' animations off (then only the words). It has not been seen on a PC yet.
+- **The sound of the welcome:** its pictures were checked, and nobody has heard it on a PC yet. Nor was it seen with "Only when needed".
 - **Not in pictures:** a Win+Shift+S picture shows no capsule, card or hint.
 - **In the taskbar:** open many programs until there is no room beside the clock, and close them; click the taskbar, open Start and the quick settings: Kitte is there again each time and covers no button. Let the taskbar hide itself: Kitte floats.
 - **Another place for Kitte:** Settings, "Place on the screen", each of the four; the message hangs under it at the top. Floating: drag it by its middle: it follows the hand, does not leave the main display, stays where it was let go, and is there after a restart. A plain click still opens the line, and its buttons still work.
