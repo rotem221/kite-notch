@@ -121,7 +121,7 @@ public sealed class ScreenCapturer : IScreenProvider
     {
         var size = ScreenshotSizing.Fit(display.PixelWidth, display.PixelHeight, limits);
         ScreenImage image;
-        if (Live?.Frame(display, Focus) is { } full && full.Width >= size.Width && full.Height >= size.Height)
+        if (Live is { } live && await live.Frame(display, Focus) is { } full && full.Width >= size.Width && full.Height >= size.Height)
         {
             LiveFramesUsed += 1;
             image = await Task.Run(() => full.Scaled(size.Width, size.Height));

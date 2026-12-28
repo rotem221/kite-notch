@@ -316,6 +316,9 @@ public sealed partial class AgentLoop
     /// <summary>The screen changed since the brain last saw it, and for how many blocks.</summary>
     private bool unseen;
     private int blind;
+    /// <summary>The brain saw how its first block of this talk came out. Until then it
+    /// does not write on blindly: its way of drawing may do nothing there.</summary>
+    private bool proven;
 
     /// <summary>What is being said now, and the sentence once it is over.</summary>
     public void Hear(string partial) { talk.Hear(partial); talkAt = DateTime.UtcNow; }
@@ -333,7 +336,7 @@ public sealed partial class AgentLoop
         if (on) reviewedBeforeEnd = true;
         if (!on && talk.Unheard.Length > 0) talkLeft = talk.Unheard;
         Emit(new AgentEvent.Following(on));
-        if (!on) talk = new TalkFeed();
+        if (!on) { talk = new TalkFeed(); proven = false; }
     }
     /// <summary>Said before the talk ended, and not heard by the brain yet.</summary>
     private string? talkLeft;
@@ -566,6 +569,74 @@ public sealed partial class AgentLoop
             await waiter.Task;
         }
     }
+
+    /// <summary>The brain waits because the request is not clear yet. It is asked again
+    /// when there is something new to begin with, neither after a fixed time
+    /// with the same words, nor long after the user has finished. Null: this
+    /// wait is not for words.</summary>
+    private async Task<string?> RestOfWords(CancellationToken cancel)
+    {
+        if (!spokenStart || didSomething) return null;
+        var began = DateTime.UtcNow;
+        WantsWords = true;
+        try
+        {
+            while (!stopRequested && Since(began) < 8)
+            {
+                if (pendingInterjections.Count > 0) return "OK";
+                if (spokenEnd) { spokenStart = false; return WordsOverText; }
+                // (Something to begin with, or a breath after it.)
+                if (pendingNotes.Count > 0 && (FirstStep.Ready(newestSaid, next: null, given: wordsGiven)
+                    || FirstStep.ClarityOf(newestSaid) != FirstStep.Clarity.Opening && Delegate?.UserIsAddingWords() != true)) return "OK";
+                // (Listening ended without a word of it.)
+                if (Delegate?.UserIsSpeaking() != true && Since(began) > 1) { spokenStart = false; return pendingNotes.Count == 0 ? WordsOverText : "OK"; }
+                await Nap(0.04, cancel);
+            }
+        }
+        finally { WantsWords = false; }
+        CheckStop(cancel);
+        return "OK";
+    }
+
+    /// <summary>A step is done and the sentence goes on: the next question waits for
+    /// what can be done next, a moment at most. Asked in the middle of the
+    /// words, the brain could only answer "wait", and a whole round would go by.</summary>
+    private async Task MoreToGoOn(CancellationToken cancel)
+    {
+        if (!Pace.Quick || !spokenStart || spokenEnd || !didSomething || Following || pendingInterjections.Count > 0) return;
+        WantsWords = true;
+        try
+        {
+            var began = DateTime.UtcNow;
+            while (!stopRequested && !cancel.IsCancellationRequested && !spokenEnd && pendingInterjections.Count == 0 && Since(began) < 1.8)
+            {
+                var adding = Delegate?.UserIsAddingWords() == true;
+                if (pendingNotes.Count > 0 && (!adding || FirstStep.Ready(newestSaid, next: null, given: wordsGiven))) return;
+                if (pendingNotes.Count == 0 && !adding && Since(began) > 0.1) return;
+                await Nap(0.04, cancel);
+            }
+        }
+        finally { WantsWords = false; }
+    }
+
+    internal const string WordsOverText = "OK. The user has finished speaking: what they said so far is the whole request. Carry it out now.";
+
+    /// <summary>The task began on the first words of a sentence, and the brain has done
+    /// nothing on the screen yet.</summary>
+    private bool spokenStart, didSomething;
+    /// <summary>An empty reply was sent back once in this run.</summary>
+    private bool askedAgain;
+    /// <summary>The words that were last met with silence, and when.</summary>
+    private (DateTime At, string Words)? silence;
+    /// <summary>The request came with Kitte's name, or was typed to it.</summary>
+    public bool Called { get; set; }
+    /// <summary>The sentence that began this run was over before the run was under way.</summary>
+    public bool BeganAfterItsEnd { get; set; }
+    /// <summary>The sentence ended, and the brain has all of it.</summary>
+    private bool spokenEnd;
+    /// <summary>Nothing is done until more is said.</summary>
+    public bool WantsWords { get; private set; }
+    public void FinishedSpeaking() => spokenEnd = true;
 
     private void CheckStop(CancellationToken cancel)
     {

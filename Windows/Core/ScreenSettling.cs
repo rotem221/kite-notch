@@ -43,6 +43,27 @@ public static class ScreenSettling
         }
     }
 
+    /// <summary>Ordinary work, by what each action can do. Typing, a drag, scrolling and
+    /// moving with the keys show at once or not at all; what may open or load
+    /// something (a click, Return, a shortcut) keeps the whole wait for a change
+    /// that has not come yet, and only a screen that did change and is still
+    /// again lets the next step go sooner.</summary>
+    public static (double Minimum, double Quiet, double Idle) Work(ComputerAction after)
+    {
+        if (!Pace.Quick) return (0.25, 0.2, Idle(after));
+        switch (after)
+        {
+            case ComputerAction.Type: return (0.05, 0.12, 0.3);
+            case ComputerAction.Scroll: return (0.1, 0.16, 0.35);
+            case ComputerAction.Drag: return (0.1, 0.16, 0.4);
+            case ComputerAction.Key { Combo: var combo }:
+                var moves = (combo.Modifiers & ~Modifiers.Shift) == Modifiers.None
+                    && combo.KeyCode is 0x08 or 0x09 or 0x1B or (>= 0x21 and <= 0x28) or 0x2E; // (0x21…0x28: Page Up and Down, End, Home, the arrows)
+                return moves ? (0.05, 0.12, 0.3) : (0.1, 0.16, Idle(after));
+            default: return (0.1, 0.16, 0.6);
+        }
+    }
+
     /// <summary>How long to wait for a change that may never come. Keys that mostly
     /// change nothing (copy, select all, escape, arrows) get less.</summary>
     public static double Idle(ComputerAction after)

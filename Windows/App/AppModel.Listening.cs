@@ -62,6 +62,7 @@ public sealed partial class AppModel
         if (AmbientListening) Voice.StopListening();
         AmbientListening = false;
         earlyTimer?.Cancel();
+        breathTimer?.Cancel();
         early = null;
         utteranceCleared = false;
         judgedInFlow = false;
@@ -218,6 +219,9 @@ public sealed partial class AppModel
     /// whatever was said in the room before.</summary>
     private DateTime? calledAt;
     private bool JustCalled => calledAt is { } at && Since(at) < 30;
+    /// <summary>When its name was last heard.</summary>
+    private DateTime? namedAt;
+    private bool CalledByName => !lastInputWasVoice || !AmbientListening || JustCalled || namedAt is { } at && Since(at) < 12;
     private void Called()
     {
         calledAt = DateTime.UtcNow;

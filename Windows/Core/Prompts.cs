@@ -682,7 +682,8 @@ public static class VoiceCommands
     }
 
     /// <summary>Words that may turn a request around ("לא, את השני", "בעצם", "instead").</summary>
-    internal static readonly HashSet<string> TurningWords = Set("לא", "אל", "רגע", "בעצם", "סליחה", "במקום", "עזוב", "עזבי", "no", "not", "don't", "dont", "wait", "actually", "instead", "sorry");
+    internal static readonly HashSet<string> TurningWords = Set("לא", "אל", "רגע", "בעצם", "סליחה", "במקום", "עזוב", "עזבי", "no", "not", "don't", "dont", "wait", "actually", "instead", "sorry",
+        "חוץ", "אבל", "אלא", "רק", "בתנאי", "אם", "except", "but", "unless", "only", "if");
     public static bool MayTurn(string text) =>
         Words(text).Any(x => TurningWords.Contains(x) || HoldWords.Contains(x) || StopWords.Contains(x));
 

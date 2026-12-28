@@ -66,19 +66,18 @@ public sealed class HotKeyCenter
     private static unsafe HashSet<(int Key, bool Shift)> Written()
     {
         var found = new HashSet<(int, bool)>();
-        var layouts = stackalloc nint[32];
-        var count = GetKeyboardLayoutList(32, layouts);
+        var layouts = Native.KeyboardLayouts();
         var state = stackalloc byte[256];
         var text = stackalloc char[8];
-        for (var i = 0; i < count; i++)
+        foreach (var layout in layouts)
             foreach (var key in KeyShortcut.Letters.Keys)
                 foreach (var shift in new[] { false, true })
                 {
                     new Span<byte>(state, 256).Clear();
                     state[0x11] = state[0xA2] = state[0x12] = state[0xA5] = 0x80;
                     if (shift) state[0x10] = state[0xA0] = 0x80;
-                    var scan = Native.MapVirtualKeyExW((uint)key, 0, layouts[i]);
-                    var n = Native.ToUnicodeEx((uint)key, scan, state, text, 8, 4, layouts[i]);
+                    var scan = Native.MapVirtualKeyExW((uint)key, 0, layout);
+                    var n = Native.ToUnicodeEx((uint)key, scan, state, text, 8, 4, layout);
                     // (An accent that waits for its letter counts too.)
                     if (n < 0 || n > 0 && !char.IsControl(text[0])) found.Add((key, shift));
                 }
@@ -108,7 +107,6 @@ public sealed class HotKeyCenter
 
     [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)] private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
     [DllImport("user32.dll", ExactSpelling = true)] private static extern bool UnregisterHotKey(nint window, int id);
-    [DllImport("user32.dll", ExactSpelling = true)] private static extern unsafe int GetKeyboardLayoutList(int count, nint* list);
 }
 
 /// <summary>The modifiers as <c>RegisterHotKey</c> and as WPF write them.</summary>

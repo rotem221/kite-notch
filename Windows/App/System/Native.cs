@@ -151,6 +151,27 @@ internal static unsafe class Native
     [DllImport("user32.dll", ExactSpelling = true)] public static extern uint GetDoubleClickTime();
     [DllImport("user32.dll", ExactSpelling = true)] public static extern uint MapVirtualKeyExW(uint code, uint type, nint layout);
     [DllImport("user32.dll", ExactSpelling = true)] public static extern nint GetKeyboardLayout(uint thread);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern int GetKeyboardLayoutList(int count, nint* list);
+    [DllImport("user32.dll", ExactSpelling = true)] public static extern short VkKeyScanExW(char character, nint layout);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern bool SystemParametersInfoW(uint what, uint number, void* value, uint how);
+    /// <summary>The keyboards the user has, in their order.</summary>
+    public static nint[] KeyboardLayouts()
+    {
+        var list = stackalloc nint[32];
+        return new ReadOnlySpan<nint>(list, Math.Max(0, GetKeyboardLayoutList(32, list))).ToArray();
+    }
+    /// <summary>Each window keeps a language of its own (a choice in Windows' settings; usually one serves all).</summary>
+    public static bool LanguagePerWindow { get { int own = 0; return SystemParametersInfoW(0x104E /* SPI_GETTHREADLOCALINPUTSETTINGS */, 0, &own, 0) && own != 0; } }
+    /// <summary>What a key writes on a keyboard by itself, or with Shift. Leaves the keyboard's own state alone.</summary>
+    public static string Writes(nint layout, ushort key, bool shift)
+    {
+        var state = stackalloc byte[256];
+        new Span<byte>(state, 256).Clear();
+        if (shift) state[0x10] = state[0xA0] = 0x80;
+        var text = stackalloc char[8];
+        var n = ToUnicodeEx(key, MapVirtualKeyExW(key, 0, layout), state, text, 8, 4, layout);
+        return n <= 0 ? "" : new string(text, 0, Math.Min(n, 8));
+    }
     [DllImport("user32.dll", ExactSpelling = true)] public static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll", ExactSpelling = true)] public static extern short GetKeyState(int key);
     [DllImport("user32.dll", ExactSpelling = true)] public static extern int ToUnicodeEx(uint key, uint scan, byte* state, char* text, int size, uint flags, nint layout);

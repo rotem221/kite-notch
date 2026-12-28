@@ -8,6 +8,14 @@ public sealed class CoreTests
 {
     // MARK: Keys
 
+    /// <summary>A plain key writes what it is called, also when the keyboard is in Hebrew.</summary>
+    [Test] public void AKeyWritesItsOwnLetter()
+    {
+        foreach (var (key, writes) in new[] { ("r", "r"), ("R", "R"), ("shift+r", "R"), ("1", "1"), ("!", "!"), ("shift+1", "!"), ("/", "/"), ("?", "?"), ("shift+=", "+") })
+            Same(KeyMapping.Parse(key).Character, writes, key);
+        foreach (var key in new[] { "ctrl+r", "ctrl+c", "alt+a", "return", "space", "escape", "left", "shift", "f5" }) Same(KeyMapping.Parse(key).Character, null, key);
+    }
+
     [Test] public void ComboWithModifiers()
     {
         var c = KeyMapping.Parse("ctrl+shift+t");

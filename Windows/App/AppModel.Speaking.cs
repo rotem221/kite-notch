@@ -21,8 +21,11 @@ public sealed partial class AppModel
         // (In the background this was already asked, with the name still there.)
         if (!AmbientListening && PartOfTalk(text, whole: true)) { utterance = new UtteranceTracker(); spokenEntryID = null; return; }
         if (Tour.Shared.IsOpen && utterance.Sent is null && GuideTalk.Move(text) is not null && Guided(text)) { utterance = new UtteranceTracker(); spokenEntryID = null; return; }
+        var begun = utterance.Sent is not null;
         var step = utterance.End(text);
         VoiceLog.Write($"end → {VoiceLog.Described(step)}");
+        // (Also when there is nothing new: the brain may be waiting for more.)
+        if (begun) { sentenceOver = true; loop?.FinishedSpeaking(); }
         switch (step)
         {
             case UtteranceTracker.Step.SmallTalk:
@@ -71,7 +74,18 @@ public sealed partial class AppModel
             // A breath: probably the end. Read the controls meanwhile.
             if (!await MainActor.Sleep(0.15, cancel) || cancel.IsCancellationRequested) return;
             if (!IsRunning && !Blind && !IsDryRun) axReader.Prepare();
-            if (!await MainActor.Sleep(0.5, cancel) || cancel.IsCancellationRequested || !Voice.IsListening || lastPartial != text) return;
+            // Words that already say what to do need no longer breath, when the
+            // microphone too hears that they stopped (and not only that the
+            // next word is late).
+            var left = 0.5;
+            if (Pace.Quick && (!IsRunning || utterance.Sent is not null) && FirstStep.ClarityOf(text) == FirstStep.Clarity.Clear)
+            {
+                for (; left > 0 && MicLevel.Shared.SinceVoice < 0.45; left -= 0.05)
+                    if (!await MainActor.Sleep(0.05, cancel) || cancel.IsCancellationRequested) return;
+                left = 0;
+            }
+            if (left > 0 && !await MainActor.Sleep(left, cancel)) return;
+            if (cancel.IsCancellationRequested || !Voice.IsListening || lastPartial != text) return;
             ActOnPause(text);
         });
     }
@@ -123,7 +137,7 @@ public sealed partial class AppModel
     private void ActInFlow(string text)
     {
         if (!Settings.ActWhileSpeaking || MayAskForGuide(text)) return;
-        var step = utterance.Flow(text);
+        var step = utterance.Flow(text, waited: loop?.WantsWords == true);
         if (step is UtteranceTracker.Step.None) return;
         VoiceLog.Write($"flow: {VoiceLog.Said(text)} → {VoiceLog.Described(step)}");
         switch (step)

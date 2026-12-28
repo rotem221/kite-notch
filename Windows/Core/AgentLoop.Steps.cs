@@ -252,6 +252,7 @@ public sealed partial class AgentLoop
         try
         {
             putOff = null;
+            if (call.Name is not ("wait" or "screenshot" or "zoom" or "cursor_position" or KitteTools.Notes)) didSomething = true;
             var (result, wasInput) = await ExecuteOne(call, cancel);
             batch.Results.Add(result);
             if (wasInput) batch.ChangedScreen = true;

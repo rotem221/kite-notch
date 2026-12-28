@@ -48,6 +48,11 @@ public sealed partial class AgentLoop
                 // Short waits are for loading: watch the screen and go on once it
                 // is still. Longer ones may be what the user asked for ("wait 30
                 // seconds"), so they run in full.
+                if (seconds <= SmartWaitLimit && !Following && Pace.Quick && await RestOfWords(cancel) is { } words)
+                {
+                    Finished(call, true);
+                    return ToolResult.Text(call, words);
+                }
                 if (seconds <= SmartWaitLimit || Following)
                     await Screen.WaitUntilQuiet(Following ? Math.Min(seconds, 2) : seconds);
                 else
@@ -317,8 +322,9 @@ public sealed partial class AgentLoop
                 return ToolResult.Text(call, "OK");
         }
         var brief = ScreenSettling.Brief(action);
+        var ordinary = ScreenSettling.Work(action);
         var changed = Following ? await Screen.WaitForScreen(began, Math.Min(Options.SettleDelay, brief.Quiet), brief.Idle, brief.Quiet)
-            : await Screen.WaitForScreen(began, Options.SettleDelay, ScreenSettling.Idle(action));
+            : await Screen.WaitForScreen(began, Math.Min(Options.SettleDelay, ordinary.Minimum), ordinary.Idle, ordinary.Quiet);
         // The app a click brought forward (along with a talk not one the user
         // went to at that very moment).
         if (action is ComputerAction.Click or ComputerAction.Drag

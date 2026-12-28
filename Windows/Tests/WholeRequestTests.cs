@@ -53,6 +53,23 @@ public sealed class WholeRequestTests
         var atOnce = new SwitchingSession(EndTurn("-"));
         Same(await Loop(atOnce).Run("דני בוא הנה רגע"), Done(""));
         Same(atOnce.Inputs.Count, 1);
+        // Called by its name, nobody is met with silence.
+        var named = Loop(new SwitchingSession(EndTurn("-"), Click("a"), EndTurn("פתחתי")));
+        named.Called = true;
+        Same(await named.Run("תפתח את זה"), Done("פתחתי"));
+        // Nor somebody who says it again; and a second "-" is taken for what it is.
+        var again = new SwitchingSession(EndTurn("-"), EndTurn("-"), EndTurn("-"), EndTurn("סיימתי"));
+        var same = Loop(again);
+        await same.Run("תפתח את זה");
+        Same(again.Inputs.Count, 1);
+        await same.Run("תפתח את זה");
+        Same(again.Inputs.Count, 3);
+        // Other words, to other people, are no second try.
+        var room = new SwitchingSession(EndTurn("-"), EndTurn("-"), EndTurn("-"));
+        var talk = Loop(room);
+        await talk.Run("דנה תביאי לי מים מהמטבח");
+        await talk.Run("יוסי מתי הפגישה של מחר");
+        Same(room.Inputs.Count, 2);
         var afterAStep = new SwitchingSession(Click("a"), EndTurn("-"), EndTurn("-"));
         Same(await Loop(afterAStep).Run("דני תפתח רגע"), Done(""));
         Same(afterAStep.Inputs.Count, 3);

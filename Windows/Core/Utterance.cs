@@ -81,8 +81,10 @@ public static class SmallTalk
 ///
 /// Small talk at the start of an utterance ("do you hear me? open the
 /// calculator") is answered and set aside; the rest is treated as a request.</summary>
-public sealed class UtteranceTracker
+public sealed class UtteranceTracker(bool quick)
 {
+    public UtteranceTracker() : this(Pace.Quick) { }
+
     /// <summary>Written out, the words stand between quote marks, as in Swift: that is what the log leaves out.</summary>
     public abstract record Step
     {
@@ -104,6 +106,20 @@ public sealed class UtteranceTracker
     /// <summary>What the model already has of the request part.</summary>
     public string? Sent { get; private set; }
 
+    /// <summary>Are these words enough to begin with? By what they say (<see cref="FirstStep"/>),
+    /// not only by how many they are.</summary>
+    private bool Enough(string r, int minWords, bool pause, string? next = null)
+    {
+        if (!quick || minWords >= 100) return SpeechIntent.IsActionable(r, minWords);
+        return FirstStep.ClarityOf(r) switch
+        {
+            FirstStep.Clarity.Clear => SpeechIntent.IsActionable(r, pause ? 2 : 3) && (pause || FirstStep.Ready(r, next)),
+            // (Never held back for good: a long way in may hold a request that was not recognized.)
+            FirstStep.Clarity.Opening => SpeechIntent.IsActionable(r, pause ? 6 : 9),
+            _ => SpeechIntent.IsActionable(r, pause ? 3 : 5),
+        };
+    }
+
     internal string Rest(string text) => text.Words().Skip(consumed).Joined(" ");
 
     /// <summary>At a pause in the middle of the utterance.</summary>
@@ -124,25 +140,30 @@ public sealed class UtteranceTracker
             consumed = text.Words().Length;
             return new Step.SmallTalk(reply);
         }
-        if (!SpeechIntent.IsActionable(r, minWords)) return Step.None.It;
+        if (!Enough(r, minWords, pause: true)) return Step.None.It;
         Sent = r;
         return new Step.StartTask(r);
     }
 
     /// <summary>In the middle of a flow of words, with no pause: a clear request starts
     /// now, and what is added goes to the model every few words. The newest
-    /// word is left out, since the recognizer may still change it.</summary>
-    public Step Flow(string text, int minWords = 4, int newWords = 6)
+    /// word is left out, since the recognizer may still change it.
+    /// <paramref name="waited"/>: the brain has nothing to do until more is said, so what it can
+    /// begin with goes to it at once.</summary>
+    public Step Flow(string text, int minWords = 4, int newWords = 6, bool waited = false)
     {
-        var r = Rest(text.Words().SkipLast(1).Joined(" "));
+        var all = text.Words();
+        var next = all.Length > 0 ? all[^1] : null;
+        var r = Rest(all.SkipLast(1).Joined(" "));
         if (Sent is { } sent)
         {
-            if (SpeechIntent.Words(r).Count < SpeechIntent.Words(sent).Count + newWords) return Step.None.It;
+            int had = SpeechIntent.Words(sent).Count, more = SpeechIntent.Words(r).Count - had;
+            if (more < newWords && !(waited && more > 0 && FirstStep.Ready(r, next, given: had))) return Step.None.It;
             Sent = r;
             return new Step.StillSpeaking(r);
         }
         // Small talk is answered at a pause or at the end, not here.
-        if (SmallTalk.Reply(r) is not null || !SpeechIntent.IsActionable(r, minWords)) return Step.None.It;
+        if (SmallTalk.Reply(r) is not null || !Enough(r, minWords, pause: false, next)) return Step.None.It;
         Sent = r;
         return new Step.StartTask(r);
     }

@@ -235,6 +235,9 @@ public static class WindowLookup
         return window != 0 && Native.GetGUIThreadInfo(Native.GetWindowThreadProcessId(window, out _), ref info) ? info : default;
     }
 
+    /// <summary>The window that keys go to now (a part of the one in front). 0: none.</summary>
+    internal static nint WithKeyboard() => Gui().Focus is var focus && focus != 0 ? focus : Native.GetForegroundWindow();
+
     private static bool ClassicPassword()
     {
         var focus = Gui().Focus;

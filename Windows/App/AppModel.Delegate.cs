@@ -174,6 +174,10 @@ public sealed partial class AppModel
     public void ShowAnnotations(IReadOnlyList<Annotation> annotations, bool clearPrevious, double seconds) =>
         OverlayModel.ShowAssistant(annotations, clearPrevious, seconds);
 
+    /// <summary>The model that says who was spoken to.</summary>
+    private ProviderConfig AskingConfig() => askFastModel ? FastConfig() : FastConfig() with { Model = Settings.Provider.AskingModel };
+    private bool askFastModel;
+
     /// <summary>The fast model of the chosen provider (side answers, quick questions).</summary>
     public ProviderConfig FastConfig() => Settings.Provider with { Model = Settings.Provider.QuickModel, Effort = "low" };
 
@@ -229,7 +233,7 @@ public sealed partial class AppModel
         // The cursor shows where it acts: only its way there takes time.
         // (Without the live picture nothing says when the screen is ready.)
         var delay = Following || (Settings.ShowAgentCursor && Settings.LiveScreen) ? 0 : Settings.PreviewDelay;
-        var glide = Following ? 0.12 : 0.18;
+        var glide = Following || Pace.Quick ? 0.12 : 0.18;
         if (Settings.ShowAgentCursor)
         {
             if (at is { } global)

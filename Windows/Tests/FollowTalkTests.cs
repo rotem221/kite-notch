@@ -8,11 +8,13 @@ public sealed class FollowTalkTests
     {
         private readonly Queue<ModelTurn> turns = new(turns);
         public List<TurnInput> Inputs = [];
+        public Action<int>? OnSend;
         public int ImageCount => 0;
         public Task<ModelTurn> Send(TurnInput input, CancellationToken cancel = default) => Send(input, _ => { }, cancel);
         public Task<ModelTurn> Send(TurnInput input, Action<EarlyPart> early, CancellationToken cancel = default)
         {
             Inputs.Add(input);
+            OnSend?.Invoke(Inputs.Count);
             var turn = turns.TryDequeue(out var next) ? next : EndTurn("-");
             foreach (var c in turn.ToolCalls) early(new EarlyPart.Call(c));
             return Task.FromResult(turn);
@@ -252,6 +254,62 @@ public sealed class FollowTalkTests
         Expect(during.Any(i => i.Images.Count > 0 && i.UserText.Any(t => t.Starts("[Heard]"))));
         await Until(() => brain.Inputs.Any(i => i.UserText.Contains(FollowTalk.Quiet)));
         Expect(brain.Inputs.Any(i => i.UserText.Contains(FollowTalk.Quiet)));
+        l.Stop();
+        await run;
+    }
+
+    /// <summary>When it is time to look and the hands are still at work, the words do
+    /// not wait for them: a picture of the work as it stands goes along.</summary>
+    [Test] public async Task TheLookDoesNotStopTheTalk()
+    {
+        var block = Enumerable.Range(1, 6).Select(i => Click(i * 10)).ToArray();
+        var brain = new Brain([ToolTurn(Follow()), .. Enumerable.Range(1, 12).Select(_ => ToolTurn(block))]);
+        var input = new FakeInput { Takes = 0.12 };
+        var l = Make(brain, new FakeDelegate(), input);
+        int? opsAtGlance = null;
+        brain.OnSend = _ => { if (opsAtGlance is null && brain.Inputs[^1].UserText.Contains(FollowTalk.Glance)) opsAtGlance = input.Ops.Count; };
+        var run = Start(l, "תראה להם");
+        await Until(() => brain.Inputs.Count == 2);
+        var said = "";
+        for (var i = 1; i <= 60 && opsAtGlance is null; i++) { said += $" מילה{i}"; l.Hear(said); await MainActor.Sleep(0.06); }
+        var seen = brain.Inputs.FirstOrDefault(i => i.UserText.Contains(FollowTalk.Glance));
+        Expect(seen?.Images.Count == 1 && seen.UserText.Any(t => t.Starts("[Heard]")));
+        Expect((opsAtGlance ?? 0) % 6 != 0, "the hands were in the middle of a block");
+        l.Stop();
+        await run;
+    }
+
+    /// <summary>With nothing in hand a few words are enough.</summary>
+    [Test] public void IdleHandsGetTheWordsSooner()
+    {
+        var f = new TalkFeed();
+        f.Hear("השמש מחממת את הים והמים");
+        Same(f.Take(), null);
+        Same(f.Take(idle: true), "השמש מחממת את הים");
+    }
+
+    /// <summary>A picture that fails in the middle of the work takes no words with it.</summary>
+    [Test] public async Task NoWordIsLostWhenThereIsNoPicture()
+    {
+        var brain = new Brain([ToolTurn(Follow()), .. Enumerable.Range(1, 30).Select(_ => ToolTurn(Click(10), Click(20), Click(30), Click(40), Click(50), Click(60)))]);
+        var screen = new FakeScreen();
+        var l = new AgentLoop(brain, screen, new FakeInput { Takes = 0.08 }, new FakeDelegate(), new SafetyPolicy(), QuickWithLooks);
+        var run = Start(l, "תראה להם");
+        await Until(() => brain.Inputs.Count == 2);
+        var said = "";
+        for (var i = 1; i <= 40; i++)
+        {
+            if (i == 4) screen.Failing = true;
+            if (i == 24) screen.Failing = false;
+            said += $" מילה{i}";
+            l.Hear(said);
+            await MainActor.Sleep(0.04);
+        }
+        l.Heard(said);
+        await Until(() => brain.Inputs.Any(i => i.UserText.Joined("").Has("מילה40")));
+        var heard = brain.Inputs.SelectMany(i => i.UserText).Joined(" ") + " ";
+        var lost = Enumerable.Range(1, 40).Where(n => !new[] { " ", "”", "\"" }.Any(e => heard.Has($"מילה{n}{e}"))).ToList();
+        Expect(lost.Count == 0, "lost " + string.Join(" ", lost));
         l.Stop();
         await run;
     }

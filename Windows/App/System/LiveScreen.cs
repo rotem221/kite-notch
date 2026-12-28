@@ -1,6 +1,6 @@
 namespace Kitte.App;
 
-/// <summary>A live video view of one display (a few frames a second, Kitte's own windows
+/// <summary>A live video view of one display (up to 15 frames a second, Kitte's own windows
 /// left out). Windows only delivers a new frame when something on the screen
 /// changed, so the stream doubles as a change detector:
 /// - the newest frame is handed to the model at once instead of taking a
@@ -13,16 +13,26 @@ public sealed class LiveScreen
     public sealed class FrameBox
     {
         private readonly object gate = new();
+        /// <summary>The newest frame as it came (its memory serves the next one too); a
+        /// picture is made of it only when one is needed.</summary>
+        private byte[] pixels = [];
+        private (int Width, int Height, int Stride) came;
+        private (int Width, int Height) size;
         private ScreenImage? image;
         private DateTime imageTime = DateTime.MinValue;
         private LumaGrid? grid;
         private readonly ChangeLog log = new();
 
-        internal void Put(ScreenImage image, LumaGrid grid, DateTime at)
+        internal void Put(byte[] pixels, int width, int height, int stride, (int Width, int Height) size, LumaGrid grid, DateTime at)
         {
             lock (gate)
             {
-                this.image = image;
+                var length = stride * height * 4;
+                if (this.pixels.Length < length) this.pixels = new byte[length];
+                Buffer.BlockCopy(pixels, 0, this.pixels, 0, length);
+                came = (width, height, stride);
+                this.size = size;
+                image = null;
                 imageTime = at;
                 if (this.grid is { } previous)
                 {
@@ -33,7 +43,19 @@ public sealed class LiveScreen
             }
         }
 
-        public (ScreenImage Image, DateTime Time)? Latest { get { lock (gate) return image is { } i ? (i, imageTime) : null; } }
+        /// <summary>The newest picture. (Off the main thread: it is made here.)</summary>
+        public (ScreenImage Image, DateTime Time)? Latest
+        {
+            get
+            {
+                lock (gate)
+                {
+                    if (came.Width == 0) return null;
+                    image ??= new(size.Width, size.Height, ScreenImage.Shrink(pixels, came.Width, came.Height, came.Stride, size.Width, size.Height));
+                    return (image, imageTime);
+                }
+            }
+        }
 
         /// <summary>Latest change touching <paramref name="region"/> (normalized to the display), or anywhere.</summary>
         public DateTime LastChange(CGRect? region = null, double area = 0) { lock (gate) return log.LastChange(region, area); }
@@ -43,6 +65,8 @@ public sealed class LiveScreen
             lock (gate)
             {
                 image = null;
+                pixels = [];
+                came = default;
                 imageTime = DateTime.MinValue;
                 grid = null;
                 log.Reset();
@@ -62,7 +86,7 @@ public sealed class LiveScreen
     private ImageLimits? streamLimits;
 
     /// <summary>Starts (or moves) the live view to <paramref name="display"/>, sized like the model's screenshots.</summary>
-    public async Task Start(DisplayInfo display, ImageLimits limits, double fps = 8)
+    public async Task Start(DisplayInfo display, ImageLimits limits, double fps = 15)
     {
         // A running view that is at least as large serves as is (scaled down).
         if (Display == display && stream is not null && streamLimits is { } now && (now == limits || Width(display, now) >= Width(display, limits))) return;
@@ -74,8 +98,8 @@ public sealed class LiveScreen
         void Put(byte[] pixels, int width, int height, int stride)
         {
             var at = DateTime.UtcNow;
-            var image = new ScreenImage(size.Width, size.Height, ScreenImage.Shrink(pixels, width, height, stride, size.Width, size.Height));
-            if (Volatile.Read(ref turn) == mine) Box.Put(image, image.Grid(), at);
+            var grid = ScreenImage.Grid(pixels, width, height, stride, size.Width, size.Height);
+            if (Volatile.Read(ref turn) == mine) Box.Put(pixels, width, height, stride, (size.Width, size.Height), grid, at);
         }
         void Ended() => MainActor.Post(() =>
         {
@@ -112,11 +136,12 @@ public sealed class LiveScreen
     /// <summary>The newest frame of <paramref name="display"/>, if the screen has been quiet for at
     /// least <paramref name="quiet"/> seconds. The stream sends nothing while the screen is
     /// still, so an older frame is still the current picture while it runs.</summary>
-    public ScreenImage? Frame(DisplayInfo display, CGRect? focus = null, double quiet = 0.12)
+    public async Task<ScreenImage?> Frame(DisplayInfo display, CGRect? focus = null, double quiet = 0.12)
     {
-        if (!IsRunning || Display != display || Box.Latest is not { } latest) return null;
+        if (!IsRunning || Display != display) return null;
         var region = focus is { } f ? ChangeLog.Normalize(f, display.Frame) : (CGRect?)null;
-        return (DateTime.UtcNow - Box.LastChange(region)).TotalSeconds >= quiet ? latest.Image : null;
+        if ((DateTime.UtcNow - Box.LastChange(region)).TotalSeconds < quiet) return null;
+        return await Task.Run(() => Box.Latest?.Image);
     }
 
     /// <summary>Waits for the screen to react to an action that ran at <paramref name="since"/>:
@@ -165,7 +190,9 @@ public sealed class LiveScreen
                         if (last is null || !now.Pixels.AsSpan().SequenceEqual(last.Pixels)) heard(now.Pixels, now.Width, now.Height, now.Width);
                         last = now;
                     }
-                    var rest = began.AddSeconds(1 / Math.Max(1, fps)) - DateTime.UtcNow;
+                    // (Each look copies the whole screen: a slow PC gets twice as long to rest.)
+                    var took = (DateTime.UtcNow - began).TotalSeconds;
+                    var rest = TimeSpan.FromSeconds(Math.Max(1 / Math.Max(1, fps) - took, 2 * took));
                     if (rest > TimeSpan.Zero) await Task.Delay(rest).ConfigureAwait(false);
                 }
             });

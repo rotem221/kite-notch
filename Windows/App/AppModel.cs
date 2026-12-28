@@ -299,7 +299,8 @@ public sealed partial class AppModel : Observable, IAgentDelegate
     /// <summary>A message that arrived as the loop was ending: run it next.</summary>
     private (string Shown, string Model)? queuedMessage;
     private readonly InputController realInput = new();
-    public void ReturnClipboard() => realInput.ReturnClipboard();
+    /// <summary>What Kitte borrowed for a moment: the clipboard and the keyboard's language.</summary>
+    public void ReturnClipboard() { realInput.ReturnClipboard(); realInput.ReturnLayout(); }
     /// <summary>Lets go of any key or mouse button Kitte still holds down.</summary>
     public void ReleaseKeys() => realInput.ReleaseAll();
     private readonly DryRunInput dryInput = new();

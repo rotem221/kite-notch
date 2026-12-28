@@ -10,7 +10,7 @@ public sealed class LanguageTests
 
     /// <summary>Files whose Hebrew is what people say to Kitte, or names it listens for.</summary>
     private static readonly HashSet<string> Heard = new(StringComparer.Ordinal)
-        { "Addressee", "Memory", "RequestTier", "RoomTalk", "SpeechIntent", "GuideTalk", "FollowTalk", "Teaching", "Utterance", "Voice", "Language", "Prompts", "KitteTools", "VoiceCommands" };
+        { "Addressee", "Memory", "RequestTier", "RoomTalk", "SpeechIntent", "GuideTalk", "FollowTalk", "Teaching", "Utterance", "FirstStep", "Voice", "Language", "Prompts", "KitteTools", "VoiceCommands" };
     /// <summary>Lines of words Kitte recognises, in files that also show texts.</summary>
     private static readonly string[] Recognised =
     [

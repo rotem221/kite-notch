@@ -1,7 +1,7 @@
 ﻿; The installer of Kitte for Windows, for Inno Setup 6.7 or a later 6
 ; (https://jrsoftware.org/isdl.php). tools\build.ps1 runs it; by hand:
 ;
-;   ISCC /DAppVersion=1.0.0 /DX64="C:\...\win-x64" [/DArm64="C:\...\win-arm64"] Kitte.iss
+;   ISCC /DAppVersion=1.0.1 /DX64="C:\...\win-x64" [/DArm64="C:\...\win-arm64"] Kitte.iss
 ;
 ; /DOutput=folder     where Kitte-Setup.exe is written (else: beside the folder of the program)
 ; /DSignTool=name     signs the installer and the uninstaller with the sign tool of that
@@ -22,7 +22,7 @@
   #error The folder of the program is missing: /DX64="...\win-x64". tools\build.ps1 gives it.
 #endif
 #ifndef AppVersion
-  #error The version is missing: /DAppVersion=1.0.0. tools\build.ps1 gives it.
+  #error The version is missing: /DAppVersion=1.0.1. tools\build.ps1 gives it.
 #endif
 #if !FileExists(AddBackslash(X64) + "Kitte.exe")
   #error There is no Kitte.exe in the folder given as X64.

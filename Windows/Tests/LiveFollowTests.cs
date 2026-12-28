@@ -4,6 +4,8 @@ namespace Kitte.Tests;
 internal sealed class Timed(IEarlyModelSession inner) : IEarlyModelSession
 {
     public List<(double First, double All, int Calls, int Out)> Rows = [];
+    public Func<DateTime>? Began;
+    public string Name = "";
     public int ImageCount => inner.ImageCount;
     public Task<ModelTurn> Send(TurnInput input, CancellationToken cancel = default) => Send(input, _ => { }, cancel);
     public async Task<ModelTurn> Send(TurnInput input, Action<EarlyPart> early, CancellationToken cancel = default)
@@ -16,6 +18,8 @@ internal sealed class Timed(IEarlyModelSession inner) : IEarlyModelSession
             early(p);
         }, cancel);
         var all = (DateTime.UtcNow - t).TotalSeconds;
+        if (Began?.Invoke() is { } zero)
+            Console.WriteLine($"{Name} ROUND asked {(t - zero).TotalSeconds.Plain("0.0"),5} first {(first ?? all).Plain("0.0"),4} all {all.Plain("0.0"),4} steps {turn.ToolCalls.Count,2} pictures {input.Images.Count} words {input.UserText.Joined(" ").Words().Length}");
         Rows.Add((first ?? all, all, turn.ToolCalls.Count, turn.Usage?.OutputTokens ?? 0));
         return turn;
     }
@@ -67,6 +71,7 @@ public sealed class LiveFollowTests
 
     [Test] public async Task ATalk()
     {
+        Pace.Quick = Env("KITTE_QUICK") != "0";
         var codex = Env("KITTE_LIVE_KIND") == "codex";
         // Side by side ("water", "water/model-name"): each is mostly waiting.
         await Task.WhenAll((Env("KITTE_FOLLOW") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select((one, i) => Run(one, codex, i)));
@@ -83,7 +88,7 @@ public sealed class LiveFollowTests
         var c = codex ? ProviderConfig.CodexDefault : ProviderConfig.ClaudeCodeDefault;
         var choice = RequestTier.Standard.Choice(c); // as the app does for a talk
         c = c with { Model = slash < 0 ? choice.Model : one[(slash + 1)..], Effort = Env("KITTE_LIVE_EFFORT") ?? choice.Effort };
-        var board = new PretendBoard { Name = $"{number} {flags.Joined("+")}", Slow = flags.Contains("old") };
+        var board = new PretendBoard { Name = $"{number} {flags.Joined("+")}", Slow = flags.Contains("old"), Deaf = flags.Contains("deaf") };
         var dir = Path.Combine(Path.GetTempPath(), $"kite-live-follow-{number}-{name}");
         var session = SessionFactory.Make(c, SystemPrompt.Build(contextNotes: [], displays: [PretendBoard.Display], activeIndex: 0), KitteTools.All, dir);
         using var ends = session as IDisposable;
@@ -96,6 +101,7 @@ public sealed class LiveFollowTests
         List<(double At, string Word)> words = [];
         await MainActor.Sleep(4);
         board.Began = DateTime.UtcNow;
+        if (timed is not null) (timed.Name, timed.Began) = (board.Name, () => board.Began);
         Console.WriteLine($"== {name} {c.Model} {c.Effort}");
         var run = MainActor.Start(() => loop.Run(ask + SpeechIntent.LanguageHint(ask)));
         await MainActor.Sleep(1.2);
@@ -120,13 +126,16 @@ public sealed class LiveFollowTests
         if (await Task.WhenAny(run, MainActor.Sleep(60)) != run) loop.Stop();
         var outcome = await run;
         var over = board.Now;
-        // From a word said to its label on the board.
-        var lags = board.Log.Where(l => l.What.Starts("+ text: ")).Select(l =>
+        if (board.Deaf) Console.WriteLine($"{board.Name} DEAF {board.Missed} letter keys for nothing, {board.Log.Count(l => l.What.Starts("+ ") && l.At < ended)} things drawn while talking, {board.Log.Count(l => l.What.Starts("+ ") && l.At >= ended)} after");
+        // From a word said to its label on the board: since it was first said, and since it was last said.
+        List<double> Since(bool last) => [.. board.Log.Where(l => l.What.Starts("+ text: ")).Select(l =>
         {
             var stems = l.What[8..].Words().SelectMany(w => new[] { w.First(3), w.Length > 1 ? w[1..].First(3) : "" }).Where(x => x.CharCount() == 3).ToList();
-            var from = words.Where(w => w.At < l.At && stems.Any(w.Word.Has)).Select(w => (double?)w.At).FirstOrDefault();
-            return l.At - from;
-        }).OfType<double>().Order().ToList();
+            var said = words.Where(w => w.At < l.At && stems.Any(w.Word.Has)).Select(w => (double?)w.At).ToList();
+            return l.At - (last ? said.LastOrDefault() : said.FirstOrDefault());
+        }).OfType<double>().Order()];
+        List<double> lags = Since(last: false), near = Since(last: true);
+        if (near.Count > 0) Console.WriteLine($"{board.Name} NEAR since the word was last said: median {near[near.Count / 2].Plain("0.0")} s, mean {near.Average().Plain("0.0")} s, longest {near[^1].Plain("0.0")} s");
         if (lags.Count > 0) Console.WriteLine($"{board.Name} LAG from word to label: median {lags[lags.Count / 2].Plain("0.0")} s, longest {lags[^1].Plain("0.0")} s, {lags.Count} labels");
         if (timed?.Rows.Where(r => r.Calls > 0).ToList() is { Count: > 0 } rows)
         {

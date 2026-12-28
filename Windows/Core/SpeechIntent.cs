@@ -17,6 +17,8 @@ public static class SpeechIntent
     [
         "ו", "אז", "ואז", "של", "את", "עם", "על", "אל", "גם", "או", "כי", "אם", "לתוך", "בתוך", "ל", "ב", "ה", "ש",
         "and", "then", "to", "the", "a", "an", "with", "of", "on", "in", "into", "or", "for", "at", "from", "my", "your",
+        // What comes next limits what was said ("all of them except…").
+        "חוץ", "אבל", "אלא", "רק", "בתנאי", "except", "but", "unless", "only", "if",
         // Arithmetic left open ("שלוש כפול…"): wait for the other number.
         "כפול", "חלקי", "ועוד", "פלוס", "פחות", "מינוס", "בחזקת", "x", "×", "times", "plus", "minus", "divided", "by", "over",
     ];
@@ -62,6 +64,15 @@ public static class SpeechIntent
         return SmallTalk.Kind(partial) is null && !VoiceCommands.IsStop(partial) && VoiceCommands.Confirmation(partial) is null && !VoiceCommands.IsEndConversation(partial);
     }
 
+    /// <summary>The same request said again, word for word or nearly so.</summary>
+    public static bool IsAgain(string a, string b)
+    {
+        // (By the words that say something: "את זה" is in many sentences.)
+        static HashSet<string> Telling(string t) { var w = Words(t); var kept = w.Where(x => !FirstStep.Light.Contains(x)).ToHashSet(); return kept.Count == 0 ? [.. w] : kept; }
+        HashSet<string> x = Telling(a), y = Telling(b);
+        return x.Count > 0 && y.Count > 0 && (double)x.Intersect(y).Count() / Math.Max(x.Count, y.Count) > 0.5;
+    }
+
     /// <summary>True when <paramref name="now"/> says more than <paramref name="sent"/> (more or different words).</summary>
     public static bool HasNews(string sent, string now)
     {
@@ -100,6 +111,8 @@ public static class SpeechIntent
         $"[Spoken request. The user is still talking; this is what they said so far]: {text}\n"
         + "Start on the clear first step right away. The rest of the request may arrive while you work; adjust to it when it does. If what they said so far is not yet a clear request (\"אתה יכול להמשיך\", \"תקשיב\"), do not ask and do not answer: use the wait action (2 seconds), with no words, and the rest will arrive. Speech recognition can mishear words: go by the most likely meaning."
         + LanguageHint(text);
+
+    internal static bool IsEarlyTask(string message) => message.Starts("[Spoken request. The user is still talking");
 
     public static string StillSpeaking(string text) =>
         "[The user is still speaking: act, but write nothing to them before they finish. Everything they said so far]: " + text + LanguageHint(text);

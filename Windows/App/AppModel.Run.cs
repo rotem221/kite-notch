@@ -78,11 +78,15 @@ public sealed partial class AppModel
         if (SpeechIntent.LanguageHint(text).Length > 0 && message.CharCount() > (modelText ?? text).CharCount() + 60)
             message += "\n\n(Anything you write to the user: in Hebrew.)";
         runNumber += 1;
+        sentenceOver = false;
         var mine = runNumber;
         runTask = MainActor.Start(async () =>
         {
             // Without a live view pictures are taken one by one.
             try { await StartLive(); } catch (Exception e) { Safety.Log("no live view", e); }
+            working.Called = CalledByName;
+            namedAt = null; // (for these words, not for the next ones)
+            working.BeganAfterItsEnd = sentenceOver && queuedMessage is null;
             AgentOutcome outcome;
             // (Stopped before the loop began: it would not know, and begin.)
             try { outcome = stoppedRun == mine ? AgentOutcome.Stopped.It : await working.Run(message, said: text); }
@@ -99,6 +103,8 @@ public sealed partial class AppModel
     }
 
     private int runNumber;
+    /// <summary>The sentence that began this run has ended.</summary>
+    private bool sentenceOver;
     /// <summary>The last run the user stopped.</summary>
     private int stoppedRun;
     /// <summary>The tier of the conversation now running (quick / standard / deep).</summary>
@@ -200,7 +206,7 @@ public sealed partial class AppModel
         }
         foreach (var c in configs) SessionFactory.Prewarm(c, system, KitteTools.All);
         // The quick questions (who was that for? a few words back): ready too.
-        TextModel.Prewarm(FastConfig(), AddresseeQuestion.System);
+        TextModel.Prewarm(AskingConfig(), AddresseeQuestion.System);
         TextModel.Prewarm(FastConfig(), BriefSystem);
     }
 
@@ -344,6 +350,11 @@ public sealed partial class AppModel
     public void Stop(string? reason = null)
     {
         partialTimer?.Cancel();
+        // Words from before the stop start nothing after it.
+        earlyTimer?.Cancel();
+        breathTimer?.Cancel();
+        early = null;
+        sentence += 1;
         if (Teaching) EndTeaching(keep: false);
         if (lastVoiceStart is { } v && Since(v.At) < 4 && IsRunning) LearnAddress(v.Text, v.Profile, addressed: false);
         lastVoiceStart = null;

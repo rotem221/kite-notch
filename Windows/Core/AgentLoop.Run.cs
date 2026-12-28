@@ -34,11 +34,12 @@ public sealed partial class AgentLoop
         var extra = Attachments;
         Attachments = [];
         putOff = null; wordsGiven = 0; newestSaid = "";
+        spokenStart = SpeechIntent.IsEarlyTask(userMessage); spokenEnd = BeganAfterItsEnd; BeganAfterItsEnd = false; didSomething = false; askedAgain = false;
         workTurns = 0; reviewedBeforeEnd = false; heldFinal = null;
         lastInput = ""; sameInputCount = 0;
         Following = false; pendingRules = false; rulesJustGiven = false; talk = new TalkFeed();
         if (TalkWords is { } enough) talk.Enough = enough;
-        inHand = null; unseen = false; blind = 0; talkLeft = null; talkTrouble = null;
+        inHand = null; unseen = false; blind = 0; proven = false; talkLeft = null; talkTrouble = null;
         stopRequested = false;
         IsPaused = PauseOnStart;
         PauseOnStart = false;
@@ -76,6 +77,8 @@ public sealed partial class AgentLoop
                 if (!Following) steps += 1;
                 CheckStop(cancel);
                 Emit(new AgentEvent.Phase(AgentPhase.Thinking));
+                await MoreToGoOn(cancel);
+                CheckStop(cancel);
                 next = next with { UserText = next.UserText.Adding(DrainInterjections()) };
                 if (talkLeft is { } words) { talkLeft = null; next = Telling(next, FollowTalk.Left(words)); }
                 if (pendingRules && Following) { pendingRules = false; rulesJustGiven = true; next = Telling(next, "[Kitte]: " + FollowTalk.How); }
@@ -178,6 +181,18 @@ public sealed partial class AgentLoop
                     // end the work that came before it.
                     var silent = Silences.Contains(endText);
                     var asked = userWords.Select(w => "- " + w.First(1500)).Joined("\n");
+                    // Nothing done and nothing said to somebody who called Kitte
+                    // by its name, or who says it again after a silence: asked
+                    // once more. (Other words may well have been for someone else.)
+                    if (silent && workTurns == 0 && !handedOver)
+                    {
+                        var again = silence is { } before && Since(before.At) < 60 && SpeechIntent.IsAgain(said, before.Words);
+                        silence = (DateTime.UtcNow, said);
+                        if (!Called && !again || askedAgain) { FlushFinal(); return new AgentOutcome.Completed(""); }
+                        askedAgain = true;
+                        next = new TurnInput(userText: [$"[Kitte]: You did nothing and said nothing. The user's words:\n{asked}\n{(Called ? "This was meant for you: they called you for it, or wrote it to you." : "They said it before too, and you were silent then as well.")} Do what they ask now, or answer in one short sentence (also when you are not sure what they meant: then ask). Only if it was plainly said to someone else, or dictated for another app, reply \"-\" again."]);
+                        continue;
+                    }
                     if (silent && !handedOver && !reviewedBeforeEnd && workTurns > 0)
                     {
                         reviewedBeforeEnd = true;
@@ -249,7 +264,7 @@ public sealed partial class AgentLoop
         var next = input;
         // It just began: what was asked, and said until now, comes first.
         if (rulesJustGiven) { rulesJustGiven = false; return next; }
-        var still = DateTime.UtcNow;
+        DateTime still = DateTime.UtcNow, nextGlance = DateTime.MinValue;
         var working = inHand;
         while (true)
         {
@@ -257,7 +272,7 @@ public sealed partial class AgentLoop
             var finished = working?.Batch.IsDone != false;
             if (!finished) still = DateTime.UtcNow;
             // Every few blocks the brain has to see what it drew.
-            var mayGo = finished || blind < BlindBlocks;
+            var mayGo = finished || blind < (proven ? BlindBlocks : 1);
             if (finished && Since(talkAt) > FollowTalk.LongSilence)
             {
                 Follow(false);
@@ -272,10 +287,22 @@ public sealed partial class AgentLoop
                 await Nap(0.04, cancel);
                 continue;
             }
+            // It is time to look, and the hands are still at it: the words do not
+            // wait for them. A picture of the work as it stands goes along.
+            // (The picture first: when there is none the words stay for later.)
+            if (!mayGo && Pace.Quick && DateTime.UtcNow >= nextGlance && talk.Ready() is not null)
+            {
+                if (await Glance() is not { } shot || talk.Take() is not { } meanwhile) { nextGlance = DateTime.UtcNow.AddSeconds(0.4); continue; }
+                next = Telling(Telling(next, FollowTalk.Glance), FollowTalk.Heard(meanwhile, Elsewhere));
+                next = next with { Images = next.Images.Adding(shot) };
+                blind = BlindBlocks - 1; // (the block in hand is not all in it)
+                proven = true;
+                break;
+            }
             if (mayGo)
             {
                 if (pendingNotes.Count > 0 || pendingInterjections.Count > 0) break;
-                if (talk.Take() is { } words) { next = Telling(next, FollowTalk.Heard(words, Elsewhere)); break; }
+                if (talk.Take(idle: finished) is { } words) { next = Telling(next, FollowTalk.Heard(words, Elsewhere)); break; }
             }
             // The brain asked to look, or something went differently.
             if (finished && (next.ToolResults.Any(r => r.IsError) || working?.Batch.Halt is not null || HasPicture(next.ToolResults))) break;
@@ -306,9 +333,21 @@ public sealed partial class AgentLoop
                 if (await ElementsText() is { } list) next = Telling(next, list);
                 unseen = false;
                 blind = 0;
+                proven = true;
             }
         }
         return next;
+    }
+
+    /// <summary>The screen in the middle of the hands' work. It does not count as a look
+    /// for the steps in hand: those are still checked against the one before.</summary>
+    private async Task<ImagePayload?> Glance()
+    {
+        if (Geometry is not { } geo || ActiveIndex < 0 || ActiveIndex >= Displays.Count || Displays[ActiveIndex].Frame != geo.Display.Frame) return null;
+        ImagePayload shot;
+        try { shot = await Screen.Capture(Displays[ActiveIndex], Options.Limits, []); }
+        catch (Exception) { return null; }
+        return shot.Width == geo.ImageWidth && shot.Height == geo.ImageHeight ? shot : null;
     }
 
     /// <summary>The app the user went to, away from the one the work is in.</summary>

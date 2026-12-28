@@ -409,7 +409,7 @@ public sealed partial class EarlyCallsTests
     [Test] public void ALongRequestStartsAtItsFirstClearWords()
     {
         var s = Steps("תפתח את הפתקים ותכתוב פתק חדש עם רשימת קניות של חלב לחם וביצים");
-        Same(s.FirstOrDefault(), new UtteranceTracker.Step.StartTask("תפתח את הפתקים ותכתוב"));
+        Same(s.FirstOrDefault(), new UtteranceTracker.Step.StartTask("תפתח את הפתקים"));
         Expect(s.Skip(1).All(x => x is UtteranceTracker.Step.StillSpeaking));
         Same(s.Count, 2);
     }

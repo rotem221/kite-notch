@@ -83,16 +83,27 @@ public sealed class ScreenImage(int width, int height, byte[] pixels)
         return (first, shares);
     }
 
-    /// <summary>Brightness samples of it, one point for each cell.</summary>
-    public LumaGrid Grid(int cols = 96, int rows = 60)
+    public LumaGrid Grid(int cols = 96, int rows = 60) => Grid(Pixels, Width, Height, Width, Width, Height, cols, rows);
+
+    /// <summary>Brightness samples of a frame, one point for each cell. Each point is the
+    /// average of what one pixel of a picture of <paramref name="seenWidth"/>×<paramref name="seenHeight"/>
+    /// stands for, so thin letters count as they do in the picture.</summary>
+    internal static LumaGrid Grid(byte[] pixels, int width, int height, int stride, int seenWidth, int seenHeight, int cols = 96, int rows = 60)
     {
         var values = new byte[cols * rows];
+        int acrossOne = Math.Max(1, (int)Math.Round((double)width / Math.Max(1, seenWidth))), downOne = Math.Max(1, (int)Math.Round((double)height / Math.Max(1, seenHeight)));
         for (var r = 0; r < rows; r++)
             for (var c = 0; c < cols; c++)
             {
-                int y = Math.Min(Height - 1, (2 * r + 1) * Height / (2 * rows)), x = Math.Min(Width - 1, (2 * c + 1) * Width / (2 * cols));
-                var i = (y * Width + x) * 4;
-                values[r * cols + c] = (byte)((Pixels[i + 2] * 77 + Pixels[i + 1] * 150 + Pixels[i] * 29) >> 8);
+                int top = Math.Clamp((2 * r + 1) * height / (2 * rows), 0, Math.Max(0, height - downOne)), left = Math.Clamp((2 * c + 1) * width / (2 * cols), 0, Math.Max(0, width - acrossOne));
+                int sum = 0, n = 0;
+                for (var y = top; y < Math.Min(height, top + downOne); y++)
+                    for (var x = left; x < Math.Min(width, left + acrossOne); x++, n++)
+                    {
+                        var i = (y * stride + x) * 4;
+                        sum += (pixels[i + 2] * 77 + pixels[i + 1] * 150 + pixels[i] * 29) >> 8;
+                    }
+                values[r * cols + c] = (byte)(sum / Math.Max(1, n));
             }
         return new(cols, rows, values);
     }

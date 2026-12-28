@@ -19,6 +19,7 @@ public sealed partial class AppModel
         if (AfterTalk(said, whole: false) is not { } text) return;
         if (Teaching || PartOfTalk(text, whole: false)) return;
         var wake = Addressee.AfterWakeWord(text);
+        if (wake is not null) namedAt = DateTime.UtcNow;
         if (wake is not null && !Engaged)
         {
             Engage();
@@ -32,6 +33,7 @@ public sealed partial class AppModel
                 score: Addressee.Score(text), words: SpeechIntent.Words(text).Count)) Hear(); else Hearing = false;
         HoldForWords(text);
         JudgeInFlow(text);
+        if (Pace.Quick) JudgeAtBreath(text);
         // Talking with someone else: the brain says whether this is for Kitte.
         // "עצור" still acts at once.
         var calledNow = wake is not null;
@@ -108,6 +110,7 @@ public sealed partial class AppModel
         {
             partialTimer?.Cancel();
             earlyTimer?.Cancel();
+            breathTimer?.Cancel();
             early = null;
             utteranceCleared = false;
             judgedInFlow = false;
@@ -119,15 +122,19 @@ public sealed partial class AppModel
         if (AfterTalk(said, whole: true) is not { } text) return;
         partialTimer?.Cancel();
         earlyTimer?.Cancel();
+        breathTimer?.Cancel();
         var cleared = utteranceCleared;
+        var judged = judgedWords;
         utteranceCleared = false;
         judgedInFlow = false;
+        judgedWords = 0;
+        sentence += 1;
         judgedForOther = false;
-        try { AmbientUtterance(text, cleared); }
+        try { AmbientUtterance(text, cleared, judged); }
         finally { early = null; }
     }
 
-    private void AmbientUtterance(string text, bool cleared)
+    private void AmbientUtterance(string text, bool cleared, int judged)
     {
         if (Teaching) { utterance = new UtteranceTracker(); spokenEntryID = null; HeardWhileTeaching(text); return; }
         if (PartOfTalk(text, whole: true)) { utterance = new UtteranceTracker(); Hearing = false; return; }
@@ -161,6 +168,7 @@ public sealed partial class AppModel
         if (verdict is AddressVerdict.Addressed(var meant))
         {
             lastVoiceStart = (meant, profile, DateTime.UtcNow);
+            if (JustCalled) namedAt = DateTime.UtcNow;
             // "Do you hear me?" is not yet what they called it for.
             calledAt = JustCalled && SmallTalk.Kind(meant) is not null ? DateTime.UtcNow : null;
         }
@@ -186,7 +194,10 @@ public sealed partial class AppModel
                 }
                 // Begun on its first words, in a chat or among people: is the whole
                 // sentence for Kitte too?
-                var doubt = cleared && !named && utterance.Sent is not null && (room.WithOthers() || InChat);
+                var among = room.WithOthers() || InChat;
+                // (Out of a chat: when much was said after the words that were judged.)
+                var grew = Pace.Quick && judged > 0 && SpeechIntent.Words(text).Count >= judged + 6;
+                var doubt = cleared && !named && utterance.Sent is not null && (among || grew);
                 var whole = doubt ? AskAddressee(text) : null;
                 var opening = SaysOpening;
                 Engage();
@@ -199,7 +210,7 @@ public sealed partial class AppModel
                     ReplyBriefly(Say("כן? 👂", "Yes? 👂"));
                 }
                 else Heard(t);
-                if (whole is not null) TakeBackUnlessForKitte(text, whole, began: opening, profile);
+                if (whole is not null) TakeBackUnlessForKitte(text, whole, began: opening, profile, hold: among);
                 break;
             }
             case AddressVerdict.Maybe(var t):
@@ -270,7 +281,15 @@ public sealed partial class AppModel
                 + " (if it is a chat, messaging, mail or AI app, the user may be dictating into it)" + dictating;
             var question = new AddresseeQuestion(sentence: text, withKitte: withKitte, secondsSinceKitte: ago, room: around,
                 workingOn: working, kitteAsked: asked, front: front, inCall: inCall);
-            var reply = await TextModel.Complete(config: FastConfig(), system: AddresseeQuestion.System, prompt: question.Prompt, timeout: 15);
+            var sent = DateTime.UtcNow;
+            ProviderConfig config = AskingConfig(), fast = FastConfig();
+            var reply = await TextModel.Complete(config: config, system: AddresseeQuestion.System, prompt: question.Prompt, timeout: 15);
+            // An account without this model: the one that answers short requests, from now on.
+            if (reply is null && config.Model != fast.Model && Since(sent) < 10)
+            {
+                reply = await TextModel.Complete(config: fast, system: AddresseeQuestion.System, prompt: question.Prompt, timeout: 15);
+                if (reply is not null) askFastModel = true;
+            }
             var answer = AddresseeQuestion.Parse(reply);
             VoiceLog.Write($"addressee by the brain: {answer switch { AddresseeQuestion.Answer.Kitte => "for Kitte", AddresseeQuestion.Answer.Other => "not for Kitte", _ => "unsure" }}");
             return answer;
@@ -329,16 +348,18 @@ public sealed partial class AppModel
     /// <summary>Work began while the sentence was still said, and the whole of it may
     /// show it was meant for someone else (dictated to another app, said to
     /// a person): the hands wait for the answer, about a second.</summary>
-    private void TakeBackUnlessForKitte(string text, Task<AddresseeQuestion.Answer> asked, bool began, SpeechProfile profile)
+    private void TakeBackUnlessForKitte(string text, Task<AddresseeQuestion.Answer> asked, bool began, SpeechProfile profile, bool hold)
     {
         if (!IsRunning) return;
         var working = loop;
-        working?.YieldToUser();
+        var mine = runNumber;
+        if (hold) working?.YieldToUser();
         _ = MainActor.Start(async () =>
         {
             var answer = await Unfailing(asked);
             if (loop != working) return;
-            if (answer == AddresseeQuestion.Answer.Other || (answer == AddresseeQuestion.Answer.Unsure && began))
+            // (By now this work may be over, and the next one is another matter.)
+            if (IsRunning && runNumber == mine && (answer == AddresseeQuestion.Answer.Other || (answer == AddresseeQuestion.Answer.Unsure && began && hold)))
             {
                 VoiceLog.Write("taken back: the whole sentence was not for Kitte");
                 lastForKitte = null;
@@ -349,7 +370,7 @@ public sealed partial class AppModel
                 }
                 else working?.Interject($"[Kitte]: The user's last words (\"{text.First(300)}\") were said to someone else, not to you. Leave them, undo nothing, and carry on with the task as it was before them.");
             }
-            if (!UserYielding) working?.EndYield();
+            if (hold && !UserYielding) working?.EndYield();
         });
     }
 
@@ -357,12 +378,19 @@ public sealed partial class AppModel
     /// for Kitte? The answer comes in about a second, so the work can start
     /// before the sentence ends.</summary>
     private bool judgedInFlow;
+    /// <summary>How many words the answer that cleared the sentence was about.</summary>
+    private int judgedWords;
+    /// <summary>Changes with every sentence, and when Kitte is stopped: an answer about
+    /// words that are over clears nothing.</summary>
+    private int sentence;
+    /// <summary>Something on the screen waits for the user's word.</summary>
+    private bool AsksUser => PendingConfirmation is not null || PendingQuestion is not null || PendingMaybe is not null || MicOffer is not null;
     /// <summary>The words being said now were found to be for someone else.</summary>
     private bool judgedForOther;
     private void JudgeInFlow(string text)
     {
-        if (!Settings.ActWhileSpeaking || judgedInFlow || utteranceCleared || JustCalled || PendingConfirmation is not null || PendingQuestion is not null || PendingMaybe is not null || MicOffer is not null
-            || Addressee.AfterWakeWord(text) is not null || SpeechIntent.Words(text).Count < 5) return;
+        if (!Settings.ActWhileSpeaking || judgedInFlow || utteranceCleared || JustCalled || AsksUser
+            || Addressee.AfterWakeWord(text) is not null || SpeechIntent.Words(text).Count < (Pace.Quick ? 4 : 5)) return;
         // In a chat (often dictation) or among people a few words are not
         // enough: those are judged at a breath, and again at the end.
         // (While Kitte works, a change to the work is likely: judged right away.)
@@ -372,18 +400,59 @@ public sealed partial class AppModel
             if (!IsRunning || CallApp is not null || score < 1) return;
         }
         // Already clear by its words, or no sign at all of a request.
-        else if (!(score == 1 || (IsEngaged && score == 0))) return;
+        // (Out of a conversation clear words are judged too, or the first
+        // request of the day would wait for the end of its sentence.)
+        else if (!(score == 1 || (IsEngaged && score == 0) || Pace.Quick && !IsEngaged && score >= 2)) return;
         judgedInFlow = true;
+        judgedWords = SpeechIntent.Words(text).Count;
         var asked = AskAddressee(text);
+        // (A breath, or the end, right after the same words asks nothing again.)
+        if (Pace.Quick) early = (text, asked);
+        var mine = sentence;
         _ = MainActor.Start(async () =>
         {
             var answer = await Unfailing(asked);
-            if (!judgedInFlow || !Voice.IsListening) return;
+            // (A question that came up meanwhile is answered by the whole sentence.)
+            if (!judgedInFlow || sentence != mine || AsksUser || !Voice.IsListening) return;
             if (answer == AddresseeQuestion.Answer.Other && !utteranceCleared) { judgedForOther = true; ReleaseSpeechHold(); }
             if (answer != AddresseeQuestion.Answer.Kitte) return;
             VoiceLog.Write("cleared while speaking");
             utteranceCleared = true;
             Engage();
+            // Not at the next word: now, with what was said meanwhile.
+            if (Pace.Quick) AmbientPartial(Voice.Partial);
+        });
+    }
+
+    /// <summary>Out of a chat, words that are not yet known to be for Kitte are judged at
+    /// the first breath and not after the silence that ends a sentence. The same
+    /// answer serves the end of the sentence, so nothing is asked twice.</summary>
+    private Job? breathTimer;
+    private void JudgeAtBreath(string text)
+    {
+        breathTimer?.Cancel();
+        if (!Settings.ActWhileSpeaking || utteranceCleared || JustCalled || CallApp is not null || room.WithOthers() || InChat
+            || AsksUser || Addressee.AfterWakeWord(text) is not null || SpeechIntent.Words(text).Count < 2 || SmallTalk.Kind(text) is not null
+            || VoiceCommands.IsStop(text) || VoiceCommands.IsWait(text)) return;
+        var score = Addressee.Score(text);
+        // In a conversation clear words start without being judged.
+        if (IsEngaged ? score is not (0 or 1) : score < 1) return;
+        var mine = sentence;
+        breathTimer = Job.Start(async cancel =>
+        {
+            if (!await MainActor.Sleep(0.4, cancel) || cancel.IsCancellationRequested || utteranceCleared) return;
+            if (!IsRunning) PrewarmModels();
+            var asked = AskAddressee(text);
+            early = (text, asked);
+            var answer = await Unfailing(asked);
+            if (cancel.IsCancellationRequested || answer != AddresseeQuestion.Answer.Kitte || sentence != mine || AsksUser || early?.Text != text || !Voice.IsListening || utteranceCleared) return;
+            VoiceLog.Write("cleared at a breath");
+            judgedWords = SpeechIntent.Words(text).Count;
+            utteranceCleared = true;
+            Engage();
+            lastPartial = text;
+            LookAhead();
+            ActOnPause(text);
         });
     }
 
@@ -393,16 +462,32 @@ public sealed partial class AppModel
     {
         earlyTimer?.Cancel();
         if (Addressee.Score(text) < 2) return;
+        var mine = sentence;
+        var asking = AsksUser;
         earlyTimer = Job.Start(async cancel =>
         {
-            if (!await MainActor.Sleep(0.5, cancel) || cancel.IsCancellationRequested) return;
+            if (!await MainActor.Sleep(Pace.Quick ? 0.3 : 0.5, cancel) || cancel.IsCancellationRequested) return;
             var asked = AskAddressee(text);
             early = (text, asked);
             var answer = await Unfailing(asked);
-            // Still the same words, and not yet handed over by the end of the sentence.
-            if (cancel.IsCancellationRequested || answer != AddresseeQuestion.Answer.Kitte || early?.Text != text || !Voice.IsListening) return;
+            // Not yet handed over by the end of the sentence. (More of the same
+            // sentence takes nothing from the answer: the whole of it is judged
+            // again at the end, and what is not for Kitte is taken back.)
+            var now = Voice.Partial;
+            IReadOnlyList<string> had = SpeechIntent.Words(text), all = SpeechIntent.Words(now);
+            var goesOn = Pace.Quick && had.Count >= 4 && all.Take(had.Count).SequenceEqual(had);
+            if (sentence != mine || !asking && AsksUser || cancel.IsCancellationRequested && !goesOn || answer != AddresseeQuestion.Answer.Kitte || early?.Text != text && !goesOn || !Voice.IsListening || utteranceCleared) return;
+            judgedWords = had.Count;
             utteranceCleared = true;
             room.Add(text, RoomTalkSide.Kitte);
+            if (goesOn && now != text)
+            {
+                VoiceLog.Write("cleared while the sentence goes on");
+                lastForKitte = text;
+                Engage();
+                AmbientPartial(now);
+                return;
+            }
             lastForKitte = text;
             Engage();
             lastPartial = text;

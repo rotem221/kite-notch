@@ -220,6 +220,7 @@ public sealed partial class AppModel
         spokenEntryID = null;
         partialTimer?.Cancel();
         earlyTimer?.Cancel();
+        breathTimer?.Cancel();
         early = null;
         PendingMaybe = null;
         DropMicOffer();

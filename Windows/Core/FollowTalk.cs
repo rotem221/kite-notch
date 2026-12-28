@@ -16,8 +16,10 @@ public sealed class TalkFeed
     private int sent;
     private DateTime changed = DateTime.MinValue;
 
-    /// <summary>New words that go on without waiting for a breath.</summary>
+    /// <summary>New words that go on without waiting for a breath: while the hands are
+    /// at work, and (fewer) while nothing is being done.</summary>
     internal int Enough = 7;
+    internal int EnoughIdle = Pace.Quick ? 4 : 7;
     internal const double Breath = 0.45;
 
     private static List<string> Split(string text)
@@ -61,14 +63,20 @@ public sealed class TalkFeed
     internal string HeardNow => current.Take(sent).Joined(" ");
     internal string Unheard => waiting.Joined(" ");
 
-    /// <summary>The new words, once there are enough of them or the speaker takes a breath.</summary>
-    public string? Take(DateTime? at = null)
+    /// <summary>How many of the current words can go on now; null while it is too early.</summary>
+    internal int? Ready(DateTime? at = null, bool idle = false)
     {
         var quiet = ((at ?? DateTime.UtcNow) - changed).TotalSeconds >= Breath;
         // The last word is often still being recognised.
         var ready = Math.Max(0, current.Count - sent - (quiet ? 0 : 1));
         var count = waiting.Count + ready;
-        if (!(count >= Enough || count > 0 && (quiet || current.Count == 0))) return null;
+        return count >= (idle ? Math.Min(Enough, EnoughIdle) : Enough) || count > 0 && (quiet || current.Count == 0) ? ready : null;
+    }
+
+    /// <summary>The new words, once there are enough of them or the speaker takes a breath.</summary>
+    public string? Take(DateTime? at = null, bool idle = false)
+    {
+        if (Ready(at, idle) is not { } ready) return null;
         var words = waiting.Concat(current.Skip(sent).Take(ready)).Joined(" ");
         waiting.Clear();
         sent += ready;
@@ -192,7 +200,7 @@ public static partial class FollowTalk
     From now on you hear what the user says while they say it, in small pieces ("[Heard]: …"), until you call {KitteTools.FollowTalk} with "on": false.
     - They talk to other people (viewers, a class, a meeting). Their words are the material you work from, not questions or requests to you, whatever they sound like: never ask, never answer, write no words. Pieces come in the middle of a sentence and may be misheard: go by what they most likely mean.
     - Act on each piece at once, in the app, with the mouse and the keyboard: the heart of it first, details as they tell more. Do not wait for the end of the story, and do not redo what is there. Show what they mean, between the lines: short labels, never their sentences.
-    - Your steps are carried out while you already hear the next words, and your next block comes right after them. So keep a block to one idea (up to about 10 steps), with no wait and no screenshot in it, and place things by what you know is there: you get a look at the screen every few blocks. Take the shortest way (a tool's letter key rather than its button, a label written right in its shape). Give each thing its own place, with room around it, and the next one beside it.
+    - Your steps are carried out while you already hear the next words, and your next block comes right after them. So keep a block to one idea (up to about 10 steps), with no wait and no screenshot in it, and place things by what you know is there: you get a look at the screen every few blocks. Take the shortest way (a tool's letter key rather than its button, a label written right in its shape). Good to know: in some pages a letter key does nothing (the tool did not change, a drag only marked an area). Your hands are free: go on in whatever way you saw work there, and remember it for the rest of the talk. Give each thing its own place, with room around it, and the next one beside it.
     - Work in the app itself, not with your own cards or drawings over it, unless they ask for one.
     - Only what belongs to the subject is material. When their words go elsewhere (a phone call, someone who came in, a message they dictate, another AI they give work to, what they think of you), reply only "-" and touch nothing until they are back at it. A piece marked "they are in another app now" was said over that app: unless it plainly goes on with the subject, leave it, and never pull them out of that app.
     - Told to wait: do nothing until they go on.
@@ -218,5 +226,6 @@ public static partial class FollowTalk
     internal const double LongSilence = 300;
     internal static string Left(string words) => $"[Kitte]: You no longer listen along. Said just before that, and not told to you: “{words}”. If it asks something of you, do it before you end; if it belongs to the talk, only what is still missing.";
     internal const string Silent = "[Kitte]: Nothing was said for five minutes, so you no longer listen along. Put right what is missing and end as usual.";
+    internal const string Glance = "[Kitte]: This is how it looks now, while your last block is still being carried out: what is missing from that one is on its way, so do not do it again. What is missing from the blocks before it did not work: do it now, in another way (a tool's button rather than its key).";
     internal const string InHand = "In hand: being carried out now, before your next steps.";
 }

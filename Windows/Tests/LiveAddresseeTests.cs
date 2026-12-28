@@ -72,6 +72,8 @@ public sealed class LiveAddresseeTests
     {
         static string? Env(string name) => Environment.GetEnvironmentVariable(name);
         var cases = Env("KITTE_ADDRESS_SET") is { } p ? Require(JsonSerializer.Deserialize<Case[]>(await File.ReadAllTextAsync(p))) : Made;
+        // KITTE_PREFIX=4: only the first words, as they are judged while still being said.
+        if (Env("KITTE_PREFIX")?.Whole() is { } n) cases = [.. cases.Where(c => c.S.Words().Length > n).Select(c => c with { S = c.S.Words().Take(n).Joined(" ") })];
         var codex = Env("KITTE_LIVE_KIND") == "codex";
         var config = codex ? ProviderConfig.CodexDefault : new ProviderConfig(ProviderKind.ClaudeCode);
         config = config with { Model = Env("KITTE_LIVE_MODEL") ?? (codex ? config.QuickModel : "claude-sonnet-5-5"), Effort = "low" };

@@ -257,27 +257,33 @@ public sealed class InputController : IInputDriver
                 await Paste(text);
                 break;
 
-            case InputOperation.Key(var combo, var repeat):
-                for (var i = 0; i < Math.Max(1, repeat); i++)
-                {
-                    // Its own Ctrl+V is for what the user has on the clipboard, not for
-                    // the text Kitte has just pasted.
-                    if (borrowed is not null && (combo.Modifiers.Contains(Modifiers.Control) && combo.KeyCode == 0x56 || combo.Modifiers.Contains(Modifiers.Shift) && combo.KeyCode == 0x2D || combo.Modifiers.Contains(Modifiers.Win) && combo.KeyCode == 0x56))
-                    {
-                        await Pause(0.4);
-                        ReturnClipboard();
-                    }
-                    await Press(combo);
-                    await Pause(0.03);
-                    if (i + 1 < repeat) CheckInterrupted($"The key was pressed {(i + 1).Plain()} of {repeat.Plain()} times.");
-                }
-                break;
-
-            case InputOperation.HoldKey(var combo, var duration):
+            case InputOperation.Key(var asked, var repeat):
                 try
                 {
-                    foreach (var code in combo.Modifiers.KeyCodes()) Key(code, down: true);
-                    if (combo.KeyCode is { } key) Key(key, down: true);
+                    var combo = await InItsLetter(asked);
+                    for (var i = 0; i < Math.Max(1, repeat); i++)
+                    {
+                        // Its own Ctrl+V is for what the user has on the clipboard, not for
+                        // the text Kitte has just pasted.
+                        if (borrowed is not null && (combo.Modifiers.Contains(Modifiers.Control) && combo.KeyCode == 0x56 || combo.Modifiers.Contains(Modifiers.Shift) && combo.KeyCode == 0x2D || combo.Modifiers.Contains(Modifiers.Win) && combo.KeyCode == 0x56))
+                        {
+                            await Pause(0.4);
+                            ReturnClipboard();
+                        }
+                        await Press(combo);
+                        await Pause(0.03);
+                        if (i + 1 < repeat) CheckInterrupted($"The key was pressed {(i + 1).Plain()} of {repeat.Plain()} times.");
+                    }
+                }
+                finally { ReturnLayoutSoon(); }
+                break;
+
+            case InputOperation.HoldKey(var meant, var duration):
+                try
+                {
+                    var hold = await InItsLetter(meant);
+                    foreach (var code in hold.Modifiers.KeyCodes()) Key(code, down: true);
+                    if (hold.KeyCode is { } key) Key(key, down: true);
                     var until = DateTime.UtcNow.AddSeconds(duration);
                     while (DateTime.UtcNow < until)
                     {
@@ -285,7 +291,7 @@ public sealed class InputController : IInputDriver
                         CheckInterrupted("The key was let go early.");
                     }
                 }
-                finally { LetGo(); }
+                finally { LetGo(); ReturnLayoutSoon(); }
                 break;
         }
     }
@@ -395,6 +401,69 @@ public sealed class InputController : IInputDriver
         }
         else await Pause(0.015);
         foreach (var code in mods.Reverse()) Key(code, down: false);
+    }
+
+    // MARK: A letter key is its letter (Core/LetterKeys.cs)
+
+    /// <summary>The window that Kitte put in another language, and the user's own there.</summary>
+    private (nint Window, uint Thread, nint Was, nint Now, bool Took)? lent;
+    private Job? layoutBack;
+    private const uint WmInputLangChangeRequest = 0x50;
+
+    /// <summary>Makes sure that a plain letter, digit or sign comes out as itself in the
+    /// window that has the keyboard. Shortcuts and named keys go as they are.</summary>
+    private async Task<KeyCombo> InItsLetter(KeyCombo combo)
+    {
+        if (combo.Character is null) return combo;
+        layoutBack?.Cancel();
+        var window = WindowLookup.WithKeyboard();
+        if (window == 0) return combo;
+        var thread = Native.GetWindowThreadProcessId(window, out _);
+        if (lent is { } other && other.Thread != thread) ReturnLayout();
+        var now = Native.GetKeyboardLayout(thread);
+        switch (LetterKeys.For(combo, now, Native.KeyboardLayouts(), Native.Writes, Where))
+        {
+            case LetterKeys.Way.OnKey(var code, var shift):
+                return new KeyCombo(shift ? Modifiers.Shift : Modifiers.None, code, combo.KeyName);
+            case LetterKeys.Way.InLayout(var layout):
+                if (!Native.PostMessageW(window, WmInputLangChangeRequest, 0, layout)) break;
+                // The window does it by itself, when it comes to the message.
+                var took = false;
+                for (var i = 0; i < 20 && !(took = Native.GetKeyboardLayout(thread) == layout); i++) await Pause(0.01);
+                lent = (window, thread, lent?.Was ?? now, layout, took);
+                if (!took) VoiceLog.Write("the window did not take the language of a letter key in time");
+                CheckInterrupted("Nothing was sent.");
+                break;
+        }
+        return combo;
+    }
+
+    private static (ushort, bool)? Where(nint layout, char sign) =>
+        Native.VkKeyScanExW(sign, layout) is var found && found != -1 && (found >> 8 & 0xFE) == 0 ? ((ushort)(found & 0xFF), (found >> 8 & 1) != 0) : null;
+
+    /// <summary>Not at once: a message comes to a window before the keys that were sent
+    /// earlier, and more letters often follow.</summary>
+    private void ReturnLayoutSoon()
+    {
+        if (lent is null) return;
+        layoutBack?.Cancel();
+        layoutBack = Job.After(0.5, ReturnLayout);
+    }
+
+    /// <summary>The user's own language again. Also when Kitte quits.</summary>
+    public void ReturnLayout()
+    {
+        layoutBack?.Cancel();
+        if (lent is not { } mine) return;
+        lent = null;
+        // (Changed since then by the user: theirs stays.)
+        if (mine.Took && Native.GetKeyboardLayout(mine.Thread) != mine.Now) return;
+        Native.PostMessageW(mine.Window, WmInputLangChangeRequest, 0, mine.Was);
+        // One language for all windows went along to the one in front.
+        var front = WindowLookup.WithKeyboard();
+        if (front == 0 || front == mine.Window || Native.LanguagePerWindow) return;
+        var thread = Native.GetWindowThreadProcessId(front, out _);
+        if (thread != mine.Thread && Native.GetKeyboardLayout(thread) == mine.Now) Native.PostMessageW(front, WmInputLangChangeRequest, 0, mine.Was);
     }
 
     /// <summary>One Ctrl+C, for reading what is selected.</summary>

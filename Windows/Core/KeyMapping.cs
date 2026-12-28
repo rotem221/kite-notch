@@ -57,6 +57,20 @@ public sealed record KeyCombo
         _ => KeyName,
     };
 
+    /// <summary>What the key writes: a plain letter, digit or sign goes with its own
+    /// character. By its place on the keyboard alone, "r" comes out as "ר" while the
+    /// keyboard is in Hebrew (<see cref="LetterKeys"/>).</summary>
+    public string? Character
+    {
+        get
+        {
+            if (KeyName is not { Length: 1 } name || name == " " || (Modifiers & ~Modifiers.Shift) != Modifiers.None) return null;
+            if (!Modifiers.Contains(Modifiers.Shift)) return name;
+            if (char.IsLetter(name[0])) return name.Upper();
+            return KeyMapping.ShiftedCharacters.ContainsKey(name) ? name : KeyMapping.ShiftedCharacters.FirstOrDefault(s => s.Value == name).Key;
+        }
+    }
+
     public string DisplayString
     {
         get

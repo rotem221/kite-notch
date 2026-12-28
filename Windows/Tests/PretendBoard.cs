@@ -26,6 +26,9 @@ internal sealed class PretendBoard : IScreenProvider, IInputDriver, IElementProv
     /// <summary>The user went to a chat with an AI, over the board.</summary>
     public bool Away;
     public bool Slow;
+    /// <summary>Letter keys do nothing (a page that does not know them, or gets them in another language).</summary>
+    public bool Deaf;
+    public int Missed;
     /// <summary>(seconds from the beginning, what came on the board)</summary>
     public List<(double At, string What)> Log = [];
     public double Now => (DateTime.UtcNow - Began).TotalSeconds;
@@ -107,7 +110,7 @@ internal sealed class PretendBoard : IScreenProvider, IInputDriver, IElementProv
         if (Editing is not null) return;
         string[] numbered = ["", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text"];
         if (k.Whole() is > 0 and < 9 and { } n) Tool = numbered[n];
-        else if (Tools.FirstOrDefault(t => t.Key == k).Name is { } name) Tool = name;
+        else if (Tools.FirstOrDefault(t => t.Key == k).Name is { } name) { if (Deaf) Missed++; else Tool = name; }
     }
     private void FinishText()
     {

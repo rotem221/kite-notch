@@ -126,7 +126,23 @@ internal sealed class PretendApp(PretendApp.Kind kind) : IScreenProvider, IInput
 
     // The user
 
-    public void AgentEvent(AgentEvent @event) { }
+    /// <summary>The first step that does something, and the waits before it.</summary>
+    public (DateTime At, string What)? FirstAct;
+    public int Waits;
+    public List<string> Log = [];
+    public DateTime Born = DateTime.UtcNow;
+    public bool Speaking;
+    public Func<bool> Adding = () => false;
+    public bool UserIsSpeaking() => Speaking;
+    public bool UserIsAddingWords() => Adding();
+    public void AgentEvent(AgentEvent @event)
+    {
+        if (@event is not Kitte.Core.AgentEvent.ActionStarted began) return;
+        Log.Add($"{(DateTime.UtcNow - Born).TotalSeconds.Plain("0.0")} {began.Summary}");
+        if (FirstAct is not null) return;
+        if (began.Symbol == new ComputerAction.Wait(1).SymbolName) Waits++;
+        else if (began.Symbol != new ComputerAction.Screenshot().SymbolName) FirstAct = (DateTime.UtcNow, began.Summary);
+    }
     public Task<ConfirmationDecision> Confirm(ConfirmationRequest request) => Task.FromResult<ConfirmationDecision>(ConfirmationDecision.Approve.It);
     public Task<string?> Ask(string question) => Task.FromResult<string?>("כן, תמשיך");
     public void ShowAnnotations(IReadOnlyList<Annotation> annotations, bool clearPrevious, double seconds) { }

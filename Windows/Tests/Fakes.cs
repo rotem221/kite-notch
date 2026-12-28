@@ -54,6 +54,8 @@ public sealed class FakeScreen(IReadOnlyList<DisplayInfo>? displays = null, (int
     public int Captures { get; private set; }
     /// <summary>Screenshots after this many fail (the graphics driver is gone).</summary>
     public int FailCapturesAfter = int.MaxValue;
+    /// <summary>Windows gives no picture for a while.</summary>
+    public bool Failing;
     /// <summary>Runs before each screenshot (a display unplugged meanwhile).</summary>
     public Action<int>? OnCapture;
     public List<CGRect> Regions { get; } = [];
@@ -74,7 +76,7 @@ public sealed class FakeScreen(IReadOnlyList<DisplayInfo>? displays = null, (int
         Captures++;
         OnCapture?.Invoke(Captures);
         if (!DisplayList.Any(d => d.Id == display.Id)) throw new ProviderError.BadResponse("display gone");
-        if (Captures > FailCapturesAfter) throw new ProviderError.BadResponse("no screen");
+        if (Captures > FailCapturesAfter || Failing) throw new ProviderError.BadResponse("no screen");
         LastMarks = marks;
         return new ImagePayload("SU1H", "image/jpeg", ImageSize.Width, ImageSize.Height);
     }
@@ -93,11 +95,13 @@ public sealed class FakeInput : IInputDriver
     public CGPoint Cursor = new(600, 250);
     public bool FailNext;
     public Action<InputOperation>? OnPerform;
+    /// <summary>How long each one takes.</summary>
+    public double Takes;
 
     public async Task Perform(InputOperation op)
     {
-        await Task.CompletedTask;
         OnPerform?.Invoke(op);
+        if (Takes > 0) await MainActor.Sleep(Takes);
         if (FailNext)
         {
             FailNext = false;
@@ -125,7 +129,7 @@ public sealed class FakeDelegate : IAgentDelegate
     public IReadOnlyList<Annotation> Marks = [];
     public List<(ComputerAction Action, CGPoint? At)> Performed = [];
     public Action<int>? OnWillPerform;
-    public bool AddingWords;
+    public bool AddingWords, Speaking;
     public bool? Missed;
     public Action? OnConfirm;
     public IReadOnlyList<WindowOwner> Owners = [];
@@ -143,6 +147,7 @@ public sealed class FakeDelegate : IAgentDelegate
     public Task<bool?> TypingMissed(string text) => Task.FromResult(Missed);
 
     public bool UserIsAddingWords() => AddingWords;
+    public bool UserIsSpeaking() => Speaking;
 
     public void AgentEvent(AgentEvent @event) => Events.Add(@event);
 
