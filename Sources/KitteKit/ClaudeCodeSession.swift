@@ -113,7 +113,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
     private func renewIfLong(_ input: TurnInput) {
         // The new conversation has to see the screen.
         let looks = !input.images.isEmpty || input.toolResults.contains { r in
-            !["zoom", KitteTools.lookCamera, KitteTools.changeDrawing].contains(names[r.toolUseID] ?? "") && r.content.contains { if case .image = $0 { return true } else { return false } }
+            !["zoom", KitteTools.lookCamera].contains(names[r.toolUseID] ?? "") && r.content.showScreen
         }
         guard looks, hasNotes || held >= Self.renewFrom, runner.renew() else { return }
         Self.onRenew?(held)
@@ -302,7 +302,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
                 case .text(let t): texts.append(t)
                 case .image(let img):
                     images.append(img)
-                    let what = names[r.toolUseID] == KitteTools.changeDrawing ? "the drawing alone, not the screen," : "screenshot"
+                    let what = img.ofDrawing ? "the drawing alone, not the screen," : "screenshot"
                     texts.append("[\(what) \(img.width)x\(img.height) px, image #\(images.count) below]")
                 }
             }

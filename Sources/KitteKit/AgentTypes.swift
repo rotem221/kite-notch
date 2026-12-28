@@ -24,6 +24,8 @@ public struct ImagePayload: Sendable, Equatable {
     public var mediaType: String
     public var width: Int
     public var height: Int
+    /// A drawing of Kitte's own, alone: not a look at the screen.
+    public var ofDrawing = false
 
     public init(base64: String, mediaType: String, width: Int, height: Int) {
         self.base64 = base64
@@ -31,6 +33,11 @@ public struct ImagePayload: Sendable, Equatable {
         self.width = width
         self.height = height
     }
+}
+
+extension [ResultContent] {
+    /// A picture of the screen (or of a part of it) is among them.
+    var showScreen: Bool { contains { if case .image(let i) = $0 { !i.ofDrawing } else { false } } }
 }
 
 public enum ResultContent: Sendable, Equatable {

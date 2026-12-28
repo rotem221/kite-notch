@@ -311,8 +311,6 @@ public final class AgentLoop {
     private var ownDrawings: [String: Int] = [:]
     /// The name of the next drawing that is given none.
     private var nextDrawing: String?
-    /// Calls that were answered with a picture of a drawing, not of the screen.
-    private var drawingLooks = Set<String>()
     /// The model put a card on the screen during the current task.
     public private(set) var shownCards = false
     private var pendingInterjections: [String] = []
@@ -874,7 +872,7 @@ public final class AgentLoop {
                 if let words = talk.take(idle: finished) { next.userText.append(FollowTalk.heard(words, in: elsewhere)); break }
             }
             // The brain asked to look, or something went differently.
-            if finished, next.toolResults.contains(where: \.isError) || working?.batch.halt != nil || hasPicture(next.toolResults) { break }
+            if finished, next.toolResults.contains(where: \.isError) || working?.batch.halt != nil || Self.hasPicture(next.toolResults) { break }
             // (Not while they are talking: the look comes with the next words, and
             // they do not wait for an answer about it.)
             if finished, unseen, Date().timeIntervalSince(still) > 0.7, Date().timeIntervalSince(talkAt) > 1 {
@@ -1025,7 +1023,7 @@ public final class AgentLoop {
                 inHand = (batch, worker, done.count)
                 blind += 1
                 unseen = true
-                if done.count == turn.toolCalls.count, hasPicture(done) { unseen = false; blind = 0 }
+                if done.count == turn.toolCalls.count, Self.hasPicture(done) { unseen = false; blind = 0 }
                 return (turn, done + turn.toolCalls.dropFirst(done.count).map { .text($0, FollowTalk.inHand) })
             }
             inHand = nil
@@ -1040,9 +1038,8 @@ public final class AgentLoop {
         }
     }
 
-    private func hasPicture(_ results: [ToolResult]) -> Bool {
-        guard let last = results.last, !drawingLooks.contains(last.toolUseID) else { return false }
-        return last.content.contains { if case .image = $0 { true } else { false } }
+    private static func hasPicture(_ results: [ToolResult]) -> Bool {
+        results.last?.content.showScreen == true
     }
 
     /// Clicks, drags, keys and typing: their outcome is known without looking.
@@ -1158,7 +1155,8 @@ public final class AgentLoop {
                 batch.halt = "Not executed: the app you opened is not in front (see above). Look first."
                 batch.changedScreen = true
             }
-            if !drawingLooks.contains(call.id) { batch.endedWithImage = result.content.contains { if case .image = $0 { return true } else { return false } } }
+            // (A correction shows the drawing: what was seen before it still stands.)
+            if call.name != KitteTools.changeDrawing { batch.endedWithImage = result.content.showScreen }
         } catch is HeldByUser {
             await hold(call, in: batch)
         } catch is StopRequested {
@@ -2049,7 +2047,7 @@ public final class AgentLoop {
             if !own { picture = picture.settled() }
             func answer(_ text: String) -> ToolResult {
                 var r = ToolResult.text(call, text + " Its sheet is \(picture.box.corners). Its parts, lowest first: \(picture.partsText)")
-                if let image = delegate?.look(at: card) { r.content.append(.image(image)); drawingLooks.insert(call.id) }
+                if var image = delegate?.look(at: card) { image.ofDrawing = true; r.content.append(.image(image)) }
                 return r
             }
             if change.isEmpty { return answer("Drawing \"\(card.id)\" as it is now.") }

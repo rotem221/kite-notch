@@ -182,6 +182,8 @@ import Testing
         #expect(await loop.run("תתקן") == .completed("done"))
         let pictures = session.inputs[2].toolResults.flatMap(\.content).filter { if case .image = $0 { true } else { false } }
         #expect(pictures.count == 2)
+        // The screen after the click comes with the last answer, and is told apart.
+        #expect(pictures.map { if case .image(let i) = $0 { i.ofDrawing } else { false } } == [true, false])
         #expect(delegate.cards.count == 2)
     }
 
@@ -189,12 +191,13 @@ import Testing
         let brain = LongConversationTests.Brain(); brain.notes = false
         let s = ClaudeCodeSession(config: .claudeCodeDefault, customTools: [], runner: brain)
         let picture = ImagePayload(base64: "AQ==", mediaType: "image/png", width: 10, height: 10)
-        func answer(_ t: ModelTurn, _ i: Int) -> TurnInput { TurnInput(toolResults: [ToolResult(toolUseID: t.toolCalls[i].id, toolset: nil, content: [.text("OK"), .image(picture)])]) }
+        var drawn = picture; drawn.ofDrawing = true
+        func answer(_ t: ModelTurn, _ i: Int, _ c: ImagePayload...) -> TurnInput { TurnInput(toolResults: [ToolResult(toolUseID: t.toolCalls[i].id, toolset: nil, content: [.text("OK")] + c.map { .image($0) })]) }
         brain.calls = "{\"tool\":\"change_drawing\",\"remove\":[\"hat\"]},{\"tool\":\"screenshot\"}"
         let first = try await s.send(TurnInput(userText: ["draw"], images: [ImagePayload](repeating: picture, count: ClaudeCodeSession.renewFrom + 1)))
-        let second = try await s.send(answer(first, 0))
+        let second = try await s.send(answer(first, 0, drawn))
         #expect(brain.renewedAt.isEmpty && s.renewals == 0 && brain.lines[1].contains("not the screen") && !brain.lines[1].contains("[screenshot"))
-        _ = try await s.send(answer(second, 1))
+        _ = try await s.send(answer(second, 0, drawn, picture))
         #expect(brain.renewedAt == [3] && s.renewals == 1 && brain.lines[2].contains("[screenshot"))
     }
 }
