@@ -66,6 +66,13 @@ public sealed class CardWindows
     /// <summary>How long the pen still needs for what is on the screen.</summary>
     public double DrawingLeft => panels.Values.Where(p => p.State.Drawing).Select(p => p.State.Plan.End - PenClock.Now).DefaultIfEmpty(0).Max();
 
+    /// <summary>A drawing as it is now, where the user has it (null: the last one).</summary>
+    public ScreenCard? Drawn(string? id)
+    {
+        if ((id is null ? drawings.LastOrDefault() : drawings.LastOrDefault(d => d.Id == id)) is not { } last) return null;
+        return panels.TryGetValue(last.Id, out var panel) && !panel.IsClosing && panel.State.Card.Picture == last.Picture ? panel.State.Card : last;
+    }
+
     /// <summary>Saves a drawing (null: the last one) as a picture file, and gives its path.</summary>
     public Outcome<string, DrawingFile.SaveError> Save(string? id, string? name, string? folder)
     {
@@ -91,7 +98,7 @@ public sealed class CardWindows
 
     /// <summary>The cards on the screen, for the brain (the status line is not one of its blocks).</summary>
     public IReadOnlyList<ScreenCardInfo> Infos =>
-        [.. panels.Values.Where(p => p.IsVisible && p.State.Card.Id != "status").Select(p => new ScreenCardInfo(p.State.Card.Id, p.State.Card.Text, p.Place))];
+        [.. panels.Values.Where(p => p.IsVisible && p.State.Card.Id != "status").Select(p => new ScreenCardInfo(p.State.Card.Id, p.State.Card.Text, p.Place, IsDrawing: p.State.Card.Picture is not null))];
 
     /// <summary>Moves a card, its content kept (with the dashed "picked up" look).</summary>
     public bool Move(string id, CardPlacement to)
@@ -172,14 +179,19 @@ public sealed class CardState : Observable
     }
 
     /// <summary>Gives the pen what the drawing has now (more of it may still be written).</summary>
-    public void DrawOn(double? now = null)
+    /// <param name="after">The picture that was there, when this is a correction of it.</param>
+    /// <param name="now">On <see cref="PenClock"/>.</param>
+    public void DrawOn(Drawing? after = null, double? now = null)
     {
         if (Card.Picture is not { } picture) return;
         var at = now ?? PenClock.Now;
         // (The pen goes by what is seen: units of a window, not pixels.)
         var k = Card.PictureSize.Width / picture.Box.Width / Screens.Scale(Card.Display.Center);
-        Plan.Take([.. picture.Elements.Select(e => e.Length * k)], at, complete: picture.Complete, instant: !Theme.Moves);
-        Drawing = true;
+        double[] lengths = [.. picture.Elements.Select(e => e.Length * k)];
+        // (After a correction only what is new in it is drawn, and what the pen had not come to.)
+        if (Card.Pen is { } pen) Plan = new PenPlan(lengths, pen, at, instant: !Theme.Moves, before: Drawing ? Plan : null, was: after is null ? null : picture.Was(after, pen));
+        else Plan.Take(lengths, at, complete: picture.Complete, instant: !Theme.Moves);
+        Drawing = Card.Pen is null || Plan.End > at;
         penTask?.Cancel();
         // Finished; or nothing more came for a while (the brain broke off).
         penTask = Job.After(Math.Max(0, Plan.End - at + (picture.Complete ? 0.15 : 12)), () => Drawing = false);
@@ -333,12 +345,12 @@ public sealed partial class CardPanel : KitteWindow
         var moved = State.Pinned;
         var old = State.Card;
         // Another picture in the same place is drawn from its first stroke.
-        if (card.Picture is { } now && old.Picture is { } before && !(now.Elements.Count >= before.Elements.Count && now.Elements.Take(before.Elements.Count).SequenceEqual(before.Elements)))
+        if (card.Pen is null && card.Picture is { } now && old.Picture is { } before && !(now.Elements.Count >= before.Elements.Count && now.Elements.Take(before.Elements.Count).SequenceEqual(before.Elements)))
             State.Plan = new PenPlan();
         if (card.Picture != old.Picture) State.Saved = null;
         State.Card = card;
         State.Style = style;
-        State.DrawOn();
+        State.DrawOn(after: old.Picture);
         view.Refresh();
         remaining = card.Seconds;
         ShownAt = PenClock.Now;

@@ -4,13 +4,15 @@ namespace Kitte.Tests;
 /// old pictures out of it (each time, all of it is read again).</summary>
 public sealed class LongConversationTests
 {
-    private sealed class Brain : IClaudeCodeRunner
+    internal sealed class Brain : IClaudeCodeRunner
     {
         public List<string> Lines { get; } = [];
         public List<int> RenewedAt { get; } = [];
         public int Ready { get; private set; }
         public bool Notes { get; init; } = true;
         public bool Renews { get; init; } = true;
+        /// <summary>What it answers each time (null: a click and a look).</summary>
+        public string? Calls { get; init; }
         public bool KeepsPictures => Renews;
         public void GetReadyToRenew() => Ready++;
         public bool Renew()
@@ -23,7 +25,7 @@ public sealed class LongConversationTests
         {
             Lines.Add(line);
             var note = Notes && line.Has(KitteTools.Notes) ? "{\"tool\":\"keep_notes\",\"text\":\"row 7 of 12 is done; total 1480\"}," : "";
-            return Task.FromResult(FakeClaudeRunner.Reply("```json\n{\"calls\":[" + note + "{\"tool\":\"left_click\",\"coordinate\":[" + Lines.Count.Plain() + ",2]},{\"tool\":\"screenshot\"}]}\n```"));
+            return Task.FromResult(FakeClaudeRunner.Reply("```json\n{\"calls\":[" + note + (Calls ?? "{\"tool\":\"left_click\",\"coordinate\":[" + Lines.Count.Plain() + ",2]},{\"tool\":\"screenshot\"}") + "]}\n```"));
         }
     }
 

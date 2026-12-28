@@ -35,6 +35,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 | Codex on a ChatGPT plan | The sign-in, its checks, the new token each hour, signing out and the limits, against a made-up OpenAI; and the real Codex, on a Mac, with a made-up plan: it sends nothing that OpenAI does not take on a plan |
 | Whole requests with the real Claude | On a Mac, with drawn screens and made-up programs, through Claude Code: 24 of 25 tools chosen right (the other one asked first), 36 of 36 right on who is spoken to, three talks drawn while they were said, selected text, "tell me when", "watch how I do it", the guide, a search on the web. Drawing along came late at times: half of the labels of one talk were more than 14 seconds after the word |
 | The quicker start of 1.0.1, with the real Claude | On a Mac, words given one by one at a person's pace to a pretend program: 8 of 8 done right; the first step came 5.1 s after the first word instead of 6.0 s, the work was over after 8.9 s instead of 10.1 s, and the brain answered "wait" 2 times instead of 14. Words meant for other people moved nothing (6 of 6), and a talk was drawn to its end on a page whose letter keys do nothing |
+| Corrections of a drawing, with the real Claude | On a Mac, on a pretend screen: 8 corrections of a cat, a house and a diagram (larger ears, a hat, the sun on the other side, no tree, a blue door). Each was made in the drawing that was there: 83% to 98% of the shapes stayed the very same, and the pen drew only what was new. When a correction comes while the pen is still at work, it goes on with what it had not come to (worked out from its plan, and looked at in pictures the tests paint). 7 of the 8 took 2 to 10 seconds, one 18. On a pretend drawing board, 2 corrections were made with the mouse without clearing it |
 | Speech into text, in Hebrew and in English | The real speech files, on a Mac, with recordings of a computer voice given as a live microphone: also quiet sound, a change of microphone in the middle, and the download of the files from a local server |
 | The calls to Windows | The 167 Windows functions in the program of 1.0.0 were compared with Microsoft's own description of Windows: the names, the number and size of what is given and returned, and the structures. 158 are the same; the other 9 were looked at one by one and are right (for example a function that Microsoft lists under a newer name of the same file). This says the calls are written correctly, not that they do what Kitte needs |
 | How the first run fits its window | The heights of the pages were worked out from the font's own measures. Two were too tall and are fixed |
@@ -50,6 +51,7 @@ On Windows Server 2025 (the same base as Windows 11 24H2), one display of 1920 x
 - **The update,** and the wizard of the installer as a person sees it.
 - **Windows 10 and Windows 11 themselves,** a PC with arm64, text at another size than 100%, and more than one display.
 - **What 1.0.1 added, on Windows itself:** the start in the middle of a sentence with a real voice; the letter keys while the keyboard is in Hebrew (which programs take the change of language, and how fast); the live picture at 15 a second on a weak PC.
+- **A correction of a drawing, on Windows itself:** that the sheet keeps its place, that nothing blinks when a part changes, and where the pencil stands.
 - **Speed on a PC,** and most of all on a weak one.
 
 A first round of corrections on the PC is to be expected.
@@ -72,7 +74,7 @@ Each step needs the ones before it. When one fails, stop there: the log (`%APPDA
 12. **Two displays with different scaling,** if there are: clicks land in the right place on both.
 13. **A program in full screen:** the capsule stays away unless you turn to Kitte.
 14. **A letter in Hebrew:** with the keyboard in Hebrew, open a drawing page (Excalidraw) and ask for a rectangle. The tool is chosen by its key, and a second later the keyboard is in Hebrew again.
-15. **The abilities:** select text and ask to shorten it; "tell me when the download ends"; "watch how I do it"; work while you talk; draw something.
+15. **The abilities:** select text and ask to shorten it; "tell me when the download ends"; "watch how I do it"; work while you talk; draw something, and then ask for a change in one part of it (only that part changes).
 16. **Speech files:** Settings, Remove while Kitte listens, and download them again.
 17. **The installer:** the full `tools\build.ps1`, then `Kitte-Setup.exe`, then an install over it, then the removal (your memory stays unless you say so).
 

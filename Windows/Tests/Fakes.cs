@@ -190,6 +190,8 @@ public sealed class FakeDelegate : IAgentDelegate
 
     public List<ScreenCard> Cards = [];
     public void ShowCard(ScreenCard card) => Cards.Add(card);
+    public ScreenCard? DrawnCard(string? id) => Cards.LastOrDefault(c => c.Picture?.Complete == true && (id is null || c.Id == id));
+    public ImagePayload? LookAt(ScreenCard drawing) => new("TE9PSw==", "image/png", 720, 720);
     public List<ScreenCardInfo> OnScreen = [];
     public List<(string Id, CardPlacement To)> Moves = [];
     public IReadOnlyList<ScreenCardInfo> ScreenCards() => OnScreen;

@@ -32,6 +32,35 @@ internal sealed partial class Canvas
     }
     private static int Near(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
 
+    /// <summary>The inside of closed lines, see-through as told.</summary>
+    public void Area(IReadOnlyList<IReadOnlyList<CGPoint>> runs, int color, double alpha = 1, bool evenOdd = false)
+    {
+        for (var y = 0; y < height; y++)
+        {
+            List<(double X, int Way)> cuts = [];
+            foreach (var r in runs)
+                for (var i = 0; i < r.Count; i++)
+                {
+                    CGPoint a = r[i], b = r[(i + 1) % r.Count];
+                    if (a.Y <= y + 0.5 == b.Y <= y + 0.5) continue;
+                    cuts.Add((a.X + (y + 0.5 - a.Y) / (b.Y - a.Y) * (b.X - a.X), b.Y > a.Y ? 1 : -1));
+                }
+            cuts.Sort();
+            var turns = 0;
+            for (var k = 0; k + 1 < cuts.Count; k++)
+            {
+                turns += evenOdd ? 1 : cuts[k].Way;
+                if (evenOdd ? turns % 2 == 0 : turns == 0) continue;
+                for (var x = Math.Max(0, Near(cuts[k].X)); x < Math.Min(width, Near(cuts[k + 1].X)); x++)
+                    for (var c = 0; c < 3; c++)
+                    {
+                        var i = (y * width + x) * 3 + c;
+                        points[i] = (byte)Near(points[i] * (1 - alpha) + (color >> (16 - 8 * c) & 255) * alpha);
+                    }
+            }
+        }
+    }
+
     public void Line(CGPoint a, CGPoint b, double thick = 3, int color = 0)
     {
         var steps = Math.Max(1, (int)Math.Ceiling(Math.Max(Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y))));

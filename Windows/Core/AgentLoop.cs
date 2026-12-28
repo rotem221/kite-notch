@@ -95,6 +95,10 @@ public interface IAgentDelegate
     /// <summary>Saves a drawing (null: the last one) as a picture. Returns where it is now.</summary>
     Outcome<string, DrawingFile.SaveError> SaveDrawing(string? id, string? name, string? folder) =>
         Outcome<string, DrawingFile.SaveError>.Failure(new DrawingFile.SaveError("Saving is not available."));
+    /// <summary>A drawing as it is now (null: the last one), also after it was closed.</summary>
+    ScreenCard? DrawnCard(string? id) => null;
+    /// <summary>How it looks, for the brain: drawings are not in the screenshots.</summary>
+    ImagePayload? LookAt(ScreenCard drawing) => null;
     /// <summary>Removes one card, or all with null.</summary>
     void ClearCards(string? id) { }
     /// <summary>Kitte's own blocks now on the screen (global points). They are drawn
@@ -293,6 +297,11 @@ public sealed partial class AgentLoop
     public bool PauseOnStart { get; set; }
     private int cardCount;
     private int drawingCount;
+    /// <summary>The drawings this brain wrote itself: it knows how their parts were written.
+    /// (With the conversation it was in: a renewed one no longer knows.)</summary>
+    private readonly Dictionary<string, int> ownDrawings = new(StringComparer.Ordinal);
+    /// <summary>The name of the next drawing that is given none.</summary>
+    private string? nextDrawing;
     /// <summary>The model put a card on the screen during the current task.</summary>
     public bool ShownCards { get; private set; }
     private readonly List<string> pendingInterjections = [];

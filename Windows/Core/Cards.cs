@@ -67,6 +67,8 @@ public sealed record ScreenCard
     /// <summary>A drawing, and its size on the screen.</summary>
     public Drawing? Picture { get; set; }
     public CGSize PictureSize { get; set; } = CGSize.Zero;
+    /// <summary>After a correction: the elements the pen draws, the others stay (null: all are new).</summary>
+    public ValueList<int>? Pen { get; set; }
     public bool IsError { get; set; }
 
     // (C# wants what has no default first: placement and display come right after the text.)
@@ -221,6 +223,20 @@ public sealed record ScreenCard
         card.Seconds = Math.Max(0, input["seconds"]?.DoubleValue ?? 0);
         return card;
     }
+
+    /// <summary>The card with its drawing after a change: where it is, as large as it is.</summary>
+    public ScreenCard Changed((Drawing Drawing, ValueList<int> Pen) @new)
+    {
+        var card = this with { Picture = @new.Drawing, Pen = @new.Pen };
+        var box = @new.Drawing.Box;
+        if (Picture?.Box is not { Width: > 0 } old || old == box) return card;
+        // Another sheet: what is drawn keeps its size, and its place on the screen.
+        var k = Math.Min(PictureSize.Width / old.Width, Math.Min(Display.Width * 0.9 / box.Width, Display.Height * 0.8 / box.Height));
+        card.PictureSize = new(box.Width * k, box.Height * k);
+        card.MaxWidth = Math.Max(120, card.PictureSize.Width);
+        if (Placement is CardPlacement.At(var p)) card.Placement = new CardPlacement.At(new(p.X + (box.MinX - old.MinX) * k, p.Y + (box.MinY - old.MinY) * k));
+        return card;
+    }
 }
 
 public static class CardNames
@@ -355,4 +371,5 @@ public abstract partial record CardBlock
 /// <param name="Id">The card's name.</param>
 /// <param name="Text">What it says.</param>
 /// <param name="Frame">Global points.</param>
-public sealed record ScreenCardInfo(string Id, string Text, CGRect Frame);
+/// <param name="IsDrawing">It holds a drawing, which can be corrected.</param>
+public sealed record ScreenCardInfo(string Id, string Text, CGRect Frame, bool IsDrawing = false);

@@ -141,7 +141,7 @@ public sealed partial class AgentLoop
             var b = geo.ToScreenshot(new CGPoint(c.Frame.MaxX, c.Frame.MaxY));
             if (b.X <= 0 || b.Y <= 0) continue;
             var first = c.Text.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-            shown.Add($"- \"{c.Id}\" at {N(a.X)},{N(a.Y)},{N(b.X)},{N(b.Y)}: {first.First(60)}");
+            shown.Add($"- \"{c.Id}\" at {N(a.X)},{N(a.Y)},{N(b.X)},{N(b.Y)}{(c.IsDrawing ? $" (a drawing: correct it with {KitteTools.ChangeDrawing})" : "")}: {first.First(60)}");
         }
         var dock = "";
         if (Delegate?.DockFrame() is { } d)

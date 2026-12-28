@@ -9,7 +9,22 @@ namespace Kitte.App;
 /// drawn right on the screen.</summary>
 public static class DrawingPicture
 {
-    public static byte[]? Png(ScreenCard card)
+    /// <summary>For the brain: large enough to see what is wrong, small enough to be quick.</summary>
+    public static ImagePayload? Look(ScreenCard card) =>
+        Image(card, longSide: 720) is { } image ? new ImagePayload(Convert.ToBase64String(Png(image)), "image/png", image.PixelWidth, image.PixelHeight) : null;
+
+    public static byte[]? Png(ScreenCard card) => Image(card, longSide: 2400) is { } image ? Png(image) : null;
+
+    private static byte[] Png(BitmapSource image)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using var file = new MemoryStream();
+        encoder.Save(file);
+        return file.ToArray();
+    }
+
+    private static RenderTargetBitmap? Image(ScreenCard card, double longSide)
     {
         if (card.Picture is not { } picture) return null;
         var size = card.PictureSize;
@@ -18,7 +33,7 @@ public static class DrawingPicture
         var margin = paper is null ? 0 : Math.Max(size.Width, size.Height) * 0.04;
         var ink = paper is not null && CardView.Luminance(paper) < 0.5 ? Colors.White : Colors.Black;
         var whole = new CGSize(size.Width + 2 * margin, size.Height + 2 * margin);
-        var scale = DrawingFile.Scale(whole);
+        var scale = DrawingFile.Scale(whole, longSide);
 
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
@@ -35,11 +50,7 @@ public static class DrawingPicture
         }
         var image = new RenderTargetBitmap(Math.Max(1, (int)Math.Round(whole.Width * scale)), Math.Max(1, (int)Math.Round(whole.Height * scale)), 96, 96, PixelFormats.Pbgra32);
         image.Render(visual);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(image));
-        using var file = new MemoryStream();
-        encoder.Save(file);
-        return file.ToArray();
+        return image;
     }
 
     /// <summary>The path of the new file.</summary>

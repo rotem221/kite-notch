@@ -11,7 +11,7 @@ namespace Kitte.Core;
 /// <summary>A drawing as a list of strokes and fills, in the order they are drawn.
 /// The model writes it as SVG; <see cref="FromSvg"/> also reads one that is still
 /// being written, up to its last whole element, so Kitte can draw along.</summary>
-public sealed record Drawing
+public sealed partial record Drawing
 {
     public abstract record Step
     {
@@ -43,7 +43,7 @@ public sealed record Drawing
     /// <param name="Anchor">Which part of the line is at <paramref name="At"/>.</param>
     public sealed record Words(string Text, CGPoint At, double Size, bool Bold, WordsAnchor Anchor);
 
-    public sealed record Element
+    public sealed partial record Element
     {
         public ValueList<Step> Path { get; init; } = [];
         public Words? Words { get; init; }
@@ -55,6 +55,8 @@ public sealed record Drawing
         public ValueList<double> Dash { get; init; } = [];
         public double Opacity { get; init; } = 1;
         public bool EvenOdd { get; init; }
+        /// <summary>The ids it was written in, from the outermost group to its own.</summary>
+        public ValueList<string> Parts { get; init; } = [];
 
         public Element() { }
 
@@ -175,6 +177,15 @@ public sealed record Drawing
     public ValueList<Element> Elements { get; init; }
     /// <summary>The whole drawing is written.</summary>
     public bool Complete { get; init; }
+    /// <summary>For a later change (DrawingChange.cs): how each part was written (its group's
+    /// colours and place; "" is the whole sheet), and the gradients.</summary>
+    internal IReadOnlyDictionary<string, SVGReader.Style> Places { get; init; } = new Dictionary<string, SVGReader.Style>();
+    internal string Defs { get; init; } = "";
+
+    /// <summary>What is seen of it: not how it was written.</summary>
+    public bool Equals(Drawing? other) =>
+        other is not null && (ReferenceEquals(this, other) || Box == other.Box && Complete == other.Complete && Elements.Equals(other.Elements));
+    public override int GetHashCode() => HashCode.Combine(Box, Complete, Elements.Count);
 
     public Drawing(CGRect box, ValueList<Element> elements, bool complete = true)
     {
@@ -191,7 +202,8 @@ public sealed record Drawing
 /// (scripts, links, images, filters) is skipped.</summary>
 internal sealed class SVGReader(string svg)
 {
-    private sealed record Style
+    /// <summary>(Its text and its equality are not used: a copy is made with <c>with</c>.)</summary>
+    internal sealed record Style
     {
         public string? Fill { get; set; } = "black";
         public string? Stroke { get; set; }
@@ -207,6 +219,9 @@ internal sealed class SVGReader(string svg)
         public bool Bold { get; set; }
         public Drawing.WordsAnchor Anchor { get; set; } = Drawing.WordsAnchor.Start;
         public CGAffineTransform Transform { get; set; } = CGAffineTransform.Identity;
+        public ValueList<string> Parts { get; set; } = [];
+        /// <summary>The known part that is written anew here.</summary>
+        public string? Owner { get; set; }
         /// <summary>How much longer a line becomes.</summary>
         public double Grown => Math.Sqrt(Math.Abs(Transform.A * Transform.D - Transform.B * Transform.C));
     }
@@ -225,9 +240,24 @@ internal sealed class SVGReader(string svg)
     private string? openGradient;
     private CGRect? box;
     private readonly List<Drawing.Element> drawn = [];
+    /// <summary>Which known part each of them belongs to, when a drawing is changed.</summary>
+    public List<string?> Owners { get; } = [];
+    private readonly Dictionary<string, Style> places = [];
+    private readonly StringBuilder defs = new();
+    private int? defsFrom;
+    /// <summary>The drawing that is being changed.</summary>
+    private readonly IReadOnlyDictionary<string, Style>? old;
     /// <summary>Text waiting for its closing tag.</summary>
     private (Style Style, CGPoint At, StringBuilder Text)? words;
     internal const int Most = 600;
+
+    /// <summary>Parts for a drawing that is there.</summary>
+    public SVGReader(string svg, Drawing d) : this(string.Create(CultureInfo.InvariantCulture,
+        $"<svg viewBox='{d.Box.MinX} {d.Box.MinY} {d.Box.Width} {d.Box.Height}'>{d.Defs}{svg}</svg>"))
+    {
+        old = d.Places;
+        places = new(d.Places);
+    }
 
     public Drawing? Read()
     {
@@ -248,6 +278,7 @@ internal sealed class SVGReader(string svg)
             }
             if (TagEnd() is not { } close) break; // still being written
             var tag = s[(i + 1)..close];
+            var from = i;
             i = close + 1;
             if (tag.StartsWith('?') || tag.StartsWith('!')) continue;
             if (tag.StartsWith('/'))
@@ -257,14 +288,21 @@ internal sealed class SVGReader(string svg)
                     case "svg": ended = true; break;
                     case "g" or "a": if (stack.Count > 1) stack.RemoveAt(stack.Count - 1); break;
                     case "text": EndWords(); break;
-                    case "linearGradient" or "radialGradient": openGradient = null; break;
+                    case "linearGradient" or "radialGradient":
+                        openGradient = null;
+                        if (defsFrom is { } f) { defs.Append(s, f, i - f); defsFrom = null; }
+                        break;
                 }
                 if (ended) break;
                 continue;
             }
+            if (tag.Starts("linearGradient") || tag.Starts("radialGradient"))
+            {
+                if (tag.EndsWith('/')) defs.Append(s, from, i - from); else defsFrom = from;
+            }
             Open(tag);
         }
-        return box is { } b ? new Drawing(b, drawn, ended) : null;
+        return box is { } b ? new Drawing(b, drawn.ToValueList(), ended) { Places = places, Defs = defs.ToString() } : null;
     }
 
     // Tags
@@ -326,7 +364,10 @@ internal sealed class SVGReader(string svg)
                 var v = Numbers(a.GetValueOrDefault("viewBox", ""));
                 box = v.Count == 4 && v[2] > 0 && v[3] > 0 ? new(v[0], v[1], v[2], v[3])
                     : new(0, 0, Math.Max(1, N("width", 400)), Math.Max(1, N("height", 400)));
-                stack = [Styled(a)];
+                // (The sheet's own id names no part.)
+                a.Remove("id");
+                stack = [old?.GetValueOrDefault("") ?? Styled(a)];
+                places[""] = stack[0];
                 break;
             case "g" or "a": if (!alone) stack.Add(Styled(a)); break;
             case "clipPath" or "mask" or "filter" or "symbol" or "pattern" or "marker" or "style" or "script" or "foreignObject" or "title" or "desc" or "metadata":
@@ -373,6 +414,14 @@ internal sealed class SVGReader(string svg)
         var t = (stack.Count > 0 ? stack[^1] : new Style()) with { };
         string? S(string key) => a.GetValueOrDefault(key);
         double? D(string key) => Number(S(key));
+        if (S("id") is { Length: > 0 } id)
+        {
+            // Written anew: in the group, the colours and the place it had.
+            if (t.Owner is null && old?.GetValueOrDefault(id) is { } was) t = was with { Owner = id };
+            // (A group and a shape in it with one name: the place counts once.)
+            else if (!t.Parts.Contains(id)) places[id] = t with { Owner = null };
+            t.Parts = t.Parts.Adding(id);
+        }
         if (S("fill") is { } fill) t.Fill = fill == "none" ? null : fill;
         if (S("stroke") is { } stroke) t.Stroke = stroke == "none" ? null : stroke;
         if (D("fill-opacity") is { } fillAlpha) t.FillAlpha = fillAlpha;
@@ -410,7 +459,9 @@ internal sealed class SVGReader(string svg)
             RoundJoin = t.Join is not ("miter" or "bevel"),
             Opacity = Math.Min(1, t.Opacity),
             EvenOdd = t.EvenOdd,
+            Parts = t.Parts,
         });
+        Owners.Add(t.Owner);
     }
 
     private void EndWords()
@@ -427,7 +478,9 @@ internal sealed class SVGReader(string svg)
             Words = new(text, t.Transform.Apply(w.At), Math.Min(400, Math.Max(1, t.FontSize * t.Grown)), t.Bold, t.Anchor),
             Fill = PaintOf(t.Fill, t.FillAlpha, new(w.At, new CGSize(1, 1)), t.Transform),
             Opacity = Math.Min(1, t.Opacity),
+            Parts = t.Parts,
         });
+        Owners.Add(t.Owner);
     }
 
     // Colours
@@ -501,6 +554,16 @@ internal sealed class SVGReader(string svg)
     };
 
     // Numbers and shapes
+
+    /// <summary>A number that can be drawn with, and turned into a whole one.</summary>
+    internal static double Sane(double v) => double.IsFinite(v) ? Math.Min(1e6, Math.Max(-1e6, v)) : 0;
+
+    /// <summary>Whether <see cref="Color"/> really knows it, and does not just take black.</summary>
+    internal static bool Known(string value)
+    {
+        var v = value.Trim().Lower();
+        return v == "currentcolor" || v.Starts("rgb") || v.Starts("hsl") || More.ContainsKey(v) || ScreenCard.Color(v) is not null;
+    }
 
     internal static double? Number(string? v) => v is not null && Numbers(v) is { Count: > 0 } n ? n[0] : null;
 
@@ -755,6 +818,28 @@ public sealed class PenPlan : IEquatable<PenPlan>
     public override bool Equals(object? obj) => Equals(obj as PenPlan);
     public override int GetHashCode() => strokes.Count;
 
+    public PenPlan() { }
+
+    /// <summary>A changed drawing: only the strokes in <paramref name="pen"/> are drawn, the others are there.
+    /// The pen was still at work on it (<paramref name="before"/>, with the stroke each one
+    /// <paramref name="was"/>)? Then what it had not come to is drawn too.</summary>
+    public PenPlan(IReadOnlyList<double> lengths, IEnumerable<int> pen, double now, bool instant = false, PenPlan? before = null, IReadOnlyList<int?>? was = null)
+    {
+        HashSet<int> all = [.. pen.Where(i => i >= 0 && i < lengths.Count)];
+        Dictionary<int, (double Start, double Duration)> begun = [];
+        if (before is not null && was is not null && !instant)
+            for (var i = 0; i < Math.Min(was.Count, lengths.Count); i++)
+            {
+                if (all.Contains(i) || was[i] is not { } k || k < 0 || k >= before.strokes.Count || before.Progress(k, now) >= 1) continue;
+                if (before.strokes[k].Start < now) begun[i] = before.strokes[k]; else all.Add(i);
+            }
+        List<int> drawn = [.. all.Order()];
+        var plan = new PenPlan();
+        plan.Take([.. drawn.Select(i => lengths[i])], now, complete: true, instant: instant);
+        strokes = [.. lengths.Select((_, i) => begun.GetValueOrDefault(i))];
+        foreach (var (k, i) in drawn.Index()) strokes[i] = plan.strokes[k];
+    }
+
     /// <param name="lengths">Every stroke so far, in screen points. The ones begun keep their time.</param>
     /// <param name="now">The time, in seconds, on the clock <see cref="Progress"/> is asked with.</param>
     /// <param name="complete">The whole drawing is written.</param>
@@ -779,7 +864,17 @@ public sealed class PenPlan : IEquatable<PenPlan>
         }
     }
 
-    public double End => strokes.Count > 0 ? strokes[^1].Start + strokes[^1].Duration : 0;
+    public double End => strokes.Select(s => s.Start + s.Duration).DefaultIfEmpty(0).Max();
+
+    /// <summary>The stroke the pen is at: of those it has begun, the one that began last.
+    /// (In a corrected drawing what comes after it may be there already.)</summary>
+    public int? At(double now)
+    {
+        int? last = null;
+        for (var i = 0; i < strokes.Count; i++)
+            if (Progress(i, now) > 0 && (last is not { } l || strokes[i].Start >= strokes[l].Start)) last = i;
+        return last;
+    }
 
     /// <summary>0 before the stroke begins, 1 once it is drawn. Eased, like a hand.</summary>
     public double Progress(int i, double at)

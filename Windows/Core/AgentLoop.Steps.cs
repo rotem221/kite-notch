@@ -141,7 +141,7 @@ public sealed partial class AgentLoop
         }
     }
 
-    private static bool HasPicture(IReadOnlyList<ToolResult> results) => results.Count > 0 && results[^1].Content.Any(c => c is ResultContent.Image);
+    private static bool HasPicture(IReadOnlyList<ToolResult> results) => results.Count > 0 && results[^1].Content.Any(c => c is ResultContent.Image { OfDrawing: false });
 
     private static ComputerAction? ActionOf(ToolCall call)
     {
@@ -263,7 +263,8 @@ public sealed partial class AgentLoop
                 batch.Halt = "Not executed: the app you opened is not in front (see above). Look first.";
                 batch.ChangedScreen = true;
             }
-            batch.EndedWithImage = result.Content.Any(c => c is ResultContent.Image);
+            // (The picture of a drawing says nothing about the screen.)
+            if (!result.Content.Any(c => c is ResultContent.Image { OfDrawing: true })) batch.EndedWithImage = result.Content.Any(c => c is ResultContent.Image);
         }
         catch (HeldByUser) { await Hold(call, batch); }
         catch (StopRequested) { HaltWith(StoppedText); }
@@ -313,12 +314,26 @@ public sealed partial class AgentLoop
     /// <summary>The strokes of a drawing the brain is still writing.</summary>
     private void DrawSoFar(ToolCall call)
     {
+        // (One that is there stays until it is known what changes in it.)
+        if (Standing(call.Input["id"]?.StringValue) is not null) return;
         if (Geometry is not { } geo) return;
         ScreenCard card;
-        try { card = ScreenCard.Drawing(call.Input, geo, $"drawing-{(drawingCount + 1).Plain()}", complete: false); }
+        try { card = ScreenCard.Drawing(call.Input, geo, NewDrawingID(), complete: false); }
         catch (Exception) { return; }
         Delegate?.ShowCard(card);
         ShownCards = true;
+    }
+
+    /// <summary>The drawing with this name, if it is on the screen now.</summary>
+    private ScreenCard? Standing(string? id) => id is not null && Delegate?.ScreenCards().Any(c => c.Id == id) == true ? Delegate.DrawnCard(id) : null;
+
+    /// <summary>Never the name of a drawing from an earlier conversation.</summary>
+    private string NewDrawingID()
+    {
+        if (nextDrawing is not null) return nextDrawing;
+        var n = drawingCount + 1;
+        while (Delegate?.DrawnCard($"drawing-{n.Plain()}") is not null) n++;
+        return nextDrawing = $"drawing-{n.Plain()}";
     }
 
     /// <summary>Runs one call. Returns the result and whether it changed the screen.</summary>

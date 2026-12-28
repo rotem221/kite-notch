@@ -102,6 +102,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
     /// <summary>Pictures in the conversation as it is now.</summary>
     private int held;
     private bool hasNotes;
+    public int Renewals { get; private set; }
     /// <summary>Told (with the number of pictures) when a new conversation begins.</summary>
     public static Action<int>? OnRenew { get; set; }
 
@@ -112,11 +113,12 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
     {
         // The new conversation has to see the screen.
         var looks = !input.Images.IsEmpty || input.ToolResults.Any(r =>
-            names.GetValueOrDefault(r.ToolUseID) is not ("zoom" or KitteTools.LookCamera) && r.Content.Any(c => c is ResultContent.Image));
+            names.GetValueOrDefault(r.ToolUseID) is not ("zoom" or KitteTools.LookCamera) && r.Content.Any(c => c is ResultContent.Image { OfDrawing: false }));
         if (!looks || !(hasNotes || held >= RenewFrom) || !runner.Renew()) return;
         OnRenew?.Invoke(held);
         held = 0;
         hasNotes = false;
+        Renewals++;
     }
 
     private static int Pictures(TurnInput input) =>
@@ -322,9 +324,9 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
                 switch (c)
                 {
                     case ResultContent.Text(var t): texts.Add(t); break;
-                    case ResultContent.Image(var img):
+                    case ResultContent.Image(var img) picture:
                         images.Add(img);
-                        texts.Add($"[screenshot {img.Width.Plain()}x{img.Height.Plain()} px, image #{images.Count.Plain()} below]");
+                        texts.Add($"[{(picture.OfDrawing ? "the drawing alone, not the screen," : "screenshot")} {img.Width.Plain()}x{img.Height.Plain()} px, image #{images.Count.Plain()} below]");
                         break;
                 }
             var label = names.GetValueOrDefault(r.ToolUseID, r.ToolUseID);

@@ -429,35 +429,34 @@ public sealed class PictureView : FrameworkElement
     {
         if (picture is null) return;
         var now = moment ?? (drawing ? PenClock.Now : double.PositiveInfinity);
-        (Point At, Color Color)? tip = null;
+        var on = drawing ? plan.At(now) : null;
+        Point? tip = null;
         for (var i = 0; i < strokes.Count; i++)
         {
             var (stroke, visual, shown) = strokes[i];
             var p = drawing || moment is not null ? plan.Progress(i, now) : 1;
             if (p <= 0)
             {
-                for (var k = i; k < strokes.Count && strokes[k].Shown > 0; k++)
+                if (shown > 0)
                 {
-                    using (strokes[k].Visual.RenderOpen()) { }
-                    strokes[k] = (strokes[k].Stroke, strokes[k].Visual, 0);
+                    using (visual.RenderOpen()) { }
+                    strokes[i] = (stroke, visual, 0);
                 }
-                break;
-            }
-            if (p == shown)
-            {
-                // (Where the pen rests between two strokes.)
-                if (drawing && (i + 1 == strokes.Count || plan.Progress(i + 1, now) <= 0)) tip = (PenStrokes.End(stroke), PenStrokes.TipColor(stroke.Element, ink));
                 continue;
             }
+            if (p == shown) continue;
             Point? at;
             using (var dc = visual.RenderOpen()) at = PenStrokes.Paint(dc, stroke, p, ink);
             strokes[i] = (stroke, visual, p);
-            if (at is { } a) tip = (a, PenStrokes.TipColor(stroke.Element, ink));
+            if (i == on) tip = at;
         }
         using var pen = pencil.RenderOpen();
         if (!drawing) return;
         var scale = size.Width / picture.Box.Width;
-        var (point, color) = tip ?? (new Point(picture.Box.MidX, picture.Box.MidY), ink);
+        // (Between two strokes it rests where the last one ended.)
+        var (point, color) = on is { } k && k < strokes.Count
+            ? (tip ?? PenStrokes.End(strokes[k].Stroke), PenStrokes.TipColor(strokes[k].Stroke.Element, ink))
+            : (new Point(picture.Box.MidX, picture.Box.MidY), ink);
         PenStrokes.Pencil(pen, new Point(Math.Clamp((point.X - picture.Box.MinX) * scale, 0, size.Width), Math.Clamp((point.Y - picture.Box.MinY) * scale, 0, size.Height)), color);
     }
 }

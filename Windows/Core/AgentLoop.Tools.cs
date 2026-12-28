@@ -109,13 +109,50 @@ public sealed partial class AgentLoop
                 if (Geometry is not { } geo) return NoLookYet();
                 try
                 {
-                    var card = ScreenCard.Drawing(call.Input, geo, $"drawing-{(drawingCount + 1).Plain()}");
+                    var card = ScreenCard.Drawing(call.Input, geo, NewDrawingID());
+                    // The same drawing written once more: what is the same in it stays.
+                    if (Standing(Text("id")) is { Picture: { } was } old && card.Picture?.Differs(was) is { } pen)
+                    {
+                        card.Pen = pen;
+                        if (new[] { "place", "at", "near", "region", "width" }.All(k => call.Input[k] is null))
+                        {
+                            (card.Placement, card.PictureSize, card.MaxWidth) = (old.Placement, old.PictureSize, old.MaxWidth);
+                            if (call.Input["paper"] is null) card.BackgroundHex = old.BackgroundHex;
+                        }
+                    }
                     drawingCount += 1;
+                    nextDrawing = null;
+                    ownDrawings[card.Id] = Session.Renewals;
                     Delegate?.ShowCard(card);
                     ShownCards = true;
                     return Answer($"The user watched you draw it: drawing \"{card.Id}\", {(card.Picture?.Elements.Count ?? 0).Plain()} shapes.");
                 }
                 catch (Exception e) { return Answer(e.Message, isError: true); }
+            }
+
+            case KitteTools.ChangeDrawing:
+            {
+                if (Delegate?.DrawnCard(Text("id")) is not { Picture: { } picture } card)
+                    return Answer("There is no such drawing of yours. What you drew in an app is corrected there, with the mouse and the keyboard.", isError: true);
+                var change = new DrawingChange(call.Input);
+                // (Another brain drew it: this one knows only where its parts are now.)
+                if (!ownDrawings.TryGetValue(card.Id, out var wrote) || wrote != Session.Renewals) picture = picture.Settled();
+                ToolResult AsItIs(ScreenCard shown, Drawing now, string text)
+                {
+                    var r = Answer($"{text} Its sheet is {Core.Drawing.Corners(now.Box)}. Its parts, lowest first: {now.PartsText()}");
+                    return Delegate?.LookAt(shown) is { } image ? r with { Content = r.Content.Adding(new ResultContent.Image(image) { OfDrawing = true }) } : r;
+                }
+                if (change.IsEmpty) return AsItIs(card, picture, $"Drawing \"{card.Id}\" as it is now.");
+                try
+                {
+                    var @new = picture.Changed(change);
+                    card = card.Changed(@new);
+                    ownDrawings[card.Id] = Session.Renewals;
+                    Delegate?.ShowCard(card);
+                    ShownCards = true;
+                    return AsItIs(card, @new.Drawing, $"Changed in place: {@new.Pen.Count.Plain()} shapes drawn, the rest stayed as it was. This is how it looks now.");
+                }
+                catch (Drawing.ChangeError e) { return Answer(e.Message, isError: true); }
             }
 
             case KitteTools.SaveDrawing:

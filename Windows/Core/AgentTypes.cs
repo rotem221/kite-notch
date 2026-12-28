@@ -49,7 +49,11 @@ public sealed record ImagePayload
 public abstract record ResultContent
 {
     public sealed record Text(string Value) : ResultContent;
-    public sealed record Image(ImagePayload Value) : ResultContent;
+    public sealed record Image(ImagePayload Value) : ResultContent
+    {
+        /// <summary>A drawing alone, not the screen: nobody has looked at the screen with it.</summary>
+        public bool OfDrawing { get; init; }
+    }
 }
 
 public sealed record ToolResult

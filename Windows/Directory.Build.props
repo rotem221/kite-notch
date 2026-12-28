@@ -3,7 +3,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Product>Kitte</Product>
     <!-- Text is always compared letter by letter, never by the rules of the
          PC's own language: a comparison that forgets to say so is an error. -->

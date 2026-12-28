@@ -14,6 +14,9 @@ public interface IModelSession
     /// <summary>Goes on with the same conversation on another model and effort (the
     /// request turned out to be bigger than its first words).</summary>
     void Use(string model, string effort) { }
+    /// <summary>How many times it began a new conversation, which knows only what was
+    /// said and its notes.</summary>
+    int Renewals => 0;
 }
 
 /// <summary>The brains Kitte works with: both on the person's own API key, through the

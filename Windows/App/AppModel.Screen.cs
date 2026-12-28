@@ -159,6 +159,9 @@ public sealed partial class AppModel
             ? Outcome<string, DrawingFile.SaveError>.Success(DrawingFile.Shown(path, home: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))) : result;
     }
 
+    public ScreenCard? DrawnCard(string? id) => Cards.Drawn(id);
+    public ImagePayload? LookAt(ScreenCard drawing) => DrawingPicture.Look(drawing);
+
     public void ClearCards(string? id) => Cards.Close(id);
 
     public IReadOnlyList<ScreenCardInfo> ScreenCards() => Cards.Infos;
