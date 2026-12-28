@@ -262,7 +262,7 @@ struct SVGReader {
         var t = stack.last ?? Style()
         if let id = a["id"], !id.isEmpty {
             // Written anew: in the group, the colours and the place it had.
-            if stack.count == 1, let was = old?[id] { t = was; t.owner = id } else { places[id] = t; places[id]!.owner = nil }
+            if t.owner == nil, let was = old?[id] { t = was; t.owner = id } else if !t.parts.contains(id) { places[id] = t; places[id]!.owner = nil }
             t.parts.append(id)
         }
         if let v = a["fill"] { t.fill = v == "none" ? nil : v }
@@ -386,6 +386,15 @@ struct SVGReader {
     ]
 
     // MARK: Numbers and shapes
+
+    /// A number that can be drawn with, and turned into a whole one.
+    static func sane(_ v: Double) -> Double { v.isFinite ? min(1e6, max(-1e6, v)) : 0 }
+
+    /// Whether `color` really knows it, and does not just take black.
+    static func known(_ value: String) -> Bool {
+        let v = value.trimmingCharacters(in: .whitespaces).lowercased()
+        return v == "currentcolor" || v.hasPrefix("rgb") || v.hasPrefix("hsl") || more[v] != nil || ScreenCard.color(v) != nil
+    }
 
     static func number(_ v: String?) -> Double? { v.flatMap { numbers($0).first } }
 
@@ -697,12 +706,21 @@ public struct PenPlan: Sendable, Equatable {
         a.strokes.elementsEqual(b.strokes) { $0 == $1 }
     }
 
-    /// A changed drawing: only the strokes in `pen` are drawn, the others are there.
-    public init(_ lengths: [Double], pen: Set<Int>, now: Double, instant: Bool = false) {
+    /// A changed drawing: only the strokes in `pen` are drawn, the others are
+    /// there. The pen was still at work on it (`before`, with the stroke each
+    /// one `was`)? Then what it had not come to is drawn too.
+    public init(_ lengths: [Double], pen: Set<Int>, now: Double, instant: Bool = false, before: PenPlan? = nil, was: [Int?] = []) {
+        var pen = pen, begun: [Int: (start: Double, duration: Double)] = [:]
+        if let before, !instant {
+            for (i, k) in was.enumerated() where !pen.contains(i) {
+                guard let k, before.strokes.indices.contains(k), before.progress(k, at: now) < 1 else { continue }
+                if before.strokes[k].start < now { begun[i] = before.strokes[k] } else { pen.insert(i) }
+            }
+        }
         let drawn = pen.filter(lengths.indices.contains).sorted()
         var plan = PenPlan()
         plan.take(drawn.map { lengths[$0] }, now: now, complete: true, instant: instant)
-        strokes = lengths.map { _ in (0, 0) }
+        strokes = lengths.indices.map { begun[$0] ?? (0, 0) }
         for (k, i) in drawn.enumerated() { strokes[i] = plan.strokes[k] }
     }
 

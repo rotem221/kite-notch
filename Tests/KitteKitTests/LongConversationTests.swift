@@ -7,7 +7,7 @@ import Testing
 @MainActor @Suite struct LongConversationTests {
     @MainActor final class Brain: ClaudeCodeRunner {
         var lines: [String] = [], renewedAt: [Int] = [], ready = 0, soFar: () -> String? = { nil }
-        var notes = true, renews = true
+        var notes = true, renews = true, calls: String?
         var keepsPictures: Bool { renews }
         func carryOn(from soFar: @escaping () -> String?) { self.soFar = soFar }
         func getReadyToRenew() { ready += 1 }
@@ -19,7 +19,7 @@ import Testing
         func exchange(_ line: String) async throws -> [JSONValue] {
             lines.append(line)
             let note = notes && line.contains(KitteTools.notes) ? "{\"tool\":\"keep_notes\",\"text\":\"row 7 of 12 is done; total 1480\"}," : ""
-            let text = "```json\n{\"calls\":[\(note){\"tool\":\"left_click\",\"coordinate\":[\(lines.count),2]},{\"tool\":\"screenshot\"}]}\n```"
+            let text = "```json\n{\"calls\":[\(note)\(calls ?? "{\"tool\":\"left_click\",\"coordinate\":[\(lines.count),2]},{\"tool\":\"screenshot\"}")]}\n```"
             return [["type": "assistant", "message": ["content": [["type": "text", "text": .string(text)]]]], ["type": "result", "subtype": "success"]]
         }
     }

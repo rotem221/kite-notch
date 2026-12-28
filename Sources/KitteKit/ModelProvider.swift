@@ -9,6 +9,13 @@ public protocol ModelSession: AnyObject {
     /// Goes on with the same conversation on another model and effort (the
     /// request turned out to be bigger than its first words).
     func use(model: String, effort: String)
+    /// How many times it began a new conversation, which knows only what was
+    /// said and its notes.
+    var renewals: Int { get }
+}
+
+extension ModelSession {
+    public var renewals: Int { 0 }
 }
 
 extension ModelSession {

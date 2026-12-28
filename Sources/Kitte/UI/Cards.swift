@@ -162,16 +162,17 @@ final class CardState {
     }
 
     /// Gives the pen what the drawing has now (more of it may still be written).
-    func drawOn(now: Double = Date().timeIntervalSinceReferenceDate) {
+    /// `before`: the picture that was there, when this is a correction of it.
+    func drawOn(after before: Drawing? = nil, now: Double = Date().timeIntervalSinceReferenceDate) {
         guard let picture = card.picture else { return }
         let k = card.pictureSize.width / picture.box.width
         let lengths = picture.elements.map { $0.length * k }, instant = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         if let pen = card.pen {
-            plan = PenPlan(lengths, pen: pen, now: now, instant: instant)
+            plan = PenPlan(lengths, pen: pen, now: now, instant: instant, before: drawing ? plan : nil, was: before.map { picture.was(in: $0, pen: pen) } ?? [])
         } else {
             plan.take(lengths, now: now, complete: picture.complete, instant: instant)
         }
-        drawing = card.pen?.isEmpty != true
+        drawing = card.pen == nil || plan.end > now
         penTask?.cancel()
         // Finished; or nothing more came for a while (the brain broke off).
         let left = plan.end - now + (picture.complete ? 0.15 : 12)
@@ -261,11 +262,11 @@ final class CardPanel: NSPanel {
     func update(_ card: ScreenCard, style: AnswerStyle) {
         let moved = state.pinned, old = state.card
         // Another picture in the same place is drawn from its first stroke.
-        if let new = card.picture, let before = old.picture, !new.elements.starts(with: before.elements) { state.plan = PenPlan() }
+        if card.pen == nil, let new = card.picture, let before = old.picture, !new.elements.starts(with: before.elements) { state.plan = PenPlan() }
         if card.picture != old.picture { state.saved = nil }
         state.card = card
         state.style = style
-        state.drawOn()
+        state.drawOn(after: old.picture)
         remaining = card.seconds
         shownAt = Date()
         // The same sheet with more strokes on it: it stays where it is.

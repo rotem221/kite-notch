@@ -101,6 +101,7 @@ import Testing
             toolTurn(ToolCall(id: "f", name: "draw", toolset: nil, input: ["id": "cat", "svg": .string(Self.svg.replacingOccurrences(of: "r='2'", with: "r='3'"))])),
             endTurn("done"), endTurn("="),
         ])
+        delegate.onScreen = [ScreenCardInfo(id: "cat", text: "", frame: .zero, isDrawing: true)]
         #expect(await loop.run("תצייר חתול") == .completed("done"))
         #expect(delegate.cards.count == 3 && delegate.cards.allSatisfy { $0.id == "cat" })
         #expect(delegate.cards[0].pen == nil && delegate.cards[1].pen == [] && delegate.cards[1].placement == delegate.cards[0].placement)
@@ -109,5 +110,91 @@ import Testing
         #expect(session.inputs[3].toolResults[0].isError)
         // Drawn whole once more: only what differs is drawn.
         #expect(delegate.cards[2].pen?.contains(5) == true)
+    }
+
+    private func box(_ d: Drawing, _ part: String) -> [Int] { d.bounds(of: part).map { [$0.minX, $0.minY, $0.maxX, $0.maxY].map { Int($0.rounded()) } } ?? [] }
+
+    @Test func aPartInsideANamelessGroupStillTakesItsPlace() throws {
+        let new = try change(["svg": "<g stroke-width='2'><circle id='head' cx='0' cy='60' r='30'/></g>"]).drawing
+        #expect(new.elements.count == cat.elements.count && box(new, "head") == [70, 30, 130, 90])
+        // A group and a shape in it with one name: the place counts once.
+        let twice = Drawing(svg: "<svg viewBox='0 0 200 200'><g id='a' transform='translate(90 0)'><circle id='a' r='5'/></g></svg>")!
+        #expect(box(try twice.changed(DrawingChange(["svg": "<g id='a' transform='translate(90 0)'><circle id='a' r='5'/></g>"])).drawing, "a") == [85, -5, 95, 5])
+    }
+
+    @Test func oneStepIsTheSameAsTwo() throws {
+        let ears: JSONValue = "<g id='ears'><path d='M-15 45L-10 20L15 45z'/></g>"
+        let move: JSONValue = [["part": "cat", "move": [50, 0]]]
+        let two = try change(["adjust": move]).drawing.changed(DrawingChange(["svg": ears])).drawing
+        let one = try change(["adjust": move, "svg": ears]).drawing
+        #expect(box(one, "ears") == [135, 20, 165, 45] && box(one, "ears") == box(two, "ears"))
+        let both = try change(["adjust": [["part": "cat", "move": [50, 0]], ["part": "ears", "scale": 2]]]).drawing
+        #expect(box(both, "ears").first == 120 && box(both, "ears")[2] == 180)
+    }
+
+    @Test func whatIsAskedOddlyIsAnsweredOrStillRight() throws {
+        #expect(throws: Drawing.ChangeError.self) { try change(["adjust": [["part": "head", "fill": "url(#sun)"]]]) }
+        #expect(throws: Drawing.ChangeError.self) { try change(["adjust": [["part": "head", "fill": "none"]]]) }
+        #expect(try change(["adjust": [["part": "head", "fill": "gold"]]]).drawing.elements.count == 6)
+        #expect(try change(["under": "", "svg": "<circle id='dot' r='4'/>"]).pen == [6])
+        #expect(try change(["remove": ["head"], "under": "head", "svg": "<circle id='nose' cx='100' cy='60' r='4'/>"]).pen == [1])
+        // Turned words stay where they are.
+        let turned = try change(["adjust": [["part": "name", "turn": 90]]]).drawing
+        #expect(box(turned, "name") == box(cat, "name"))
+        // Numbers out of this world do not end the app.
+        for v: JSONValue in [["adjust": [["part": "cat", "move": [1e19, 0]]]], ["sheet": [0, 0, 1e20, 1e20]],
+                             ["svg": "<rect id='head' width='9' height='900' transform='skewX(90)'/>"],
+                             ["svg": "<g transform='scale(1000000)'><g transform='scale(1000000)'><g transform='scale(1000000)'><circle r='9'/></g></g></g>"]] {
+            #expect(!(try change(v).drawing.partsText.isEmpty))
+        }
+    }
+
+    @Test func thePenGoesOnWithWhatItHadNotComeTo() throws {
+        var plan = PenPlan()
+        plan.take([Double](repeating: 750, count: 6), now: 10, complete: true)
+        let new = try change(["remove": ["ground"], "adjust": [["part": "ears", "scale": 1.1]], "svg": "<circle id='dot' r='4'/>"])
+        let was = new.drawing.was(in: cat, pen: new.pen)
+        #expect(was == [1, 2, 3, 4, 5, nil])
+        let next = PenPlan([Double](repeating: 750, count: 6), pen: new.pen, now: 11.5, before: plan, was: was)
+        #expect(next.progress(0, at: 11.5) == plan.progress(1, at: 11.5) && (1...5).allSatisfy { next.progress($0, at: 11.5) == 0 })
+        #expect((0...5).allSatisfy { next.progress($0, at: 30) == 1 })
+    }
+
+    private func draw(_ id: String, _ v: JSONValue) -> ToolCall { ToolCall(id: id, name: "draw", toolset: nil, input: v) }
+
+    @Test func aClosedDrawingIsDrawnAnewAndNoneTakesItsName() async {
+        let old = AgentLoopTests().makeLoop([toolTurn(draw("a", ["svg": .string(Self.svg)])), toolTurn(draw("b", ["id": "drawing-1", "svg": .string(Self.svg)])),
+                                             toolTurn(draw("c", ["svg": "<svg viewBox='0 0 9 9'><circle r='3'/></svg>"])), endTurn("done"), endTurn("=")])
+        #expect(await old.0.run("תצייר") == .completed("done"))
+        #expect(old.3.cards.map(\.id) == ["drawing-1", "drawing-1", "drawing-3"] && old.3.cards[1].pen == nil)
+        let (loop, _, _, delegate, _) = AgentLoopTests().makeLoop([toolTurn(draw("d", ["svg": "<svg viewBox='0 0 9 9'><circle r='3'/></svg>"])), endTurn("done"), endTurn("=")])
+        delegate.showCard(old.3.cards[1])
+        #expect(await loop.run("תצייר כלב") == .completed("done"))
+        #expect(delegate.cards.last?.id == "drawing-2")
+    }
+
+    /// Its picture shows the drawing, and not what the click before it did.
+    @Test func theLookAtADrawingIsNotALookAtTheScreen() async {
+        let click = ToolCall(id: "k", name: "left_click", toolset: "computer", input: ["coordinate": [100, 50]])
+        let fix = ToolCall(id: "c", name: "change_drawing", toolset: nil, input: ["adjust": [["part": "ears", "scale": 1.5]]])
+        let session = FakeSession([toolTurn(draw("d", ["id": "cat", "svg": .string(Self.svg)])), toolTurn(click, fix), endTurn("done"), endTurn("=")]), delegate = FakeDelegate()
+        let loop = AgentLoop(session: session, screen: FakeScreen(), input: FakeInput(), delegate: delegate, policy: SafetyPolicy(), options: AgentOptions(settleDelay: 0))
+        #expect(await loop.run("תתקן") == .completed("done"))
+        let pictures = session.inputs[2].toolResults.flatMap(\.content).filter { if case .image = $0 { true } else { false } }
+        #expect(pictures.count == 2)
+        #expect(delegate.cards.count == 2)
+    }
+
+    @Test func aNewConversationSeesTheScreenAndNotJustADrawing() async throws {
+        let brain = LongConversationTests.Brain(); brain.notes = false
+        let s = ClaudeCodeSession(config: .claudeCodeDefault, customTools: [], runner: brain)
+        let picture = ImagePayload(base64: "AQ==", mediaType: "image/png", width: 10, height: 10)
+        func answer(_ t: ModelTurn, _ i: Int) -> TurnInput { TurnInput(toolResults: [ToolResult(toolUseID: t.toolCalls[i].id, toolset: nil, content: [.text("OK"), .image(picture)])]) }
+        brain.calls = "{\"tool\":\"change_drawing\",\"remove\":[\"hat\"]},{\"tool\":\"screenshot\"}"
+        let first = try await s.send(TurnInput(userText: ["draw"], images: [ImagePayload](repeating: picture, count: ClaudeCodeSession.renewFrom + 1)))
+        let second = try await s.send(answer(first, 0))
+        #expect(brain.renewedAt.isEmpty && s.renewals == 0 && brain.lines[1].contains("not the screen") && !brain.lines[1].contains("[screenshot"))
+        _ = try await s.send(answer(second, 1))
+        #expect(brain.renewedAt == [3] && s.renewals == 1 && brain.lines[2].contains("[screenshot"))
     }
 }

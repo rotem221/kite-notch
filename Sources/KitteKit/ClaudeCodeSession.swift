@@ -101,6 +101,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
     /// Pictures in the conversation as it is now.
     private var held = 0
     private var hasNotes = false
+    public private(set) var renewals = 0
     /// Told (with the number of pictures) when a new conversation begins.
     public static var onRenew: ((Int) -> Void)?
 
@@ -112,12 +113,13 @@ public final class ClaudeCodeSession: EarlyModelSession {
     private func renewIfLong(_ input: TurnInput) {
         // The new conversation has to see the screen.
         let looks = !input.images.isEmpty || input.toolResults.contains { r in
-            !["zoom", KitteTools.lookCamera].contains(names[r.toolUseID] ?? "") && r.content.contains { if case .image = $0 { return true } else { return false } }
+            !["zoom", KitteTools.lookCamera, KitteTools.changeDrawing].contains(names[r.toolUseID] ?? "") && r.content.contains { if case .image = $0 { return true } else { return false } }
         }
         guard looks, hasNotes || held >= Self.renewFrom, runner.renew() else { return }
         Self.onRenew?(held)
         held = 0
         hasNotes = false
+        renewals += 1
     }
 
     private func pictures(in input: TurnInput) -> Int {
@@ -300,7 +302,8 @@ public final class ClaudeCodeSession: EarlyModelSession {
                 case .text(let t): texts.append(t)
                 case .image(let img):
                     images.append(img)
-                    texts.append("[screenshot \(img.width)x\(img.height) px, image #\(images.count) below]")
+                    let what = names[r.toolUseID] == KitteTools.changeDrawing ? "the drawing alone, not the screen," : "screenshot"
+                    texts.append("[\(what) \(img.width)x\(img.height) px, image #\(images.count) below]")
                 }
             }
             let label = names[r.toolUseID] ?? r.toolUseID

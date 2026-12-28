@@ -308,7 +308,11 @@ public final class AgentLoop {
     private var cardCount = 0
     private var drawingCount = 0
     /// The drawings this brain wrote itself: it knows how their parts were written.
-    private var ownDrawings = Set<String>()
+    private var ownDrawings: [String: Int] = [:]
+    /// The name of the next drawing that is given none.
+    private var nextDrawing: String?
+    /// Calls that were answered with a picture of a drawing, not of the screen.
+    private var drawingLooks = Set<String>()
     /// The model put a card on the screen during the current task.
     public private(set) var shownCards = false
     private var pendingInterjections: [String] = []
@@ -870,7 +874,7 @@ public final class AgentLoop {
                 if let words = talk.take(idle: finished) { next.userText.append(FollowTalk.heard(words, in: elsewhere)); break }
             }
             // The brain asked to look, or something went differently.
-            if finished, next.toolResults.contains(where: \.isError) || working?.batch.halt != nil || Self.hasPicture(next.toolResults) { break }
+            if finished, next.toolResults.contains(where: \.isError) || working?.batch.halt != nil || hasPicture(next.toolResults) { break }
             // (Not while they are talking: the look comes with the next words, and
             // they do not wait for an answer about it.)
             if finished, unseen, Date().timeIntervalSince(still) > 0.7, Date().timeIntervalSince(talkAt) > 1 {
@@ -1021,7 +1025,7 @@ public final class AgentLoop {
                 inHand = (batch, worker, done.count)
                 blind += 1
                 unseen = true
-                if done.count == turn.toolCalls.count, Self.hasPicture(done) { unseen = false; blind = 0 }
+                if done.count == turn.toolCalls.count, hasPicture(done) { unseen = false; blind = 0 }
                 return (turn, done + turn.toolCalls.dropFirst(done.count).map { .text($0, FollowTalk.inHand) })
             }
             inHand = nil
@@ -1036,8 +1040,9 @@ public final class AgentLoop {
         }
     }
 
-    private static func hasPicture(_ results: [ToolResult]) -> Bool {
-        results.last?.content.contains { if case .image = $0 { true } else { false } } == true
+    private func hasPicture(_ results: [ToolResult]) -> Bool {
+        guard let last = results.last, !drawingLooks.contains(last.toolUseID) else { return false }
+        return last.content.contains { if case .image = $0 { true } else { false } }
     }
 
     /// Clicks, drags, keys and typing: their outcome is known without looking.
@@ -1153,7 +1158,7 @@ public final class AgentLoop {
                 batch.halt = "Not executed: the app you opened is not in front (see above). Look first."
                 batch.changedScreen = true
             }
-            batch.endedWithImage = result.content.contains { if case .image = $0 { return true } else { return false } }
+            if !drawingLooks.contains(call.id) { batch.endedWithImage = result.content.contains { if case .image = $0 { return true } else { return false } } }
         } catch is HeldByUser {
             await hold(call, in: batch)
         } catch is StopRequested {
@@ -1199,11 +1204,26 @@ public final class AgentLoop {
     /// The strokes of a drawing the brain is still writing.
     private func drawSoFar(_ call: ToolCall) {
         // (One that is there stays until it is known what changes in it.)
-        if let id = call.input["id"]?.stringValue, delegate?.drawnCard(id: id) != nil { return }
+        if standing(call.input["id"]?.stringValue) != nil { return }
         guard let geo = geometry,
-              let card = try? ScreenCard.drawing(call.input, geometry: geo, defaultID: "drawing-\(drawingCount + 1)", complete: false) else { return }
+              let card = try? ScreenCard.drawing(call.input, geometry: geo, defaultID: newDrawingID(), complete: false) else { return }
         delegate?.showCard(card)
         shownCards = true
+    }
+
+    /// The drawing with this name, if it is on the screen now.
+    private func standing(_ id: String?) -> ScreenCard? {
+        guard let id, delegate?.screenCards().contains(where: { $0.id == id }) == true else { return nil }
+        return delegate?.drawnCard(id: id)
+    }
+
+    /// Never the name of a drawing from an earlier conversation.
+    private func newDrawingID() -> String {
+        if let nextDrawing { return nextDrawing }
+        var n = drawingCount + 1
+        while delegate?.drawnCard(id: "drawing-\(n)") != nil { n += 1 }
+        nextDrawing = "drawing-\(n)"
+        return "drawing-\(n)"
     }
 
     /// Runs one call. Returns the result and whether it changed the screen.
@@ -2002,14 +2022,18 @@ public final class AgentLoop {
         case KitteTools.draw:
             guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
             do {
-                var card = try ScreenCard.drawing(call.input, geometry: geo, defaultID: "drawing-\(drawingCount + 1)")
+                var card = try ScreenCard.drawing(call.input, geometry: geo, defaultID: newDrawingID())
                 // The same drawing written once more: what is the same in it stays.
-                if let id = call.input["id"]?.stringValue, let old = delegate?.drawnCard(id: id), let was = old.picture, let pen = card.picture?.differs(from: was) {
+                if let old = standing(call.input["id"]?.stringValue), let was = old.picture, let pen = card.picture?.differs(from: was) {
                     card.pen = pen
-                    if !["place", "at", "near", "region", "width"].contains(where: { call.input[$0] != nil }) { (card.placement, card.pictureSize, card.maxWidth) = (old.placement, old.pictureSize, old.maxWidth) }
+                    if !["place", "at", "near", "region", "width"].contains(where: { call.input[$0] != nil }) {
+                        (card.placement, card.pictureSize, card.maxWidth) = (old.placement, old.pictureSize, old.maxWidth)
+                        if call.input["paper"] == nil { card.backgroundHex = old.backgroundHex }
+                    }
                 }
                 drawingCount += 1
-                ownDrawings.insert(card.id)
+                nextDrawing = nil
+                ownDrawings[card.id] = session.renewals
                 delegate?.showCard(card)
                 shownCards = true
                 return .text(call, "The user watched you draw it: drawing \"\(card.id)\", \(card.picture?.elements.count ?? 0) shapes.")
@@ -2021,11 +2045,11 @@ public final class AgentLoop {
             guard var card = delegate?.drawnCard(id: call.input["id"]?.stringValue), var picture = card.picture else {
                 return .text(call, "There is no such drawing of yours. What you drew in an app is corrected there, with the mouse and the keyboard.", isError: true)
             }
-            let own = ownDrawings.contains(card.id), change = DrawingChange(call.input)
+            let own = ownDrawings[card.id] == session.renewals, change = DrawingChange(call.input)
             if !own { picture = picture.settled() }
             func answer(_ text: String) -> ToolResult {
-                var r = ToolResult.text(call, text + " Coordinates run from \(Int(picture.box.minX)),\(Int(picture.box.minY)) to \(Int(picture.box.maxX)),\(Int(picture.box.maxY)). Its parts, lowest first: \(picture.partsText)")
-                if let image = delegate?.look(at: card) { r.content.append(.image(image)) }
+                var r = ToolResult.text(call, text + " Its sheet is \(picture.box.corners). Its parts, lowest first: \(picture.partsText)")
+                if let image = delegate?.look(at: card) { r.content.append(.image(image)); drawingLooks.insert(call.id) }
                 return r
             }
             if change.isEmpty { return answer("Drawing \"\(card.id)\" as it is now.") }
@@ -2034,7 +2058,7 @@ public final class AgentLoop {
                 card.picture = picture // (settled, when another brain drew it)
                 card = card.changed(new)
                 picture = new.drawing
-                ownDrawings.insert(card.id)
+                ownDrawings[card.id] = session.renewals
                 delegate?.showCard(card)
                 shownCards = true
                 return answer("Changed in place: \(new.pen.count) shapes drawn, the rest stayed as it was. This is how it looks now.")
