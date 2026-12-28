@@ -50,6 +50,24 @@ import Foundation
         let atOnce = SwitchingSession([ModelTurn(text: ["-"], stopReason: .endTurn)])
         #expect(await loop(atOnce).run("דני בוא הנה רגע") == .completed(""))
         #expect(atOnce.inputs.count == 1)
+        // Called by its name, nobody is met with silence.
+        let forKitte = SwitchingSession([ModelTurn(text: ["-"], stopReason: .endTurn), click("a"), ModelTurn(text: ["פתחתי"], stopReason: .endTurn)])
+        let named = loop(forKitte)
+        named.called = true
+        #expect(await named.run("תפתח את זה") == .completed("פתחתי"))
+        // Nor somebody who says it again; and a second "-" is taken for what it is.
+        let again = SwitchingSession((1...3).map { _ in ModelTurn(text: ["-"], stopReason: .endTurn) } + [ModelTurn(text: ["סיימתי"], stopReason: .endTurn)])
+        let same = loop(again)
+        _ = await same.run("תפתח את זה")
+        #expect(again.inputs.count == 1)
+        _ = await same.run("תפתח את זה")
+        #expect(again.inputs.count == 3)
+        // Other words, to other people, are no second try.
+        let room = SwitchingSession((1...3).map { _ in ModelTurn(text: ["-"], stopReason: .endTurn) })
+        let talk = loop(room)
+        _ = await talk.run("דנה תביאי לי מים מהמטבח")
+        _ = await talk.run("יוסי מתי הפגישה של מחר")
+        #expect(room.inputs.count == 2)
         let afterAStep = SwitchingSession([click("a"), ModelTurn(text: ["-"], stopReason: .endTurn), ModelTurn(text: ["-"], stopReason: .endTurn)])
         #expect(await loop(afterAStep).run("דני תפתח רגע") == .completed(""))
         #expect(afterAStep.inputs.count == 3)

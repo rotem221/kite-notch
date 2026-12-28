@@ -226,6 +226,57 @@ import Testing
         _ = await run.value
     }
 
+    /// When it is time to look and the hands are still at work, the words do
+    /// not wait for them: a picture of the work as it stands goes along.
+    @Test func theLookDoesNotStopTheTalk() async {
+        let block = (1...6).map { click(Double($0) * 10) }
+        let brain = Brain([toolTurn(follow())] + (1...12).map { _ in toolTurn(block[0], block[1], block[2], block[3], block[4], block[5]) })
+        let input = FakeInput(), l = make(brain, FakeDelegate(), input)
+        input.takes = 0.12
+        var opsAtGlance: Int?
+        brain.onSend = { n in if opsAtGlance == nil, brain.inputs.last?.userText.contains(FollowTalk.glance) == true { opsAtGlance = input.ops.count } }
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count == 2 }
+        var said = ""
+        for i in 1...60 where opsAtGlance == nil { said += " מילה\(i)"; l.hear(said); try? await Task.sleep(nanoseconds: 60_000_000) }
+        let seen = brain.inputs.first { $0.userText.contains(FollowTalk.glance) }
+        #expect(seen?.images.count == 1 && seen?.userText.contains { $0.hasPrefix("[Heard]") } == true)
+        #expect((opsAtGlance ?? 0) % 6 != 0, "the hands were in the middle of a block")
+        l.stop()
+        _ = await run.value
+    }
+
+    /// A picture that fails in the middle of the work takes no words with it.
+    @Test func noWordIsLostWhenThereIsNoPicture() async {
+        let brain = Brain([toolTurn(follow())] + (1...30).map { _ in toolTurn(click(10), click(20), click(30), click(40), click(50), click(60)) })
+        let input = FakeInput(), screen = FakeScreen()
+        let l = AgentLoop(session: brain, screen: screen, input: input, delegate: FakeDelegate(), policy: SafetyPolicy(), options: AgentOptions(settleDelay: 0, autoScreenshotAfterBatch: false))
+        input.takes = 0.08
+        let run = Task { await l.run("תראה להם") }
+        await until { brain.inputs.count == 2 }
+        var said = ""
+        for i in 1...40 {
+            if i == 4 { screen.failing = true }
+            if i == 24 { screen.failing = false }
+            said += " מילה\(i)"; l.hear(said); try? await Task.sleep(nanoseconds: 40_000_000)
+        }
+        l.heard(said)
+        await until { brain.inputs.contains { $0.userText.joined().contains("מילה40") } }
+        let heard = brain.inputs.map { $0.userText.joined(separator: " ") }.joined(separator: " ") + " "
+        let lost = (1...40).filter { n in !heard.contains("מילה\(n) ") && !heard.contains("מילה\(n)”") && !heard.contains("מילה\(n)\"") }
+        #expect(lost.isEmpty, "lost \(lost)")
+        l.stop()
+        _ = await run.value
+    }
+
+    /// With nothing in hand a few words are enough.
+    @Test func idleHandsGetTheWordsSooner() {
+        var f = TalkFeed()
+        f.hear("השמש מחממת את הים והמים")
+        #expect(f.take() == nil)
+        #expect(f.take(idle: true) == "השמש מחממת את הים")
+    }
+
     // MARK: What a review before 1.0.0 found
 
     private func drag(_ x: Double) -> ToolCall { call("left_click_drag", ["start_coordinate": [.number(x), 80], "coordinate": [.number(x + 30), 120]]) }

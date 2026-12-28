@@ -65,6 +65,10 @@ struct LiveAddressee {
         let env = ProcessInfo.processInfo.environment
         var cases = Self.made
         if let p = env["KITTE_ADDRESS_SET"] { cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: URL(fileURLWithPath: p))) }
+        // KITTE_PREFIX=4: only the first words, as they are judged while still being said.
+        if let n = env["KITTE_PREFIX"].flatMap(Int.init) {
+            cases = cases.filter { $0.s.split(separator: " ").count > n }.map { c in var c = c; c.s = c.s.split(separator: " ").prefix(n).joined(separator: " "); return c }
+        }
         let codex = env["KITTE_LIVE_KIND"] == "codex"
         var config = codex ? ProviderConfig.codexDefault : ProviderConfig(kind: .claudeCode)
         config.model = env["KITTE_LIVE_MODEL"] ?? (codex ? config.quickModel : "claude-sonnet-5-5")

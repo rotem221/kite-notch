@@ -367,6 +367,7 @@ final class AppModel: AgentDelegate {
         spokenEntryID = nil
         partialTimer?.cancel()
         earlyTimer?.cancel()
+        breathTimer?.cancel()
         early = nil
         pendingMaybe = nil
         releaseSpeechHold()
@@ -822,10 +823,14 @@ final class AppModel: AgentDelegate {
             message += "\n\n(Anything you write to the user: in Hebrew.)"
         }
         runNumber += 1
+        sentenceOver = false
         let mine = runNumber
         runTask = Task { [weak self] in
             async let live: Void? = self?.startLive()
             _ = await live
+            loop.called = self?.calledByName ?? false
+            self?.namedAt = nil // (for these words, not for the next ones)
+            loop.beganAfterItsEnd = self?.sentenceOver == true && self?.queuedMessage == nil
             let outcome = await loop.run(message, said: text)
             // (A new task may have begun while this one was still stopping.)
             guard self?.runNumber == mine else { return }
@@ -834,6 +839,8 @@ final class AppModel: AgentDelegate {
     }
 
     @ObservationIgnored private var runNumber = 0
+    /// The sentence that began this run has ended.
+    @ObservationIgnored private var sentenceOver = false
     /// The tier of the conversation now running (quick / standard / deep).
     @ObservationIgnored private(set) var loopTier: RequestTier = .standard
     /// Screenshot size of the running conversation; the live stream matches
@@ -932,7 +939,7 @@ final class AppModel: AgentDelegate {
         }
         for c in configs { SessionFactory.prewarm(config: c, system: system, tools: KitteTools.all) }
         // The quick questions (who was that for? a few words back): ready too.
-        TextModel.prewarm(config: fastConfig(), system: AddresseeQuestion.system)
+        TextModel.prewarm(config: askingConfig(), system: AddresseeQuestion.system)
         TextModel.prewarm(config: fastConfig(), system: Self.briefSystem)
     }
 
@@ -1063,6 +1070,11 @@ final class AppModel: AgentDelegate {
     /// Stops immediately: cancels the request, releases keys, clears prompts.
     func stop(reason: String = say("נעצר", "Stopped")) {
         partialTimer?.cancel()
+        // Words from before the stop start nothing after it.
+        earlyTimer?.cancel()
+        breathTimer?.cancel()
+        early = nil
+        sentence += 1
         if teaching { endTeaching(keep: false) }
         if let v = lastVoiceStart, Date().timeIntervalSince(v.at) < 4, isRunning {
             learnAddress(v.text, profile: v.profile, addressed: false)
@@ -1231,6 +1243,7 @@ final class AppModel: AgentDelegate {
         if ambientListening { voice.stopListening() }
         ambientListening = false
         earlyTimer?.cancel()
+        breathTimer?.cancel()
         early = nil
         utteranceCleared = false
         judgedInFlow = false
@@ -1419,6 +1432,9 @@ final class AppModel: AgentDelegate {
     /// they have said something, or half a minute has passed, it is for Kitte,
     /// whatever was said in the room before.
     private var calledAt: Date?
+    /// When its name was last heard.
+    @ObservationIgnored private var namedAt: Date?
+    private var calledByName: Bool { !lastInputWasVoice || !ambientListening || justCalled || namedAt.map { Date().timeIntervalSince($0) < 12 } == true }
     private var justCalled: Bool { calledAt.map { Date().timeIntervalSince($0) < 30 } ?? false }
     private func called() {
         calledAt = Date()
@@ -1445,6 +1461,7 @@ final class AppModel: AgentDelegate {
         guard let text = afterTalk(said, whole: false) else { return }
         if teaching || partOfTalk(text, whole: false) { return }
         let wake = Addressee.afterWakeWord(text)
+        if wake != nil { namedAt = Date() }
         if wake != nil, !engaged {
             engage()
             sounds.play(.listen)
@@ -1457,6 +1474,7 @@ final class AppModel: AgentDelegate {
                                                      score: Addressee.score(text), words: SpeechIntent.words(text).count) { hear() } else { hearing = false }
         holdForWords(text)
         judgeInFlow(text)
+        if Pace.quick { judgeAtBreath(text) }
         // Talking with someone else: the brain says whether this is for Kitte.
         // say("עצור", "Stop") still acts at once.
         let calledNow = wake != nil
@@ -1533,6 +1551,7 @@ final class AppModel: AgentDelegate {
         if toldAboutLooking(said, whole: true) {
             partialTimer?.cancel()
             earlyTimer?.cancel()
+            breathTimer?.cancel()
             early = nil
             utteranceCleared = false
             judgedInFlow = false
@@ -1544,9 +1563,12 @@ final class AppModel: AgentDelegate {
         guard let text = afterTalk(said, whole: true) else { return }
         partialTimer?.cancel()
         earlyTimer?.cancel()
-        let cleared = utteranceCleared
+        breathTimer?.cancel()
+        let cleared = utteranceCleared, judged = judgedWords
         utteranceCleared = false
         judgedInFlow = false
+        judgedWords = 0
+        sentence += 1
         judgedForOther = false
         defer { early = nil }
         if teaching { utterance = UtteranceTracker(); spokenEntryID = nil; heardWhileTeaching(text); return }
@@ -1580,6 +1602,7 @@ final class AppModel: AgentDelegate {
         }
         if case .addressed(let t) = verdict {
             lastVoiceStart = (t, profile, Date())
+            if justCalled { namedAt = Date() }
             // "Do you hear me?" is not yet what they called it for.
             calledAt = justCalled && SmallTalk.kind(t) != nil ? Date() : nil
         }
@@ -1604,10 +1627,13 @@ final class AppModel: AgentDelegate {
             }
             // Begun on its first words, in a chat or among people: is the whole
             // sentence for Kitte too?
-            let doubt = cleared && !named && utterance.sent != nil && (room.withOthers() || inChat)
+            let among = room.withOthers() || inChat
+            // (Out of a chat: when much was said after the words that were judged.)
+            let grew = Pace.quick && SpeechIntent.words(text).count >= judged + 6 && judged > 0
+            let doubt = cleared && !named && utterance.sent != nil && (among || grew)
             let whole = doubt ? askAddressee(text) : nil
             let opening = saysOpening
-            defer { if let whole { takeBackUnlessForKitte(text, whole, began: opening, profile: profile) } }
+            defer { if let whole { takeBackUnlessForKitte(text, whole, began: opening, profile: profile, hold: among) } }
             engage()
             room.add(text, side: .kite)
             lastForKitte = text
@@ -1677,8 +1703,13 @@ final class AppModel: AgentDelegate {
         VoiceLog.write("addressee: asking the brain")
         return Task { [weak self] in
             guard let me = self else { return .unsure }
-            let reply = await TextModel.complete(config: me.fastConfig(), system: AddresseeQuestion.system, prompt: question.prompt,
-                                                 timeout: 15)
+            let asked = Date(), config = me.askingConfig()
+            var reply = await TextModel.complete(config: config, system: AddresseeQuestion.system, prompt: question.prompt, timeout: 15)
+            // An account without this model: the one that answers short requests, from now on.
+            if reply == nil, config.model != me.fastConfig().model, Date().timeIntervalSince(asked) < 10 {
+                reply = await TextModel.complete(config: me.fastConfig(), system: AddresseeQuestion.system, prompt: question.prompt, timeout: 15)
+                if reply != nil { me.askFastModel = true }
+            }
             let answer = AddresseeQuestion.parse(reply)
             VoiceLog.write("addressee by the brain: \(answer == .kite ? "for Kitte" : answer == .other ? "not for Kitte" : "unsure")")
             return answer
@@ -1724,14 +1755,15 @@ final class AppModel: AgentDelegate {
     /// Work began while the sentence was still said, and the whole of it may
     /// show it was meant for someone else (dictated to another app, said to
     /// a person): the hands wait for the answer, about a second.
-    private func takeBackUnlessForKitte(_ text: String, _ asked: Task<AddresseeQuestion.Answer, Never>, began: Bool, profile: SpeechProfile) {
+    private func takeBackUnlessForKitte(_ text: String, _ asked: Task<AddresseeQuestion.Answer, Never>, began: Bool, profile: SpeechProfile, hold: Bool = true) {
         guard isRunning else { return }
-        let working = loop
-        working?.yieldToUser()
+        let working = loop, mine = runNumber
+        if hold { working?.yieldToUser() }
         Task { [weak self] in
             let answer = await asked.value
             guard let self, self.loop === working else { return }
-            if answer == .other || (answer == .unsure && began) {
+            // (By now this work may be over, and the next one is another matter.)
+            if self.isRunning, self.runNumber == mine, answer == .other || (answer == .unsure && began && hold) {
                 VoiceLog.write("taken back: the whole sentence was not for Kitte")
                 self.lastForKitte = nil
                 if began {
@@ -1741,7 +1773,7 @@ final class AppModel: AgentDelegate {
                     working?.interject("[Kitte]: The user's last words (\"\(text.prefix(300))\") were said to someone else, not to you. Leave them, undo nothing, and carry on with the task as it was before them.")
                 }
             }
-            if !self.userYielding { working?.endYield() }
+            if hold, !self.userYielding { working?.endYield() }
         }
     }
 
@@ -1749,11 +1781,18 @@ final class AppModel: AgentDelegate {
     /// for Kitte? The answer comes in about a second, so the work can start
     /// before the sentence ends.
     private var judgedInFlow = false
+    /// How many words the answer that cleared the sentence was about.
+    private var judgedWords = 0
+    /// Changes with every sentence, and when Kitte is stopped: an answer about
+    /// words that are over clears nothing.
+    @ObservationIgnored private var sentence = 0
+    /// Something on the screen waits for the user's word.
+    private var asksUser: Bool { pendingConfirmation != nil || pendingQuestion != nil || pendingMaybe != nil || micOffer != nil }
     /// The words being said now were found to be for someone else.
     private var judgedForOther = false
     private func judgeInFlow(_ text: String) {
         guard settings.actWhileSpeaking, !judgedInFlow, !utteranceCleared, !justCalled, pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil, micOffer == nil,
-              Addressee.afterWakeWord(text) == nil, SpeechIntent.words(text).count >= 5 else { return }
+              Addressee.afterWakeWord(text) == nil, SpeechIntent.words(text).count >= (Pace.quick ? 4 : 5) else { return }
         // In a chat (often dictation) or among people a few words are not
         // enough: those are judged at a breath, and again at the end.
         // (While Kitte works, a change to the work is likely: judged right away.)
@@ -1762,18 +1801,59 @@ final class AppModel: AgentDelegate {
             guard isRunning, callApp == nil, score >= 1 else { return }
         } else {
             // Already clear by its words, or no sign at all of a request.
-            guard score == 1 || (isEngaged && score == 0) else { return }
+            // (Out of a conversation clear words are judged too, or the first
+            // request of the day would wait for the end of its sentence.)
+            guard score == 1 || (isEngaged && score == 0) || Pace.quick && !isEngaged && score >= 2 else { return }
         }
         judgedInFlow = true
+        judgedWords = SpeechIntent.words(text).count
         let asked = askAddressee(text)
+        // (A breath, or the end, right after the same words asks nothing again.)
+        if Pace.quick { early = (text, asked) }
+        let mine = sentence
         Task { [weak self] in
             let answer = await asked.value
-            guard let self, self.judgedInFlow, self.voice.isListening else { return }
+            // (A question that came up meanwhile is answered by the whole sentence.)
+            guard let self, self.judgedInFlow, self.sentence == mine, !self.asksUser, self.voice.isListening else { return }
             if answer == .other, !self.utteranceCleared { self.judgedForOther = true; self.releaseSpeechHold() }
             guard answer == .kite else { return }
             VoiceLog.write("cleared while speaking")
             self.utteranceCleared = true
             self.engage()
+            // Not at the next word: now, with what was said meanwhile.
+            if Pace.quick { self.ambientPartial(self.voice.partial) }
+        }
+    }
+
+    /// Out of a chat, words that are not yet known to be for Kitte are judged at
+    /// the first breath and not after the silence that ends a sentence. The same
+    /// answer serves the end of the sentence, so nothing is asked twice.
+    @ObservationIgnored private var breathTimer: Task<Void, Never>?
+    private func judgeAtBreath(_ text: String) {
+        breathTimer?.cancel()
+        guard settings.actWhileSpeaking, !utteranceCleared, !justCalled, callApp == nil, !room.withOthers(), !inChat,
+              pendingConfirmation == nil, pendingQuestion == nil, pendingMaybe == nil, micOffer == nil,
+              Addressee.afterWakeWord(text) == nil, SpeechIntent.words(text).count >= 2, SmallTalk.kind(text) == nil,
+              !VoiceCommands.isStop(text), !VoiceCommands.isWait(text) else { return }
+        let score = Addressee.score(text)
+        // In a conversation clear words start without being judged.
+        guard isEngaged ? (0...1).contains(score) : score >= 1 else { return }
+        let mine = sentence
+        breathTimer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled, let self, !self.utteranceCleared else { return }
+            if !self.isRunning { self.prewarmModels() }
+            let asked = self.askAddressee(text)
+            self.early = (text, asked)
+            let answer = await asked.value
+            guard !Task.isCancelled, answer == .kite, self.sentence == mine, !self.asksUser, self.early?.text == text, self.voice.isListening, !self.utteranceCleared else { return }
+            VoiceLog.write("cleared at a breath")
+            self.judgedWords = SpeechIntent.words(text).count
+            self.utteranceCleared = true
+            self.engage()
+            self.lastPartial = text
+            self.lookAhead()
+            self.actOnPause(text)
         }
     }
 
@@ -1782,16 +1862,30 @@ final class AppModel: AgentDelegate {
     private func judgeWhileSpoken(_ text: String) {
         earlyTimer?.cancel()
         guard Addressee.score(text) >= 2 else { return }
+        let mine = sentence, asking = asksUser
         earlyTimer = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 500_000_000)
+            try? await Task.sleep(nanoseconds: Pace.quick ? 300_000_000 : 500_000_000)
             guard !Task.isCancelled, let self else { return }
             let asked = self.askAddressee(text)
             self.early = (text, asked)
             let answer = await asked.value
-            // Still the same words, and not yet handed over by the end of the sentence.
-            guard !Task.isCancelled, answer == .kite, self.early?.text == text, self.voice.isListening else { return }
+            // Not yet handed over by the end of the sentence. (More of the same
+            // sentence takes nothing from the answer: the whole of it is judged
+            // again at the end, and what is not for Kitte is taken back.)
+            let now = self.voice.partial
+            let goesOn = Pace.quick && SpeechIntent.words(text).count >= 4 && !SpeechIntent.words(now).isEmpty
+                && Array(SpeechIntent.words(now).prefix(SpeechIntent.words(text).count)) == SpeechIntent.words(text)
+            guard self.sentence == mine, asking || !self.asksUser, !Task.isCancelled || goesOn, answer == .kite, self.early?.text == text || goesOn, self.voice.isListening, !self.utteranceCleared else { return }
+            self.judgedWords = SpeechIntent.words(text).count
             self.utteranceCleared = true
             self.room.add(text, side: .kite)
+            if goesOn, now != text {
+                VoiceLog.write("cleared while the sentence goes on")
+                self.lastForKitte = text
+                self.engage()
+                self.ambientPartial(now)
+                return
+            }
             self.lastForKitte = text
             self.engage()
             self.lastPartial = text
@@ -1984,8 +2078,11 @@ final class AppModel: AgentDelegate {
         // (In the background this was already asked, with the name still there.)
         if !ambientListening, partOfTalk(text, whole: true) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
         if Tour.shared.isOpen, utterance.sent == nil, GuideTalk.move(text) != nil, guided(text) { utterance = UtteranceTracker(); spokenEntryID = nil; return }
+        let begun = utterance.sent != nil
         let step = utterance.end(text)
         VoiceLog.write("end → \(VoiceLog.described(step))")
+        // (Also when there is nothing new: the brain may be waiting for more.)
+        if begun { sentenceOver = true; loop?.finishedSpeaking() }
         switch step {
         case .none, .stillSpeaking:
             break
@@ -2029,7 +2126,15 @@ final class AppModel: AgentDelegate {
             try? await Task.sleep(nanoseconds: 150_000_000)
             guard !Task.isCancelled else { return }
             if let self, !self.isRunning, !self.blind, !self.isDryRun { self.axReader.prepare() }
-            try? await Task.sleep(nanoseconds: 500_000_000)
+            // Words that already say what to do need no longer breath, when the
+            // microphone too hears that they stopped (and not only that the
+            // next word is late).
+            var left = 0.5
+            if Pace.quick, self?.isRunning == false || self?.utterance.sent != nil, FirstStep.clarity(text) == .clear {
+                while left > 0, !Task.isCancelled, MicLevel.shared.sinceVoice < 0.45 { try? await Task.sleep(nanoseconds: 50_000_000); left -= 0.05 }
+                left = 0
+            }
+            if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1e9)) }
             guard !Task.isCancelled, let self, self.voice.isListening, self.lastPartial == text else { return }
             self.actOnPause(text)
         }
@@ -2070,7 +2175,7 @@ final class AppModel: AgentDelegate {
     /// No pause needed: the first clear words of a request start the work.
     private func actInFlow(_ text: String) {
         guard settings.actWhileSpeaking, !mayAskForGuide(text) else { return }
-        let step = utterance.flow(text)
+        let step = utterance.flow(text, waited: loop?.wantsWords == true)
         guard step != .none else { return }
         VoiceLog.write("flow: \(VoiceLog.said(text)) → \(VoiceLog.described(step))")
         switch step {
@@ -2992,6 +3097,13 @@ final class AppModel: AgentDelegate {
     }
 
     /// The fast model of the chosen provider (side answers, quick questions).
+    @ObservationIgnored private var askFastModel = false
+    func askingConfig() -> ProviderConfig {
+        var c = fastConfig()
+        if !askFastModel { c.model = c.askingModel }
+        return c
+    }
+
     func fastConfig() -> ProviderConfig {
         var c = settings.provider
         c.model = c.quickModel
@@ -3045,7 +3157,7 @@ final class AppModel: AgentDelegate {
         // The cursor shows where it acts: only its way there takes time.
         // (Without the live picture nothing says when the screen is ready.)
         var delay = following || settings.showAgentCursor && settings.liveScreen ? 0 : settings.previewDelay
-        let glide = following ? 0.12 : 0.18
+        let glide = following || Pace.quick ? 0.12 : 0.18
         if settings.showAgentCursor {
             if let global {
                 overlayModel.moveCursor(to: global, from: cursorHome, label: Self.cursorLabel(action.summary), quick: following)

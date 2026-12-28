@@ -322,6 +322,9 @@ public final class AgentLoop {
     private var inHand: (batch: Batch, worker: Task<Void, Never>, told: Int)?
     /// The screen changed since the brain last saw it, and for how many blocks.
     private var unseen = false, blind = 0
+    /// The brain saw how its first block of this talk came out. Until then it
+    /// does not write on blindly: its way of drawing may do nothing there.
+    private var proven = false
 
     /// What is being said now, and the sentence once it is over.
     public func hear(_ partial: String) { talk.hear(partial); talkAt = Date() }
@@ -338,7 +341,7 @@ public final class AgentLoop {
         if on { reviewedBeforeEnd = true }
         if !on, !talk.unheard.isEmpty { talkLeft = talk.unheard }
         emit(.following(on))
-        if !on { talk = TalkFeed() }
+        if !on { talk = TalkFeed(); proven = false }
     }
     /// Said before the talk ended, and not heard by the brain yet.
     private var talkLeft: String?
@@ -537,6 +540,62 @@ public final class AgentLoop {
         }
     }
 
+    /// The brain waits because the request is not clear yet. It is asked again
+    /// when there is something new to begin with, neither after a fixed time
+    /// with the same words, nor long after the user has finished. Nil: this
+    /// wait is not for words.
+    private func restOfWords() async throws -> String? {
+        guard spokenStart, !didSomething else { return nil }
+        let began = Date()
+        wantsWords = true
+        defer { wantsWords = false }
+        while !stopRequested, Date().timeIntervalSince(began) < 8 {
+            if !pendingInterjections.isEmpty { return "OK" }
+            if spokenEnd { spokenStart = false; return Self.wordsOverText }
+            // (Something to begin with, or a breath after it.)
+            if !pendingNotes.isEmpty, FirstStep.ready(newestSaid, next: nil, given: wordsGiven) || FirstStep.clarity(newestSaid) != .opening && delegate?.userIsAddingWords() != true { return "OK" }
+            // (Listening ended without a word of it.)
+            if delegate?.userIsSpeaking() != true, Date().timeIntervalSince(began) > 1 { spokenStart = false; return pendingNotes.isEmpty ? Self.wordsOverText : "OK" }
+            try await Task.sleep(nanoseconds: 40_000_000)
+        }
+        try checkStop()
+        return "OK"
+    }
+    /// A step is done and the sentence goes on: the next question waits for
+    /// what can be done next, a moment at most. Asked in the middle of the
+    /// words, the brain could only answer "wait", and a whole round would go by.
+    private func moreToGoOn() async {
+        guard Pace.quick, spokenStart, !spokenEnd, didSomething, !following, pendingInterjections.isEmpty else { return }
+        wantsWords = true
+        defer { wantsWords = false }
+        let began = Date()
+        while !stopRequested, !Task.isCancelled, !spokenEnd, pendingInterjections.isEmpty, Date().timeIntervalSince(began) < 1.8 {
+            let adding = delegate?.userIsAddingWords() == true
+            if !pendingNotes.isEmpty, !adding || FirstStep.ready(newestSaid, next: nil, given: wordsGiven) { return }
+            if pendingNotes.isEmpty, !adding, Date().timeIntervalSince(began) > 0.1 { return }
+            try? await Task.sleep(nanoseconds: 40_000_000)
+        }
+    }
+
+    static let wordsOverText = "OK. The user has finished speaking: what they said so far is the whole request. Carry it out now."
+
+    /// The task began on the first words of a sentence, and the brain has done
+    /// nothing on the screen yet.
+    private var spokenStart = false, didSomething = false
+    /// An empty reply was sent back once in this run.
+    private var askedAgain = false
+    /// The words that were last met with silence, and when.
+    private var silence: (at: Date, words: String)?
+    /// The request came with Kitte's name, or was typed to it.
+    public var called = false
+    /// The sentence that began this run was over before the run was under way.
+    public var beganAfterItsEnd = false
+    /// The sentence ended, and the brain has all of it.
+    private var spokenEnd = false
+    /// Nothing is done until more is said.
+    public private(set) var wantsWords = false
+    public func finishedSpeaking() { spokenEnd = true }
+
     private func checkStop() throws {
         if stopRequested || Task.isCancelled { throw StopRequested() }
     }
@@ -568,9 +627,10 @@ public final class AgentLoop {
         let extra = attachments
         attachments = []
         putOff = nil; wordsGiven = 0; newestSaid = ""
+        spokenStart = SpeechIntent.isEarlyTask(userMessage); spokenEnd = beganAfterItsEnd; beganAfterItsEnd = false; didSomething = false
         workTurns = 0; reviewedBeforeEnd = false; heldFinal = nil
         lastInput = ""; sameInputCount = 0
-        following = false; pendingRules = false; rulesJustGiven = false; talk = TalkFeed(); if let talkWords { talk.enough = talkWords }; inHand = nil; unseen = false; blind = 0; talkLeft = nil; talkTrouble = nil
+        askedAgain = false; following = false; pendingRules = false; rulesJustGiven = false; talk = TalkFeed(); if let talkWords { talk.enough = talkWords }; inHand = nil; unseen = false; blind = 0; proven = false; talkLeft = nil; talkTrouble = nil
         stopRequested = false
         isPaused = pauseOnStart
         pauseOnStart = false
@@ -604,6 +664,8 @@ public final class AgentLoop {
                 if !following { steps += 1 }
                 try checkStop()
                 emit(.phase(.thinking))
+                await moreToGoOn()
+                try checkStop()
                 next.userText += drainInterjections()
                 if let words = talkLeft { talkLeft = nil; next.userText.append(FollowTalk.left(words)) }
                 if pendingRules, following { pendingRules = false; rulesJustGiven = true; next.userText.append("[Kitte]: " + FollowTalk.how) }
@@ -689,6 +751,17 @@ public final class AgentLoop {
                     // end the work that came before it.
                     let silent = ["", "-", "—", "–", "…"].contains(endText)
                     let asked = userWords.map { "- \($0.prefix(1500))" }.joined(separator: "\n")
+                    // Nothing done and nothing said to somebody who called Kitte
+                    // by its name, or who says it again after a silence: asked
+                    // once more. (Other words may well have been for someone else.)
+                    if silent, workTurns == 0, !handedOver {
+                        let again = silence.map { Date().timeIntervalSince($0.at) < 60 && SpeechIntent.isAgain(said, $0.words) } ?? false
+                        silence = (Date(), said)
+                        guard called || again, !askedAgain else { flushFinal(); return .completed("") }
+                        askedAgain = true
+                        next = TurnInput(userText: ["[Kitte]: You did nothing and said nothing. The user's words:\n\(asked)\n\(called ? "This was meant for you: they called you for it, or wrote it to you." : "They said it before too, and you were silent then as well.") Do what they ask now, or answer in one short sentence (also when you are not sure what they meant: then ask). Only if it was plainly said to someone else, or dictated for another app, reply \"-\" again."])
+                        continue
+                    }
                     if silent, !handedOver, !reviewedBeforeEnd, workTurns > 0 {
                         reviewedBeforeEnd = true
                         next = TurnInput(userText: ["[Kitte]: You replied that there is nothing for you, in the middle of a task. The user's words in this run:\n\(asked)\nWords that were not for you, or the user working in another app meanwhile, do not end the task: leave them and carry on with what is left (open the app you worked in again if it is not in front). If everything asked of you is done, or none of it was for you, reply only \"-\"."], images: [])
@@ -752,14 +825,14 @@ public final class AgentLoop {
         var next = input
         // It just began: what was asked, and said until now, comes first.
         if rulesJustGiven { rulesJustGiven = false; return next }
-        var still = Date()
+        var still = Date(), nextGlance = Date.distantPast
         let working = inHand
         while true {
             try checkStop()
             let finished = working?.batch.isDone != false
             if !finished { still = Date() }
             // Every few blocks the brain has to see what it drew.
-            let mayGo = finished || blind < Self.blindBlocks
+            let mayGo = finished || blind < (proven ? Self.blindBlocks : 1)
             if finished, Date().timeIntervalSince(talkAt) > FollowTalk.longSilence {
                 follow(false)
                 next.userText.append(FollowTalk.silent)
@@ -772,9 +845,21 @@ public final class AgentLoop {
                 try await Task.sleep(nanoseconds: 40_000_000)
                 continue
             }
+            // It is time to look, and the hands are still at it: the words do not
+            // wait for them. A picture of the work as it stands goes along.
+            // (The picture first: when there is none the words stay for later.)
+            if !mayGo, Pace.quick, Date() >= nextGlance, talk.ready() != nil {
+                guard let shot = await glance(), let words = talk.take() else { nextGlance = Date().addingTimeInterval(0.4); continue }
+                next.userText.append(FollowTalk.glance)
+                next.userText.append(FollowTalk.heard(words, in: elsewhere))
+                next.images.append(shot)
+                blind = Self.blindBlocks - 1 // (the block in hand is not all in it)
+                proven = true
+                break
+            }
             if mayGo {
                 if !pendingNotes.isEmpty || !pendingInterjections.isEmpty { break }
-                if let words = talk.take() { next.userText.append(FollowTalk.heard(words, in: elsewhere)); break }
+                if let words = talk.take(idle: finished) { next.userText.append(FollowTalk.heard(words, in: elsewhere)); break }
             }
             // The brain asked to look, or something went differently.
             if finished, next.toolResults.contains(where: \.isError) || working?.batch.halt != nil || Self.hasPicture(next.toolResults) { break }
@@ -800,9 +885,18 @@ public final class AgentLoop {
                 if let list = await elementsText() { next.userText.append(list) }
                 unseen = false
                 blind = 0
+                proven = true
             }
         }
         return next
+    }
+    /// The screen in the middle of the hands' work. It does not count as a look
+    /// for the steps in hand: those are still checked against the one before.
+    private func glance() async -> ImagePayload? {
+        guard let geo = geometry, displays.indices.contains(activeIndex), displays[activeIndex].frame == geo.display.frame,
+              let shot = try? await screen.capture(display: displays[activeIndex], limits: options.limits, marks: []),
+              shot.width == geo.imageWidth, shot.height == geo.imageHeight else { return nil }
+        return shot
     }
     /// The app the user went to, away from the one the work is in.
     private var elsewhere: String? {
@@ -1041,6 +1135,7 @@ public final class AgentLoop {
         }
         do {
             putOff = nil
+            if !["wait", "screenshot", "zoom", "cursor_position", KitteTools.notes].contains(call.name) { didSomething = true }
             let (result, wasInput) = try await executeOne(call)
             batch.results.append(result)
             if wasInput { batch.changedScreen = true }
@@ -1492,6 +1587,10 @@ public final class AgentLoop {
             // Short waits are for loading: watch the screen and go on once it
             // is still. Longer ones may be what the user asked for ("wait 30
             // seconds"), so they run in full.
+            if seconds <= Self.smartWaitLimit, !following, Pace.quick, let words = try await restOfWords() {
+                emit(.actionFinished(id: call.id, success: true, message: nil))
+                return .text(call, words)
+            }
             if seconds <= Self.smartWaitLimit || following {
                 _ = await screen.waitUntilQuiet(maximum: following ? min(seconds, 2) : seconds)
             } else {
@@ -1748,9 +1847,9 @@ public final class AgentLoop {
             return .text(call, "OK")
         default: break
         }
-        let brief = ScreenSettling.brief(after: action)
+        let brief = ScreenSettling.brief(after: action), work = ScreenSettling.work(after: action)
         let changed = following ? await screen.waitForScreen(since: started, minimum: min(options.settleDelay, brief.quiet), idle: brief.idle, quiet: brief.quiet)
-            : await screen.waitForScreen(since: started, minimum: options.settleDelay, idle: ScreenSettling.idle(after: action))
+            : await screen.waitForScreen(since: started, minimum: min(options.settleDelay, work.minimum), idle: work.idle, quiet: work.quiet)
         switch action {
         // The app a click brought forward (along with a talk not one the user
         // went to at that very moment).

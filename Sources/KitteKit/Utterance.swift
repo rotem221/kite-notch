@@ -88,8 +88,21 @@ public struct UtteranceTracker: Equatable, Sendable {
     private var consumed = 0
     /// What the model already has of the request part.
     public private(set) var sent: String?
+    private let quick: Bool
 
-    public init() {}
+    public init(quick: Bool = Pace.quick) { self.quick = quick }
+
+    /// Are these words enough to begin with? By what they say (`FirstStep`),
+    /// not only by how many they are.
+    private func enough(_ r: String, minWords: Int, pause: Bool, next: String? = nil) -> Bool {
+        guard quick, minWords < 100 else { return SpeechIntent.isActionable(r, minWords: minWords) }
+        return switch FirstStep.clarity(r) {
+        case .clear: SpeechIntent.isActionable(r, minWords: pause ? 2 : 3) && (pause || FirstStep.ready(r, next: next))
+        // (Never held back for good: a long way in may hold a request that was not recognized.)
+        case .opening: SpeechIntent.isActionable(r, minWords: pause ? 6 : 9)
+        case .unknown: SpeechIntent.isActionable(r, minWords: pause ? 3 : 5)
+        }
+    }
 
     func rest(_ text: String) -> String {
         text.split(whereSeparator: \.isWhitespace).dropFirst(consumed).joined(separator: " ")
@@ -111,7 +124,7 @@ public struct UtteranceTracker: Equatable, Sendable {
             consumed = tokenCount(text)
             return .smallTalk(reply)
         }
-        if SpeechIntent.isActionable(r, minWords: minWords) {
+        if enough(r, minWords: minWords, pause: true) {
             sent = r
             return .startTask(r)
         }
@@ -121,16 +134,20 @@ public struct UtteranceTracker: Equatable, Sendable {
     /// In the middle of a flow of words, with no pause: a clear request starts
     /// now, and what is added goes to the model every few words. The newest
     /// word is left out, since the recognizer may still change it.
-    public mutating func flow(_ text: String, minWords: Int = 4, newWords: Int = 6) -> Step {
+    /// `waited`: the brain has nothing to do until more is said, so what it can
+    /// begin with goes to it at once.
+    public mutating func flow(_ text: String, minWords: Int = 4, newWords: Int = 6, waited: Bool = false) -> Step {
         let settled = text.split(whereSeparator: \.isWhitespace).dropLast().joined(separator: " ")
+        let next = text.split(whereSeparator: \.isWhitespace).last.map(String.init)
         let r = rest(settled)
         if let sent {
-            guard SpeechIntent.words(r).count >= SpeechIntent.words(sent).count + newWords else { return .none }
+            let had = SpeechIntent.words(sent).count, more = SpeechIntent.words(r).count - had
+            guard more >= newWords || waited && more > 0 && FirstStep.ready(r, next: next, given: had) else { return .none }
             self.sent = r
             return .stillSpeaking(r)
         }
         // Small talk is answered at a pause or at the end, not here.
-        guard SmallTalk.reply(r) == nil, SpeechIntent.isActionable(r, minWords: minWords) else { return .none }
+        guard SmallTalk.reply(r) == nil, enough(r, minWords: minWords, pause: false, next: next) else { return .none }
         sent = r
         return .startTask(r)
     }
@@ -143,7 +160,7 @@ public struct UtteranceTracker: Equatable, Sendable {
 
     /// When the utterance ends. Resets the tracker.
     public mutating func end(_ text: String) -> Step {
-        defer { self = UtteranceTracker() }
+        defer { self = UtteranceTracker(quick: quick) }
         let r = rest(text)
         if let sent {
             return SpeechIntent.hasNews(sent: sent, now: r) ? .finished(r) : .none

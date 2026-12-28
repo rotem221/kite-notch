@@ -17,14 +17,18 @@ final class LiveScreen {
     /// Frames and changes, shared with the stream's background queue.
     nonisolated final class FrameBox: @unchecked Sendable {
         private let lock = NSLock()
+        /// The newest frame as it came; a picture is made of it only when one is needed.
+        private var pixels: CVPixelBuffer?
         private var image: CGImage?
+        private let context = CIContext(options: [.cacheIntermediates: false])
         private var imageTime: Date = .distantPast
         private var grid: LumaGrid?
         private var log = ChangeLog()
 
-        func put(_ image: CGImage, grid: LumaGrid?, at time: Date) {
+        func put(_ pixels: CVPixelBuffer, grid: LumaGrid?, at time: Date) {
             lock.lock(); defer { lock.unlock() }
-            self.image = image
+            self.pixels = pixels
+            image = nil
             imageTime = time
             if let grid, let previous = self.grid {
                 if let rect = LumaGrid.changedRect(previous, grid) { log.add(rect, at: time) }
@@ -36,6 +40,10 @@ final class LiveScreen {
 
         var latest: (image: CGImage, time: Date)? {
             lock.lock(); defer { lock.unlock() }
+            if image == nil, let pixels {
+                let ci = CIImage(cvPixelBuffer: pixels)
+                image = context.createCGImage(ci, from: ci.extent)
+            }
             return image.map { ($0, imageTime) }
         }
 
@@ -48,6 +56,7 @@ final class LiveScreen {
         func reset() {
             lock.lock(); defer { lock.unlock() }
             image = nil
+            pixels = nil
             imageTime = .distantPast
             grid = nil
             log.reset()
@@ -56,7 +65,6 @@ final class LiveScreen {
 
     private nonisolated final class Output: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
         let box: FrameBox
-        let context = CIContext(options: [.cacheIntermediates: false])
         var onStop: (@Sendable () -> Void)?
         init(box: FrameBox) { self.box = box }
 
@@ -67,9 +75,7 @@ final class LiveScreen {
                   SCFrameStatus(rawValue: raw) == .complete,
                   let pixels = sampleBuffer.imageBuffer else { return }
             let grid = Self.grid(pixels)
-            let ci = CIImage(cvPixelBuffer: pixels)
-            guard let cg = context.createCGImage(ci, from: ci.extent) else { return }
-            box.put(cg, grid: grid, at: Date())
+            box.put(pixels, grid: grid, at: Date())
         }
 
         /// 96×60 brightness samples of a BGRA frame.
@@ -111,7 +117,7 @@ final class LiveScreen {
     /// The frame size the stream was started for (a new size restarts it).
     private var streamLimits: ImageLimits?
 
-    func start(display: DisplayInfo, limits: ImageLimits, fps: Double = 8) async {
+    func start(display: DisplayInfo, limits: ImageLimits, fps: Double = 15) async {
         // A running view that is at least as large serves as is (scaled down).
         if self.display == display, stream != nil, let streamLimits,
            streamLimits == limits || Self.width(display, streamLimits) >= Self.width(display, limits) { return }
@@ -129,7 +135,7 @@ final class LiveScreen {
             config.width = size.width
             config.height = size.height
             config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(1, fps)))
-            config.queueDepth = 3
+            config.queueDepth = 5 // (the newest one is kept)
             // The user's pointer jumps back after every click: leave it out, so
             // a new frame means the content changed.
             config.showsCursor = false

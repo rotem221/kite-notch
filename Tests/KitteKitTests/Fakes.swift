@@ -24,6 +24,8 @@ final class FakeScreen: ScreenProvider {
     var displayList: [DisplayInfo]
     var imageSize: (Int, Int)
     private(set) var captures = 0
+    /// macOS refuses a picture for a while.
+    var failing = false
     /// Screenshots after this many fail (permission taken away).
     var failCapturesAfter = Int.max
     /// Runs before each screenshot (a display unplugged meanwhile).
@@ -49,7 +51,7 @@ final class FakeScreen: ScreenProvider {
         captures += 1
         onCapture?(captures)
         if !displayList.contains(where: { $0.id == display.id }) { throw ProviderError.badResponse("display gone") }
-        if captures > failCapturesAfter { throw ProviderError.badResponse("no screen") }
+        if captures > failCapturesAfter || failing { throw ProviderError.badResponse("no screen") }
         lastMarks = marks
         return ImagePayload(base64: "SU1H", mediaType: "image/jpeg", width: imageSize.0, height: imageSize.1)
     }
@@ -67,9 +69,12 @@ final class FakeInput: InputDriver {
     var cursor = CGPoint(x: 600, y: 250)
     var failNext = false
     var onPerform: ((InputOperation) -> Void)?
+    /// How long each one takes.
+    var takes = 0.0
 
     func perform(_ op: InputOperation) async throws {
         onPerform?(op)
+        if takes > 0 { try await Task.sleep(nanoseconds: UInt64(takes * 1e9)) }
         if failNext {
             failNext = false
             throw ActionFailed(message: "boom")
@@ -97,6 +102,8 @@ final class FakeDelegate: AgentDelegate {
     var performed: [(ComputerAction, CGPoint?)] = []
     var onWillPerform: ((Int) -> Void)?
     var addingWords = false
+    var speaking = false
+    func userIsSpeaking() -> Bool { speaking }
     var missed: Bool?
     var onConfirm: (() -> Void)?
     var owners: [WindowOwner] = []

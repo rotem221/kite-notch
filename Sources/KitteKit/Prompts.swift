@@ -676,7 +676,8 @@ public enum VoiceCommands {
     }
 
     /// Words that may turn a request around ("לא, את השני", "בעצם", "instead").
-    static let turningWords: Set<String> = ["לא", "אל", "רגע", "בעצם", "סליחה", "במקום", "עזוב", "עזבי", "no", "not", "don't", "dont", "wait", "actually", "instead", "sorry"]
+    static let turningWords: Set<String> = ["לא", "אל", "רגע", "בעצם", "סליחה", "במקום", "עזוב", "עזבי", "no", "not", "don't", "dont", "wait", "actually", "instead", "sorry",
+                                             "חוץ", "אבל", "אלא", "רק", "בתנאי", "אם", "except", "but", "unless", "only", "if"]
     public static func mayTurn(_ text: String) -> Bool {
         words(text).contains { turningWords.contains($0) || holdWords.contains($0) || stopWords.contains($0) }
     }

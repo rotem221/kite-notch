@@ -7,6 +7,14 @@ import Testing
 
 @Suite("Key mapping")
 struct KeyMappingTests {
+    /// A plain key writes what it is called, also when the keyboard is in Hebrew.
+    @Test func aKeyWritesItsOwnLetter() throws {
+        for (key, writes) in [("r", "r"), ("R", "R"), ("shift+r", "R"), ("1", "1"), ("!", "!"), ("shift+1", "!"), ("/", "/"), ("?", "?"), ("shift+=", "+")] {
+            #expect(try KeyMapping.parse(key).character == writes, "\(key)")
+        }
+        for key in ["cmd+r", "ctrl+c", "alt+a", "return", "space", "escape", "left", "shift", "f5"] { #expect(try KeyMapping.parse(key).character == nil, "\(key)") }
+    }
+
     @Test func comboWithModifiers() throws {
         let c = try KeyMapping.parse("cmd+shift+t")
         #expect(c.modifiers == [.command, .shift])

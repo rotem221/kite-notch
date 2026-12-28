@@ -10,8 +10,10 @@ public struct TalkFeed: Sendable, Equatable {
     private var sent = 0
     private var changed = Date.distantPast
 
-    /// New words that go on without waiting for a breath.
+    /// New words that go on without waiting for a breath: while the hands are
+    /// at work, and (fewer) while nothing is being done.
     var enough = 7
+    var enoughIdle = Pace.quick ? 4 : 7
     static let breath: TimeInterval = 0.45
 
     public init() {}
@@ -51,13 +53,18 @@ public struct TalkFeed: Sendable, Equatable {
     var heardNow: String { current.prefix(sent).joined(separator: " ") }
     var unheard: String { waiting.joined(separator: " ") }
 
-    /// The new words, once there are enough of them or the speaker takes a breath.
-    public mutating func take(at now: Date = Date()) -> String? {
+    /// How many of the current words can go on now; nil while it is too early.
+    func ready(idle: Bool = false, at now: Date = Date()) -> Int? {
         let quiet = now.timeIntervalSince(changed) >= Self.breath
         // The last word is often still being recognised.
         let ready = max(0, current.count - sent - (quiet ? 0 : 1))
         let count = waiting.count + ready
-        guard count >= enough || count > 0 && (quiet || current.isEmpty) else { return nil }
+        return count >= (idle ? min(enough, enoughIdle) : enough) || count > 0 && (quiet || current.isEmpty) ? ready : nil
+    }
+
+    /// The new words, once there are enough of them or the speaker takes a breath.
+    public mutating func take(idle: Bool = false, at now: Date = Date()) -> String? {
+        guard let ready = ready(idle: idle, at: now) else { return nil }
         let words = waiting + current[sent..<(sent + ready)]
         waiting = []
         sent += ready
@@ -159,7 +166,7 @@ public enum FollowTalk {
     From now on you hear what the user says while they say it, in small pieces ("[Heard]: …"), until you call \(KitteTools.followTalk) with "on": false.
     - They talk to other people (viewers, a class, a meeting). Their words are the material you work from, not questions or requests to you, whatever they sound like: never ask, never answer, write no words. Pieces come in the middle of a sentence and may be misheard: go by what they most likely mean.
     - Act on each piece at once, in the app, with the mouse and the keyboard: the heart of it first, details as they tell more. Do not wait for the end of the story, and do not redo what is there. Show what they mean, between the lines: short labels, never their sentences.
-    - Your steps are carried out while you already hear the next words, and your next block comes right after them. So keep a block to one idea (up to about 10 steps), with no wait and no screenshot in it, and place things by what you know is there: you get a look at the screen every few blocks. Take the shortest way (a tool's letter key rather than its button, a label written right in its shape). Give each thing its own place, with room around it, and the next one beside it.
+    - Your steps are carried out while you already hear the next words, and your next block comes right after them. So keep a block to one idea (up to about 10 steps), with no wait and no screenshot in it, and place things by what you know is there: you get a look at the screen every few blocks. Take the shortest way (a tool's letter key rather than its button, a label written right in its shape). Good to know: in some pages a letter key does nothing (the tool did not change, a drag only marked an area). Your hands are free: go on in whatever way you saw work there, and remember it for the rest of the talk. Give each thing its own place, with room around it, and the next one beside it.
     - Work in the app itself, not with your own cards or drawings over it, unless they ask for one.
     - Only what belongs to the subject is material. When their words go elsewhere (a phone call, someone who came in, a message they dictate, another AI they give work to, what they think of you), reply only "-" and touch nothing until they are back at it. A piece marked "they are in another app now" was said over that app: unless it plainly goes on with the subject, leave it, and never pull them out of that app.
     - Told to wait: do nothing until they go on.
@@ -185,5 +192,6 @@ public enum FollowTalk {
     static let longSilence: TimeInterval = 300
     static func left(_ words: String) -> String { "[Kitte]: You no longer listen along. Said just before that, and not told to you: “\(words)”. If it asks something of you, do it before you end; if it belongs to the talk, only what is still missing." }
     static let silent = "[Kitte]: Nothing was said for five minutes, so you no longer listen along. Put right what is missing and end as usual."
+    static let glance = "[Kitte]: This is how it looks now, while your last block is still being carried out: what is missing from that one is on its way, so do not do it again. What is missing from the blocks before it did not work: do it now, in another way (a tool's button rather than its key)."
     static let inHand = "In hand: being carried out now, before your next steps."
 }

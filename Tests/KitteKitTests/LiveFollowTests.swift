@@ -8,6 +8,7 @@ import Testing
     let inner: EarlyModelSession, name: String
     var rows: [(first: Double, all: Double, calls: Int, out: Int)] = []
     var imageCount: Int { inner.imageCount }
+    var began: (() -> Date)?
     init(_ inner: EarlyModelSession, _ name: String) { self.inner = inner; self.name = name }
     func send(_ input: TurnInput) async throws -> ModelTurn { try await send(input) { _ in } }
     func send(_ input: TurnInput, early: @escaping (EarlyPart) -> Void) async throws -> ModelTurn {
@@ -15,6 +16,7 @@ import Testing
         let turn = try await inner.send(input) { p in if case .call = p, first == nil { first = Date().timeIntervalSince(t) }; early(p) }
         let all = Date().timeIntervalSince(t)
         rows.append((first ?? all, all, turn.toolCalls.count, turn.usage?.outputTokens ?? 0))
+        if let began { print(String(format: "%@ ROUND asked %5.1f first %4.1f all %4.1f steps %2d pictures %d words %d", name, t.timeIntervalSince(began()), first ?? all, all, turn.toolCalls.count, input.images.count, input.userText.joined(separator: " ").split(separator: " ").count)) }
         return turn
     }
     func use(model: String, effort: String) { inner.use(model: model, effort: effort) }
@@ -59,6 +61,7 @@ struct LiveFollow {
     ]
 
     @Test func aTalk() async throws {
+        Pace.quick = Self.env["KITTE_QUICK"] != "0"
         let codex = Self.env["KITTE_LIVE_KIND"] == "codex"
         // Side by side ("water", "water/model-name"): each is mostly waiting.
         try await withThrowingTaskGroup(of: Void.self) { group in
@@ -81,6 +84,7 @@ struct LiveFollow {
             let board = PretendBoard()
             board.name = "\(number) \(flags.joined(separator: "+"))"
             board.slow = flags.contains("old")
+            board.deaf = flags.contains("deaf")
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kite-live-follow-\(number)-\(name)")
             let session = SessionFactory.make(config: c, system: SystemPrompt.build(contextNotes: [], displays: [PretendBoard.display], activeIndex: 0), tools: KitteTools.all, workingDirectory: dir)
             let timed = (session as? EarlyModelSession).map { Timed($0, board.name) }
@@ -90,6 +94,7 @@ struct LiveFollow {
             var words: [(at: Double, word: String)] = []
             try await Task.sleep(nanoseconds: 4_000_000_000)
             board.began = Date()
+            timed?.began = { board.began }
             print("== \(name) \(c.model) \(c.effort)")
             let run = Task { await loop.run(ask + SpeechIntent.languageHint(ask)) }
             var spoken: [(Double, String)] = []
@@ -115,7 +120,13 @@ struct LiveFollow {
             let outcome = await run.value
             limit.cancel()
             let over = Date().timeIntervalSince(board.began)
+            if board.deaf { print("\(board.name) DEAF \(board.missed) letter keys for nothing, \(board.log.filter { $0.1.hasPrefix("+ ") && $0.0 < ended }.count) things drawn while talking, \(board.log.filter { $0.1.hasPrefix("+ ") && $0.0 >= ended }.count) after") }
             // From a word said to its label on the board.
+            let near = board.log.filter { $0.1.hasPrefix("+ text: ") }.compactMap { t, s -> Double? in
+                let stems = s.dropFirst(8).split(separator: " ").flatMap { w in [String(w.prefix(3)), String(w.dropFirst().prefix(3))] }.filter { $0.count == 3 }
+                return words.last { w in w.at < t && stems.contains { w.word.contains($0) } }.map { t - $0.at }
+            }.sorted()
+            if !near.isEmpty { print(String(format: "%@ NEAR since the word was last said: median %.1f s, mean %.1f s, longest %.1f s", board.name, near[near.count / 2], near.reduce(0, +) / Double(near.count), near.last!)) }
             let lags = board.log.filter { $0.1.hasPrefix("+ text: ") }.compactMap { t, s -> Double? in
                 let stems = s.dropFirst(8).split(separator: " ").flatMap { w in [String(w.prefix(3)), String(w.dropFirst().prefix(3))] }.filter { $0.count == 3 }
                 return words.first { w in w.at < t && stems.contains { w.word.contains($0) } }.map { t - $0.at }

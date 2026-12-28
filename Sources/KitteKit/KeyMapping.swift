@@ -54,6 +54,17 @@ public struct KeyCombo: Sendable, Equatable, Hashable {
         }
     }
 
+    /// What the key writes: a plain letter, digit or sign goes with its own
+    /// character. By its place on the keyboard alone, "r" comes out as "ר"
+    /// while the keyboard is in Hebrew, and a page that picks a tool by the
+    /// letter does not know it. (With ⌘ the system itself reads it in English.)
+    public var character: String? {
+        guard let name = keyName, name.count == 1, name != " ", modifiers.subtracting(.shift).isEmpty else { return nil }
+        guard modifiers.contains(.shift) else { return name }
+        if name.first?.isLetter == true { return name.uppercased() }
+        return KeyMapping.shiftedCharacters[name] != nil ? name : KeyMapping.shiftedCharacters.first { $0.value == name }?.key
+    }
+
     public var displayString: String {
         modifiers.displayString + (keyName.map { $0.count == 1 ? $0.uppercased() : $0 } ?? "")
     }

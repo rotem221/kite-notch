@@ -17,6 +17,8 @@ import Foundation
     /// The user went to a chat with an AI, over the board.
     var away = false
     var slow = false
+    /// Letter keys do nothing (a page that does not know them, or gets them in another language).
+    var deaf = false, missed = 0
     /// (seconds from the beginning, what came on the board)
     var log: [(Double, String)] = []
     func note(_ s: String) { let t = Date().timeIntervalSince(began); log.append((t, s)); print(String(format: "%@ %6.1f      %@", name, t, s)) }
@@ -76,7 +78,7 @@ import Foundation
         if ["delete", "backspace"].contains(k) { if let s = selected, editing == nil { shapes.remove(at: s); selected = nil }; return }
         guard editing == nil else { return }
         if let n = Int(k), let name = [1: "Selection", 2: "Rectangle", 3: "Diamond", 4: "Ellipse", 5: "Arrow", 6: "Line", 7: "Draw", 8: "Text"][n] { tool = name }
-        else if let t = Self.tools.first(where: { $0.key == k }) { tool = t.name }
+        else if let t = Self.tools.first(where: { $0.key == k }) { if deaf { missed += 1 } else { tool = t.name } }
     }
     private func finishText() {
         guard let e = editing else { return }

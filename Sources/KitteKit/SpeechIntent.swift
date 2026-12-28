@@ -12,6 +12,8 @@ public enum SpeechIntent {
     static let dangling: Set<String> = [
         "ו", "אז", "ואז", "של", "את", "עם", "על", "אל", "גם", "או", "כי", "אם", "לתוך", "בתוך", "ל", "ב", "ה", "ש",
         "and", "then", "to", "the", "a", "an", "with", "of", "on", "in", "into", "or", "for", "at", "from", "my", "your",
+        // What comes next limits what was said ("all of them except…").
+        "חוץ", "אבל", "אלא", "רק", "בתנאי", "except", "but", "unless", "only", "if",
         // Arithmetic left open ("שלוש כפול…"): wait for the other number.
         "כפול", "חלקי", "ועוד", "פלוס", "פחות", "מינוס", "בחזקת", "x", "×", "times", "plus", "minus", "divided", "by", "over",
     ]
@@ -40,6 +42,15 @@ public enum SpeechIntent {
             return false
         }
         return true
+    }
+
+    /// The same request said again, word for word or nearly so.
+    public static func isAgain(_ a: String, _ b: String) -> Bool {
+        // (By the words that say something: "את זה" is in many sentences.)
+        func telling(_ t: String) -> Set<String> { let w = words(t), k = w.filter { !FirstStep.light.contains($0) }; return Set(k.isEmpty ? w : k) }
+        let x = telling(a), y = telling(b)
+        guard !x.isEmpty, !y.isEmpty else { return false }
+        return Double(x.intersection(y).count) / Double(max(x.count, y.count)) > 0.5
     }
 
     /// True when `now` says more than `sent` (more or different words).
@@ -73,6 +84,8 @@ public enum SpeechIntent {
         Start on the clear first step right away. The rest of the request may arrive while you work; adjust to it when it does. If what they said so far is not yet a clear request ("אתה יכול להמשיך", "תקשיב"), do not ask and do not answer: use the wait action (2 seconds), with no words, and the rest will arrive. Speech recognition can mishear words: go by the most likely meaning.\(languageHint(text))
         """
     }
+
+    static func isEarlyTask(_ message: String) -> Bool { message.hasPrefix("[Spoken request. The user is still talking") }
 
     public static func stillSpeaking(_ text: String) -> String {
         "[The user is still speaking: act, but write nothing to them before they finish. Everything they said so far]: \(text)" + languageHint(text)

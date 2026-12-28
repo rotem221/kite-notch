@@ -333,7 +333,7 @@ import Testing
 
     @Test func aLongRequestStartsAtItsFirstClearWords() {
         let s = steps("תפתח את הפתקים ותכתוב פתק חדש עם רשימת קניות של חלב לחם וביצים")
-        #expect(s.first == .startTask("תפתח את הפתקים ותכתוב"))
+        #expect(s.first == .startTask("תפתח את הפתקים"))
         #expect(s.dropFirst().allSatisfy { if case .stillSpeaking = $0 { true } else { false } })
         #expect(s.count == 2)
     }

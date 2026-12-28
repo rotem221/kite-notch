@@ -109,7 +109,15 @@ import Foundation
 
     // MARK: The user
 
-    func agentEvent(_ e: AgentEvent) {}
+    /// The first step that does something, and the waits before it.
+    var firstAct: (at: Date, what: String)?, waits = 0, log: [String] = [], born = Date(), speaking = false, adding: () -> Bool = { false }
+    func userIsSpeaking() -> Bool { speaking }
+    func userIsAddingWords() -> Bool { adding() }
+    func agentEvent(_ e: AgentEvent) {
+        if case .actionStarted(_, let what, _, _) = e { log.append(String(format: "%.1f ", Date().timeIntervalSince(born)) + what) }
+        guard case .actionStarted(_, let what, let symbol, _) = e, firstAct == nil else { return }
+        if symbol == ComputerAction.wait(1).symbolName { waits += 1 } else if symbol != ComputerAction.screenshot.symbolName { firstAct = (Date(), what) }
+    }
     func confirm(_ r: ConfirmationRequest) async -> ConfirmationDecision { .approve }
     func ask(_ q: String) async -> String? { "כן, תמשיך" }
     func showAnnotations(_ a: [Annotation], clearPrevious: Bool, seconds: Double) {}

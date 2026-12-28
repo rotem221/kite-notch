@@ -30,7 +30,7 @@ final class InputController: InputDriver {
     static let marker: Int64 = 0x4B49_5445 // "KITE"
 
     private let source = CGEventSource(stateID: .hidSystemState)
-    private var heldKeys: [UInt16] = []
+    private var heldKeys: [(code: UInt16, writes: String?)] = []
     private var leftButtonDown = false
     /// The right or middle button, while it is down.
     private var otherButtonDown: (up: CGEventType, button: CGMouseButton, at: CGPoint)?
@@ -224,7 +224,7 @@ final class InputController: InputDriver {
             let mods = combo.modifiers.keyCodes
             let flags = Self.flags(combo.modifiers)
             for code in mods { try key(code, down: true, flags: flags) }
-            if let code = combo.keyCode { try key(code, down: true, flags: flags) }
+            if let code = combo.keyCode { try key(code, down: true, flags: flags, writes: combo.character) }
             defer { letGo() }
             try await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
         }
@@ -258,9 +258,10 @@ final class InputController: InputDriver {
             try? postMouse(held.up, at: held.at, button: held.button)
             otherButtonDown = nil
         }
-        for code in heldKeys.reversed() {
+        for (code, writes) in heldKeys.reversed() {
             if let e = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) {
                 e.flags = []
+                Self.set(writes, on: e)
                 post(e)
             }
         }
@@ -274,9 +275,9 @@ final class InputController: InputDriver {
         let mods = combo.modifiers.keyCodes
         for code in mods { try key(code, down: true, flags: flags) }
         if let code = combo.keyCode {
-            try key(code, down: true, flags: flags)
+            try key(code, down: true, flags: flags, writes: combo.character)
             try await sleep(0.015)
-            try key(code, down: false, flags: flags)
+            try key(code, down: false, flags: flags, writes: combo.character)
         }
         for code in mods.reversed() { try key(code, down: false, flags: []) }
     }
@@ -333,14 +334,22 @@ final class InputController: InputDriver {
         if !was.items.isEmpty { board.writeObjects(was.items) }
     }
 
-    private func key(_ code: UInt16, down: Bool, flags: CGEventFlags) throws {
+    /// The character the key comes with, the same going down and coming up.
+    private static func set(_ writes: String?, on e: CGEvent) {
+        guard let writes else { return }
+        let u = Array(writes.utf16)
+        e.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u)
+    }
+
+    private func key(_ code: UInt16, down: Bool, flags: CGEventFlags, writes: String? = nil) throws {
         guard let e = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down) else { throw InputError.eventFailed }
         e.flags = flags
+        Self.set(writes, on: e)
         post(e)
         if down {
-            if !heldKeys.contains(code) { heldKeys.append(code) }
+            if !heldKeys.contains(where: { $0.code == code }) { heldKeys.append((code, writes)) }
         } else {
-            heldKeys.removeAll { $0 == code }
+            heldKeys.removeAll { $0.code == code }
         }
     }
 
