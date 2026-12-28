@@ -99,7 +99,7 @@ enum CardsDemo {
                 let done = steps[next]["done"]?.boolValue == true
                 // A correction of it, as change_drawing does it.
                 if let input = steps[next]["change"], let s = state, let picture = s.card.picture {
-                    do { let new = try picture.changed(.init(input)); (s.card.picture, s.card.pen) = (new.drawing, new.pen); s.drawOn(now: at) } catch { print("not changed: \(error.message)") }
+                    do { let new = try picture.changed(.init(input)); (s.card.picture, s.card.pen) = (new.drawing, new.pen); s.drawOn(after: picture, now: at) } catch { print("not changed: \(error.message)") }
                     next += 1
                     continue
                 }
