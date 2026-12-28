@@ -6,7 +6,7 @@
 
 **Ask out loud or in writing, and Kitte does it on your computer.**
 
-Version 1.0.1 · macOS 26 or later, Apple silicon · Windows 10 or 11 · Open source (GPL-3.0)
+Version 1.0.2 · macOS 26 or later, Apple silicon · Windows 10 or 11 · Open source (GPL-3.0)
 
 [Website](https://kitte.app) · [עברית](README.he.md) · English
 

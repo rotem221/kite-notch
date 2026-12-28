@@ -6,7 +6,7 @@
 
 **מבקשים בקול או בכתב, ו-Kitte עושה את זה על המחשב.**
 
-גרסה 1.0.1 · ‏macOS 26 ומעלה, Apple Silicon · ‏Windows 10 או 11 · קוד פתוח (GPL-3.0)
+גרסה 1.0.2 · ‏macOS 26 ומעלה, Apple Silicon · ‏Windows 10 או 11 · קוד פתוח (GPL-3.0)
 
 [האתר](https://kitte.app/he/) · עברית · [English](README.md)
 

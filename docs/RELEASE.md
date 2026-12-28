@@ -1,22 +1,20 @@
-Kitte starts sooner, and keeps up with you while you talk.
+Kitte corrects a drawing in place, without drawing it all again.
 
 | Your computer | Download |
 |---|---|
-| Mac: macOS 26 or later, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte.dmg)**, approved by Apple |
-| Windows 10 or 11: Intel, AMD or Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte-Setup.exe)**, not signed yet: choose More info, then Run anyway |
+| Mac: macOS 26 or later, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.2/Kitte.dmg)**, approved by Apple |
+| Windows 10 or 11: Intel, AMD or Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.2/Kitte-Setup.exe)**, not signed yet: choose More info, then Run anyway |
 
 Already have Kitte? It offers the update by itself within a few hours, or right away from Settings.
 
 ### What is new
 
-- Starts as soon as there is something to do in your words, while you are still talking, and waits less between one step and the next
-- "Draw while I explain": the next words reach it while its hands are still working, so the drawing stays closer to what you say
+- Ask for a change in a drawing ("bigger ears", "the sun on the other side", "take the tree away") and Kitte changes that part, right where it is. The rest of the drawing stays as it was
+- When something new needs room, the sheet grows around the drawing
 
 ### What was fixed
 
-- In a drawing app, with the keyboard in Hebrew, Kitte only marked areas instead of drawing. The keys that pick a tool now work in every keyboard language
-- When a way of working does nothing in an app, Kitte sees it after the first step and goes on in another way
-- Called by its name, Kitte no longer answers with silence
+- A correction used to draw the whole picture from the start. Now it takes a few seconds
 
 If something goes wrong, please [open an issue](https://github.com/rotem221/kite-notch/issues/new/choose).
 
@@ -24,25 +22,23 @@ If something goes wrong, please [open an issue](https://github.com/rotem221/kite
 
 <div dir="rtl">
 
-‏Kitte מתחיל מוקדם יותר, ועומד בקצב שלך תוך כדי הדיבור.
+‏Kitte מתקן ציור במקום, בלי לצייר הכול מחדש.
 
 | המחשב שלך | להורדה |
 |---|---|
-| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte.dmg)**, באישור Apple |
-| ‏Windows 10 או 11: ‏Intel, ‏AMD או Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte-Setup.exe)**, עוד לא חתום: בוחרים ״מידע נוסף״ ואז ״הפעל בכל זאת״ |
+| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.2/Kitte.dmg)**, באישור Apple |
+| ‏Windows 10 או 11: ‏Intel, ‏AMD או Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.2/Kitte-Setup.exe)**, עוד לא חתום: בוחרים ״מידע נוסף״ ואז ״הפעל בכל זאת״ |
 
 כבר יש לך Kitte? העדכון יוצע לבד תוך כמה שעות, או מיד דרך ההגדרות.
 
 ### מה חדש
 
-- מתחיל ברגע שיש במילים שלך מה לעשות, עוד לפני סוף המשפט, ומחכה פחות בין פעולה לפעולה
-- ״תצייר את מה שאני מסביר״: המילים הבאות מגיעות אליו עוד כשהידיים עובדות, כך שהציור קרוב יותר לדיבור
+- ביקשת לשנות משהו בציור (״אוזניים גדולות יותר״, ״השמש בצד השני״, ״תוריד את העץ״)? ‏Kitte משנה רק את החלק הזה, במקום. שאר הציור נשאר כמו שהיה
+- כשמשהו חדש צריך מקום, הדף גדל סביב הציור
 
 ### מה תוקן
 
-- באפליקציית ציור, כשהמקלדת בעברית, ‏Kitte רק סימן אזורים במקום לצייר. עכשיו המקשים שבוחרים כלי עובדים בכל שפה של המקלדת
-- כשדרך מסוימת לא עושה כלום באפליקציה, ‏Kitte רואה את זה כבר אחרי הצעד הראשון וממשיך בדרך אחרת
-- כשקוראים לו בשם, ‏Kitte כבר לא עונה בשתיקה
+- תיקון היה מצייר את כל הציור מההתחלה. עכשיו הוא לוקח כמה שניות
 
 אם משהו משתבש, אפשר [לפתוח פנייה](https://github.com/rotem221/kite-notch/issues/new/choose).
 
