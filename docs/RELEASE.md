@@ -1,32 +1,49 @@
-Kitte's first version, for Mac and Windows. Talk or write, and it does it on your computer.
+Kitte starts sooner, and keeps up with you while you talk.
 
-- Sees what is open, clicks and types with a pointer of its own, and checks that it worked
-- Asks before it sends, pays or deletes. Esc twice, the stop button or the word "stop" stops it
-- Works while you talk, also when you talk to others: draws, writes and updates in the open app
-- "Make it shorter" on selected text, "tell me when the download is done", and "watch how I do it" once
-- English and Hebrew
-- Works with Claude through your own API key, or with Codex through your ChatGPT plan or a key. Kitte itself is free
-
-| Your computer | File |
+| Your computer | Download |
 |---|---|
-| Mac: macOS 26 or later, Apple silicon | `Kitte.dmg`, approved by Apple |
-| Windows 10 or 11: Intel, AMD or Arm | `Kitte-Setup.exe`, not signed yet: choose More info, then Run anyway |
+| Mac: macOS 26 or later, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte.dmg)**, approved by Apple |
+| Windows 10 or 11: Intel, AMD or Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte-Setup.exe)**, not signed yet: choose More info, then Run anyway |
 
-The Windows version is new on real PCs. If something goes wrong, please [open an issue](https://github.com/rotem221/kite-notch/issues/new/choose).
+Already have Kitte? It offers the update by itself within a few hours, or right away from Settings.
+
+### What is new
+
+- Starts as soon as there is something to do in your words, while you are still talking, and waits less between one step and the next
+- "Draw while I explain": the next words reach it while its hands are still working, so the drawing stays closer to what you say
+
+### What was fixed
+
+- In a drawing app, with the keyboard in Hebrew, Kitte only marked areas instead of drawing. The keys that pick a tool now work in every keyboard language
+- When a way of working does nothing in an app, Kitte sees it after the first step and goes on in another way
+- Called by its name, Kitte no longer answers with silence
+
+If something goes wrong, please [open an issue](https://github.com/rotem221/kite-notch/issues/new/choose).
 
 ---
 
 <div dir="rtl">
 
-הגרסה הראשונה של Kitte, ל־Mac ול־Windows. מדברים או כותבים, והוא עושה את זה על המחשב.
+‏Kitte מתחיל מוקדם יותר, ועומד בקצב שלך תוך כדי הדיבור.
 
-- רואה מה פתוח, לוחץ ומקליד עם סמן משלו, ובודק שזה הצליח
-- שואל לפני שליחה, תשלום או מחיקה. ‏Esc פעמיים, כפתור העצירה או המילה ״עצור״ עוצרים אותו
-- עובד תוך כדי דיבור, גם כשמדברים עם אחרים: מצייר, רושם ומעדכן באפליקציה הפתוחה
-- ״תקצר״ על טקסט מסומן, ״תגיד לי כשההורדה נגמרת״, ו״תראה איך אני עושה את זה״ פעם אחת
-- עברית ואנגלית
-- עובד עם Claude דרך מפתח API משלך, או עם Codex דרך מנוי ChatGPT או מפתח. ‏Kitte עצמו חינם
+| המחשב שלך | להורדה |
+|---|---|
+| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte.dmg)**, באישור Apple |
+| ‏Windows 10 או 11: ‏Intel, ‏AMD או Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.1/Kitte-Setup.exe)**, עוד לא חתום: בוחרים ״מידע נוסף״ ואז ״הפעל בכל זאת״ |
 
-הגרסה ל־Windows חדשה על מחשבים אמיתיים. אם משהו משתבש, אפשר [לפתוח פנייה](https://github.com/rotem221/kite-notch/issues/new/choose).
+כבר יש לך Kitte? העדכון יוצע לבד תוך כמה שעות, או מיד דרך ההגדרות.
+
+### מה חדש
+
+- מתחיל ברגע שיש במילים שלך מה לעשות, עוד לפני סוף המשפט, ומחכה פחות בין פעולה לפעולה
+- ״תצייר את מה שאני מסביר״: המילים הבאות מגיעות אליו עוד כשהידיים עובדות, כך שהציור קרוב יותר לדיבור
+
+### מה תוקן
+
+- באפליקציית ציור, כשהמקלדת בעברית, ‏Kitte רק סימן אזורים במקום לצייר. עכשיו המקשים שבוחרים כלי עובדים בכל שפה של המקלדת
+- כשדרך מסוימת לא עושה כלום באפליקציה, ‏Kitte רואה את זה כבר אחרי הצעד הראשון וממשיך בדרך אחרת
+- כשקוראים לו בשם, ‏Kitte כבר לא עונה בשתיקה
+
+אם משהו משתבש, אפשר [לפתוח פנייה](https://github.com/rotem221/kite-notch/issues/new/choose).
 
 </div>
