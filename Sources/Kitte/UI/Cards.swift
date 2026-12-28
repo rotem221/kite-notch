@@ -54,6 +54,13 @@ final class CardWindows {
         panels.values.filter(\.state.drawing).map { $0.state.plan.end - Date().timeIntervalSinceReferenceDate }.max() ?? 0
     }
 
+    /// A drawing as it is now, where the user has it (nil: the last one).
+    func drawn(id: String?) -> ScreenCard? {
+        guard let last = id.map({ id in drawings.last { $0.id == id } }) ?? drawings.last else { return nil }
+        if let panel = panels[last.id], !panel.closing, panel.state.card.picture == last.picture { return panel.state.card }
+        return last
+    }
+
     /// Saves a drawing (nil: the last one) as a picture file.
     func save(id: String?, name: String?, folder: String?) -> Result<URL, DrawingFile.SaveError> {
         guard let card = id.map({ id in drawings.last { $0.id == id } }) ?? drawings.last else {
@@ -80,7 +87,7 @@ final class CardWindows {
     /// The cards on the screen, for the brain (the status line is not one of its blocks).
     var infos: [ScreenCardInfo] {
         panels.values.filter { $0.isVisible && $0.state.card.id != "status" }
-            .map { ScreenCardInfo(id: $0.state.card.id, text: $0.state.card.text, frame: $0.quartzFrame()) }
+            .map { ScreenCardInfo(id: $0.state.card.id, text: $0.state.card.text, frame: $0.quartzFrame(), isDrawing: $0.state.card.picture != nil) }
     }
 
     /// Moves a card, its content kept (with the dashed "picked up" look).
@@ -158,9 +165,13 @@ final class CardState {
     func drawOn(now: Double = Date().timeIntervalSinceReferenceDate) {
         guard let picture = card.picture else { return }
         let k = card.pictureSize.width / picture.box.width
-        plan.take(picture.elements.map { $0.length * k }, now: now, complete: picture.complete,
-                  instant: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        drawing = true
+        let lengths = picture.elements.map { $0.length * k }, instant = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if let pen = card.pen {
+            plan = PenPlan(lengths, pen: pen, now: now, instant: instant)
+        } else {
+            plan.take(lengths, now: now, complete: picture.complete, instant: instant)
+        }
+        drawing = card.pen?.isEmpty != true
         penTask?.cancel()
         // Finished; or nothing more came for a while (the brain broke off).
         let left = plan.end - now + (picture.complete ? 0.15 : 12)

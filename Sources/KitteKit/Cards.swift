@@ -74,6 +74,8 @@ public struct ScreenCard: Sendable, Equatable {
     /// A drawing, and its size on the screen.
     public var picture: Drawing?
     public var pictureSize = CGSize.zero
+    /// After a correction: the elements the pen draws, the others stay (nil: all are new).
+    public var pen: Set<Int>?
     public var isError: Bool
 
     public init(id: String, text: String, fontSize: Double = Size.medium.points, bold: Bool = false, textHex: String? = nil,
@@ -221,6 +223,22 @@ public struct ScreenCard: Sendable, Equatable {
     }
 }
 
+public extension ScreenCard {
+    /// The card with its drawing after a change: where it is, as large as it is.
+    func changed(_ new: (drawing: Drawing, pen: Set<Int>)) -> ScreenCard {
+        var card = self
+        (card.picture, card.pen) = (new.drawing, new.pen)
+        guard let old = picture?.box, old != new.drawing.box, old.width > 0 else { return card }
+        // Another sheet: what is drawn keeps its size, and its place on the screen.
+        let box = new.drawing.box, now = pictureSize.width / old.width
+        let k = min(now, display.width * 0.9 / box.width, display.height * 0.8 / box.height)
+        card.pictureSize = CGSize(width: box.width * k, height: box.height * k)
+        card.maxWidth = max(120, card.pictureSize.width)
+        if case .at(let p) = placement { card.placement = .at(CGPoint(x: p.x + (box.minX - old.minX) * k, y: p.y + (box.minY - old.minY) * k)) }
+        return card
+    }
+}
+
 /// Block-level layout of card text: headings, bullets, numbered steps,
 /// code and plain paragraphs.
 public enum CardBlock: Equatable, Sendable {
@@ -314,5 +332,6 @@ public struct ScreenCardInfo: Sendable, Equatable {
     public var text: String
     /// Global points.
     public var frame: CGRect
-    public init(id: String, text: String, frame: CGRect) { self.id = id; self.text = text; self.frame = frame }
+    public var isDrawing: Bool
+    public init(id: String, text: String, frame: CGRect, isDrawing: Bool = false) { self.id = id; self.text = text; self.frame = frame; self.isDrawing = isDrawing }
 }

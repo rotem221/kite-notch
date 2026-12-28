@@ -97,6 +97,12 @@ enum CardsDemo {
         while frame < 1200 {
             while next < steps.count, let at = steps[next]["at"]?.doubleValue, at <= now {
                 let done = steps[next]["done"]?.boolValue == true
+                // A correction of it, as change_drawing does it.
+                if let input = steps[next]["change"], let s = state, let picture = s.card.picture {
+                    do { let new = try picture.changed(.init(input)); (s.card.picture, s.card.pen) = (new.drawing, new.pen); s.drawOn(now: at) } catch { print("not changed: \(error.message)") }
+                    next += 1
+                    continue
+                }
                 if let card = try? ScreenCard.drawing(["svg": steps[next]["svg"] ?? "", "width": 480], geometry: geo, defaultID: "d", complete: done) {
                     if let state { state.card = card; state.drawOn(now: at) } else {
                         let s = CardState(card: card, style: .dark)

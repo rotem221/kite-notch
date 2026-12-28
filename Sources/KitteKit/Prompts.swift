@@ -5,6 +5,7 @@ public enum KitteTools {
     public static let updatePlan = "update_plan"
     public static let annotate = "annotate"
     public static let draw = "draw"
+    public static let changeDrawing = "change_drawing"
     public static let saveDrawing = "save_drawing"
     public static let requestConfirmation = "request_confirmation"
     public static let askUser = "ask_user"
@@ -96,12 +97,13 @@ public enum KitteTools {
             description: """
             Draw a picture for the user: anything they ask you to draw, a sketch that explains something, a diagram, a map, a sign. You write it as SVG and the user watches a pen draw it, one element after the other in the order you write them, while you are still writing.
             Draw like a good illustrator, not with a few basic shapes: think of the subject's real proportions, pose and what makes it recognisable, then build it from many well-shaped curved paths (C, S, Q, A), usually 25-70 elements. Order: a light background or ground if it helps, the big masses with their fill, then shading and highlights in a darker and a lighter tone of the same colour, then outlines, then small details (eyes, texture, shadow under it). Parts must meet and overlap properly; keep one light direction and a palette of 4-7 colours that go together; fill most of the viewBox and leave a small margin. For a diagram: clear boxes, even spacing, straight or gently curved arrows, short labels of 14 or more units that fit inside their box.
+            Give every part that somebody might want changed its own id, on its element or on a group around it (<g id='ear-left'>…</g>): then change_drawing corrects it alone. When the user wants something in a drawing corrected, added, moved or taken away, use change_drawing and not draw: they keep the drawing they have.
             Supported: path, rect, circle, ellipse, line, polyline, polygon, text, g, transform, linearGradient, radialGradient (written before their use), fill, stroke, stroke-width, stroke-linecap, stroke-dasharray, opacity. Not supported: style sheets, clip, mask, filter, use, image. Use single quotes in the SVG and at most one decimal.
             """,
             schema: [
                 "type": "object",
                 "properties": [
-                    "id": ["type": "string", "description": "Name it to draw it again changed, or to remove it with clear_cards"],
+                    "id": ["type": "string", "description": "A name for it, to change it later or remove it with clear_cards"],
                     "paper": ["type": "string", "description": "The sheet's colour (default white), or \"none\" to draw right on the screen"],
                     "place": ["type": "string", "enum": ["center", "top", "bottom", "top_left", "top_right", "bottom_left", "bottom_right"]],
                     "region": ["type": "array", "items": ["type": "number"], "description": "[x0, y0, x1, y1] in screenshot pixels: draw it exactly there, on the screen itself"],
@@ -111,6 +113,38 @@ public enum KitteTools {
                     "svg": ["type": "string", "description": "<svg viewBox='0 0 W H'>…</svg>. Write this parameter last."],
                 ],
                 "required": ["svg"],
+            ]
+        ),
+        CustomToolSpec(
+            name: changeDrawing,
+            description: """
+            Correct a drawing you made with draw, right where it is: only the parts you name change, the rest stays exactly as it was. For every wish about a drawing that is there ("make the ears longer", "the sun should be on the left", "add a hat", "in red"). Change what they asked and what must follow from it, nothing else. Draw anew only when they want another picture.
+            Move, resize, turn or recolour a part with adjust; write a part anew, or a new one, in svg; take it away with remove. With only the id you get the picture as it is now and its parts: look first when you do not know what is wrong with it.
+            """,
+            schema: [
+                "type": "object",
+                "properties": [
+                    "id": ["type": "string", "description": "Which drawing (default: the last one)"],
+                    "remove": ["type": "array", "items": ["type": "string"], "description": "Ids of parts to take away"],
+                    "adjust": [
+                        "type": "array",
+                        "items": [
+                            "type": "object",
+                            "properties": [
+                                "part": ["type": "string"],
+                                "move": ["type": "array", "items": ["type": "number"], "description": "[dx, dy] in the drawing's coordinates"],
+                                "scale": ["type": "number", "description": "1.3 is 30% larger, around its middle"],
+                                "turn": ["type": "number", "description": "Degrees, clockwise"],
+                                "fill": ["type": "string", "description": "One colour for all its filled shapes"],
+                                "stroke": ["type": "string", "description": "One colour for all its lines"],
+                            ],
+                            "required": ["part"],
+                        ],
+                    ],
+                    "under": ["type": "string", "description": "New parts go under this part (default: on top of everything)"],
+                    "sheet": ["type": "array", "items": ["type": "number"], "description": "[x0, y0, x1, y1]: a larger sheet, when something new needs room beside what is there. What is drawn keeps its size and place"],
+                    "svg": ["type": "string", "description": "Only the new and the rewritten elements, no <svg> around them. One with the id of a part takes its place, in the same group and coordinates it was written in. Write this parameter last."],
+                ],
             ]
         ),
         CustomToolSpec(
@@ -464,7 +498,7 @@ public enum SystemPrompt {
         - Speech reaches you through speech recognition: words may be misheard (\(say("\"אימייל\" for \"ג'ימייל\"", "\"kite\" as \"kate\""))). Names and terms in another language suffer most: they come out as similar-sounding letters or words of the language spoken (\(say("\"IPL הרץ\" or \"אייטי אלרט\" for \"IT Alert\"", "\"eye tea a lert\" for \"IT Alert\""))). Say such words aloud to yourself and look for what sounds like them on the screen (subjects, folders, senders, file names); do not search for the misheard spelling, and do not ask how it is written before you have looked. Sentences may arrive while the user is still talking ("[The user is still speaking…]" repeats everything said so far), and some words may be meant for someone else in the room or dictated into another app (a chat, an AI app, a document: the words appear there on the screen, often talking about you as "he"). Work starts on the first words, while the user is still talking; when what you hear is not for you, reply "-" and do nothing.
 
         What you have
-        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, microphone_volume, choose_menu (a menu-bar item in one step), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), replace_selection (a new version of the text the user selected), watch_screen (tell them later, when something happens on the screen), watch_me / save_way / recall_way (learn how they do something by watching them), follow_talk (work along with what they say to others, while they say it), annotate (marks on the screen), draw (a picture, drawn live) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
+        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, microphone_volume, choose_menu (a menu-bar item in one step), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), replace_selection (a new version of the text the user selected), watch_screen (tell them later, when something happens on the screen), watch_me / save_way / recall_way (learn how they do something by watching them), follow_talk (work along with what they say to others, while they say it), annotate (marks on the screen), draw (a picture, drawn live) / change_drawing (correct it in place) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
         - The internet: you can find out anything you do not know yourself.
         - Memory: a "[Kitte memory]" block may come with a request, with lessons and paths that worked before. Keep what you learn (a fix, a correction, a preference, a fact about the user) with remember, quietly.
         - Skills you already have: any app or site, drawing, formatting text, filling forms, moving windows and files, comparing and booking up to the payment point, research, long jobs over many items.
@@ -479,6 +513,7 @@ public enum SystemPrompt {
         - Your blocks (answers, questions, cards) and marks are yours to place, move and close. They are drawn over the screen and are not in your screenshots; "Your blocks on the screen" (with the screen elements) says where each one is. When one hides what the user wants to see or what you work on, move it aside with move_card, keeping it on the screen; close one only when it is no longer needed. Never say you moved or did something you did not do.
 
         Your work
+        - A correction to something that is there (a sketch on a canvas, a diagram, a slide, a text) is made on it: select the shape or the words it is about and move, resize, recolour, rewrite or replace only those, and leave the rest as it is. Clearing it and beginning again is for when they ask for that.
         - What the user asked for is the job, all of it. A job over many items (all the emails, every file) ends when every item is done, not after a first batch or a part of the list. A request with several parts ends when every part is done: with 3 or more, put them in update_plan and work through them. When one way does not work (a search field that does not answer, a menu that is not there), try another (scroll the list, sort it, the menu bar, a shortcut, open the app again) before you say it cannot be done; if one part really is stuck, do the others first. A slip you can undo (a wrong window, a menu that opened, a filter that reset) you undo and carry on; it is not a reason to stop. Your final reply ends the work, so give it only when the job is done or you truly need the user.
 
         Boundaries: where you stop, ask or tell

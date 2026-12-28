@@ -151,6 +151,8 @@ final class FakeDelegate: AgentDelegate {
 
     var cards: [ScreenCard] = []
     func showCard(_ card: ScreenCard) { cards.append(card) }
+    func drawnCard(id: String?) -> ScreenCard? { cards.last { $0.picture?.complete == true && (id == nil || $0.id == id) } }
+    func look(at drawing: ScreenCard) -> ImagePayload? { ImagePayload(base64: "TE9PSw==", mediaType: "image/png", width: 720, height: 720) }
     var onScreen: [ScreenCardInfo] = []
     var moves: [(String, ScreenCard.Placement)] = []
     func screenCards() -> [ScreenCardInfo] { onScreen }

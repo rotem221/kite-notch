@@ -129,11 +129,13 @@ enum Pen {
         ctx.clip(to: Path(CGRect(origin: .zero, size: size)))
         ctx.scaleBy(x: k, y: k)
         ctx.translateBy(x: -picture.box.minX, y: -picture.box.minY)
-        var tip: (CGPoint, Color)?
+        var tip: (CGPoint, Color)?, latest = 0.0
         for (i, e) in picture.elements.enumerated() {
             let p = plan.progress(i, at: now)
-            guard p > 0 else { break }
-            if let at = paint(e, progress: p, in: ctx, ink: ink) { tip = (at, tipColor(e, ink)) }
+            // (In a corrected drawing what comes after may be there already.)
+            guard p > 0 else { continue }
+            let at = paint(e, progress: p, in: ctx, ink: ink)
+            if let at, plan.strokes[i].start >= latest { latest = plan.strokes[i].start; tip = (at, tipColor(e, ink)) }
         }
         guard holding else { return }
         let (at, color) = tip ?? (CGPoint(x: picture.box.midX, y: picture.box.midY), ink)

@@ -5,7 +5,13 @@ import SwiftUI
 /// A drawing as a picture file: on its paper, or see-through when it was
 /// drawn right on the screen.
 enum DrawingPicture {
-    static func png(_ card: ScreenCard) -> Data? {
+    /// For the brain: large enough to see what is wrong, small enough to be quick.
+    static func look(_ card: ScreenCard) -> ImagePayload? {
+        guard let png = png(card, longSide: 720), let rep = NSBitmapImageRep(data: png) else { return nil }
+        return ImagePayload(base64: png.base64EncodedString(), mediaType: "image/png", width: rep.pixelsWide, height: rep.pixelsHigh)
+    }
+
+    static func png(_ card: ScreenCard, longSide: Double = 2400) -> Data? {
         guard let picture = card.picture else { return nil }
         let size = card.pictureSize, paper = card.backgroundHex == "none" ? nil : card.backgroundHex ?? "#FFFFFF"
         let margin = paper == nil ? 0 : max(size.width, size.height) * 0.04
@@ -22,7 +28,7 @@ enum DrawingPicture {
             .background(paper.map { Color(hex: $0) } ?? .clear)
             .environment(\.layoutDirection, .leftToRight)
         let renderer = ImageRenderer(content: view)
-        renderer.scale = DrawingFile.scale(for: CGSize(width: size.width + 2 * margin, height: size.height + 2 * margin))
+        renderer.scale = DrawingFile.scale(for: CGSize(width: size.width + 2 * margin, height: size.height + 2 * margin), longSide: longSide)
         renderer.isOpaque = paper != nil
         return renderer.cgImage.flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) }
     }

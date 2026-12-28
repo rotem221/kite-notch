@@ -46,6 +46,8 @@ public struct Drawing: Sendable, Equatable {
         public var dash: [Double] = []
         public var opacity: Double = 1
         public var evenOdd = false
+        /// The ids it was written in, from the outermost group to its own.
+        public var parts: [String] = []
     }
 
     /// The drawing's own coordinates.
@@ -53,6 +55,10 @@ public struct Drawing: Sendable, Equatable {
     public var elements: [Element]
     /// The whole drawing is written.
     public var complete: Bool
+    /// For a later change (DrawingChange.swift): how each part was written
+    /// (its group's colours and place; "" is the whole sheet), and the gradients.
+    var places: [String: SVGReader.Style] = [:]
+    var defs = ""
 
     public init(box: CGRect, elements: [Element], complete: Bool = true) {
         self.box = box
@@ -71,12 +77,15 @@ public struct Drawing: Sendable, Equatable {
 /// Reads the part of SVG that drawings are made of. Anything else in it
 /// (scripts, links, images, filters) is skipped.
 struct SVGReader {
-    private struct Style {
+    struct Style: Sendable, Equatable {
         var fill: String? = "black", stroke: String?
         var fillAlpha = 1.0, strokeAlpha = 1.0, opacity = 1.0, width = 1.0
         var cap = "", join = "", dash: [Double] = [], evenOdd = false
         var fontSize = 16.0, bold = false, anchor = Drawing.Words.Anchor.start
         var transform = CGAffineTransform.identity
+        var parts: [String] = []
+        /// The known part that is written anew here.
+        var owner: String?
     }
     private struct Gradient {
         var radial = false
@@ -91,11 +100,25 @@ struct SVGReader {
     private var openGradient: String?
     private var box: CGRect?
     private var out: [Drawing.Element] = []
+    /// Which known part each of them belongs to, when a drawing is changed.
+    private(set) var owners: [String?] = []
+    private var places: [String: Style] = [:]
+    private var defs = ""
+    private var defsFrom: Int?
+    /// The drawing that is being changed.
+    private var old: [String: Style]?
     /// Text waiting for its closing tag.
     private var words: (style: Style, at: CGPoint, text: String)?
     static let most = 600
 
     init(_ svg: String) { s = Array(svg) }
+
+    /// Parts for a drawing that is there.
+    init(_ svg: String, in d: Drawing) {
+        s = Array("<svg viewBox='\(d.box.minX) \(d.box.minY) \(d.box.width) \(d.box.height)'>" + d.defs + svg + "</svg>")
+        old = d.places
+        places = d.places
+    }
 
     mutating func read() -> Drawing? {
         var ended = false
@@ -110,7 +133,7 @@ struct SVGReader {
                 i = end; continue
             }
             guard let close = tagEnd() else { break } // still being written
-            let tag = String(s[(i + 1)..<close])
+            let tag = String(s[(i + 1)..<close]), from = i
             i = close + 1
             if tag.hasPrefix("?") || tag.hasPrefix("!") { continue }
             if tag.hasPrefix("/") {
@@ -119,16 +142,24 @@ struct SVGReader {
                 case "svg": ended = true
                 case "g", "a": if stack.count > 1 { stack.removeLast() }
                 case "text": endWords()
-                case "linearGradient", "radialGradient": openGradient = nil
+                case "linearGradient", "radialGradient":
+                    openGradient = nil
+                    if let f = defsFrom { defs += String(s[f..<i]); defsFrom = nil }
                 default: break
                 }
                 if ended { break }
                 continue
             }
+            if tag.hasPrefix("linearGradient") || tag.hasPrefix("radialGradient") {
+                if tag.hasSuffix("/") { defs += String(s[from..<i]) } else { defsFrom = from }
+            }
             open(tag)
         }
         guard let box else { return nil }
-        return Drawing(box: box, elements: out, complete: ended)
+        var d = Drawing(box: box, elements: out, complete: ended)
+        d.places = places
+        d.defs = defs
+        return d
     }
 
     // MARK: Tags
@@ -191,7 +222,9 @@ struct SVGReader {
             let v = Self.numbers(a["viewBox"] ?? "")
             if v.count == 4, v[2] > 0, v[3] > 0 { box = CGRect(x: v[0], y: v[1], width: v[2], height: v[3]) }
             else { box = CGRect(x: 0, y: 0, width: max(1, n("width", 400)), height: max(1, n("height", 400))) }
-            stack = [styled(a)]
+            // (The sheet's own id names no part.)
+            stack = [old?[""] ?? styled(a.filter { $0.key != "id" })]
+            places[""] = stack[0]
         case "g", "a": if !alone { stack.append(styled(a)) }
         case "clipPath", "mask", "filter", "symbol", "pattern", "marker", "style", "script", "foreignObject", "title", "desc", "metadata":
             guard !alone else { return }
@@ -225,8 +258,13 @@ struct SVGReader {
         }
     }
 
-    private func styled(_ a: [String: String]) -> Style {
+    private mutating func styled(_ a: [String: String]) -> Style {
         var t = stack.last ?? Style()
+        if let id = a["id"], !id.isEmpty {
+            // Written anew: in the group, the colours and the place it had.
+            if stack.count == 1, let was = old?[id] { t = was; t.owner = id } else { places[id] = t; places[id]!.owner = nil }
+            t.parts.append(id)
+        }
         if let v = a["fill"] { t.fill = v == "none" ? nil : v }
         if let v = a["stroke"] { t.stroke = v == "none" ? nil : v }
         if let v = Self.number(a["fill-opacity"]) { t.fillAlpha = v }
@@ -260,7 +298,9 @@ struct SVGReader {
         e.roundJoin = t.join != "miter" && t.join != "bevel"
         e.opacity = min(1, t.opacity)
         e.evenOdd = t.evenOdd
+        e.parts = t.parts
         out.append(e)
+        owners.append(t.owner)
     }
 
     private mutating func endWords() {
@@ -275,7 +315,9 @@ struct SVGReader {
         e.words = .init(text: text, at: w.at.applying(t.transform), size: min(400, max(1, t.fontSize * grown)), bold: t.bold, anchor: t.anchor)
         e.fill = paint(t.fill, t.fillAlpha, CGRect(origin: w.at, size: CGSize(width: 1, height: 1)), t.transform)
         e.opacity = min(1, t.opacity)
+        e.parts = t.parts
         out.append(e)
+        owners.append(t.owner)
     }
 
     // MARK: Colours
@@ -655,6 +697,15 @@ public struct PenPlan: Sendable, Equatable {
         a.strokes.elementsEqual(b.strokes) { $0 == $1 }
     }
 
+    /// A changed drawing: only the strokes in `pen` are drawn, the others are there.
+    public init(_ lengths: [Double], pen: Set<Int>, now: Double, instant: Bool = false) {
+        let drawn = pen.filter(lengths.indices.contains).sorted()
+        var plan = PenPlan()
+        plan.take(drawn.map { lengths[$0] }, now: now, complete: true, instant: instant)
+        strokes = lengths.map { _ in (0, 0) }
+        for (k, i) in drawn.enumerated() { strokes[i] = plan.strokes[k] }
+    }
+
     /// `lengths`: every stroke so far, in screen points. The ones begun keep their time.
     public mutating func take(_ lengths: [Double], now: Double, complete: Bool, instant: Bool = false) {
         guard !instant else {
@@ -673,7 +724,7 @@ public struct PenPlan: Sendable, Equatable {
         }
     }
 
-    public var end: Double { strokes.last.map { $0.start + $0.duration } ?? 0 }
+    public var end: Double { strokes.map { $0.start + $0.duration }.max() ?? 0 }
 
     /// 0 before the stroke begins, 1 once it is drawn. Eased, like a hand.
     public func progress(_ i: Int, at now: Double) -> Double {

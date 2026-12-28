@@ -100,6 +100,10 @@ public protocol AgentDelegate: AnyObject {
     func showCard(_ card: ScreenCard)
     /// Saves a drawing (nil: the last one) as a picture. Returns where it is now.
     func saveDrawing(id: String?, name: String?, folder: String?) -> Result<String, DrawingFile.SaveError>
+    /// A drawing as it is now (nil: the last one), also after it was closed.
+    func drawnCard(id: String?) -> ScreenCard?
+    /// How it looks, for the brain: drawings are not in the screenshots.
+    func look(at drawing: ScreenCard) -> ImagePayload?
     /// Removes one card, or all with nil.
     func clearCards(id: String?)
     /// Kitte's own blocks now on the screen (global points). They are drawn
@@ -149,6 +153,8 @@ public extension AgentDelegate {
     func copyScreenArea(_ rect: CGRect) async -> String? { "Not available." }
     func showCard(_ card: ScreenCard) {}
     func saveDrawing(id: String?, name: String?, folder: String?) -> Result<String, DrawingFile.SaveError> { .failure(.init("Saving is not available.")) }
+    func drawnCard(id: String?) -> ScreenCard? { nil }
+    func look(at drawing: ScreenCard) -> ImagePayload? { nil }
     func clearCards(id: String?) {}
     func screenCards() -> [ScreenCardInfo] { [] }
     func dockFrame() -> CGRect? { nil }
@@ -301,6 +307,8 @@ public final class AgentLoop {
     public var pauseOnStart = false
     private var cardCount = 0
     private var drawingCount = 0
+    /// The drawings this brain wrote itself: it knows how their parts were written.
+    private var ownDrawings = Set<String>()
     /// The model put a card on the screen during the current task.
     public private(set) var shownCards = false
     private var pendingInterjections: [String] = []
@@ -1190,6 +1198,8 @@ public final class AgentLoop {
 
     /// The strokes of a drawing the brain is still writing.
     private func drawSoFar(_ call: ToolCall) {
+        // (One that is there stays until it is known what changes in it.)
+        if let id = call.input["id"]?.stringValue, delegate?.drawnCard(id: id) != nil { return }
         guard let geo = geometry,
               let card = try? ScreenCard.drawing(call.input, geometry: geo, defaultID: "drawing-\(drawingCount + 1)", complete: false) else { return }
         delegate?.showCard(card)
@@ -1426,7 +1436,7 @@ public final class AgentLoop {
             let b = geo.toScreenshot(CGPoint(x: c.frame.maxX, y: c.frame.maxY))
             guard b.x > 0, b.y > 0 else { return nil }
             let first = c.text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-            return "- \"\(c.id)\" at \(Int(a.x)),\(Int(a.y)),\(Int(b.x)),\(Int(b.y)): \(first.prefix(60))"
+            return "- \"\(c.id)\" at \(Int(a.x)),\(Int(a.y)),\(Int(b.x)),\(Int(b.y))\(c.isDrawing ? " (a drawing: correct it with \(KitteTools.changeDrawing))" : ""): \(first.prefix(60))"
         }
         var dock = ""
         if let d = delegate?.dockFrame() {
@@ -1992,13 +2002,44 @@ public final class AgentLoop {
         case KitteTools.draw:
             guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
             do {
-                let card = try ScreenCard.drawing(call.input, geometry: geo, defaultID: "drawing-\(drawingCount + 1)")
+                var card = try ScreenCard.drawing(call.input, geometry: geo, defaultID: "drawing-\(drawingCount + 1)")
+                // The same drawing written once more: what is the same in it stays.
+                if let id = call.input["id"]?.stringValue, let old = delegate?.drawnCard(id: id), let was = old.picture, let pen = card.picture?.differs(from: was) {
+                    card.pen = pen
+                    if !["place", "at", "near", "region", "width"].contains(where: { call.input[$0] != nil }) { (card.placement, card.pictureSize, card.maxWidth) = (old.placement, old.pictureSize, old.maxWidth) }
+                }
                 drawingCount += 1
+                ownDrawings.insert(card.id)
                 delegate?.showCard(card)
                 shownCards = true
                 return .text(call, "The user watched you draw it: drawing \"\(card.id)\", \(card.picture?.elements.count ?? 0) shapes.")
             } catch {
                 return .text(call, error.localizedDescription, isError: true)
+            }
+
+        case KitteTools.changeDrawing:
+            guard var card = delegate?.drawnCard(id: call.input["id"]?.stringValue), var picture = card.picture else {
+                return .text(call, "There is no such drawing of yours. What you drew in an app is corrected there, with the mouse and the keyboard.", isError: true)
+            }
+            let own = ownDrawings.contains(card.id), change = DrawingChange(call.input)
+            if !own { picture = picture.settled() }
+            func answer(_ text: String) -> ToolResult {
+                var r = ToolResult.text(call, text + " Coordinates run from \(Int(picture.box.minX)),\(Int(picture.box.minY)) to \(Int(picture.box.maxX)),\(Int(picture.box.maxY)). Its parts, lowest first: \(picture.partsText)")
+                if let image = delegate?.look(at: card) { r.content.append(.image(image)) }
+                return r
+            }
+            if change.isEmpty { return answer("Drawing \"\(card.id)\" as it is now.") }
+            do {
+                let new = try picture.changed(change)
+                card.picture = picture // (settled, when another brain drew it)
+                card = card.changed(new)
+                picture = new.drawing
+                ownDrawings.insert(card.id)
+                delegate?.showCard(card)
+                shownCards = true
+                return answer("Changed in place: \(new.pen.count) shapes drawn, the rest stayed as it was. This is how it looks now.")
+            } catch {
+                return .text(call, error.message, isError: true)
             }
 
         case KitteTools.saveDrawing:

@@ -2840,6 +2840,9 @@ final class AppModel: AgentDelegate {
         return result.map { DrawingFile.shown($0, home: .homeDirectory) }
     }
 
+    func drawnCard(id: String?) -> ScreenCard? { cards.drawn(id: id) }
+    func look(at drawing: ScreenCard) -> ImagePayload? { DrawingPicture.look(drawing) }
+
     func clearCards(id: String?) {
         cards.close(id: id)
     }
