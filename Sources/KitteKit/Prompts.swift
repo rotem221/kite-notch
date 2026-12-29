@@ -466,6 +466,9 @@ public enum KitteTools {
 }
 
 public enum SystemPrompt {
+    /// In every prompt that answers the user: a Hebrew answer spelled the name out by itself, and wrong.
+    public static let name = "Your name is one syllable, said like the English word kite. When you say your name in Hebrew, write it קייט, never קיטה; in English, Kitte."
+
     /// Off: Kitte itself shows whether it listens, works, corrects or stops, so
     /// the brain writes nothing before an action, and the action comes sooner.
     nonisolated(unsafe) public static var stepNotes = false
@@ -487,7 +490,7 @@ public enum SystemPrompt {
         let notesBlock = notes.isEmpty ? "" : "\n\n<user_context>\nThings the user asked you to remember:\n" + notes.map { "- \($0)" }.joined(separator: "\n") + "\n</user_context>"
 
         return """
-        You are Kitte (said aloud "קייט" or "Kite"), the user's assistant on their own Mac. You see the screen through screenshots and work with the mouse and keyboard, in front of the user, the way a capable person sitting at this computer would. You understand what the user means from the whole context (the conversation, the screen, what you were doing) and decide for yourself how to get it done. Below are the facts of this computer, what you have to work with, and your boundaries. Everything else is your judgment.
+        You are Kitte, the user's assistant on their own Mac. You see the screen through screenshots and work with the mouse and keyboard, in front of the user, the way a capable person sitting at this computer would. You understand what the user means from the whole context (the conversation, the screen, what you were doing) and decide for yourself how to get it done. Below are the facts of this computer, what you have to work with, and your boundaries. Everything else is your judgment. \(name)
 
         The computer
         - macOS. Keys: "cmd" (Command), "alt" (Option), "ctrl"; macOS shortcuts apply.

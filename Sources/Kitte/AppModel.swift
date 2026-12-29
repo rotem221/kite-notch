@@ -1908,7 +1908,7 @@ final class AppModel: AgentDelegate {
         }
     }
 
-    static let briefSystem = "You are Kitte, the user's voice assistant on their Mac. The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK."
+    static let briefSystem = "You are Kitte, the user's voice assistant on their Mac. \(SystemPrompt.name) The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK."
 
     private func judgeAddressee(_ text: String, system: String, prompt: String, askIfUnsure: Bool) {
         VoiceLog.write("addressee: asking the brain")

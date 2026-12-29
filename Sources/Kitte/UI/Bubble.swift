@@ -31,12 +31,20 @@ final class BubblePanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// The notch's size on its screen (a small island of the menu bar's height
-/// on a screen without one).
+/// The notch's size on its screen. On a screen without one (an iMac, a Mac mini, an
+/// older MacBook, a display beside a closed one) there is nothing to grow out of, and the
+/// island is a capsule of its own that floats at the top. The screen itself is asked,
+/// not the model of the Mac: the same Mac has both when a display is connected.
 struct NotchSize: Equatable {
     var width: CGFloat
     var height: CGFloat
     var real: Bool
+
+    static let none = NotchSize(width: 0, height: 28, real: false)
+    /// Between the top of the screen and the island.
+    var gap: CGFloat { real ? 0 : 3 }
+    /// The island's corners: all four of a capsule, or the two at the bottom.
+    var radius: CGFloat { real ? 13 : height / 2 }
 }
 
 /// The island's buttons work on the first click, without activating Kitte.
@@ -129,9 +137,10 @@ final class BubbleController {
         }) { monitors.append(l) }
     }
 
-    /// The screen with the notch (the MacBook's own), else the main one.
+    /// The screen with the notch (the MacBook's own), else the one with the menu bar.
+    /// (Not the one that is worked in: the island would jump between displays.)
     private var screen: NSScreen? {
-        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens.first
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.screens.first
     }
 
     private func place() {
@@ -140,7 +149,7 @@ final class BubbleController {
         if let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea, screen.safeAreaInsets.top > 0 {
             state.notch = NotchSize(width: r.minX - l.maxX, height: screen.safeAreaInsets.top, real: true)
         } else {
-            state.notch = NotchSize(width: 0, height: max(24, f.maxY - screen.visibleFrame.maxY), real: false)
+            state.notch = .none
         }
         panel.setFrame(NSRect(x: f.midX - Self.canvas.width / 2, y: f.maxY - Self.canvas.height,
                               width: Self.canvas.width, height: Self.canvas.height), display: true)
@@ -188,7 +197,7 @@ final class BubbleController {
     var kiteHome: CGPoint {
         place()
         let side = state.notch.width / 2 + Self.wing / 2
-        return CGPoint(x: AppLanguage.current == .hebrew ? side : -side, y: state.notch.height / 2)
+        return CGPoint(x: AppLanguage.current == .hebrew ? side : -side, y: state.notch.gap + state.notch.height / 2)
     }
 
     // Arriving and leaving: the wings grow out of the notch, or fold back in.
@@ -316,7 +325,7 @@ struct NotchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            island
+            island.padding(.top, state.notch.gap)
             if showsMessage {
                 message
                     .padding(.top, 9)
@@ -351,7 +360,9 @@ struct NotchView: View {
     /// middle; they widen only for play + stop while paused.
     private var extra: CGFloat { model.isRunning && model.isPaused ? 26 : 0 }
     private var wing: CGFloat { collapsed ? 0 : BubbleController.wing + extra }
-    private var islandWidth: CGFloat { 2 * wing + state.notch.width }
+    private var islandWidth: CGFloat { max(2 * wing + state.notch.width, floats ? state.notch.height : 0) }
+    /// Not beside a notch: a capsule of its own.
+    private var floats: Bool { !state.notch.real }
 
     private var island: some View {
         HStack(spacing: 0) {
@@ -379,11 +390,20 @@ struct NotchView: View {
         .contentShape(Rectangle())
         .onTapGesture { model.setBubbleExpanded(true, focus: true) }
         .background {
-            NotchGlow(mode: glowMode, radius: 13)
-            if let pulse = state.pulse { NotchPulseLight(pulse: pulse, radius: 13, still: still) }
-            NotchShape(bottom: collapsed ? 8 : 13, flare: state.notch.real ? 7 : 0)
-                .fill(Color.black)
-                .padding(.horizontal, state.notch.real ? -7 : 0)
+            NotchGlow(mode: glowMode, radius: state.notch.radius, floats: floats)
+            if let pulse = state.pulse { NotchPulseLight(pulse: pulse, radius: state.notch.radius, floats: floats, still: still) }
+            if floats {
+                // (With no notch to fold into, it draws in to its middle and is gone.)
+                Capsule().fill(Color.black)
+                    .overlay { Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 0.7) }
+                    .shadow(color: .black.opacity(0.28), radius: 5, y: 2)
+                    .scaleEffect(collapsed ? 0.6 : 1)
+                    .opacity(collapsed ? 0 : 1)
+            } else {
+                NotchShape(bottom: collapsed ? 8 : 13, flare: 7)
+                    .fill(Color.black)
+                    .padding(.horizontal, -7)
+            }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("notch")) } action: { state.islandRect = $0 }
         .contextMenu { menuItems }
@@ -801,6 +821,21 @@ nonisolated struct NotchShape: Shape {
         if closed { p.closeSubpath() }
         return p
     }
+
+    /// The line the light runs along, the middle of the bottom in the middle of it: from
+    /// corner to corner under the top of the screen, or all around a capsule.
+    static func edge(_ r: CGRect, radius: CGFloat, floats: Bool) -> Path {
+        guard floats else { return outline(r, bottom: radius, flare: 0, closed: false) }
+        let b = min(r.height, r.width) / 2
+        var p = Path()
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.minX + b, y: r.minY))
+        p.addArc(center: CGPoint(x: r.minX + b, y: r.midY), radius: b, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: true)
+        p.addLine(to: CGPoint(x: r.maxX - b, y: r.maxY))
+        p.addArc(center: CGPoint(x: r.maxX - b, y: r.midY), radius: b, startAngle: .degrees(90), endAngle: .degrees(-90), clockwise: true)
+        p.closeSubpath()
+        return p
+    }
 }
 
 /// A rounded message with a small arrow at the top middle, pointing up at
@@ -849,6 +884,7 @@ struct NotchGlow: View {
     enum Mode { case off, listening, working }
     var mode: Mode
     var radius: CGFloat
+    var floats = false
     static let margin: CGFloat = 40
 
     @State private var smooth = 0.0
@@ -860,8 +896,8 @@ struct NotchGlow: View {
                     let t = tl.date.timeIntervalSinceReferenceDate
                     let level = mode == .listening ? MicLevel.shared.current : 0
                     Canvas { ctx, size in
-                        let body = CGRect(x: Self.margin, y: Self.margin - 1, width: size.width - 2 * Self.margin, height: size.height - 2 * Self.margin + 1)
-                        let edge = NotchShape.outline(body, bottom: radius, flare: 0, closed: false)
+                        let body = CGRect(x: Self.margin, y: Self.margin - (floats ? 0 : 1), width: size.width - 2 * Self.margin, height: size.height - 2 * Self.margin + (floats ? 0 : 1))
+                        let edge = NotchShape.edge(body, radius: radius, floats: floats)
                         let breath = 0.5 + 0.5 * sin(t * (mode == .working ? 1.6 : 2.4))
                         let l = Self.eased(level, t: t)
                         let strength = mode == .working ? 0.35 + 0.2 * breath : 0.55 + 0.1 * breath + 0.35 * l
@@ -899,6 +935,7 @@ struct NotchGlow: View {
 struct NotchPulseLight: View {
     let pulse: NotchPulse
     let radius: CGFloat
+    var floats = false
     let still: Bool
     /// (Set only for drawing one moment in checks.)
     var at: Double?
@@ -909,9 +946,9 @@ struct NotchPulseLight: View {
             let light = pulse.motion.light(at: at ?? tl.date.timeIntervalSince(pulse.start), still: still)
             Canvas { ctx, size in
                 guard light.strength > 0.003 else { return }
-                let body = CGRect(x: Self.margin, y: Self.margin - 1, width: size.width - 2 * Self.margin, height: size.height - 2 * Self.margin + 1)
+                let body = CGRect(x: Self.margin, y: Self.margin - (floats ? 0 : 1), width: size.width - 2 * Self.margin, height: size.height - 2 * Self.margin + (floats ? 0 : 1))
                 let half = light.reach / 2
-                let edge = NotchShape.outline(body, bottom: radius, flare: 0, closed: false).trimmedPath(from: 0.5 - half, to: 0.5 + half)
+                let edge = NotchShape.edge(body, radius: radius, floats: floats).trimmedPath(from: 0.5 - half, to: 0.5 + half)
                 func stroke(_ path: Path, _ color: Color, _ opacity: Double, width: Double, blur: Double) {
                     var layer = ctx
                     if blur > 0 { layer.addFilter(.blur(radius: blur)) }
@@ -923,7 +960,7 @@ struct NotchPulseLight: View {
                 // The two ends lead, until they reach the top of the screen.
                 if !still, light.reach < 0.98 {
                     let tip = min(0.05, half)
-                    let full = NotchShape.outline(body, bottom: radius, flare: 0, closed: false)
+                    let full = NotchShape.edge(body, radius: radius, floats: floats)
                     for part in [full.trimmedPath(from: 0.5 - half, to: 0.5 - half + tip), full.trimmedPath(from: 0.5 + half - tip, to: 0.5 + half)] {
                         stroke(part, Color(hex: "#CFE0FF"), 0.9, width: 7, blur: 5)
                         stroke(part, Color(hex: "#FFFFFF"), 1, width: 2.4, blur: 0.8)

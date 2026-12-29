@@ -6,6 +6,8 @@ import SwiftUI
 /// `--notch-demo <folder>`: every state of the notch and every message under
 /// it, drawn to files (made-up words, nothing from the screen).
 enum NotchDemo {
+    /// `--no-notch`: as on a Mac or a screen without one.
+    private static let size = CommandLine.arguments.contains("--no-notch") ? NotchSize.none : NotchSize(width: 185, height: 32, real: true)
     /// Arriving and leaving, one picture per moment, and how wide the island
     /// was. Leaving runs the way it does while macOS waits for Kitte to quit.
     private static func motion(to folder: String) {
@@ -13,7 +15,7 @@ enum NotchDemo {
         model.settings.notchLook = "black"
         model.pillAsKitte = true
         let state = NotchState()
-        state.notch = NotchSize(width: 185, height: 32, real: true)
+        state.notch = size
         let host = NSHostingView(rootView: NotchView(model: model, state: state).inLanguage(of: model)
             .background(LinearGradient(colors: [Color(hex: "#7FA6D9"), Color(hex: "#C9D8EC")], startPoint: .top, endPoint: .bottom)))
         host.safeAreaRegions = []
@@ -54,7 +56,7 @@ enum NotchDemo {
             model.settings.notchLook = "black"
             set(model)
             let state = NotchState()
-            state.notch = NotchSize(width: 185, height: 32, real: true)
+            state.notch = size
             state.hover = hover
             let view = NotchView(model: model, state: state).inLanguage(of: model)
                 .background(LinearGradient(colors: [Color(hex: "#7FA6D9"), Color(hex: "#C9D8EC")], startPoint: .top, endPoint: .bottom))

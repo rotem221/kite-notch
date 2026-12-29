@@ -328,12 +328,21 @@ private struct ModelSection: View {
         .task(id: kind) {
             status = nil
             await look()
+            // Its installer runs in a window of its own: looked for until it is here.
+            while status == .missing, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                await look()
+            }
         }
     }
 
     private func look() async {
-        status = await BrainStatus.check(kind)
-        if kind == .codex, status == .ready { codexModels = await CodexServer.shared.models() }
+        let asked = kind
+        let now = await BrainStatus.check(asked)
+        guard asked == kind else { return }
+        status = now
+        if asked == .codex, now == .ready { codexModels = await CodexServer.shared.models() }
     }
 
     private var models: [(id: String, name: String)] {

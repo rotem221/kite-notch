@@ -81,6 +81,9 @@ struct KitteScene: View {
 
     // MARK: Parts
 
+    /// The pictures look like the Mac they are shown on.
+    private static var notch: Bool { NSScreen.screens.isEmpty || NSScreen.screens.contains { $0.safeAreaInsets.top > 0 } }
+
     private func island(listening: Bool, working: Bool) -> some View {
         HStack(spacing: 0) {
             Group {
@@ -107,9 +110,9 @@ struct KitteScene: View {
             }
             .frame(width: 48)
         }
-        .frame(width: 230, height: 34)
-        .background(NotchShape(bottom: 13, flare: 7).fill(.black).padding(.horizontal, -7))
-        .position(x: 320, y: 17)
+        .frame(width: Self.notch ? 230 : 112, height: Self.notch ? 34 : 32)
+        .background { if Self.notch { NotchShape(bottom: 13, flare: 7).fill(.black).padding(.horizontal, -7) } else { Capsule().fill(.black) } }
+        .position(x: 320, y: Self.notch ? 17 : 20)
     }
 
     /// What Kitte says under the notch.

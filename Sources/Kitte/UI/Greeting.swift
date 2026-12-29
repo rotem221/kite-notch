@@ -28,7 +28,7 @@ final class Greeting {
     }
 
     func show(sounds: SoundFX, bubble: BubbleController, opensNotch: @escaping () -> Void, closed: @escaping () -> Void = {}) {
-        guard panel == nil, let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return opensNotch() }
+        guard panel == nil, let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else { return opensNotch() }
         let intro = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : KitteIntro()
         self.closed = closed
         self.bubble = bubble
@@ -44,7 +44,7 @@ final class Greeting {
         }
         // From the top of the screen, over the island: the kite flies there. Clicks
         // are taken only by the card; the rest of the window is clear.
-        let bar = max(screen.safeAreaInsets.top, screen.frame.maxY - screen.visibleFrame.maxY)
+        let bar = max(screen.safeAreaInsets.top, screen.frame.maxY - screen.visibleFrame.maxY, NotchSize.none.gap + NotchSize.none.height)
         let size = CGSize(width: GreetingView.size.width, height: GreetingView.size.height + bar)
         let panel = NSPanel(contentRect: NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
