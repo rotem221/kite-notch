@@ -8,7 +8,7 @@ public sealed class UpdatesTests
 
     // The version is not in the installer's name, so a file of another version
     // cannot be told by it: the version comes from the tag alone.
-    private static byte[] Answer(string tag = "v1.2.0", string name = "Kitte-Setup.exe", string? digest = "", string host = "api.github.com", bool draft = false)
+    private static byte[] Answer(string tag = "v1.2.0", string name = AppRelease.Installer, string? digest = "", string host = "api.github.com", bool draft = false)
     {
         var d = digest == "" ? $"\"{Sum}\"" : digest is null ? "null" : $"\"{digest}\"";
         return Encoding.UTF8.GetBytes($$"""

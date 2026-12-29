@@ -54,6 +54,7 @@ public sealed class UpdatePrompt
         Show(model);
     });
 
+
     public static bool MayAsk(AppRelease release, DateTime? now = null) =>
         Preferences.String(Later) != release.Version.ToString() || !Preferences.Has(Until) || Seconds(now ?? DateTime.UtcNow) >= Preferences.Double(Until);
 
@@ -207,18 +208,23 @@ public sealed class UpdatePromptView : Decorator
             case UpdatePhase.Failed:
                 return new SolidButton(Say("סגירה", "Close"), close, wide: true) { Height = 28 };
             default:
-                var now = new SolidButton(Say("עדכון עכשיו", "Update Now"), () =>
+                return Pair(new SolidButton(Say("עדכון עכשיו", "Update Now"), () =>
                 {
                     if (updater.Available is { } r) _ = MainActor.Start(() => updater.Install(r, busy: () => model.IsRunning, reopen: WelcomeView.Reopen));
-                }, SolidButton.Blue, wide: true) { Height = 28 };
-                var wait = new SolidButton(Say("מחר", "Later"), later) { Height = 28 };
-                var row = new DockPanel();
-                wait.Margin = new Thickness(8, 0, 0, 0);
-                DockPanel.SetDock(wait, Dock.Right);
-                row.Children.Add(wait);
-                row.Children.Add(now);
-                return row;
+                }, SolidButton.Blue, wide: true), Say("מחר", "Later"));
         }
+    }
+
+    /// <summary>What to do, and beside it a way to put it off.</summary>
+    private DockPanel Pair(SolidButton main, string notNow)
+    {
+        main.Height = 28;
+        var wait = new SolidButton(notNow, later) { Height = 28, Margin = new Thickness(8, 0, 0, 0) };
+        var row = new DockPanel();
+        DockPanel.SetDock(wait, Dock.Right);
+        row.Children.Add(wait);
+        row.Children.Add(main);
+        return row;
     }
 
     /// <summary>Long enough to read, and longer while the pointer is on it.</summary>

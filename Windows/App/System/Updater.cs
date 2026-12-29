@@ -100,8 +100,9 @@ public sealed partial class Updater : Observable
         if (!quietly) Phase = UpdatePhase.Checking.It;
         try
         {
+            using var request = Request(new Uri($"https://api.github.com/repos/{Repo}/releases/latest"), "application/vnd.github+json");
             using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            using var answer = await Web.SendAsync(Request(new Uri($"https://api.github.com/repos/{Repo}/releases/latest"), "application/vnd.github+json"), patience.Token);
+            using var answer = await Web.SendAsync(request, patience.Token);
             var data = await answer.Content.ReadAsByteArrayAsync(patience.Token);
             // (The person may have pressed Update while this was asked.)
             if (IsInstalling) return;
@@ -218,8 +219,9 @@ public sealed partial class Updater : Observable
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         // Nothing for 20 seconds: as good as cut.
+        using var request = Request(release.File, "application/octet-stream");
         using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        using var answer = await Web.SendAsync(Request(release.File, "application/octet-stream"), HttpCompletionOption.ResponseHeadersRead, patience.Token);
+        using var answer = await Web.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, patience.Token);
         if (answer.StatusCode != HttpStatusCode.OK) throw new ProblemException(Problem.Download);
         await using var body = await answer.Content.ReadAsStreamAsync(patience.Token);
         await using var to = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
