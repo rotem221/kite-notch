@@ -441,6 +441,10 @@ public static class KitteTools
 
 public static class SystemPrompt
 {
+    /// <summary>In every prompt that answers the user: a Hebrew answer spelled the name out by
+    /// itself, and wrong.</summary>
+    public const string Name = "Your name is one syllable, said like the English word kite. When you say your name in Hebrew, write it קייט, never קיטה; in English, Kitte.";
+
     /// <summary>Off: Kitte itself shows whether it listens, works, corrects or stops, so
     /// the brain writes nothing before an action, and the action comes sooner.</summary>
     public static volatile bool StepNotes;
@@ -464,7 +468,7 @@ public static class SystemPrompt
         var today = (now ?? DateTime.UtcNow).ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         return $"""
-        You are Kitte (said aloud "קייט" or "Kite"), the user's assistant on their own Windows PC. You see the screen through screenshots and work with the mouse and keyboard, in front of the user, the way a capable person sitting at this computer would. You understand what the user means from the whole context (the conversation, the screen, what you were doing) and decide for yourself how to get it done. Below are the facts of this computer, what you have to work with, and your boundaries. Everything else is your judgment.
+        You are Kitte, the user's assistant on their own Windows PC. You see the screen through screenshots and work with the mouse and keyboard, in front of the user, the way a capable person sitting at this computer would. You understand what the user means from the whole context (the conversation, the screen, what you were doing) and decide for yourself how to get it done. Below are the facts of this computer, what you have to work with, and your boundaries. Everything else is your judgment. {Name}
 
         The computer
         - Windows. Keys: "ctrl", "alt", "shift", "win" (the Windows key); Windows shortcuts apply. Apps are in the Start menu and on the taskbar; deleted files go to the Recycle Bin.

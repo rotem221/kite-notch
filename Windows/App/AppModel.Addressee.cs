@@ -496,7 +496,7 @@ public sealed partial class AppModel
         });
     }
 
-    public const string BriefSystem = "You are Kitte, the user's voice assistant on their PC. The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK.";
+    public const string BriefSystem = "You are Kitte, the user's voice assistant on their PC. " + SystemPrompt.Name + " The user said a few words to you, not a task. Answer like a friendly person beside them, in their language, in at most 8 words. If it actually asks you to do something, reply only TASK.";
 
     /// <summary>"Did you mean me?" in Kitte's message, for a few seconds.</summary>
     private void AskMaybe(string text)
