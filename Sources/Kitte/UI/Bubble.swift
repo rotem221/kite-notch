@@ -11,6 +11,11 @@ import SwiftUI
 /// questions and approvals. The message is Liquid Glass or black (Settings › Look).
 /// Answers drawn elsewhere on the screen are not part of this.
 final class BubblePanel: NSPanel {
+    /// Between the top of the screen and the island.
+    var gap: CGFloat = 0
+
+    override func sendEvent(_ event: NSEvent) { super.sendEvent(Self.onIsland(event, height: frame.height, gap: gap)) }
+
     init() {
         super.init(contentRect: NSRect(origin: .zero, size: BubbleController.canvas),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -48,6 +53,17 @@ struct NotchSize: Equatable {
 }
 
 /// The island's buttons work on the first click, without activating Kitte.
+extension BubblePanel {
+    /// A click at the very edge of the screen is on the island, also where it floats a
+    /// little lower: the pointer pushed all the way up is the easiest to aim.
+    static func onIsland(_ event: NSEvent, height: CGFloat, gap: CGFloat) -> NSEvent {
+        let over = event.locationInWindow.y - (height - gap - 1)
+        guard gap > 0, over > 0, [.leftMouseDown, .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp].contains(event.type) else { return event }
+        return NSEvent.mouseEvent(with: event.type, location: CGPoint(x: event.locationInWindow.x, y: event.locationInWindow.y - over), modifierFlags: event.modifierFlags,
+                                  timestamp: event.timestamp, windowNumber: event.windowNumber, context: nil, eventNumber: event.eventNumber, clickCount: event.clickCount, pressure: event.pressure) ?? event
+    }
+}
+
 private final class FirstClickHost<V: View>: NSHostingView<V> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
@@ -151,6 +167,7 @@ final class BubbleController {
         } else {
             state.notch = .none
         }
+        panel.gap = state.notch.gap
         panel.setFrame(NSRect(x: f.midX - Self.canvas.width / 2, y: f.maxY - Self.canvas.height,
                               width: Self.canvas.width, height: Self.canvas.height), display: true)
     }

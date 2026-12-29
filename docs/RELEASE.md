@@ -1,23 +1,20 @@
-Kitte shows words in the font you ask for, and Codex answers sooner.
+Kitte looks at home on a Mac without a notch, and says its name right in Hebrew.
 
 | Your computer | Download |
 |---|---|
-| Mac: macOS 26 or later, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.3/Kitte.dmg)**, approved by Apple |
-| Windows 10 or 11: Intel, AMD or Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.3/Kitte-Setup.exe)**, not signed yet: choose More info, then Run anyway |
+| Mac: macOS 26 or later, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.4/Kitte.dmg)**, approved by Apple |
+| Windows 10 or 11: Intel, AMD or Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.4/Kitte-Setup.exe)**, not signed yet: choose More info, then Run anyway |
 
 Already have Kitte? It offers the update by itself within a few hours, or right away from Settings.
 
 ### What is new
 
-- Ask for a font ("write good morning in Courier New", "show me my name in a few fonts") and Kitte uses it, in cards and in drawings. When the font is not installed, it says so
-- "Say hello, big, on the screen" now really fills the screen
-- Choose another brain in Settings and it answers from your next request
-- New versions are offered within an hour
+- On a Mac or a display without a notch, Kitte is now a small capsule that floats at the top of the screen. It sees by itself which screen it is on
 
 ### What was fixed
 
-- Codex took too long to begin. It starts sooner now, and when an answer is stuck another model takes over
-- An action that Claude wrote as text could be shown on the screen instead of being done
+- Kitte says its name right in Hebrew: קייט
+- Settings sees Claude or Codex as soon as it was installed, without closing and opening the window
 
 If something goes wrong, please [open an issue](https://github.com/rotem221/kite-notch/issues/new/choose).
 
@@ -25,26 +22,23 @@ If something goes wrong, please [open an issue](https://github.com/rotem221/kite
 
 <div dir="rtl">
 
-‏Kitte כותב בגופן שביקשת, ו-Codex עונה מהר יותר.
+‏Kitte נראה טוב גם במק בלי נוטש, ואומר נכון את השם שלו.
 
 | המחשב שלך | להורדה |
 |---|---|
-| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.3/Kitte.dmg)**, באישור Apple |
-| ‏Windows 10 או 11: ‏Intel, ‏AMD או Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.3/Kitte-Setup.exe)**, עוד לא חתום: בוחרים ״מידע נוסף״ ואז ״הפעל בכל זאת״ |
+| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.4/Kitte.dmg)**, באישור Apple |
+| ‏Windows 10 או 11: ‏Intel, ‏AMD או Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.4/Kitte-Setup.exe)**, עוד לא חתום: בוחרים ״מידע נוסף״ ואז ״הפעל בכל זאת״ |
 
 כבר יש לך Kitte? העדכון יוצע לבד תוך כמה שעות, או מיד דרך ההגדרות.
 
 ### מה חדש
 
-- ביקשת גופן (״תכתוב בוקר טוב ב-Courier New״, ״תראה לי את השם שלי בכמה גופנים״)? ‏Kitte משתמש בו, בכרטיסים ובציורים. אם הגופן לא מותקן, הוא אומר
-- ״תגיד לי שלום בגדול על המסך״ באמת ממלא את המסך
-- בחרת מוח אחר בהגדרות? הוא עונה כבר מהבקשה הבאה
-- גרסה חדשה מוצעת תוך שעה
+- במק או במסך בלי נוטש, Kitte הוא עכשיו קפסולה קטנה שצפה בראש המסך. הוא מזהה לבד באיזה מסך הוא נמצא
 
 ### מה תוקן
 
-- ל-Codex לקח יותר מדי זמן להתחיל. עכשיו הוא מתחיל מהר יותר, וכשתשובה נתקעת מודל אחר ממשיך
-- פעולה ש-Claude כתב כטקסט הייתה יכולה להופיע על המסך במקום להתבצע
+- ‏Kitte אומר נכון איך קוראים לו: קייט
+- ההגדרות רואות את Claude או Codex מיד אחרי ההתקנה, בלי לסגור ולפתוח את החלון
 
 אם משהו משתבש, אפשר [לפתוח פנייה](https://github.com/rotem221/kite-notch/issues/new/choose).
 

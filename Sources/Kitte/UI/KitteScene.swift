@@ -206,7 +206,7 @@ struct KitteScene: View {
     // MARK: Scenes
 
     private var talk: some View {
-        let kite = CGPoint(x: 411, y: 18)
+        let kite = Self.notch ? CGPoint(x: 411, y: 18) : CGPoint(x: 352, y: 20)
         let on = t > 1.1
         return ZStack(alignment: .topLeading) {
             island(listening: on, working: t > 3.6 && t < 4.5)
