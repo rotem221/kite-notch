@@ -338,7 +338,7 @@ private struct ModelSection: View {
 
     private var models: [(id: String, name: String)] {
         kind == .codex
-            ? [("", say("ברירת המחדל של Codex", "Codex default"))] + codexModels.map { ($0.id, $0.name) }
+            ? [("", say("אוטומטי", "Automatic"))] + codexModels.map { ($0.id, $0.name) }
             : [("claude-opus-5-6", "Opus 5.6"), ("claude-sonnet-5-6", "Sonnet 5.6"), ("claude-fable-5-2", "Fable 5.2")]
     }
 

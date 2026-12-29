@@ -138,6 +138,34 @@ public sealed record ScreenCard
     internal static CGPoint? Point(JSONValue? v) =>
         v?.ArrayValue is { Count: >= 2 } a && a[0].DoubleValue is { } x && a[1].DoubleValue is { } y ? new CGPoint(x, y) : null;
 
+    /// <summary>Big words as big as asked, and whole on the screen: no word cut in the
+    /// middle, no line past the edge.</summary>
+    internal static (double Size, double Width) Fitted(double asked, double width, string text, CGRect display)
+    {
+        var lines = new List<(double[] Words, double Scale)>();
+        foreach (var line in text.Split('\n', '\r'))
+        {
+            if (line.Length == 0) continue;
+            var words = line.Split(' ').Where(w => w.Length > 0 && !w.All(c => c == '#'));
+            lines.Add(([.. words.Select(w => (double)new System.Globalization.StringInfo(w).LengthInTextElements)],
+                line.StartsWith("# ", StringComparison.Ordinal) ? 1.45 : line.StartsWith('#') ? 1.2 : 1));
+        }
+        for (var size = asked; ; size = Math.Max(60, size - 4))
+        {
+            // A letter is about 0.62 of the size; around the words, 0.8 on each side.
+            var room = Math.Min(width, display.Width - size * 1.6 - 60);
+            double rows = 0, longest = 0;
+            foreach (var (words, scale) in lines)
+            {
+                var letter = 0.62 * size * scale;
+                rows += scale * Math.Max(1, Math.Ceiling((words.Sum() + 0.5 * words.Length) * letter / room));
+                longest = Math.Max(longest, words.DefaultIfEmpty(0).Max() * letter);
+            }
+            var height = rows * size * 1.4 + size * 1.1;
+            if (size <= 60 || (longest <= room && height <= display.Height * 0.8)) return (size, Math.Max(120, room));
+        }
+    }
+
     /// <summary>Builds a card from <c>show_card</c> input. Screen positions are in
     /// screenshot pixels; the card keeps global points.</summary>
     public static ScreenCard Parse(JSONValue input, ScreenshotGeometry geometry, string defaultID, CGPoint? cursor = null, Drawing? picture = null)
@@ -146,7 +174,7 @@ public sealed record ScreenCard
         var text = input["text"]?.StringValue ?? "";
         if (text.Trim().Length == 0 && picture is null) throw new ParseError("show_card needs text.");
         var fontSize = Size.Medium.Points();
-        if (input["font_size"]?.DoubleValue is { } n) fontSize = Math.Min(120, Math.Max(9, n));
+        if (input["font_size"]?.DoubleValue is { } n) fontSize = Math.Min(300, Math.Max(9, n));
         else if (CardNames.SizeFrom(input["size"]?.StringValue?.Lower()) is { } size) fontSize = size.Points();
 
         CardPlacement placement = new CardPlacement.Place(Place.Top);
@@ -166,7 +194,8 @@ public sealed record ScreenCard
                 : new CardPlacement.Place(place);
 
         var opacity = Math.Min(1, Math.Max(0.1, input["opacity"]?.DoubleValue ?? 1));
-        var width = Math.Min(1400, Math.Max(120, input["width"]?.DoubleValue ?? (fontSize > 20 ? 640 : 420)));
+        var width = Math.Min(1400, Math.Max(120, input["width"]?.DoubleValue ?? (fontSize > 60 ? 1400 : fontSize > 20 ? 640 : 420)));
+        if (fontSize > 60 && picture is null) (fontSize, width) = Fitted(fontSize, width, text, geo.Display.Frame);
         return new ScreenCard(
             id: input["id"]?.StringValue ?? defaultID,
             text: text,

@@ -261,7 +261,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
             var turn = ParseEvents(events);
             if (turn.Usage is { } u)
                 usage = new Usage(usage.InputTokens + u.InputTokens, usage.OutputTokens + u.OutputTokens, usage.CacheReadTokens + u.CacheReadTokens);
-            switch (ExtractCalls(turn.Text.Joined("\n")))
+            switch (ExtractCalls(turn.Text.Joined("\n"), CustomTools))
             {
                 case Extracted.None(var visible):
                     return turn with
@@ -420,14 +420,53 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
 
     /// <summary>Finds the last fenced json block and reads its <c>calls</c>; the words
     /// left for the screen lose any tool-call markup a model wrote by habit.</summary>
-    internal static Extracted ExtractCalls(string text) => ExtractCallsRaw(text) switch
+    internal static Extracted ExtractCalls(string text, IReadOnlyList<CustomToolSpec>? tools = null) => ExtractCallsRaw(text) switch
     {
         Extracted.Calls c => c with { Visible = StripMarkup(c.Visible) },
-        Extracted.None n => new Extracted.None(StripMarkup(n.Visible)),
+        Extracted.None n => MarkedCalls(text, tools ?? []) ?? new Extracted.None(StripMarkup(n.Visible)),
         var other => other,
     };
 
-    [GeneratedRegex(@"\A\s*`{3,}\w*\s*\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("""<(?:antml:)?invoke name="(\w+)">(.*?)</(?:antml:)?invoke>""", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex Invoke();
+    [GeneratedRegex("""<(?:antml:)?parameter name="(\w+)">(.*?)</(?:antml:)?parameter>""", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex Parameter();
+    [GeneratedRegex(@"^\s*(`{3,}\w*\s*)?(<(antml:)?function_calls>\s*)?<(antml:)?invoke name=""", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex FirstInvoke();
+    [GeneratedRegex(@"\A(\s|`|</?(antml:)?\w+>)*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex OnlyMarks();
+    private static readonly HashSet<string> numbers = ["coordinate", "start_coordinate", "region", "duration", "scroll_amount", "repeat"];
+
+    /// <summary>A fast model sometimes ends its reply with its calls written as invoke and
+    /// parameter tags instead of the json block: they are the same calls. Only at the very
+    /// end of the reply, and only tools there are; anything else like it is asked for again.</summary>
+    internal static Extracted? MarkedCalls(string text, IReadOnlyList<CustomToolSpec> tools)
+    {
+        var found = Invoke().Matches(text);
+        if (FirstInvoke().Match(text) is not { Success: true } start) return null;
+        // Said about something, in the middle of an answer: only words.
+        var after = found.LastOrDefault() is { } last ? text[(last.Index + last.Length)..] : "";
+        if (!OnlyMarks().IsMatch(after)) return null;
+        var calls = new List<JSONValue>();
+        foreach (var m in found.Cast<Match>())
+        {
+            var name = m.Groups[1].Value;
+            var spec = tools.FirstOrDefault(t => t.Name == name);
+            if (spec is null && !ComputerAction.MemberNames.Contains(name, StringComparer.Ordinal)) return new Extracted.Invalid($"there is no tool {name}");
+            var call = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["tool"] = name };
+            foreach (var p in Parameter().Matches(m.Groups[2].Value).Cast<Match>())
+            {
+                string key = p.Groups[1].Value, value = p.Groups[2].Value;
+                var isText = spec is null ? !numbers.Contains(key) : spec.Schema["properties"]?[key]?["type"]?.StringValue == "string";
+                call[key] = isText ? value : TryParse(value.Trim()) ?? value;
+            }
+            calls.Add(call);
+        }
+        if (calls.Count == 0) return new Extracted.Invalid("the calls were not written as json");
+        return new Extracted.Calls(StripMarkup(text[..start.Index]).Trim(), calls);
+    }
+
+    [GeneratedRegex(@"\A(\s*`{3,}\w*)+\s*\z", RegexOptions.CultureInvariant)]
     private static partial Regex LoneFence();
     [GeneratedRegex(@"</?(antml:)?(invoke|parameter|function_calls|tool_use|tool_call)\w*\b[^>]*>", RegexOptions.CultureInvariant)]
     private static partial Regex Markup();
@@ -440,7 +479,8 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
         // A fence left alone beside the calls is not something to say.
         if (LoneFence().IsMatch(text)) return "";
         if (!text.Has("<")) return text;
-        return text.Parts("\n").Where(line => !Markup().IsMatch(line)).Joined("\n").Trim();
+        var words = text.Parts("\n").Where(line => !Markup().IsMatch(line)).Joined("\n").Trim();
+        return LoneFence().IsMatch(words) ? "" : words;
     }
 
     private static readonly Dictionary<char, string> HebrewOfLatin = new()

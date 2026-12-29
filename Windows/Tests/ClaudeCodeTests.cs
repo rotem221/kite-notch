@@ -195,6 +195,30 @@ public sealed class ClaudeCodeTests
         Same(ClaudeCodeSession.StripMarkup("<invoke name=\"x\">\nסיימתי"), "סיימתי");
     }
 
+    /// <summary>"Write hello, big, on the screen": the quick brain wrote the call as
+    /// markup, nothing was shown but a small empty block (the fence left over).</summary>
+    [Test] public void CallsWrittenAsMarkupAreCalls()
+    {
+        static ClaudeCodeSession.Extracted Read(string t) => ClaudeCodeSession.ExtractCalls(t, KitteTools.All);
+        static void Reads(string t, string visible, string calls)
+        {
+            var c = Require(Read(t) as ClaudeCodeSession.Extracted.Calls);
+            Same(c.Visible, visible);
+            Same(JSONValue.Object(("calls", c.List.ToList())), JSONValue.Parse(calls));
+        }
+        Reads("\n<invoke name=\"show_card\">\n<parameter name=\"text\">שלום</parameter>\n<parameter name=\"font_size\">120</parameter>\n</invoke>\n```",
+            "", """{"calls":[{"tool":"show_card","text":"שלום","font_size":120}]}""");
+        // Numbers and points are numbers; what is typed stays words.
+        Reads("רגע.\n```xml\n<invoke name=\"left_click\">\n<parameter name=\"coordinate\">[640, 412]</parameter>\n</invoke>\n<invoke name=\"type\">\n<parameter name=\"text\">12</parameter>\n</invoke>\n```",
+            "רגע.", """{"calls":[{"tool":"left_click","coordinate":[640,412]},{"tool":"type","text":"12"}]}""");
+        // Cut in the middle, or a tool there is not: asked for again.
+        Expect(Read("<invoke name=\"wait\">\n<parameter name=\"duration\">2") is ClaudeCodeSession.Extracted.Invalid);
+        Expect(Read("<invoke name=\"bash\">\n<parameter name=\"command\">ls</parameter>\n</invoke>") is ClaudeCodeSession.Extracted.Invalid);
+        // Told about in an answer: words.
+        Expect(Read("כותבים <invoke name=\"wait\"></invoke> ואז ממשיכים לשורה הבאה.") is ClaudeCodeSession.Extracted.None);
+        Same(ClaudeCodeSession.StripMarkup("<invoke name=\"x\">\n</invoke>\n```"), "");
+    }
+
     // MARK: Hebrew status lines
 
     [Test] public void LatinInitialBecomesHebrew()

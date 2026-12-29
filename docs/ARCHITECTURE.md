@@ -140,7 +140,7 @@ Because Claude Code exposes no tools here, `ClaudeCodeSession` uses a text proto
 
 ## Codex
 
-`ProviderKind.codex` runs the model through the installed Codex (`codex app-server`, JSON lines on stdin and stdout). It works in a folder of Kitte's own (`CODEX_HOME` is `Application Support/Kite/codex-home`), and gets the key over that connection when it starts, with the credential store set to `ephemeral`: Codex keeps it in memory and writes it to no file. A refused key (401) ends the turn at once instead of being tried again. `CodexServer` keeps one process for every conversation; each conversation is a thread that is not saved to disk. `CodexRunner` turns a thread's events into the events `ClaudeCodeSession` already reads, so both brains share the text protocol, the early actions and their tests.
+`ProviderKind.codex` runs the model through the installed Codex (`codex app-server`, JSON lines on stdin and stdout). It works in a folder of Kitte's own (`CODEX_HOME` is `Application Support/Kite/codex-home`), and gets the key over that connection when it starts, with the credential store set to `ephemeral`: Codex keeps it in memory and writes it to no file. A refused key (401) ends the turn at once instead of being tried again. `CodexServer` keeps one process for every conversation; each conversation is a thread that is not saved to disk. `CodexRunner` turns a thread's events into the events `ClaudeCodeSession` already reads, so both brains share the text protocol, the early actions and their tests. With no model chosen, `RequestTier` sends everyday and deep work to the quicker model (`CodexServer.quickModel`). When a turn shows no sign for `stuckAfter` seconds (thinking is a sign), `CodexRunner` interrupts it and asks another model in the same thread.
 
 Codex never acts on its own: its features (shell, files, plugins, hooks, computer use and more) are off, the MCP servers of the user's configuration are disabled per thread, the sandbox is read-only, there is no environment, every request for permission is answered with an error, and a turn that starts a tool of its own is interrupted. A stop interrupts the turn and the thread goes on. Web research runs in a separate process that ends with the answer.
 
@@ -174,7 +174,7 @@ The brains are shown by name with a plain symbol (`Brand`): no company's logo is
 `show_card` → `ScreenCard.parse` (Kit, tested) → `AgentDelegate.showCard` → `CardWindows` (`UI/Cards.swift`).
 
 Each card is its own borderless, non-activating `NSPanel` at status-bar level. Its text can be selected, the user can drag it by its background or the handle, and nothing elsewhere on the screen is blocked. Card text is parsed by `CardBlock.parse`: headings, bullets, numbered steps, code and paragraphs, with inline Markdown. The model chooses:
-- size: `size`, or `font_size` from 9 to 120;
+- size: `size`, or `font_size` from 9 to 300 (big words that do not fit the screen are made smaller, and stay whole);
 - colours: `text_color`, `background` (or `none`), `opacity`, `border`;
 - `width`;
 - placement: `near` a region, optionally with a `ring` drawn in the overlay; `at` a point; or a named `place`;

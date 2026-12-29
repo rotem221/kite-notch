@@ -29,6 +29,23 @@ public sealed partial class AppModel
             loop = MakeLoop(text); // the user's own words pick the tier, not Kitte's notes
             NewTaskRecord(text);
         }
+        else if (!IsRunning && loopProvider?.Kind != Settings.Provider.Kind)
+        {
+            // Another brain was chosen since: it answers from this request on,
+            // told what was asked before.
+            recap = ShortTerm.Recap();
+            EndConversation();
+            loop = MakeLoop(text);
+        }
+        else if (!IsRunning && loopProvider != Settings.Provider)
+        {
+            var (config, limits) = ProviderChoice(text);
+            loop.Use(config.Model, config.Effort);
+            var now = loop.Options.Limits with { MaxLongEdge = limits.MaxLongEdge };
+            loop.Options = loop.Options with { Limits = now };
+            loopLimits = now;
+            loopProvider = Settings.Provider with { };
+        }
         else RaiseTier(text);
         var working = loop;
         working.Policy = Settings.Policy;
@@ -112,6 +129,8 @@ public sealed partial class AppModel
     /// <summary>Screenshot size of the running conversation; the live stream matches
     /// it, so its newest frame can go to the model as is.</summary>
     private ImageLimits? loopLimits;
+    /// <summary>The brain in Settings when the running conversation began.</summary>
+    private ProviderConfig? loopProvider;
 
     /// <summary>The model, thinking and screenshot size for a request (Settings ›
     /// "smart model"); the user's own model when it is off.</summary>
@@ -135,7 +154,7 @@ public sealed partial class AppModel
     /// did, that brain takes over, with the conversation as it is.</summary>
     private void RaiseTier(string request)
     {
-        if (!Settings.SmartModel || loop is not { } working) return;
+        if (!Settings.SmartModel || loop is not { } working || loopProvider?.Kind != Settings.Provider.Kind) return;
         var tier = RequestTier.Classify(request);
         if (tier.Rank() <= loopTier.Rank()) return;
         var (config, limits) = ProviderChoice(request);
@@ -214,6 +233,7 @@ public sealed partial class AppModel
     {
         var (provider, limits) = ProviderChoice(request);
         loopLimits = limits;
+        loopProvider = Settings.Provider with { };
         capturer.JpegQuality = Settings.JpegQuality;
         realInput.ResetAgentCursor();
         realInput.ReturnCursor = Settings.ReturnCursor;

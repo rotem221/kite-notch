@@ -511,7 +511,7 @@ internal sealed class ModelSection(AppModel model) : SettingsPart(model)
     }
 
     private List<(string Id, string Name)> Models => Kind == ProviderKind.Codex
-        ? [("", Say("ברירת המחדל של Codex", "Codex default")), .. codexModels]
+        ? [("", Say("אוטומטי", "Automatic")), .. codexModels]
         : [("claude-opus-5-6", "Opus 5.6"), ("claude-sonnet-5-6", "Sonnet 5.6"), ("claude-fable-5-2", "Fable 5.2")];
 
     private string Footer => Kind == ProviderKind.Codex

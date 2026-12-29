@@ -149,19 +149,29 @@ import Testing
         #expect(codex.asked("turn/interrupt").count == 1)
         #expect(codex.asked("thread/start").count == 1)
         // The same conversation goes on with the one that answers.
+        runner.stuckAfter = 60
         _ = try await session.send(TurnInput(toolResults: turn.toolCalls.map { .text($0, "OK") }))
         #expect(codex.asked("turn/start").map { $0["model"]?.stringValue } == [nil, "gpt-terra", "gpt-terra"])
     }
 
-    /// Thinking is a sign: whoever thinks is left alone.
+    /// Thinking is a sign: whoever thinks is left alone, also when the wait
+    /// ends just behind it.
     @Test func aModelThatThinksIsNotLeft() async throws {
-        codex.turns = [[FakeCodex.event("item/started", ["item": ["type": "reasoning", "id": "r"]])]]
-        let (session, runner) = session(server)
-        runner.stuckAfter = 0.1
-        let task = Task { try await session.send(TurnInput(userText: ["היי"])) }
-        try await Task.sleep(for: .milliseconds(400))
-        (FakeCodex.reply(["שלום"]) + [FakeCodex.end]).forEach(codex.say)
-        #expect(try await task.value.text == ["שלום"])
+        codex.turns = [[FakeCodex.event("item/started", ["item": ["type": "reasoning", "id": "r"]]), FakeCodex.event("slow")]
+                       + FakeCodex.reply(["שלום"]) + [FakeCodex.end]]
+        let (session, _) = session(server)
+        #expect(try await session.send(TurnInput(userText: ["היי"])).text == ["שלום"])
+        #expect(codex.asked("turn/interrupt").isEmpty)
+    }
+
+    /// An answer that has begun is not asked again: nothing is done twice.
+    @Test func anAnswerThatBeginsAtTheLastMomentIsKept() async throws {
+        let click = "```json\n{\"calls\": [{\"tool\": \"left_click\", \"coordinate\": [1, 2]}]}\n```"
+        codex.turns = [FakeCodex.reply([click]) + [FakeCodex.event("slow"), FakeCodex.end]]
+        let (session, _) = session(server)
+        var early = 0
+        let turn = try await session.send(TurnInput(userText: ["תלחץ"])) { if case .call = $0 { early += 1 } }
+        #expect(turn.toolCalls.count == 1 && early == 1)
         #expect(codex.asked("turn/interrupt").isEmpty)
     }
 

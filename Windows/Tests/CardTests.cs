@@ -27,10 +27,41 @@ public sealed class CardTests
     {
         var card = ScreenCard.Parse(Json("""{"text": "hi", "background": "none", "font_size": 300, "at": [100, 50]}"""), geo, "card-2");
         Expect(!card.HasBackground);
-        Same(card.FontSize, 120); // capped
+        Expect(card.FontSize is > 60 and <= 300);
         Same(card.Placement, new CardPlacement.At(new(300, 100)));
         Same(card.Id, "card-2");
         Same(card.Seconds, ScreenCard.ReadingTime("hi"));
+    }
+
+    // MARK: "Say hello, big, on the screen"
+
+    private static ScreenCard Big(string text, double size) =>
+        ScreenCard.Parse(JSONValue.Object(("text", text), ("font_size", size), ("place", "center")),
+            new ScreenshotGeometry(new(1, "Main", new CGRect(0, 0, 1440, 900), scaleFactor: 2, isMain: true), 1440, 900), "big");
+
+    [Test] public void OneWordFillsTheScreen()
+    {
+        Expect(Big("שלום", 300).FontSize > 260);
+        Same(Big("שלום אביב", 160).FontSize, 160);
+        Expect(Big("שלום אביב", 160).MaxWidth > 1000);
+    }
+
+    [Test] public void WhatDoesNotFitIsMadeSmaller()
+    {
+        foreach (var text in new[] { "בוקר טוב לכולם, הפגישה מתחילה בעשר בחדר הגדול", "supercalifragilisticexpialidocious", "# בוקר טוב\nהיום יום שלישי" })
+        {
+            var c = Big(text, 300);
+            var longest = text.Split(' ', '\n').Max(w => w.Length);
+            Expect(c.FontSize is < 300 and >= 60);
+            Expect(longest * 0.62 * c.FontSize <= c.MaxWidth);
+            Expect(c.MaxWidth + c.FontSize * 1.6 <= 1440);
+        }
+    }
+
+    [Test] public void AnswersStayAsTheyWere()
+    {
+        Same(Big("18", 38).FontSize, 38);
+        Same(Big("18", 38).MaxWidth, 640);
     }
 
     [Test] public void NamedPlaceAndBadColour()

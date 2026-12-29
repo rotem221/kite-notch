@@ -328,6 +328,14 @@ public sealed class CodexServer
         return (await Models()).FirstOrDefault(m => m.Id.Has("terra"))?.Id;
     }
 
+    /// <summary>Who answers when <paramref name="model"/> does not: the quick one, or for it the default.</summary>
+    internal async Task<string?> Another(string? model)
+    {
+        var all = await Models();
+        string?[] both = [await Resolve(QuickModel), all.FirstOrDefault(m => m.IsDefault)?.Id];
+        return both.FirstOrDefault(m => m is not null && m != model);
+    }
+
     // MARK: Threads
 
     internal sealed record Role(string System, string Model, bool Web = false)
@@ -425,6 +433,13 @@ public sealed class CodexRunner : IClaudeCodeRunner
     /// <summary>A stopped turn that Codex is still ending.</summary>
     private Task? ending;
     public double SilenceLimit { get; set; } = 300;
+    /// <summary>Every few minutes an answer of Codex does not begin for 20 to 50
+    /// seconds, while another model answers at once: after this long without a
+    /// sign (thinking is one), the question goes to another, in the same
+    /// conversation. Nothing was written yet, so nothing is done twice.</summary>
+    public double StuckAfter { get; set; } = 7;
+    /// <summary>The model that did not answer, and when it is asked again.</summary>
+    private (string Model, DateTime Until)? resting;
     private Func<string?> soFar = () => null;
     public void CarryOn(Func<string?> from) => soFar = from;
 
@@ -439,6 +454,7 @@ public sealed class CodexRunner : IClaudeCodeRunner
     {
         this.effort = effort;
         switched = model;
+        resting = null;
     }
 
     /// <summary>For one that nobody closed. (This runs on a thread of its own.)</summary>
@@ -496,20 +512,33 @@ public sealed class CodexRunner : IClaudeCodeRunner
         {
             var start = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["threadId"] = thread.Id, ["input"] = Input(line) };
             if (effort.Length > 0) start["effort"] = effort;
+            if (resting is { } rested && DateTime.UtcNow > rested.Until) { switched = rested.Model; resting = null; }
             if (switched is not null)
             {
                 // "" is the default of Codex, by its name here.
                 var name = await server.Resolve(switched) ?? (await server.Models()).FirstOrDefault(m => m.IsDefault)?.Id;
                 if (name is not null) start["model"] = name;
             }
-            var begun = server.Request("turn/start", start);
-            // (An answer that says no is the end; one that says yes is told by events.)
-            _ = Refusal();
-            async Task Refusal()
+            var begun = Ask();
+            Task<JSONValue> Ask()
             {
-                try { await begun; }
+                var asked = server.Request("turn/start", new Dictionary<string, JSONValue>(start, StringComparer.Ordinal));
+                // (An answer that says no is the end; one that says yes is told by events.)
+                _ = Refusal(asked);
+                return asked;
+            }
+            async Task Refusal(Task<JSONValue> asked)
+            {
+                try { await asked; }
                 catch (Exception e) { feed.TryWrite(JSONValue.Object(("method", "refused"), ("message", e.Message))); }
             }
+            using var sign = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            _ = Task.Delay(TimeSpan.FromSeconds(StuckAfter), sign.Token).ContinueWith(
+                t => { if (!t.IsCanceled) feed.TryWrite(JSONValue.Object(("method", "slow"))); }, TaskScheduler.Default);
+            // The turn left for another model.
+            string? left = null;
+            // It has begun: "slow" may still be waiting in line behind the first sign.
+            var begins = false;
 
             var told = new List<JSONValue>();
             var usage = JSONValue.Object();
@@ -529,8 +558,23 @@ public sealed class CodexRunner : IClaudeCodeRunner
                     quiet.CancelAfter(TimeSpan.FromSeconds(SilenceLimit));
                     var e = await events.Reader.ReadAsync(quiet.Token);
                     JSONValue? p = e["params"], item = p?["item"];
+                    if (left is not null && (p?["turnId"] ?? p?["turn"]?["id"])?.StringValue == left) continue;
+                    if (item?["type"]?.StringValue is { } kind && kind != "userMessage") { begins = true; await sign.CancelAsync(); }
                     switch (e["method"]?.StringValue)
                     {
+                        case "slow" when begins: break;
+                        case "slow":
+                            var asked = start.GetValueOrDefault("model")?.StringValue ?? thread.Model;
+                            string? turn = null;
+                            try { turn = (await begun)["turn"]?["id"]?.StringValue; } catch (Exception) { } // told by "refused"
+                            if (turn is null || await server.Another(asked) is not { } other) break;
+                            left = turn;
+                            try { await server.Request("turn/interrupt", JSONValue.Object(("threadId", thread.Id), ("turnId", turn))); } catch (Exception) { }
+                            if (asked is not null) resting ??= (asked, DateTime.UtcNow.AddSeconds(60));
+                            switched = other;
+                            start["model"] = other;
+                            begun = Ask();
+                            break;
                         case "item/started":
                             if (retries > 1) Piece(fromTheStart);
                             retries = 0;
@@ -564,6 +608,8 @@ public sealed class CodexRunner : IClaudeCodeRunner
                             failure = trouble;
                             break;
                         case "error" when (p?["willRetry"]?.BoolValue == true):
+                            begins = true;
+                            await sign.CancelAsync();
                             // The answer is written again from its start: what was
                             // already carried out must not run a second time.
                             Piece(fromTheStart);
@@ -604,7 +650,7 @@ public sealed class CodexRunner : IClaudeCodeRunner
             if (refused && told.Count == 0) throw new TokenRefused();
             if (failure is not null) throw failure;
             var message = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["content"] = told };
-            if (thread.Model is { } model) message["model"] = model;
+            if ((start.GetValueOrDefault("model")?.StringValue ?? thread.Model) is { } model) message["model"] = model;
             return [JSONValue.Object(("type", "assistant"), ("message", message)), JSONValue.Object(("type", "result"), ("subtype", "success"), ("usage", usage))];
         }
         finally { server.Listen(thread.Id, null); }

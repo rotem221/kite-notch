@@ -200,7 +200,7 @@ public sealed partial class AppModel
             return;
         }
         talkEnded = "";
-        if (Settings.SmartModel && loopTier != RequestTier.Standard)
+        if (Settings.SmartModel && loopTier != RequestTier.Standard && loopProvider?.Kind == Settings.Provider.Kind)
         {
             // The request may have looked small ("open a board") or weighty; a
             // talk takes the strong brain, thinking little: it has to keep up.

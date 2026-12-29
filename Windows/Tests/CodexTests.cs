@@ -12,7 +12,7 @@ internal sealed class FakeCodex : ICodexWire
     /// <summary>What each turn does, in order.</summary>
     public Queue<JSONValue[]> Turns { get; init; } = new();
     public JSONValue Account { get; set; } = JSONValue.Object(("type", "apiKey"));
-    private int threads;
+    private int threads, turns;
 
     public static FakeCodex With(params JSONValue[][] turns) => new() { Turns = new(turns) };
 
@@ -31,7 +31,7 @@ internal sealed class FakeCodex : ICodexWire
             "account/read" => JSONValue.Object(("account", Account), ("requiresOpenaiAuth", true)),
             "model/list" => JSONValue.Parse("""{"data":[{"id":"big","displayName":"Big","isDefault":true},{"id":"gpt-terra","displayName":"Terra"},{"id":"old","hidden":true},{"id":"words","inputModalities":["text"]}]}"""),
             "thread/start" => JSONValue.Object(("thread", JSONValue.Object(("id", "t" + (++threads).Plain()))), ("model", m["params"]?["model"] ?? "big")),
-            "turn/start" => JSONValue.Parse("""{"turn":{"id":"turn1"}}"""),
+            "turn/start" => JSONValue.Object(("turn", JSONValue.Object(("id", "turn" + (++turns).Plain())))),
             _ => JSONValue.Object(),
         };
         Say(JSONValue.Object(("id", id), ("result", answer)));
@@ -142,6 +142,54 @@ public sealed class CodexTests
         Expect(early == 1 && turn.ToolCalls.Count == 1);
     }
 
+    /// <summary>The events, told of one turn.</summary>
+    private static JSONValue[] Of(string turn, params JSONValue[] events) =>
+        [.. events.Select(e => JSONValue.Object(("method", e["method"]!), ("params", JSONValue.Object(e["params"]!.ObjectValue!.Append(KeyValuePair.Create<string, JSONValue>("turnId", turn))))))];
+    private static JSONValue Over(string turn, string status = "completed") =>
+        FakeCodex.Event("turn/completed", JSONValue.Object(("turn", JSONValue.Object(("id", turn), ("status", status)))));
+
+    /// <summary>Codex now and then does not begin an answer for most of a minute.</summary>
+    [Test] public async Task AnAnswerThatDoesNotBeginIsAskedOfAnotherModel()
+    {
+        // The first turn only takes the message; its late words come after it was left.
+        var codex = FakeCodex.With(
+            Of("turn1", FakeCodex.Event("item/started", """{"item":{"type":"userMessage","id":"u"}}""")),
+            [.. Of("turn1", [.. FakeCodex.Reply(Click), Over("turn1", "interrupted")]), .. Of("turn2", [.. FakeCodex.Reply(Click), Over("turn2")])],
+            Of("turn3", [.. FakeCodex.Reply("נשמר."), Over("turn3")]));
+        var runner = new CodexRunner(ProviderConfig.CodexDefault, "SYSTEM", server: Server(codex)) { StuckAfter = 0.2 };
+        var session = new ClaudeCodeSession(ProviderConfig.CodexDefault, [], runner, brand: "Codex");
+        var early = 0;
+        var turn = await session.Send(new TurnInput(userText: ["תלחץ על שמירה"]), p => { if (p is EarlyPart.Call) early++; });
+        Same(turn.ToolCalls.Count, 1);
+        Same(early, 1);
+        Same(turn.Model, "gpt-terra");
+        Same(codex.Asked("turn/interrupt").Count, 1);
+        Same(codex.Asked("thread/start").Count, 1);
+        // The same conversation goes on with the one that answers.
+        runner.StuckAfter = 60;
+        await session.Send(new TurnInput(toolResults: [.. turn.ToolCalls.Select(c => ToolResult.Text(c, "OK"))]));
+        Same(codex.Asked("turn/start").Select(m => m["model"]?.StringValue ?? "-").Joined(" "), "- gpt-terra gpt-terra");
+    }
+
+    /// <summary>Thinking is a sign: whoever thinks is left alone, also when the wait
+    /// ends just behind it.</summary>
+    [Test] public async Task AModelThatThinksIsNotLeft()
+    {
+        var codex = FakeCodex.With([FakeCodex.Event("item/started", """{"item":{"type":"reasoning","id":"r"}}"""), FakeCodex.Event("slow"), .. FakeCodex.Whole("שלום")]);
+        Same((await Session(Server(codex)).Send(new TurnInput(userText: ["היי"]))).Text, ["שלום"]);
+        Same(codex.Asked("turn/interrupt").Count, 0);
+    }
+
+    /// <summary>An answer that has begun is not asked again: nothing is done twice.</summary>
+    [Test] public async Task AnAnswerThatBeginsAtTheLastMomentIsKept()
+    {
+        var codex = FakeCodex.With([.. FakeCodex.Reply(Click), FakeCodex.Event("slow"), FakeCodex.End]);
+        var early = 0;
+        var turn = await Session(Server(codex)).Send(new TurnInput(userText: ["תלחץ"]), p => { if (p is EarlyPart.Call) early++; });
+        Expect(turn.ToolCalls.Count == 1 && early == 1);
+        Same(codex.Asked("turn/interrupt").Count, 0);
+    }
+
     [Test] public async Task TroubleIsSaidPlainly()
     {
         var codex = FakeCodex.With([FakeCodex.Event("turn/completed", """{"turn":{"id":"turn1","status":"failed","error":{"message":"limit","codexErrorInfo":"usageLimitExceeded"}}}""")]);
@@ -203,6 +251,9 @@ public sealed class CodexTests
     {
         Same(JSONFileStore.Decode<ProviderConfig>(JSONFileStore.Encode(ProviderConfig.CodexDefault)), ProviderConfig.CodexDefault);
         Same(RequestTier.Quick.Choice(ProviderConfig.CodexDefault).Model, CodexServer.QuickModel);
-        Same(RequestTier.Deep.Choice(ProviderConfig.CodexDefault).Model, "");
+        // No model chosen: the one that works a computer in half the time.
+        Same(RequestTier.Standard.Choice(ProviderConfig.CodexDefault), new RequestTierChoice(CodexServer.QuickModel, "low", 1920));
+        Same(RequestTier.Deep.Choice(ProviderConfig.CodexDefault), new RequestTierChoice(CodexServer.QuickModel, "medium", 1920));
+        Same(RequestTier.Deep.Choice(ProviderConfig.CodexDefault with { Model = "big" }).Model, "big");
     }
 }

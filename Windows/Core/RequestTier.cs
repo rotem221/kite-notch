@@ -16,16 +16,21 @@ public sealed record RequestTierChoice(string Model, string Effort, int ImageEdg
 public static class RequestTiers
 {
     /// <summary>The model, thinking and image size for this tier. <paramref name="config"/> is the
-    /// user's own choice in Settings, used for standard work.</summary>
+    /// user's own choice in Settings, used for standard work. Codex, with no model chosen: its default
+    /// thinks for 3 seconds before each step. The one it calls best at seeing and using a computer takes
+    /// half of that, and does the same work as right (measured).</summary>
     public static RequestTierChoice Choice(this RequestTier tier, ProviderConfig config) => tier switch
     {
         RequestTier.Quick => new(config.QuickModel, "low", 1440),
         // Each step is one model turn: less thinking per step is what makes
         // Kitte fast. Everyday work thinks little; weighty work (money, forms,
         // messages) thinks at the user's own level.
-        RequestTier.Standard => new(config.Model, "low", 1920),
-        _ => new(config.Model, config.Effort.Length == 0 ? "medium" : config.Effort, 1920),
+        RequestTier.Standard => new(EverydayModel(config), "low", 1920),
+        _ => new(EverydayModel(config), config.Effort.Length == 0 ? "medium" : config.Effort, 1920),
     };
+
+    private static string EverydayModel(ProviderConfig config) =>
+        config.Kind == ProviderKind.Codex && config.Model.Length == 0 ? config.QuickModel : config.Model;
 
     /// <summary>How strong: a conversation only goes up, as more is asked in it.</summary>
     public static int Rank(this RequestTier tier) => tier switch { RequestTier.Quick => 0, RequestTier.Standard => 1, _ => 2 };

@@ -457,6 +457,8 @@ public final class CodexRunner: ClaudeCodeRunner {
         defer { nudge.cancel() }
         /// The turn left for another model.
         var left: String?
+        /// It has begun: "slow" may still be waiting in line behind the first sign.
+        var begins = false
 
         let heard = Heard()
         let limit = silenceLimit
@@ -480,10 +482,10 @@ public final class CodexRunner: ClaudeCodeRunner {
                 heard.last = Date()
                 let p = event["params"], item = p?["item"]
                 if let left, (p?["turnId"] ?? p?["turn"]?["id"])?.stringValue == left { continue }
-                if let kind = item?["type"]?.stringValue, kind != "userMessage" { nudge.cancel() }
+                if let kind = item?["type"]?.stringValue, kind != "userMessage" { begins = true; nudge.cancel() }
                 switch event["method"]?.stringValue {
                 case "slow":
-                    guard let turn = try? await begun.value["turn"]?["id"]?.stringValue, let other = await server.another(than: params["model"]?.stringValue ?? thread.model) else { break }
+                    guard !begins, let turn = try? await begun.value["turn"]?["id"]?.stringValue, let other = await server.another(than: params["model"]?.stringValue ?? thread.model) else { break }
                     left = turn
                     _ = try? await server.request("turn/interrupt", ["threadId": .string(thread.id), "turnId": .string(turn)])
                     resting = resting ?? (params["model"]?.stringValue ?? thread.model).map { ($0, Date().addingTimeInterval(60)) }
@@ -515,6 +517,7 @@ public final class CodexRunner: ClaudeCodeRunner {
                     // None of it gets better by asking again and again.
                     failure = Self.planProblem(p?["error"])
                 case "error" where p?["willRetry"]?.boolValue == true:
+                    begins = true
                     nudge.cancel()
                     // The answer is written again from its start: what was
                     // already carried out must not run a second time.
