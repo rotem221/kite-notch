@@ -486,8 +486,11 @@ public final class CodexRunner: ClaudeCodeRunner {
                 switch event["method"]?.stringValue {
                 case "slow":
                     guard !begins, let turn = try? await begun.value["turn"]?["id"]?.stringValue, let other = await server.another(than: params["model"]?.stringValue ?? thread.model) else { break }
+                    // (Stopped meanwhile: the turn there is, is the one to interrupt.)
+                    if Task.isCancelled { break }
                     left = turn
                     _ = try? await server.request("turn/interrupt", ["threadId": .string(thread.id), "turnId": .string(turn)])
+                    if Task.isCancelled { break }
                     resting = resting ?? (params["model"]?.stringValue ?? thread.model).map { ($0, Date().addingTimeInterval(60)) }
                     switched = other
                     params["model"] = .string(other)

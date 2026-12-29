@@ -57,6 +57,10 @@ final class Updater {
 
     func check(quietly: Bool = false) async {
         guard !installing else { return }
+        // A look that fails says nothing by itself, and an update that was found stays found.
+        func trouble(_ words: String) {
+            if !quietly { phase = .failed(words) } else if case .available = phase {} else { phase = .idle }
+        }
         if !quietly { phase = .checking }
         do {
             let (data, status) = try await get(URL(string: "https://api.github.com/repos/\(Self.repo)/releases/latest")!)
@@ -64,12 +68,12 @@ final class Updater {
             guard !installing else { return }
             switch status {
             case 200:
-                guard let r = AppRelease(json: data), let mine = AppVersion(version) else { phase = quietly ? .idle : .failed(say("הגרסה האחרונה ב-GitHub לא מוכנה לעדכון.", "The latest version on GitHub is not ready to install.")); return }
+                guard let r = AppRelease(json: data), let mine = AppVersion(version) else { trouble(say("הגרסה האחרונה ב-GitHub לא מוכנה לעדכון.", "The latest version on GitHub is not ready to install.")); return }
                 phase = r.version > mine ? .available(r) : .current
-            case 404: phase = quietly ? .idle : .failed(say("עוד לא פורסמה גרסה.", "No version has been published yet."))
-            default: phase = quietly ? .idle : .failed(say("GitHub לא ענה כרגע (\(status)). אפשר לנסות שוב מאוחר יותר.", "GitHub did not answer (\(status)). Try again later."))
+            case 404: trouble(say("עוד לא פורסמה גרסה.", "No version has been published yet."))
+            default: trouble(say("GitHub לא ענה כרגע (\(status)). אפשר לנסות שוב מאוחר יותר.", "GitHub did not answer (\(status)). Try again later."))
             }
-        } catch { guard !installing else { return }; phase = quietly ? .idle : .failed(say("אין חיבור ל-GitHub. צריך אינטרנט.", "No connection to GitHub. Kitte needs the internet for this.")) }
+        } catch { guard !installing else { return }; trouble(say("אין חיבור ל-GitHub. צריך אינטרנט.", "No connection to GitHub. Kitte needs the internet for this.")) }
     }
 
     private func get(_ url: URL, accept: String = "application/vnd.github+json") async throws -> (Data, Int) {

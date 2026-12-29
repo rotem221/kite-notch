@@ -566,10 +566,13 @@ public sealed class CodexRunner : IClaudeCodeRunner
                         case "slow":
                             var asked = start.GetValueOrDefault("model")?.StringValue ?? thread.Model;
                             string? turn = null;
-                            try { turn = (await begun)["turn"]?["id"]?.StringValue; } catch (Exception) { } // told by "refused"
+                            try { turn = (await begun.WaitAsync(cancel))["turn"]?["id"]?.StringValue; } catch (Exception) { } // told by "refused"
                             if (turn is null || await server.Another(asked) is not { } other) break;
+                            // (Stopped meanwhile: the turn there is, is the one to interrupt.)
+                            if (cancel.IsCancellationRequested) break;
                             left = turn;
                             try { await server.Request("turn/interrupt", JSONValue.Object(("threadId", thread.Id), ("turnId", turn))); } catch (Exception) { }
+                            if (cancel.IsCancellationRequested) break;
                             if (asked is not null) resting ??= (asked, DateTime.UtcNow.AddSeconds(60));
                             switched = other;
                             start["model"] = other;

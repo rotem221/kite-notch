@@ -268,6 +268,11 @@ public final class ClaudeCodeSession: EarlyModelSession {
                 let done = told.isEmpty ? "" : " The first \(told.count) action\(told.count == 1 ? " was" : "s were") already carried out: do not send \(told.count == 1 ? "it" : "them") again, only what comes after."
                 line = try Self.textLine("Your json block could not be read (\(message)).\(done) Reply again with one valid ```json {\"calls\": [...]} block, or with no block if you are done.")
                 continue
+            case .invalid(let message) where message.hasPrefix(Self.noTool) && !Self.stripMarkup(text).isEmpty:
+                // Said again and again: an example in the answer, not a call.
+                turn.text = [Self.stripMarkup(text)]
+                turn.toolCalls = told
+                turn.stopReason = told.isEmpty ? .endTurn : .toolUse
             case .invalid(let message):
                 throw ProviderError.badResponse("\(brand) returned an unreadable action block: \(message)")
             }
@@ -421,6 +426,8 @@ public final class ClaudeCodeSession: EarlyModelSession {
         }
     }
 
+    private static let noTool = "there is no tool"
+
     /// A fast model sometimes ends its reply with its calls written as
     /// `<invoke name="…"><parameter name="…">` instead of the json block: they
     /// are the same calls. Only at the very end of the reply, and only tools
@@ -431,16 +438,25 @@ public final class ClaudeCodeSession: EarlyModelSession {
         }
         func part(_ m: NSTextCheckingResult, _ i: Int, _ s: String) -> String { Range(m.range(at: i), in: s).map { String(s[$0]) } ?? "" }
         let found = all(#"<(?:antml:)?invoke name="(\w+)">(.*?)</(?:antml:)?invoke>"#, text)
-        guard let start = text.range(of: #"(?m)^\s*(`{3,}\w*\s*)?(<(antml:)?function_calls>\s*)?<(antml:)?invoke name=""#, options: .regularExpression) else { return nil }
-        let after = found.last.flatMap { Range($0.range, in: text) }.map { String(text[$0.upperBound...]) } ?? ""
-        // Said about something, in the middle of an answer: only words.
-        guard after.range(of: #"^(\s|`|</?(antml:)?\w+>)*$"#, options: .regularExpression) != nil else { return nil }
+        let first = #"\s*(`{3,}\w*\s*)?(<(antml:)?function_calls>\s*)?"#
+        guard !found.isEmpty else {
+            return text.range(of: "(?m)^" + first + #"<(antml:)?invoke name=""#, options: .regularExpression) == nil ? nil : .invalid("the calls were not written as json")
+        }
+        // Back from the end, as long as nothing is said between them. What
+        // is told about in the middle of an answer is only words.
+        var run: [NSTextCheckingResult] = [], end = text.endIndex
+        for m in found.reversed() {
+            guard let r = Range(m.range, in: text), text[r.upperBound..<end].range(of: #"^(\s|`|</?(antml:)?\w+>)*$"#, options: .regularExpression) != nil else { break }
+            run.insert(m, at: 0)
+            end = r.lowerBound
+        }
+        guard !run.isEmpty, case let head = String(text[..<end]), let start = head.range(of: #"(\A|\n)"# + first + #"\z"#, options: .regularExpression) else { return nil }
         let numbers: Set = ["coordinate", "start_coordinate", "region", "duration", "scroll_amount", "repeat"]
         var calls: [JSONValue] = []
-        for m in found {
+        for m in run {
             let name = part(m, 1, text), body = part(m, 2, text)
             let spec = tools.first { $0.name == name }
-            guard spec != nil || ComputerAction.memberNames.contains(name) else { return .invalid("there is no tool \(name)") }
+            guard spec != nil || ComputerAction.memberNames.contains(name) else { return .invalid("\(noTool) \(name)") }
             var call: [String: JSONValue] = ["tool": .string(name)]
             for p in all(#"<(?:antml:)?parameter name="(\w+)">(.*?)</(?:antml:)?parameter>"#, body) {
                 let key = part(p, 1, body), value = part(p, 2, body)
@@ -449,8 +465,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
             }
             calls.append(.object(call))
         }
-        guard !calls.isEmpty else { return .invalid("the calls were not written as json") }
-        return .calls(visible: stripMarkup(String(text[..<start.lowerBound])).trimmingCharacters(in: .whitespacesAndNewlines), calls)
+        return .calls(visible: stripMarkup(String(head[..<start.lowerBound])).trimmingCharacters(in: .whitespacesAndNewlines), calls)
     }
 
     /// Removes lines of XML-like tool-call markup (<invoke …>, </invoke>,

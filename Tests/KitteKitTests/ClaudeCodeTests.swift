@@ -210,6 +210,9 @@ final class FakeClaudeRunner: ClaudeCodeRunner {
         // Cut in the middle, or a tool there is not: asked for again.
         #expect(read("<invoke name=\"wait\">\n<parameter name=\"duration\">2") == .invalid("the calls were not written as json"))
         if case .invalid = read("<invoke name=\"bash\">\n<parameter name=\"command\">ls</parameter>\n</invoke>") {} else { Issue.record("an unknown tool") }
+        // One told about earlier in the answer is not done with the last.
+        #expect(read("Written so:\n<invoke name=\"key\">\n<parameter name=\"text\">cmd+q</parameter>\n</invoke>\nThat one closes. Now I look.\n<invoke name=\"screenshot\">\n</invoke>")
+                == .calls(visible: "Written so:\nThat one closes. Now I look.", [["tool": "screenshot"]]))
         // Told about in an answer: words.
         if case .none = read("כותבים <invoke name=\"wait\"></invoke> ואז ממשיכים לשורה הבאה.") {} else { Issue.record("only words") }
         #expect(ClaudeCodeSession.stripMarkup("<invoke name=\"x\">\n</invoke>\n```") == "")

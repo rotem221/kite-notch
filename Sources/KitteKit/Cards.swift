@@ -171,7 +171,11 @@ public struct ScreenCard: Sendable, Equatable {
 
         let opacity = min(1, max(0.1, input["opacity"]?.doubleValue ?? 1))
         var width = min(1400, max(120, input["width"]?.doubleValue ?? (fontSize > 60 ? 1400 : fontSize > 20 ? 640 : 420)))
-        let fonts = (input["fonts"]?.arrayValue?.map { $0.stringValue ?? "" } ?? [(input["fonts"] ?? input["font"])?.stringValue].compactMap { $0 }).filter { !$0.isEmpty }
+        var fonts = input["fonts"]?.arrayValue?.map { $0.stringValue ?? "" } ?? [(input["fonts"] ?? input["font"])?.stringValue].compactMap { $0 }
+        // (An empty one is a line in the regular font, unless there are more fonts than lines.)
+        if fonts.count > text.components(separatedBy: .newlines).count(where: { !$0.allSatisfy(\.isWhitespace) }) || fonts.allSatisfy(\.isEmpty) { fonts.removeAll(where: \.isEmpty) }
+        // A table or code is several lines that are one thing.
+        if fonts.count > 1, CardBlock.parse(text).contains(where: { switch $0 { case .table, .code: true; default: false } }) { fonts = [fonts.first { !$0.isEmpty } ?? ""] }
         if fontSize > 60, picture == nil { (fontSize, width) = fitted(fontSize, width: width, text: text, fonts: fonts, display: geo.display.frame.size) }
         var card = ScreenCard(
             id: input["id"]?.stringValue ?? defaultID,

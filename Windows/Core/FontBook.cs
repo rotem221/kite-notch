@@ -44,13 +44,17 @@ public static class FontBook
         ["serif"] = "Times New Roman", ["monospace"] = "Courier New", ["monospaced"] = "Courier New", ["cursive"] = "Segoe Script", ["handwriting"] = "Segoe Print",
     };
 
+    /// <summary>The regular font, by the names web pages give it.</summary>
+    private static readonly HashSet<string> regular = new(StringComparer.OrdinalIgnoreCase) { "sans-serif", "ui-sans-serif", "system", "system-ui", "-apple-system", "BlinkMacSystemFont" };
+    private static string[] Names(string asked) => [.. asked.Split(',').Select(n => n.Trim(' ', '\'', '"')).Where(n => n.Length > 0)];
+
     internal static string? Find(string asked, IReadOnlyList<string> families)
     {
         static string Plain(string s) => string.Concat(s.Where(char.IsLetterOrDigit)).ToLowerInvariant();
         var all = families.Select(f => (Name: f, Plain: Plain(f))).ToArray();
-        foreach (var one in asked.Split(','))
+        foreach (var name in Names(asked))
         {
-            var name = one.Trim(' ', '\'', '"');
+            if (regular.Contains(name)) return null;
             var key = Plain(general.GetValueOrDefault(name, name));
             if (key.Length == 0) continue;
             if (all.FirstOrDefault(f => f.Plain == key).Name is { } same) return same;
@@ -62,19 +66,19 @@ public static class FontBook
         return null;
     }
 
-    private static readonly string[] usual = ["sans-serif", "system", "system-ui"];
-
     /// <summary>What the model has to know about the fonts it asked for; "" when all are as asked.</summary>
     internal static string News(IEnumerable<string> fonts, string text)
     {
         var asked = fonts.Where(f => f.Length > 0).Distinct().ToArray();
-        var missing = asked.Where(f => Family(f) is null && !usual.Contains(f.ToLowerInvariant())).ToArray();
+        var missing = asked.Where(f => Family(f) is null && !(Names(f) is [var first, ..] && regular.Contains(first))).ToArray();
         var hebrew = text.Any(c => c is >= '\u05D0' and <= '\u05EA');
         var without = hebrew ? asked.Select(Family).OfType<string>().Where(f => !HasHebrew(f)).ToArray() : [];
         if (missing.Length == 0 && without.Length == 0) return "";
         var said = "";
         if (missing.Length > 0) said += $" Not installed here, so shown in the regular font: {missing.Joined("; ")}.";
         if (without.Length > 0) said += $" No Hebrew letters in: {without.Joined(", ")} (the Hebrew is shown in a substitute).";
+        // The regular font was named as good enough: no list to choose again from.
+        if (without.Length == 0 && missing.All(f => Names(f).Any(regular.Contains))) return said;
         return said + (hebrew ? $" Installed with Hebrew letters: {Families.Where(HasHebrew).Joined(", ")}." : $" Installed: {Families.Joined(", ")}.");
     }
 

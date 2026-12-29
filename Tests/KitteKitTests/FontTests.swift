@@ -15,6 +15,9 @@ import Testing
         #expect(Fonts.find("Helvetica Neue Light", in: all) == "Helvetica Neue")
         #expect(Fonts.find("Nothing Such, 'Courier New', monospace", in: all) == "Courier New")
         #expect(Fonts.find("serif", in: all) == "Times New Roman")
+        // The regular font is Kitte's own, whatever is installed.
+        #expect(Fonts.find("sans-serif", in: all + ["Sans Serif Collection"]) == nil)
+        #expect(Fonts.find("Nothing Such, system-ui, Arial", in: all) == nil)
         #expect(Fonts.find("Nothing Such", in: all) == nil)
         #expect(Fonts.find("", in: all) == nil)
         #expect(Fonts.family(nil) == nil)
@@ -40,6 +43,14 @@ import Testing
         #expect(try ScreenCard.parse(["text": "a\nb"], geometry: geo, defaultID: "c").blocks.map(\.font) == [nil])
     }
 
+    @Test func linesThatAreOneThingStayTogether() throws {
+        let table = try ScreenCard.parse(["text": "| a | b |\n|---|---|\n| 1 | 2 |", "fonts": ["Arial", "Courier New"]], geometry: geo, defaultID: "c")
+        #expect(table.blocks.count == 1 && table.blocks[0].font == "Arial")
+        // An empty one is a line in the regular font; one too many is nothing.
+        #expect(try ScreenCard.parse(["text": "Fonts\none\ntwo", "fonts": ["", "Arial", "Courier New"]], geometry: geo, defaultID: "c").blocks.map(\.font) == [nil, "Arial", "Courier New"])
+        #expect(try ScreenCard.parse(["text": "one\ntwo", "fonts": ["", "Arial", "Courier New"]], geometry: geo, defaultID: "c").blocks.map(\.font) == ["Arial", "Courier New"])
+    }
+
     @Test func aWideFontIsMadeToFit() {
         let screen = CGSize(width: 1512, height: 982)
         let usual = ScreenCard.fitted(300, width: 1400, text: "Wonderful", display: screen), wide = ScreenCard.fitted(300, width: 1400, text: "WONDERFUL", fonts: ["Courier New"], display: screen)
@@ -58,6 +69,9 @@ import Testing
         #expect(Fonts.news(["Arial", ""], text: "שלום").isEmpty)
         let missing = Fonts.news(["Nothing Such"], text: "hello")
         #expect(missing.contains("Not installed here") && missing.contains("Nothing Such") && missing.contains("Courier New"))
+        // With the regular font named after it, no list; the regular font alone, no word.
+        #expect(Fonts.news(["Nothing Such, sans-serif"], text: "hello") == " Not installed here, so shown in the regular font: Nothing Such, sans-serif.")
+        #expect(Fonts.news(["system-ui, sans-serif", "-apple-system"], text: "hello").isEmpty)
         let latin = Fonts.news(["Snell Roundhand"], text: "שלום")
         #expect(latin.contains("No Hebrew letters in: Snell Roundhand") && latin.contains("Arial"))
         #expect(Fonts.news(["Snell Roundhand"], text: "hello").isEmpty)

@@ -290,6 +290,15 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
                     var done = told.Count == 0 ? "" : $" The first {told.Count.Plain()} action{(one ? " was" : "s were")} already carried out: do not send {(one ? "it" : "them")} again, only what comes after.";
                     line = TextLine($"Your json block could not be read ({message}).{done} Reply again with one valid ```json {{\"calls\": [...]}} block, or with no block if you are done.");
                     break;
+                case Extracted.Invalid(var message) when message.StartsWith(NoTool, StringComparison.Ordinal) && StripMarkup(turn.Text.Joined("\n")) is { Length: > 0 } words:
+                    // Said again and again: an example in the answer, not a call.
+                    return turn with
+                    {
+                        Text = [words],
+                        ToolCalls = told,
+                        StopReason = told.Count == 0 ? StopReason.EndTurn.It : StopReason.ToolUse.It,
+                        Usage = usage,
+                    };
                 case Extracted.Invalid(var message):
                     throw new ProviderError.BadResponse($"{brand} returned an unreadable action block: {message}");
             }
@@ -433,6 +442,9 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
     private static partial Regex Parameter();
     [GeneratedRegex(@"^\s*(`{3,}\w*\s*)?(<(antml:)?function_calls>\s*)?<(antml:)?invoke name=""", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex FirstInvoke();
+    [GeneratedRegex(@"(\A|\n)\s*(`{3,}\w*\s*)?(<(antml:)?function_calls>\s*)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex BeforeFirst();
+    private const string NoTool = "there is no tool";
     [GeneratedRegex(@"\A(\s|`|</?(antml:)?\w+>)*\z", RegexOptions.CultureInvariant)]
     private static partial Regex OnlyMarks();
     private static readonly HashSet<string> numbers = ["coordinate", "start_coordinate", "region", "duration", "scroll_amount", "repeat"];
@@ -443,16 +455,24 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
     internal static Extracted? MarkedCalls(string text, IReadOnlyList<CustomToolSpec> tools)
     {
         var found = Invoke().Matches(text);
-        if (FirstInvoke().Match(text) is not { Success: true } start) return null;
-        // Said about something, in the middle of an answer: only words.
-        var after = found.LastOrDefault() is { } last ? text[(last.Index + last.Length)..] : "";
-        if (!OnlyMarks().IsMatch(after)) return null;
+        if (found.Count == 0) return FirstInvoke().IsMatch(text) ? new Extracted.Invalid("the calls were not written as json") : null;
+        // Back from the end, as long as nothing is said between them. What
+        // is told about in the middle of an answer is only words.
+        var run = new List<Match>();
+        var end = text.Length;
+        foreach (var m in found.Cast<Match>().Reverse())
+        {
+            if (!OnlyMarks().IsMatch(text[(m.Index + m.Length)..end])) break;
+            run.Insert(0, m);
+            end = m.Index;
+        }
+        if (run.Count == 0 || BeforeFirst().Match(text[..end]) is not { Success: true } start) return null;
         var calls = new List<JSONValue>();
-        foreach (var m in found.Cast<Match>())
+        foreach (var m in run)
         {
             var name = m.Groups[1].Value;
             var spec = tools.FirstOrDefault(t => t.Name == name);
-            if (spec is null && !ComputerAction.MemberNames.Contains(name, StringComparer.Ordinal)) return new Extracted.Invalid($"there is no tool {name}");
+            if (spec is null && !ComputerAction.MemberNames.Contains(name, StringComparer.Ordinal)) return new Extracted.Invalid($"{NoTool} {name}");
             var call = new Dictionary<string, JSONValue>(StringComparer.Ordinal) { ["tool"] = name };
             foreach (var p in Parameter().Matches(m.Groups[2].Value).Cast<Match>())
             {
@@ -462,7 +482,6 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
             }
             calls.Add(call);
         }
-        if (calls.Count == 0) return new Extracted.Invalid("the calls were not written as json");
         return new Extracted.Calls(StripMarkup(text[..start.Index]).Trim(), calls);
     }
 

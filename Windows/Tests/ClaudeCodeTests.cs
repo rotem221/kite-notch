@@ -214,6 +214,9 @@ public sealed class ClaudeCodeTests
         // Cut in the middle, or a tool there is not: asked for again.
         Expect(Read("<invoke name=\"wait\">\n<parameter name=\"duration\">2") is ClaudeCodeSession.Extracted.Invalid);
         Expect(Read("<invoke name=\"bash\">\n<parameter name=\"command\">ls</parameter>\n</invoke>") is ClaudeCodeSession.Extracted.Invalid);
+        // One told about earlier in the answer is not done with the last.
+        Reads("Written so:\n<invoke name=\"key\">\n<parameter name=\"text\">cmd+q</parameter>\n</invoke>\nThat one closes. Now I look.\n<invoke name=\"screenshot\">\n</invoke>",
+            "Written so:\nThat one closes. Now I look.", """{"calls":[{"tool":"screenshot"}]}""");
         // Told about in an answer: words.
         Expect(Read("כותבים <invoke name=\"wait\"></invoke> ואז ממשיכים לשורה הבאה.") is ClaudeCodeSession.Extracted.None);
         Same(ClaudeCodeSession.StripMarkup("<invoke name=\"x\">\n</invoke>\n```"), "");

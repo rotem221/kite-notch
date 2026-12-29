@@ -95,7 +95,8 @@ public sealed partial class Updater : Observable
     public async Task Check(bool quietly = false)
     {
         if (!IsAvailable || IsInstalling) return;
-        void Result(UpdatePhase said) => Phase = quietly ? UpdatePhase.Idle.It : said;
+        // A look that fails says nothing by itself, and an update that was found stays found.
+        void Result(UpdatePhase said) => Phase = !quietly ? said : Phase is UpdatePhase.Available ? Phase : UpdatePhase.Idle.It;
         if (!quietly) Phase = UpdatePhase.Checking.It;
         try
         {

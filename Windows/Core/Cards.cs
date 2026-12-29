@@ -199,7 +199,12 @@ public sealed record ScreenCard
 
         var opacity = Math.Min(1, Math.Max(0.1, input["opacity"]?.DoubleValue ?? 1));
         var width = Math.Min(1400, Math.Max(120, input["width"]?.DoubleValue ?? (fontSize > 60 ? 1400 : fontSize > 20 ? 640 : 420)));
-        var fonts = (input["fonts"]?.ArrayValue?.Select(v => v.StringValue ?? "") ?? [(input["fonts"] ?? input["font"])?.StringValue ?? ""]).Where(f => f.Length > 0).ToValueList();
+        var asked = (input["fonts"]?.ArrayValue?.Select(v => v.StringValue ?? "") ?? [(input["fonts"] ?? input["font"])?.StringValue ?? ""]).ToList();
+        // (An empty one is a line in the regular font, unless there are more fonts than lines.)
+        if (asked.Count > text.Split('\n', '\r').Count(l => !string.IsNullOrWhiteSpace(l)) || asked.All(f => f.Length == 0)) asked.RemoveAll(f => f.Length == 0);
+        // A table or code is several lines that are one thing.
+        if (asked.Count > 1 && CardBlock.Parse(text).Any(b => b is CardBlock.Table or CardBlock.Code)) asked = [asked.First(f => f.Length > 0)];
+        var fonts = asked.ToValueList();
         if (fontSize > 60 && picture is null) (fontSize, width) = Fitted(fontSize, width, text, geo.Display.Frame, fonts);
         return new ScreenCard(
             id: input["id"]?.StringValue ?? defaultID,

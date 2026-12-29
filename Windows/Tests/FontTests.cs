@@ -23,6 +23,9 @@ public sealed class FontTests
         Same(FontBook.Find("Segoe UI Light", all), "Segoe UI");
         Same(FontBook.Find("Nothing Such, 'Courier New', monospace", all), "Courier New");
         Same(FontBook.Find("serif", all), "Times New Roman");
+        // The regular font is Kitte's own, whatever is installed.
+        Expect(FontBook.Find("sans-serif", [.. all, "Sans Serif Collection"]) is null);
+        Expect(FontBook.Find("Nothing Such, system-ui, Arial", all) is null);
         Expect(FontBook.Find("Nothing Such", all) is null);
         Expect(FontBook.Find("", all) is null);
         Expect(FontBook.Family(null) is null);
@@ -40,6 +43,15 @@ public sealed class FontTests
         Expect(many.Select(b => b.Font).SequenceEqual(["Arial", "Courier New", null, null]));
         Expect(many.Select(b => b.Block).SequenceEqual([new CardBlock.Paragraph("Arial"), new CardBlock.Paragraph("Courier New"), new CardBlock.Paragraph("Nothing Such"), new CardBlock.Paragraph("last")]));
         Expect(Card("a\nb").Blocks().Select(b => b.Font).SequenceEqual([null]));
+    }
+
+    [Test] public void LinesThatAreOneThingStayTogether()
+    {
+        var table = Card("| a | b |\n|---|---|\n| 1 | 2 |", "Arial", "Courier New").Blocks();
+        Expect(table.Count == 1 && table[0].Font == "Arial");
+        // An empty one is a line in the regular font; one too many is nothing.
+        Expect(Card("Fonts\none\ntwo", "", "Arial", "Courier New").Blocks().Select(b => b.Font).SequenceEqual([null, "Arial", "Courier New"]));
+        Expect(Card("one\ntwo", "", "Arial", "Courier New").Blocks().Select(b => b.Font).SequenceEqual(["Arial", "Courier New"]));
     }
 
     [Test] public void AWideFontIsMadeToFit()
@@ -64,6 +76,9 @@ public sealed class FontTests
         Same(FontBook.News(["Arial", ""], "שלום"), "");
         var missing = FontBook.News(["Nothing Such"], "hello");
         Expect(missing.Has("Not installed here") && missing.Has("Nothing Such") && missing.Has("Courier New"));
+        // With the regular font named after it, no list; the regular font alone, no word.
+        Same(FontBook.News(["Nothing Such, sans-serif"], "hello"), " Not installed here, so shown in the regular font: Nothing Such, sans-serif.");
+        Same(FontBook.News(["system-ui, sans-serif", "-apple-system"], "hello"), "");
         var latin = FontBook.News(["Segoe Script"], "שלום");
         Expect(latin.Has("No Hebrew letters in: Segoe Script") && latin.Has("Arial"));
         Same(FontBook.News(["Segoe Script"], "hello"), "");
