@@ -11,7 +11,15 @@ enum CardsDemo {
         func c(_ id: String, _ text: String, size: Double = 21, bold: Bool = false, width: Double = 480, bg: String? = nil, error: Bool = false) -> ScreenCard {
             ScreenCard(id: id, text: text, fontSize: size, bold: bold, backgroundHex: bg, maxWidth: width, placement: .place(.top), display: d, isError: error)
         }
+        // Words asked for big, as the brain sends them.
+        func big(_ text: String, _ size: Double) -> ScreenCard {
+            let geo = ScreenshotGeometry(display: .init(id: 1, name: "", frame: d, scaleFactor: 2, isMain: true), imageWidth: 1440, imageHeight: 900)
+            return try! ScreenCard.parse(["text": .string(text), "font_size": .number(size), "place": "center", "bold": true], geometry: geo, defaultID: "big")
+        }
         return [
+            ("11-big-one", big(say("שלום", "Hello"), 300)),
+            ("12-big-few", big(say("שלום אביב, מה שלומך?", "Hello Aviv, how are you?"), 160)),
+            ("13-big-many", big(say("# בוקר טוב לכולם!\nהפגישה מתחילה בעשר, בחדר הגדול בקומה השנייה", "# Good morning everyone!\nThe meeting starts at ten, in the big room upstairs"), 200)),
             ("1-brief", c("brief", say("כן, שומע אותך בבירור! מה קורה?", "Yes, I hear you clearly! What’s up?"), size: 20, bold: true, width: 460)),
             ("2-answer", c("answer", say("18 כפול 23 זה 414", "18 times 23 is 414"))),
             ("3-done-list", c("answer", say("# סיימתי את המיילים\n- 12 מיילים סווגו לפי קטגוריה\n- 4 משימות נוספו ל־To Do\n- 2 סומנו בדגל למחר", "# The emails are done\n- 12 emails sorted by category\n- 4 tasks added to To Do\n- 2 flagged for tomorrow"))),

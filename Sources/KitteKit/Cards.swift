@@ -144,7 +144,7 @@ public struct ScreenCard: Sendable, Equatable {
         }
         var fontSize = Size.medium.points
         if let n = input["font_size"]?.doubleValue {
-            fontSize = min(120, max(9, n))
+            fontSize = min(300, max(9, n))
         } else if let s = input["size"]?.stringValue, let size = Size(rawValue: s.lowercased()) {
             fontSize = size.points
         }
@@ -168,7 +168,8 @@ public struct ScreenCard: Sendable, Equatable {
         }
 
         let opacity = min(1, max(0.1, input["opacity"]?.doubleValue ?? 1))
-        let width = min(1400, max(120, input["width"]?.doubleValue ?? (fontSize > 20 ? 640 : 420)))
+        var width = min(1400, max(120, input["width"]?.doubleValue ?? (fontSize > 60 ? 1400 : fontSize > 20 ? 640 : 420)))
+        if fontSize > 60, picture == nil { (fontSize, width) = fitted(fontSize, width: width, text: text, display: geo.display.frame.size) }
         return ScreenCard(
             id: input["id"]?.stringValue ?? defaultID,
             text: text,
@@ -185,6 +186,31 @@ public struct ScreenCard: Sendable, Equatable {
             seconds: max(0, input["seconds"]?.doubleValue ?? readingTime(text)),
             picture: picture
         )
+    }
+
+    /// Big words as big as asked, and whole on the screen: no word cut in the
+    /// middle, no line past the edge.
+    static func fitted(_ asked: Double, width: Double, text: String, display: CGSize) -> (size: Double, width: Double) {
+        var lines: [(words: [Double], scale: Double)] = []
+        for line in text.components(separatedBy: .newlines) where !line.isEmpty {
+            let words = line.components(separatedBy: " ").filter { !$0.isEmpty && !$0.allSatisfy { $0 == "#" } }
+            lines.append((words.map { Double($0.count) }, line.hasPrefix("# ") ? 1.45 : line.hasPrefix("#") ? 1.2 : 1))
+        }
+        var size = asked
+        while true {
+            // A letter is about 0.62 of the size; around the words, 0.8 on each side.
+            let room = min(width, Double(display.width) - size * 1.6 - 60)
+            var rows = 0.0, longest = 0.0
+            for line in lines {
+                let letter = 0.62 * size * line.scale
+                let long = line.words.reduce(0, +) + 0.5 * Double(line.words.count)
+                rows += line.scale * max(1, (long * letter / room).rounded(.up))
+                longest = max(longest, (line.words.max() ?? 0) * letter)
+            }
+            let height = rows * size * 1.4 + size * 1.1
+            if size <= 60 || (longest <= room && height <= Double(display.height) * 0.8) { return (size, max(120, room)) }
+            size = max(60, size - 4)
+        }
     }
 
     /// Builds the card of a `draw` call: a sheet of paper with the drawing,

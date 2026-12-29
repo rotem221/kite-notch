@@ -70,6 +70,8 @@ struct LiveMendBoard {
 @MainActor final class BlankScreen: ScreenProvider, AgentDelegate {
     static let display = DisplayInfo(id: 1, name: "Main", frame: CGRect(x: 0, y: 0, width: 1440, height: 900), scaleFactor: 2, isMain: true)
     var last: ScreenCard?, shown = 0
+    /// The last card of words only.
+    var words: ScreenCard?
     var partsText: String { last?.picture.map { "\($0.box)" } ?? "-" }
 
     func displays() async throws -> [DisplayInfo] { [Self.display] }
@@ -79,7 +81,7 @@ struct LiveMendBoard {
     }
     func captureRegion(_ rect: CGRect, display: DisplayInfo, limits: ImageLimits) async throws -> ImagePayload { try await capture(display: display, limits: limits, marks: []) }
 
-    func showCard(_ card: ScreenCard) { if card.picture?.complete == true { last = card; shown += 1 } }
+    func showCard(_ card: ScreenCard) { if card.picture == nil { words = card }; if card.picture?.complete == true { last = card; shown += 1 } }
     func drawnCard(id: String?) -> ScreenCard? { id == nil || last?.id == id ? last : nil }
     func look(at drawing: ScreenCard) -> ImagePayload? {
         drawing.picture.flatMap(picture).map { ImagePayload(base64: $0.base64EncodedString(), mediaType: "image/png", width: 600, height: 600) }

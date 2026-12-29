@@ -28,7 +28,7 @@ import Testing
         let card = try ScreenCard.parse(json(#"{"text": "hi", "background": "none", "font_size": 300, "at": [100, 50]}"#),
                                         geometry: geo, defaultID: "card-2")
         #expect(!card.hasBackground)
-        #expect(card.fontSize == 120) // capped
+        #expect(card.fontSize > 60 && card.fontSize <= 300)
         #expect(card.placement == .at(CGPoint(x: 300, y: 100)))
         #expect(card.id == "card-2")
         #expect(card.seconds == ScreenCard.readingTime("hi"))
@@ -77,6 +77,35 @@ import Testing
             .step(2, "two"),
             .code("code()"),
         ])
+    }
+}
+
+/// "Say hello, big, on the screen."
+@Suite struct BigWordsTests {
+    let geo = ScreenshotGeometry(display: .init(id: 1, name: "Main", frame: CGRect(x: 0, y: 0, width: 1440, height: 900), scaleFactor: 2, isMain: true), imageWidth: 1440, imageHeight: 900)
+    func card(_ text: String, _ size: Double) throws -> ScreenCard {
+        try ScreenCard.parse(["text": .string(text), "font_size": .number(size), "place": "center"], geometry: geo, defaultID: "big")
+    }
+
+    @Test func oneWordFillsTheScreen() throws {
+        #expect(try card("שלום", 300).fontSize > 260)
+        #expect(try card("שלום אביב", 160).fontSize == 160)
+        #expect(try card("שלום אביב", 160).maxWidth > 1000)
+    }
+
+    @Test func whatDoesNotFitIsMadeSmaller() throws {
+        for text in ["בוקר טוב לכולם, הפגישה מתחילה בעשר בחדר הגדול", "supercalifragilisticexpialidocious", "# בוקר טוב\nהיום יום שלישי"] {
+            let c = try card(text, 300)
+            let longest = text.split(whereSeparator: \.isWhitespace).map(\.count).max()!
+            #expect(c.fontSize < 300 && c.fontSize >= 60)
+            #expect(Double(longest) * 0.62 * c.fontSize <= c.maxWidth)
+            #expect(c.maxWidth + c.fontSize * 1.6 <= 1440)
+        }
+    }
+
+    @Test func answersStayAsTheyWere() throws {
+        #expect(try card("18", 38).fontSize == 38)
+        #expect(try card("18", 38).maxWidth == 640)
     }
 }
 

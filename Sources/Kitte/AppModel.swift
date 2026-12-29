@@ -349,7 +349,7 @@ final class AppModel: AgentDelegate {
             return
         }
         talkEnded = ""
-        if settings.smartModel, loopTier != .standard {
+        if settings.smartModel, loopTier != .standard, loopProvider?.kind == settings.provider.kind {
             // The request may have looked small ("open a board") or weighty; a
             // talk takes the strong brain, thinking little: it has to keep up.
             loopTier = .standard
@@ -774,6 +774,17 @@ final class AppModel: AgentDelegate {
             recap = shortTerm.recap()
             loop = makeLoop(for: text)  // the user's own words pick the tier, not Kitte's notes
             newTaskRecord(title: text)
+        } else if !isRunning, loopProvider?.kind != settings.provider.kind {
+            // Another brain was chosen since: it answers from this request on,
+            // told what was asked before.
+            recap = shortTerm.recap()
+            loop = makeLoop(for: text)
+        } else if !isRunning, loopProvider != settings.provider {
+            let (config, limits) = providerChoice(for: text)
+            loop?.use(model: config.model, effort: config.effort)
+            loop?.options.limits.maxLongEdge = limits.maxLongEdge
+            loopLimits = loop?.options.limits
+            loopProvider = settings.provider
         } else {
             raiseTier(for: text)
         }
@@ -846,6 +857,8 @@ final class AppModel: AgentDelegate {
     /// Screenshot size of the running conversation; the live stream matches
     /// it, so its newest frame can go to the model as is.
     @ObservationIgnored private var loopLimits: ImageLimits?
+    /// The brain in Settings when the running conversation began.
+    @ObservationIgnored private var loopProvider: ProviderConfig?
 
     /// The model, thinking and screenshot size for a request (Settings ›
     /// "smart model"); the user's own model when it is off.
@@ -868,7 +881,7 @@ final class AppModel: AgentDelegate {
     /// conversation): when it needs a stronger brain than the first words
     /// did, that brain takes over, with the conversation as it is.
     private func raiseTier(for request: String) {
-        guard settings.smartModel, let loop else { return }
+        guard settings.smartModel, let loop, loopProvider?.kind == settings.provider.kind else { return }
         let tier = RequestTier.classify(request)
         guard tier.rank > loopTier.rank else { return }
         let (config, limits) = providerChoice(for: request)
@@ -946,6 +959,7 @@ final class AppModel: AgentDelegate {
     private func makeLoop(for request: String) -> AgentLoop {
         let (provider, limits) = providerChoice(for: request)
         loopLimits = limits
+        loopProvider = settings.provider
         capturer.jpegQuality = settings.jpegQuality
         realInput.resetAgentCursor()
         realInput.returnCursor = settings.returnCursor

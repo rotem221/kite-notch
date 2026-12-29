@@ -124,6 +124,47 @@ import Testing
         #expect(early == 1 && turn.toolCalls.count == 1)
     }
 
+    /// Codex now and then does not begin an answer for most of a minute.
+    @Test func anAnswerThatDoesNotBeginIsAskedOfAnotherModel() async throws {
+        func of(_ turn: String, _ events: [JSONValue]) -> [JSONValue] {
+            events.map { e in
+                var params = e["params"]?.objectValue ?? [:]
+                params["turnId"] = .string(turn)
+                return ["method": e["method"] ?? "", "params": .object(params)]
+            }
+        }
+        let call = "```json\n{\"calls\": [{\"tool\": \"left_click\", \"coordinate\": [1, 2]}]}\n```"
+        // The first turn only takes the message; its late words come after it was left.
+        codex.turns = [of("turn1", [FakeCodex.event("item/started", ["item": ["type": "userMessage", "id": "u"]])]),
+                       of("turn1", FakeCodex.reply([call]) + [FakeCodex.event("turn/completed", ["turn": ["id": "turn1", "status": "interrupted"]])])
+                           + of("turn2", FakeCodex.reply([call]) + [FakeCodex.event("turn/completed", ["turn": ["id": "turn2", "status": "completed"]])]),
+                       of("turn3", FakeCodex.reply(["נשמר."]) + [FakeCodex.event("turn/completed", ["turn": ["id": "turn3", "status": "completed"]])])]
+        let (session, runner) = session(server)
+        runner.stuckAfter = 0.2
+        var early = 0
+        let turn = try await session.send(TurnInput(userText: ["תלחץ על שמירה"])) { if case .call = $0 { early += 1 } }
+        #expect(turn.toolCalls.count == 1)
+        #expect(early == 1)
+        #expect(turn.model == "gpt-terra")
+        #expect(codex.asked("turn/interrupt").count == 1)
+        #expect(codex.asked("thread/start").count == 1)
+        // The same conversation goes on with the one that answers.
+        _ = try await session.send(TurnInput(toolResults: turn.toolCalls.map { .text($0, "OK") }))
+        #expect(codex.asked("turn/start").map { $0["model"]?.stringValue } == [nil, "gpt-terra", "gpt-terra"])
+    }
+
+    /// Thinking is a sign: whoever thinks is left alone.
+    @Test func aModelThatThinksIsNotLeft() async throws {
+        codex.turns = [[FakeCodex.event("item/started", ["item": ["type": "reasoning", "id": "r"]])]]
+        let (session, runner) = session(server)
+        runner.stuckAfter = 0.1
+        let task = Task { try await session.send(TurnInput(userText: ["היי"])) }
+        try await Task.sleep(for: .milliseconds(400))
+        (FakeCodex.reply(["שלום"]) + [FakeCodex.end]).forEach(codex.say)
+        #expect(try await task.value.text == ["שלום"])
+        #expect(codex.asked("turn/interrupt").isEmpty)
+    }
+
     @Test func troubleIsSaidPlainly() async throws {
         codex.turns = [[FakeCodex.event("turn/completed", ["turn": ["id": "turn1", "status": "failed", "error": ["message": "limit", "codexErrorInfo": "usageLimitExceeded"]]])]]
         let server = server, (session, _) = session(server)
@@ -185,6 +226,11 @@ import Testing
         let data = try JSONEncoder().encode(ProviderConfig.codexDefault)
         #expect(try JSONDecoder().decode(ProviderConfig.self, from: data) == .codexDefault)
         #expect(RequestTier.quick.choice(base: .codexDefault).model == CodexServer.quickModel)
-        #expect(RequestTier.deep.choice(base: .codexDefault).model == "")
+        // No model chosen: the one that works a computer in half the time.
+        #expect(RequestTier.standard.choice(base: .codexDefault) == .init(model: CodexServer.quickModel, effort: "low", imageEdge: 1920))
+        #expect(RequestTier.deep.choice(base: .codexDefault) == .init(model: CodexServer.quickModel, effort: "medium", imageEdge: 1920))
+        var chosen = ProviderConfig.codexDefault
+        chosen.model = "big"
+        #expect(RequestTier.deep.choice(base: chosen).model == "big")
     }
 }

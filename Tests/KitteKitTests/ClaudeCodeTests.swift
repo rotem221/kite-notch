@@ -197,6 +197,23 @@ final class FakeClaudeRunner: ClaudeCodeRunner {
         #expect(ClaudeCodeSession.stripMarkup("מגדיל את המילה") == "מגדיל את המילה")
         #expect(ClaudeCodeSession.stripMarkup("<invoke name=\"x\">\nסיימתי") == "סיימתי")
     }
+
+    /// "Write hello, big, on the screen": the quick brain wrote the call as
+    /// markup, nothing was shown but a small empty block (the fence left over).
+    @Test func callsWrittenAsMarkupAreCalls() {
+        func read(_ t: String) -> ClaudeCodeSession.Extracted { ClaudeCodeSession.extractCalls(t, tools: KitteTools.all) }
+        #expect(read("\n<invoke name=\"show_card\">\n<parameter name=\"text\">שלום</parameter>\n<parameter name=\"font_size\">120</parameter>\n</invoke>\n```")
+                == .calls(visible: "", [["tool": "show_card", "text": "שלום", "font_size": 120]]))
+        // Numbers and points are numbers; what is typed stays words.
+        #expect(read("רגע.\n```xml\n<invoke name=\"left_click\">\n<parameter name=\"coordinate\">[640, 412]</parameter>\n</invoke>\n<invoke name=\"type\">\n<parameter name=\"text\">12</parameter>\n</invoke>\n```")
+                == .calls(visible: "רגע.", [["tool": "left_click", "coordinate": [640, 412]], ["tool": "type", "text": "12"]]))
+        // Cut in the middle, or a tool there is not: asked for again.
+        #expect(read("<invoke name=\"wait\">\n<parameter name=\"duration\">2") == .invalid("the calls were not written as json"))
+        if case .invalid = read("<invoke name=\"bash\">\n<parameter name=\"command\">ls</parameter>\n</invoke>") {} else { Issue.record("an unknown tool") }
+        // Told about in an answer: words.
+        if case .none = read("כותבים <invoke name=\"wait\"></invoke> ואז ממשיכים לשורה הבאה.") {} else { Issue.record("only words") }
+        #expect(ClaudeCodeSession.stripMarkup("<invoke name=\"x\">\n</invoke>\n```") == "")
+    }
 }
 
 @MainActor @Suite struct HebrewStatusLines {

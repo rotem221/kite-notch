@@ -251,7 +251,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
                 usage.cacheReadTokens += u.cacheReadTokens
             }
             let text = turn.text.joined(separator: "\n")
-            switch Self.extractCalls(text) {
+            switch Self.extractCalls(text, tools: customTools) {
             case .none(let visible):
                 turn.text = visible.isEmpty ? [] : [visible]
                 turn.toolCalls = told
@@ -413,12 +413,44 @@ public final class ClaudeCodeSession: EarlyModelSession {
 
     /// Finds the last fenced json block and reads its `calls`; the words
     /// left for the screen lose any tool-call markup a model wrote by habit.
-    static func extractCalls(_ text: String) -> Extracted {
+    static func extractCalls(_ text: String, tools: [CustomToolSpec] = []) -> Extracted {
         switch extractCallsRaw(text) {
         case .calls(let visible, let calls): return .calls(visible: stripMarkup(visible), calls)
-        case .none(let visible): return .none(visible: stripMarkup(visible))
+        case .none(let visible): return markedCalls(in: text, tools: tools) ?? .none(visible: stripMarkup(visible))
         case let other: return other
         }
+    }
+
+    /// A fast model sometimes ends its reply with its calls written as
+    /// `<invoke name="…"><parameter name="…">` instead of the json block: they
+    /// are the same calls. Only at the very end of the reply, and only tools
+    /// there are; anything else like it is asked for again.
+    static func markedCalls(in text: String, tools: [CustomToolSpec]) -> Extracted? {
+        func all(_ pattern: String, _ s: String) -> [NSTextCheckingResult] {
+            (try? NSRegularExpression(pattern: pattern, options: .dotMatchesLineSeparators))?.matches(in: s, range: NSRange(s.startIndex..., in: s)) ?? []
+        }
+        func part(_ m: NSTextCheckingResult, _ i: Int, _ s: String) -> String { Range(m.range(at: i), in: s).map { String(s[$0]) } ?? "" }
+        let found = all(#"<(?:antml:)?invoke name="(\w+)">(.*?)</(?:antml:)?invoke>"#, text)
+        guard let start = text.range(of: #"(?m)^\s*(`{3,}\w*\s*)?(<(antml:)?function_calls>\s*)?<(antml:)?invoke name=""#, options: .regularExpression) else { return nil }
+        let after = found.last.flatMap { Range($0.range, in: text) }.map { String(text[$0.upperBound...]) } ?? ""
+        // Said about something, in the middle of an answer: only words.
+        guard after.range(of: #"^(\s|`|</?(antml:)?\w+>)*$"#, options: .regularExpression) != nil else { return nil }
+        let numbers: Set = ["coordinate", "start_coordinate", "region", "duration", "scroll_amount", "repeat"]
+        var calls: [JSONValue] = []
+        for m in found {
+            let name = part(m, 1, text), body = part(m, 2, text)
+            let spec = tools.first { $0.name == name }
+            guard spec != nil || ComputerAction.memberNames.contains(name) else { return .invalid("there is no tool \(name)") }
+            var call: [String: JSONValue] = ["tool": .string(name)]
+            for p in all(#"<(?:antml:)?parameter name="(\w+)">(.*?)</(?:antml:)?parameter>"#, body) {
+                let key = part(p, 1, body), value = part(p, 2, body)
+                let isText = spec.map { $0.schema["properties"]?[key]?["type"]?.stringValue == "string" } ?? !numbers.contains(key)
+                call[key] = isText ? .string(value) : (try? JSONValue.parse(value.trimmingCharacters(in: .whitespacesAndNewlines))) ?? .string(value)
+            }
+            calls.append(.object(call))
+        }
+        guard !calls.isEmpty else { return .invalid("the calls were not written as json") }
+        return .calls(visible: stripMarkup(String(text[..<start.lowerBound])).trimmingCharacters(in: .whitespacesAndNewlines), calls)
     }
 
     /// Removes lines of XML-like tool-call markup (<invoke …>, </invoke>,
@@ -426,13 +458,15 @@ public final class ClaudeCodeSession: EarlyModelSession {
     static func stripMarkup(_ text: String) -> String {
         let text = fixLatinInitials(text)
         // A fence left alone beside the calls is not something to say.
-        if text.range(of: #"^\s*`{3,}\w*\s*$"#, options: .regularExpression) != nil { return "" }
+        func bare(_ s: String) -> Bool { s.range(of: #"^(\s*`{3,}\w*)+\s*$"#, options: .regularExpression) != nil }
+        if bare(text) { return "" }
         guard text.contains("<") else { return text }
         let pattern = #"</?(antml:)?(invoke|parameter|function_calls|tool_use|tool_call)\w*\b[^>]*>"#
         let kept = text.split(separator: "\n", omittingEmptySubsequences: false).filter { line in
             line.range(of: pattern, options: .regularExpression) == nil
         }
-        return kept.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = kept.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return bare(words) ? "" : words
     }
 
     /// A fast model sometimes starts a Hebrew word with the Latin letter of

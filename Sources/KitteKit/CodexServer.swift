@@ -287,6 +287,13 @@ public final class CodexServer {
         return await models().first { $0.id.contains("terra") }?.id
     }
 
+    /// Who answers when `model` does not: the quick one, or for it the default.
+    func another(than model: String?) async -> String? {
+        let all = await models()
+        let quick = await resolve(Self.quickModel)
+        return [quick, all.first(where: \.isDefault)?.id].compactMap { $0 }.first { $0 != model }
+    }
+
     // MARK: Threads
 
     struct Role: Hashable {
@@ -365,6 +372,13 @@ public final class CodexRunner: ClaudeCodeRunner {
     /// A stopped turn that Codex is still ending.
     private var ending: Task<Void, Never>?
     public var silenceLimit: TimeInterval = 300
+    /// Every few minutes an answer of Codex does not begin for 20 to 50
+    /// seconds, while another model answers at once: after this long without a
+    /// sign (thinking is one), the question goes to another, in the same
+    /// conversation. Nothing was written yet, so nothing is done twice.
+    public var stuckAfter: TimeInterval = 7
+    /// The model that did not answer, and when it is asked again.
+    private var resting: (model: String, until: Date)?
     private var soFar: () -> String? = { nil }
     public func carryOn(from soFar: @escaping () -> String?) { self.soFar = soFar }
 
@@ -377,6 +391,7 @@ public final class CodexRunner: ClaudeCodeRunner {
     public func use(model: String, effort: String) {
         self.effort = effort
         switched = model
+        resting = nil
     }
 
     deinit { MainActor.assumeIsolated { close() } }
@@ -418,16 +433,30 @@ public final class CodexRunner: ClaudeCodeRunner {
         defer { server.listen(to: thread.id, nil) }
         var params: [String: JSONValue] = ["threadId": .string(thread.id), "input": .array(try Self.input(line))]
         if !effort.isEmpty { params["effort"] = .string(effort) }
+        if let rested = resting, Date() > rested.until { switched = rested.model; resting = nil }
         if let switched {
             // "" is the default of Codex, by its name here.
             var name = await server.resolve(switched)
             if name == nil { name = await server.models().first(where: \.isDefault)?.id }
             if let name { params["model"] = .string(name) }
         }
-        let server = server, request = params
-        let begun = Task { try await server.request("turn/start", .object(request)) }
-        // (An answer that says no is the end; one that says yes is told by events.)
-        Task { do { _ = try await begun.value } catch { feed.yield(["method": "refused", "message": .string((error as? ProviderError)?.errorDescription ?? "\(error)")]) } }
+        let server = server
+        func ask() -> Task<JSONValue, Error> {
+            let request = params
+            let begun = Task { try await server.request("turn/start", .object(request)) }
+            // (An answer that says no is the end; one that says yes is told by events.)
+            Task { do { _ = try await begun.value } catch { feed.yield(["method": "refused", "message": .string((error as? ProviderError)?.errorDescription ?? "\(error)")]) } }
+            return begun
+        }
+        var begun = ask()
+        let patience = stuckAfter
+        let nudge = Task {
+            try await Task.sleep(for: .seconds(patience))
+            feed.yield(["method": "slow"])
+        }
+        defer { nudge.cancel() }
+        /// The turn left for another model.
+        var left: String?
 
         let heard = Heard()
         let limit = silenceLimit
@@ -450,7 +479,17 @@ public final class CodexRunner: ClaudeCodeRunner {
             for await event in events {
                 heard.last = Date()
                 let p = event["params"], item = p?["item"]
+                if let left, (p?["turnId"] ?? p?["turn"]?["id"])?.stringValue == left { continue }
+                if let kind = item?["type"]?.stringValue, kind != "userMessage" { nudge.cancel() }
                 switch event["method"]?.stringValue {
+                case "slow":
+                    guard let turn = try? await begun.value["turn"]?["id"]?.stringValue, let other = await server.another(than: params["model"]?.stringValue ?? thread.model) else { break }
+                    left = turn
+                    _ = try? await server.request("turn/interrupt", ["threadId": .string(thread.id), "turnId": .string(turn)])
+                    resting = resting ?? (params["model"]?.stringValue ?? thread.model).map { ($0, Date().addingTimeInterval(60)) }
+                    switched = other
+                    params["model"] = .string(other)
+                    begun = ask()
                 case "item/started":
                     if retries > 1 { piece(["type": "message_start"]) }
                     retries = 0
@@ -476,6 +515,7 @@ public final class CodexRunner: ClaudeCodeRunner {
                     // None of it gets better by asking again and again.
                     failure = Self.planProblem(p?["error"])
                 case "error" where p?["willRetry"]?.boolValue == true:
+                    nudge.cancel()
                     // The answer is written again from its start: what was
                     // already carried out must not run a second time.
                     piece(["type": "message_start"])
@@ -508,7 +548,7 @@ public final class CodexRunner: ClaudeCodeRunner {
         if refused, told.isEmpty { throw TokenRefused() }
         if let failure { throw failure }
         var message: [String: JSONValue] = ["content": .array(told)]
-        if let model = thread.model { message["model"] = .string(model) }
+        if let model = params["model"]?.stringValue ?? thread.model { message["model"] = .string(model) }
         return [["type": "assistant", "message": .object(message)], ["type": "result", "subtype": "success", "usage": usage]]
     }
 

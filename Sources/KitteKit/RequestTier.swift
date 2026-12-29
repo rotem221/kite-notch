@@ -21,13 +21,17 @@ public enum RequestTier: String, Sendable, Codable, Equatable {
     /// The model, thinking and image size for this tier. `base` is the
     /// user's own choice in Settings, used for standard work.
     public func choice(base: ProviderConfig) -> Choice {
+        // Codex, with no model chosen: its default thinks for 3 seconds before
+        // each step. The one it calls best at seeing and using a computer takes
+        // half of that, and does the same work as right (measured).
+        let model = base.kind == .codex && base.model.isEmpty ? base.quickModel : base.model
         switch self {
         case .quick: return Choice(model: base.quickModel, effort: "low", imageEdge: 1440)
         // Each step is one model turn: less thinking per step is what makes
         // Kitte fast. Everyday work thinks little; weighty work (money, forms,
         // messages) thinks at the user's own level.
-        case .standard: return Choice(model: base.model, effort: "low", imageEdge: 1920)
-        case .deep: return Choice(model: base.model, effort: base.effort.isEmpty ? "medium" : base.effort, imageEdge: 1920)
+        case .standard: return Choice(model: model, effort: "low", imageEdge: 1920)
+        case .deep: return Choice(model: model, effort: base.effort.isEmpty ? "medium" : base.effort, imageEdge: 1920)
         }
     }
 

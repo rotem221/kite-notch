@@ -35,7 +35,9 @@ struct LiveStart {
     @Test func fromTheFirstWord() async throws {
         let env = ProcessInfo.processInfo.environment
         Pace.quick = env["KITTE_QUICK"] != "0"
-        var c = ProviderConfig(kind: .claudeCode); c.model = env["KITTE_LIVE_MODEL"] ?? "claude-opus-5-6"; c.effort = "low"
+        let codex = env["KITTE_START_CODEX"] == "1"
+        var c = ProviderConfig.defaults(for: codex ? .codex : .claudeCode); c.effort = env["KITTE_LIVE_EFFORT"] ?? "low"
+        if let model = env["KITTE_LIVE_MODEL"] { c.model = model }
         let system = SystemPrompt.build(contextNotes: [], displays: [PretendApp.display], activeIndex: 0)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kite-live-start-\(Pace.quick)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
