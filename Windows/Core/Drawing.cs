@@ -41,7 +41,8 @@ public sealed partial record Drawing
     /// <param name="Size">The size of the letters.</param>
     /// <param name="Bold">Heavy letters.</param>
     /// <param name="Anchor">Which part of the line is at <paramref name="At"/>.</param>
-    public sealed record Words(string Text, CGPoint At, double Size, bool Bold, WordsAnchor Anchor);
+    /// <param name="Font">As it was written, one name or several (<see cref="FontBook.Family"/>).</param>
+    public sealed record Words(string Text, CGPoint At, double Size, bool Bold, WordsAnchor Anchor, string? Font = null);
 
     public sealed partial record Element
     {
@@ -217,6 +218,7 @@ internal sealed class SVGReader(string svg)
         public bool EvenOdd { get; set; }
         public double FontSize { get; set; } = 16;
         public bool Bold { get; set; }
+        public string? Font { get; set; }
         public Drawing.WordsAnchor Anchor { get; set; } = Drawing.WordsAnchor.Start;
         public CGAffineTransform Transform { get; set; } = CGAffineTransform.Identity;
         public ValueList<string> Parts { get; set; } = [];
@@ -434,6 +436,7 @@ internal sealed class SVGReader(string svg)
         if (S("fill-rule") is { } rule) t.EvenOdd = rule == "evenodd";
         if (D("font-size") is { } size) t.FontSize = size;
         if (S("font-weight") is { } weight) t.Bold = weight == "bold" || (weight.Number() ?? 400) >= 600;
+        if (S("font-family") is { } font) t.Font = font;
         if (S("text-anchor") is { } anchor) t.Anchor = anchor switch { "middle" => Drawing.WordsAnchor.Middle, "end" => Drawing.WordsAnchor.End, _ => Drawing.WordsAnchor.Start };
         if (S("transform") is { } transform) t.Transform = Transform(transform).Concatenating(t.Transform);
         return t;
@@ -475,7 +478,7 @@ internal sealed class SVGReader(string svg)
         var t = w.Style;
         drawn.Add(new Drawing.Element
         {
-            Words = new(text, t.Transform.Apply(w.At), Math.Min(400, Math.Max(1, t.FontSize * t.Grown)), t.Bold, t.Anchor),
+            Words = new(text, t.Transform.Apply(w.At), Math.Min(400, Math.Max(1, t.FontSize * t.Grown)), t.Bold, t.Anchor, t.Font),
             Fill = PaintOf(t.Fill, t.FillAlpha, new(w.At, new CGSize(1, 1)), t.Transform),
             Opacity = Math.Min(1, t.Opacity),
             Parts = t.Parts,

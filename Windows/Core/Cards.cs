@@ -51,6 +51,8 @@ public sealed record ScreenCard
     public string Text { get; set; }
     public double FontSize { get; set; }
     public bool Bold { get; set; }
+    /// <summary>One for the whole card, or one for each line of the text. None: the regular one.</summary>
+    public ValueList<string> Fonts { get; set; } = [];
     public string? TextHex { get; set; }
     /// <summary>null = the user's answer style; "none" = no background (text only).</summary>
     public string? BackgroundHex { get; set; }
@@ -140,14 +142,16 @@ public sealed record ScreenCard
 
     /// <summary>Big words as big as asked, and whole on the screen: no word cut in the
     /// middle, no line past the edge.</summary>
-    internal static (double Size, double Width) Fitted(double asked, double width, string text, CGRect display)
+    internal static (double Size, double Width) Fitted(double asked, double width, string text, CGRect display, IReadOnlyList<string>? fonts = null)
     {
         var lines = new List<(double[] Words, double Scale)>();
         foreach (var line in text.Split('\n', '\r'))
         {
             if (line.Length == 0) continue;
             var words = line.Split(' ').Where(w => w.Length > 0 && !w.All(c => c == '#'));
-            lines.Add(([.. words.Select(w => (double)new System.Globalization.StringInfo(w).LengthInTextElements)],
+            var family = FontBook.Family(fonts is null ? null : fonts.Count > 1 ? fonts.ElementAtOrDefault(lines.Count) : fonts.FirstOrDefault());
+            lines.Add(([.. words.Select(w => family is not null && FontBook.Catalog is { } known ? known.Width(w, family) / 0.6
+                    : new System.Globalization.StringInfo(w).LengthInTextElements)],
                 line.StartsWith("# ", StringComparison.Ordinal) ? 1.45 : line.StartsWith('#') ? 1.2 : 1));
         }
         for (var size = asked; ; size = Math.Max(60, size - 4))
@@ -195,7 +199,8 @@ public sealed record ScreenCard
 
         var opacity = Math.Min(1, Math.Max(0.1, input["opacity"]?.DoubleValue ?? 1));
         var width = Math.Min(1400, Math.Max(120, input["width"]?.DoubleValue ?? (fontSize > 60 ? 1400 : fontSize > 20 ? 640 : 420)));
-        if (fontSize > 60 && picture is null) (fontSize, width) = Fitted(fontSize, width, text, geo.Display.Frame);
+        var fonts = (input["fonts"]?.ArrayValue?.Select(v => v.StringValue ?? "") ?? [(input["fonts"] ?? input["font"])?.StringValue ?? ""]).Where(f => f.Length > 0).ToValueList();
+        if (fontSize > 60 && picture is null) (fontSize, width) = Fitted(fontSize, width, text, geo.Display.Frame, fonts);
         return new ScreenCard(
             id: input["id"]?.StringValue ?? defaultID,
             text: text,
@@ -210,8 +215,13 @@ public sealed record ScreenCard
             display: geo.Display.Frame,
             ring: ring,
             seconds: Math.Max(0, input["seconds"]?.DoubleValue ?? ReadingTime(text)),
-            picture: picture);
+            picture: picture) { Fonts = fonts };
     }
+
+    /// <summary>The blocks of the text, each with the font it is in.</summary>
+    public IReadOnlyList<(CardBlock Block, string? Font)> Blocks() => Fonts.Count <= 1
+        ? [.. CardBlock.Parse(Text).Select(b => (b, FontBook.Family(Fonts.FirstOrDefault())))]
+        : [.. Text.Split('\n').SelectMany(CardBlock.Parse).Select((b, i) => (b, FontBook.Family(Fonts.ElementAtOrDefault(i))))];
 
     /// <summary>Builds the card of a <c>draw</c> call: a sheet of paper with the drawing,
     /// or the drawing right on the screen.</summary>

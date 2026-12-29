@@ -71,7 +71,7 @@ public sealed partial class Updater : Observable
     private bool CanLookAgain => Phase is not (UpdatePhase.Checking or UpdatePhase.Installing or UpdatePhase.Downloading);
     private bool IsInstalling => Phase is UpdatePhase.Downloading or UpdatePhase.Installing;
 
-    /// <summary>Quietly, at launch and a few times a day. <paramref name="found"/> is told only when
+    /// <summary>Quietly, at launch and every hour. <paramref name="found"/> is told only when
     /// there is a new version. Only in a released copy.</summary>
     public void Watch(Action<AppRelease> found)
     {
@@ -87,7 +87,7 @@ public sealed partial class Updater : Observable
                     await Check(quietly: true);
                     if (Available is { } r) found(r);
                 }
-                await MainActor.Sleep(6 * 3600);
+                await MainActor.Sleep(3600);
             }
         });
     }

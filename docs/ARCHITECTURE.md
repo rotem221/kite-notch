@@ -175,6 +175,7 @@ The brains are shown by name with a plain symbol (`Brand`): no company's logo is
 
 Each card is its own borderless, non-activating `NSPanel` at status-bar level. Its text can be selected, the user can drag it by its background or the handle, and nothing elsewhere on the screen is blocked. Card text is parsed by `CardBlock.parse`: headings, bullets, numbered steps, code and paragraphs, with inline Markdown. The model chooses:
 - size: `size`, or `font_size` from 9 to 300 (big words that do not fit the screen are made smaller, and stay whole);
+- font: `fonts`, one name for the whole card or one for each line of text. `Fonts` finds the installed family by the name a person says, also for the words of a drawing (`font-family`), and tells the brain when one is not installed or has no Hebrew letters;
 - colours: `text_color`, `background` (or `none`), `opacity`, `border`;
 - `width`;
 - placement: `near` a region, optionally with a `ring` drawn in the overlay; `at` a point; or a named `place`;

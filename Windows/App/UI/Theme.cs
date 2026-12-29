@@ -23,6 +23,8 @@ public static class Theme
     public static SolidColorBrush Brush(string hex, double opacity = 1) => Brush(Hex(hex), opacity);
 
     public static readonly FontFamily Font = new(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Rubik, Segoe UI Variable Text, Segoe UI");
+    /// <summary>A font the user asked for; letters it does not have come from Kitte's own.</summary>
+    public static FontFamily Named(string? family) => family is null ? Font : new(new Uri("pack://application:,,,/"), family + ", ./Assets/Fonts/#Rubik, Segoe UI");
     private static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     /// <summary>From the language now in use.</summary>

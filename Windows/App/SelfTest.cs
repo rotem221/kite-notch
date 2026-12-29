@@ -32,6 +32,10 @@ public static partial class SelfTest
             Report(kind.State() == PermissionState.Granted ? true : null, kind == PermissionKind.Microphone ? "microphone permission" : "speech files",
                 kind.State() switch { PermissionState.Granted => "", PermissionState.Denied => "turned off in Windows Settings", _ => "not here yet" });
         Report(Worked(CredentialManager), "Windows Credential Manager");
+        FontBook.Catalog = new InstalledFonts();
+        Report(Worked(() => FontBook.Family("times new roman") == "Times New Roman" && FontBook.Catalog.HasHebrew("Arial") && FontBook.Family("Nothing Such") is null
+            && FontBook.Catalog.Width("iiii", "Arial") < FontBook.Catalog.Width("WWWW", "Arial")), "fonts", $"{FontBook.Families.Count.Plain()} families, {FontBook.Families.Count(FontBook.Catalog.HasHebrew).Plain()} with Hebrew");
+        Report(Worked(() => DrawnIn("Courier New") == "Courier New" && DrawnIn("Arial Black").Has("Arial")), "a font that was asked for is drawn");
         Report(Worked(() => KeyMapping.Parse("ctrl+shift+t").KeyCode == 'T'), "key mapping");
         var policy = new SafetyPolicy();
         Report(Worked(() => policy.Assess(ComputerAction.Parse("key", JSONValue.Parse("""{"text":"alt+f4"}""")), new RiskContext()).Level == RiskLevel.Dangerous), "safety policy");
@@ -187,6 +191,16 @@ public static partial class SelfTest
 
     /// <summary>A program with windows has no console of its own: the lines go to the one
     /// it was started from, unless they were sent to a file or another program.</summary>
+    /// <summary>The font file that letters really come from, when a card or a drawing asks for this font.</summary>
+    private static string DrawnIn(string family)
+    {
+        // (The place of Kitte's own font is an address that only WPF knows.)
+        _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
+        var words = PenStrokes.Words("Kitte", 20, System.Windows.FontWeights.Normal, System.Windows.Media.Brushes.Black, family);
+        var plain = new System.Windows.Media.Typeface(family);
+        return Math.Abs(words.Width - new System.Windows.Media.FormattedText("Kitte", System.Globalization.CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight, plain, 20, System.Windows.Media.Brushes.Black, 1).Width) < 0.01 ? family : "";
+    }
+
     private static void WriteToTheCaller()
     {
         if (GetFileType(GetStdHandle(Output)) == 0) AttachConsole(TheCaller);

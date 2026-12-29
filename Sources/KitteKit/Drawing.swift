@@ -34,6 +34,8 @@ public struct Drawing: Sendable, Equatable {
         public var size: Double
         public var bold: Bool
         public var anchor: Anchor
+        /// As it was written, one name or several (`Fonts.family`).
+        public var font: String?
     }
 
     public struct Element: Sendable, Equatable {
@@ -81,7 +83,7 @@ struct SVGReader {
         var fill: String? = "black", stroke: String?
         var fillAlpha = 1.0, strokeAlpha = 1.0, opacity = 1.0, width = 1.0
         var cap = "", join = "", dash: [Double] = [], evenOdd = false
-        var fontSize = 16.0, bold = false, anchor = Drawing.Words.Anchor.start
+        var fontSize = 16.0, bold = false, anchor = Drawing.Words.Anchor.start, font: String?
         var transform = CGAffineTransform.identity
         var parts: [String] = []
         /// The known part that is written anew here.
@@ -277,6 +279,7 @@ struct SVGReader {
         if let v = a["fill-rule"] { t.evenOdd = v == "evenodd" }
         if let v = Self.number(a["font-size"]) { t.fontSize = v }
         if let v = a["font-weight"] { t.bold = v == "bold" || (Double(v) ?? 400) >= 600 }
+        if let v = a["font-family"] { t.font = v }
         if let v = a["text-anchor"] { t.anchor = v == "middle" ? .middle : v == "end" ? .end : .start }
         if let v = a["transform"] { t.transform = Self.transform(v).concatenating(t.transform) }
         return t
@@ -312,7 +315,7 @@ struct SVGReader {
         guard !text.isEmpty else { return }
         let t = w.style, grown = sqrt(abs(t.transform.a * t.transform.d - t.transform.b * t.transform.c))
         var e = Drawing.Element()
-        e.words = .init(text: text, at: w.at.applying(t.transform), size: min(400, max(1, t.fontSize * grown)), bold: t.bold, anchor: t.anchor)
+        e.words = .init(text: text, at: w.at.applying(t.transform), size: min(400, max(1, t.fontSize * grown)), bold: t.bold, anchor: t.anchor, font: t.font)
         e.fill = paint(t.fill, t.fillAlpha, CGRect(origin: w.at, size: CGSize(width: 1, height: 1)), t.transform)
         e.opacity = min(1, t.opacity)
         e.parts = t.parts

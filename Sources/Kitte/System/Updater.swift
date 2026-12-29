@@ -35,7 +35,7 @@ final class Updater {
         }
     }
 
-    /// Quietly, at launch and a few times a day. `found` is told only when
+    /// Quietly, at launch and every hour. `found` is told only when
     /// there is a new version. Only in a released copy.
     func watch(found: @escaping (AppRelease) -> Void) {
         guard Self.isRelease else { return }
@@ -46,7 +46,7 @@ final class Updater {
                     await check(quietly: true)
                     if let r = available { found(r) }
                 }
-                try? await Task.sleep(for: .seconds(6 * 3600))
+                try? await Task.sleep(for: .seconds(3600))
             }
         }
     }

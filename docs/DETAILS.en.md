@@ -71,7 +71,7 @@ English or Hebrew, including the direction of the screen. The first run starts i
 | Show it how | "Watch how I make a report", do it as usual, and say "I'm done". Kitte notes which app and control you clicked and what you typed, the brain turns that into steps, and next time you ask for it by name. Password fields, long numbers and blocked apps are not noted. What it learned is listed in Settings › Memory |
 | A guide | "What can you do?" or "give me a tour" opens a window with moving examples and sentences to say. One subject works too: "a tour of selected text". "Next", "back" and "enough" work by voice, Esc closes it, and a real request closes it and is carried out. Also in Settings › How It Works |
 | Kitte's cursor | A cursor of its own glides to each target before the action. After a click, a scroll or a drag, your mouse returns to where you left it |
-| Answers on the screen | Short and large: one line, or a headline with up to 3–4 points, unless you ask for detail. The model can also make cards of its own: any size, colour and place, with lists, numbered steps, tables and code. You can select and copy the text, and drag a card |
+| Answers on the screen | Short and large: one line, or a headline with up to 3–4 points, unless you ask for detail. The model can also make cards of its own: any size, colour, font and place, with lists, numbered steps, tables and code. You can select and copy the text, and drag a card |
 | The style of the cards | Say "make the bubbles blue" and it keeps the colour |
 | Full control of the computer | With each screenshot the model also gets the names and exact places of the buttons, links, fields and menus, so it finds its way in a site or app it has not seen before |
 | **Stop at once** | ⌥⌘. · Esc twice · the stop button · say "stop" |
@@ -123,7 +123,7 @@ tools/new-version.sh 1.0.1 "מה חדש" "What is new"
 
 What is new comes in pairs, a line in Hebrew and the same line in English, and everyone sees their own language. The command runs the tests, builds, and uploads the code and the files to GitHub. It stops if something is not committed or if the number is not new.
 
-- Every open Kitte looks for a new version after it starts and then every 6 hours. The message does not appear in the middle of a task or a conversation, and does not take the keyboard. Nothing is installed without a click.
+- Every open Kitte looks for a new version after it starts and then every hour. The message does not appear in the middle of a task or a conversation, and does not take the keyboard. Nothing is installed without a click.
 - Before installing, Kitte checks the file's fingerprint (SHA-256), its version, and that it is signed by the same team as the installed copy.
 - Updates come from the public repository, without an account or a key. A copy built from the code does not update itself.
 - `tools/release.sh` makes only the disk image. With `--notarize`, Apple checks and approves the app first, through the account signed in to Xcode (a paid developer account), so macOS does not block it; `tools/new-version.sh` always does this. Without it, the person who gets the app allows it once in System Settings › Privacy & Security › Open Anyway.

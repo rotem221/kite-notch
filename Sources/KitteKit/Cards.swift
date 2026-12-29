@@ -58,6 +58,8 @@ public struct ScreenCard: Sendable, Equatable {
     public var text: String
     public var fontSize: Double
     public var bold: Bool
+    /// One for the whole card, or one for each line of the text. None: the regular one.
+    public var fonts: [String] = []
     public var textHex: String?
     /// nil = the user's answer style; "none" = no background (text only).
     public var backgroundHex: String?
@@ -169,8 +171,9 @@ public struct ScreenCard: Sendable, Equatable {
 
         let opacity = min(1, max(0.1, input["opacity"]?.doubleValue ?? 1))
         var width = min(1400, max(120, input["width"]?.doubleValue ?? (fontSize > 60 ? 1400 : fontSize > 20 ? 640 : 420)))
-        if fontSize > 60, picture == nil { (fontSize, width) = fitted(fontSize, width: width, text: text, display: geo.display.frame.size) }
-        return ScreenCard(
+        let fonts = (input["fonts"]?.arrayValue?.map { $0.stringValue ?? "" } ?? [(input["fonts"] ?? input["font"])?.stringValue].compactMap { $0 }).filter { !$0.isEmpty }
+        if fontSize > 60, picture == nil { (fontSize, width) = fitted(fontSize, width: width, text: text, fonts: fonts, display: geo.display.frame.size) }
+        var card = ScreenCard(
             id: input["id"]?.stringValue ?? defaultID,
             text: text,
             fontSize: fontSize,
@@ -186,15 +189,25 @@ public struct ScreenCard: Sendable, Equatable {
             seconds: max(0, input["seconds"]?.doubleValue ?? readingTime(text)),
             picture: picture
         )
+        card.fonts = fonts
+        return card
+    }
+
+    /// The blocks of the text, each with the font it is in.
+    public var blocks: [(block: CardBlock, font: String?)] {
+        guard fonts.count > 1 else { return CardBlock.parse(text).map { ($0, Fonts.family(fonts.first)) } }
+        return text.components(separatedBy: .newlines).flatMap { CardBlock.parse($0) }.enumerated()
+            .map { ($1, $0 < fonts.count ? Fonts.family(fonts[$0]) : nil) }
     }
 
     /// Big words as big as asked, and whole on the screen: no word cut in the
     /// middle, no line past the edge.
-    static func fitted(_ asked: Double, width: Double, text: String, display: CGSize) -> (size: Double, width: Double) {
+    static func fitted(_ asked: Double, width: Double, text: String, fonts: [String] = [], display: CGSize) -> (size: Double, width: Double) {
         var lines: [(words: [Double], scale: Double)] = []
         for line in text.components(separatedBy: .newlines) where !line.isEmpty {
+            let family = Fonts.family(fonts.count > 1 ? (lines.count < fonts.count ? fonts[lines.count] : nil) : fonts.first)
             let words = line.components(separatedBy: " ").filter { !$0.isEmpty && !$0.allSatisfy { $0 == "#" } }
-            lines.append((words.map { Double($0.count) }, line.hasPrefix("# ") ? 1.45 : line.hasPrefix("#") ? 1.2 : 1))
+            lines.append((words.map { w in family.map { Fonts.width(w, in: $0) / 0.6 } ?? Double(w.count) }, line.hasPrefix("# ") ? 1.45 : line.hasPrefix("#") ? 1.2 : 1))
         }
         var size = asked
         while true {

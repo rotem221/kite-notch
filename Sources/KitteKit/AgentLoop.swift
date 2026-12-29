@@ -2012,7 +2012,7 @@ public final class AgentLoop {
                 let card = try ScreenCard.parse(call.input, geometry: geo, cursor: input.cursorLocation(), defaultID: "card-\(cardCount)")
                 delegate?.showCard(card)
                 shownCards = true
-                return .text(call, "Card \"\(card.id)\" is on the screen.")
+                return .text(call, "Card \"\(card.id)\" is on the screen." + Fonts.news(card.fonts, text: card.text))
             } catch {
                 return .text(call, error.localizedDescription, isError: true)
             }
@@ -2034,7 +2034,7 @@ public final class AgentLoop {
                 ownDrawings[card.id] = session.renewals
                 delegate?.showCard(card)
                 shownCards = true
-                return .text(call, "The user watched you draw it: drawing \"\(card.id)\", \(card.picture?.elements.count ?? 0) shapes.")
+                return .text(call, "The user watched you draw it: drawing \"\(card.id)\", \(card.picture?.elements.count ?? 0) shapes." + (card.picture?.fontNews ?? ""))
             } catch {
                 return .text(call, error.localizedDescription, isError: true)
             }
@@ -2059,7 +2059,7 @@ public final class AgentLoop {
                 ownDrawings[card.id] = session.renewals
                 delegate?.showCard(card)
                 shownCards = true
-                return answer("Changed in place: \(new.pen.count) shapes drawn, the rest stayed as it was. This is how it looks now.")
+                return answer("Changed in place: \(new.pen.count) shapes drawn, the rest stayed as it was. This is how it looks now." + picture.fontNews)
             } catch {
                 return .text(call, error.message, isError: true)
             }

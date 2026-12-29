@@ -84,7 +84,7 @@ enum Pen {
     private static func write(_ w: Drawing.Words, _ fill: Drawing.Paint?, _ progress: Double, _ context: GraphicsContext, _ ink: Color) -> CGPoint? {
         var ctx = context
         let color: Color = if case .ink(let i) = fill { Pen.color(i, ink) } else { ink }
-        let text = ctx.resolve(Text(w.text).font(.system(size: w.size, weight: w.bold ? .bold : .medium)).foregroundStyle(color))
+        let text = ctx.resolve(Text(w.text).font(Fonts.family(w.font).map { Font(NSFont.named($0, size: w.size, bold: w.bold)) } ?? .system(size: w.size, weight: w.bold ? .bold : .medium)).foregroundStyle(color))
         let size = text.measure(in: CGSize(width: 10_000, height: 10_000)), base = text.firstBaseline(in: size)
         let x = w.anchor == .start ? w.at.x : w.anchor == .middle ? w.at.x - size.width / 2 : w.at.x - size.width
         let r = CGRect(x: x, y: w.at.y - base, width: size.width, height: size.height)

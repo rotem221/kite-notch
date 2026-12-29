@@ -600,7 +600,7 @@ public sealed class CardView : Grid, IDisposable
     private RichTextBox? words;
     private FrameworkElement? bareFrame, toolbar;
     private MovingFrame? movingFrame;
-    private (string Text, double Size, bool Bold, string? Ink, string? Ground, double Opacity, string? Border, double Width, bool Error, AnswerStyle Style, bool Picture, CGSize Paper)? built;
+    private (string Text, double Size, bool Bold, ValueList<string> Fonts, string? Ink, string? Ground, double Opacity, string? Border, double Width, bool Error, AnswerStyle Style, bool Picture, CGSize Paper)? built;
 
     public CardView(CardState state, Actions actions)
     {
@@ -649,7 +649,7 @@ public sealed class CardView : Grid, IDisposable
     public void Refresh()
     {
         var c = Card;
-        var look = (c.Text, FontSize, c.Bold, c.TextHex, BackgroundHex, BackgroundOpacity, c.BorderHex, c.MaxWidth * Math.Max(1, state.Scale), c.IsError, state.Style, c.Picture is not null, c.PictureSize);
+        var look = (c.Text, FontSize, c.Bold, c.Fonts, c.TextHex, BackgroundHex, BackgroundOpacity, c.BorderHex, c.MaxWidth * Math.Max(1, state.Scale), c.IsError, state.Style, c.Picture is not null, c.PictureSize);
         if (built == look) { Picture(); Hover(); return; }
         built = look;
         whole.Children.Clear();
@@ -724,9 +724,11 @@ public sealed class CardView : Grid, IDisposable
             FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, PageWidth = width + 10,
         };
         var table = 0;
-        foreach (var block in CardBlock.Parse(Card.Text))
+        foreach (var (block, family) in Card.Blocks())
         {
-            var one = Built(block, s, weight, block is CardBlock.Table ? columns[table++] : []);
+            // A font the user asked for is shown as it is: bold only when that was asked too.
+            var one = Built(block, s, family is null ? weight : Card.Bold ? FontWeights.Bold : FontWeights.Normal, block is CardBlock.Table ? columns[table++] : []);
+            if (family is not null) one.FontFamily = Theme.Named(family);
             if (document.Blocks.Count > 0) one.Margin = new Thickness(one.Margin.Left, one.Margin.Top + s * 0.45, one.Margin.Right, one.Margin.Bottom);
             document.Blocks.Add(one);
         }
@@ -746,8 +748,8 @@ public sealed class CardView : Grid, IDisposable
         return field;
     }
 
-    private static FontWeight Heavy(CardBlock block, ScreenCard card) => block is CardBlock.Heading || card.Bold || !card.HasBackground ? FontWeights.Bold : FontWeights.Normal;
-    private static double Wide(string text, double size, FontWeight weight) => PenStrokes.Words(text.With("**", ""), size, weight, Brushes.Black).WidthIncludingTrailingWhitespace;
+    private static FontWeight Heavy(CardBlock block, ScreenCard card, string? family) => block is CardBlock.Heading || card.Bold || !card.HasBackground && family is null ? FontWeights.Bold : FontWeights.Normal;
+    private static double Wide(string text, double size, FontWeight weight, string? family) => PenStrokes.Words(text.With("**", ""), size, weight, Brushes.Black, family).WidthIncludingTrailingWhitespace;
 
     /// <summary>The text's own width, measured, capped at the card's maximum: every
     /// line then wraps inside the bubble instead of running past it.</summary>
@@ -756,14 +758,14 @@ public sealed class CardView : Grid, IDisposable
     {
         double most = Card.MaxWidth * Math.Max(1, state.Scale), s = FontSize, w = 0;
         tables = [];
-        foreach (var block in CardBlock.Parse(Card.Text))
+        foreach (var (block, family) in Card.Blocks())
         {
             if (block is CardBlock.Table(var header, var rows))
             {
                 // Each column as wide as its widest cell, plus the gaps between them.
                 List<ValueList<string>> all = [.. header is null ? [] : new[] { header }, .. rows];
                 var wide = Enumerable.Range(0, all.Select(r => r.Count).DefaultIfEmpty(0).Max())
-                    .Select(c => all.Max(r => c < r.Count ? Wide(r[c], s, FontWeights.SemiBold) : 0)).ToArray();
+                    .Select(c => all.Max(r => c < r.Count ? Wide(r[c], s, FontWeights.SemiBold, family) : 0)).ToArray();
                 for (var c = 0; c < wide.Length - 1; c++) wide[c] += s * 1.1;
                 var total = wide.Sum();
                 if (total > most - 6) wide = [.. wide.Select(x => x * (most - 6) / total)];
@@ -782,7 +784,7 @@ public sealed class CardView : Grid, IDisposable
             };
             foreach (var line in text.Split('\n'))
             {
-                var wide = block is CardBlock.Code ? line.Length * s * 0.9 * 0.6 : Wide(line, s * scale, Heavy(block, Card));
+                var wide = block is CardBlock.Code ? line.Length * s * 0.9 * 0.6 : Wide(line, s * scale, Heavy(block, Card, family), family);
                 w = Math.Max(w, wide + indent);
             }
         }

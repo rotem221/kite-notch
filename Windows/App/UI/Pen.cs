@@ -262,9 +262,9 @@ public static class PenStrokes
         return tip ?? stroke.Last;
     }
 
-    public static FormattedText Words(string text, double size, FontWeight weight, Brush brush) => new(text, CultureInfo.InvariantCulture,
+    public static FormattedText Words(string text, double size, FontWeight weight, Brush brush, string? family = null) => new(text, CultureInfo.InvariantCulture,
         text.IsHebrew() ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
-        new Typeface(Theme.Font, FontStyles.Normal, weight, FontStretches.Normal), size, brush, 1);
+        new Typeface(Theme.Named(family), FontStyles.Normal, weight, FontStretches.Normal), size, brush, 1);
 
     /// <summary>Draws words with their upper left corner at a place, also the ones
     /// that are written from the right (WPF places those by their right side).</summary>
@@ -274,7 +274,9 @@ public static class PenStrokes
         dc.DrawText(words, new Point(topLeft.X - lies, topLeft.Y));
     }
 
-    private static FormattedText Words(Drawing.Words w, Brush brush) => Words(w.Text, w.Size, w.Bold ? FontWeights.Bold : FontWeights.Medium, brush);
+    private static FormattedText Words(Drawing.Words w, Brush brush) => FontBook.Family(w.Font) is { } family
+        ? Words(w.Text, w.Size, w.Bold ? FontWeights.Bold : FontWeights.Normal, brush, family)
+        : Words(w.Text, w.Size, w.Bold ? FontWeights.Bold : FontWeights.Medium, brush);
 
     private static double Left(Drawing.Words w, double width) => w.Anchor switch
     {

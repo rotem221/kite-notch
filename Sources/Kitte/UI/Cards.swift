@@ -477,6 +477,16 @@ final class CardPanel: NSPanel {
     }
 }
 
+extension NSFont {
+    /// A font of a family that is installed, bold where the family has it.
+    static func named(_ family: String, size: CGFloat, bold: Bool = false) -> NSFont {
+        let manager = NSFontManager.shared
+        return (bold ? manager.font(withFamily: family, traits: .boldFontMask, weight: 9, size: size) : nil)
+            ?? manager.font(withFamily: family, traits: [], weight: 5, size: size)
+            ?? NSFont(descriptor: NSFontDescriptor(fontAttributes: [.family: family]), size: size) ?? .systemFont(ofSize: size)
+    }
+}
+
 // MARK: - The card
 
 struct CardView: View {
@@ -544,8 +554,8 @@ struct CardView: View {
 
     @ViewBuilder private var words: some View {
         VStack(alignment: .leading, spacing: size * 0.45) {
-            ForEach(Array(CardBlock.parse(card.text).enumerated()), id: \.offset) { _, block in
-                blockView(block)
+            ForEach(Array(card.blocks.enumerated()), id: \.offset) { _, one in
+                blockView(one.block, family: one.font)
             }
         }
         .foregroundStyle(foreground)
@@ -564,7 +574,7 @@ struct CardView: View {
     private var contentWidth: CGFloat {
         let maxW = CGFloat(card.maxWidth) * max(1, state.scale)
         var w: CGFloat = 0
-        for block in CardBlock.parse(card.text) {
+        for (block, family) in card.blocks {
             let text: String, scale: CGFloat, indent: CGFloat
             switch block {
             case .heading(let t, let level): (text, scale, indent) = (t, level == 1 ? 1.45 : 1.2, 0)
@@ -575,7 +585,7 @@ struct CardView: View {
             case .table(let header, let rows):
                 // Each column as wide as its widest cell, plus the gaps between them.
                 let all = (header.map { [$0] } ?? []) + rows
-                let font = NSFont.systemFont(ofSize: size, weight: .semibold)
+                let font = family.map { NSFont.named($0, size: size, bold: true) } ?? NSFont.systemFont(ofSize: size, weight: .semibold)
                 let columns = all.map(\.count).max() ?? 0
                 var total: CGFloat = CGFloat(max(0, columns - 1)) * size * 1.1
                 for c in 0..<columns {
@@ -586,7 +596,7 @@ struct CardView: View {
             }
             let heavy: Bool
             if case .heading = block { heavy = true } else { heavy = card.bold || !card.hasBackground }
-            let font = NSFont.systemFont(ofSize: size * scale, weight: heavy ? .bold : .regular)
+            let font = family.map { NSFont.named($0, size: size * scale, bold: heavy) } ?? NSFont.systemFont(ofSize: size * scale, weight: heavy ? .bold : .regular)
             for line in text.split(whereSeparator: \.isNewline) {
                 let plain = String(line).replacingOccurrences(of: "**", with: "")
                 w = max(w, (plain as NSString).size(withAttributes: [.font: font]).width + indent)
@@ -595,18 +605,23 @@ struct CardView: View {
         return min(maxW, ceil(w) + 6)
     }
 
-    @ViewBuilder private func blockView(_ block: CardBlock) -> some View {
+    @ViewBuilder private func blockView(_ block: CardBlock, family: String?) -> some View {
         let weight: Font.Weight = card.bold || !card.hasBackground ? .semibold : .regular
+        // A font the user asked for is shown as it is: bold only when that was asked too.
+        let face = { (size: CGFloat, weight: Font.Weight) -> Font in
+            guard let family else { return .system(size: size, weight: weight) }
+            return Font(NSFont.named(family, size: size, bold: weight == .bold || card.bold))
+        }
         switch block {
         case .heading(let t, let level):
-            line(t, font: .system(size: size * (level == 1 ? 1.45 : 1.2), weight: .bold))
+            line(t, font: face(size * (level == 1 ? 1.45 : 1.2), .bold))
                 .padding(.bottom, size * 0.15)
         case .bullet(let t):
             HStack(alignment: .top, spacing: size * 0.55) {
                 // The dot sits in the middle of the first line, however the text wraps.
                 Circle().fill(accent).frame(width: size * 0.36, height: size * 0.36)
                     .frame(height: size * 1.2)
-                line(t, font: .system(size: size, weight: weight))
+                line(t, font: face(size, weight))
             }
         case .step(let n, let t):
             HStack(alignment: .firstTextBaseline, spacing: size * 0.5) {
@@ -615,7 +630,7 @@ struct CardView: View {
                     .foregroundStyle(.white)
                     .frame(width: size * 1.35, height: size * 1.35)
                     .background(Circle().fill(accent))
-                line(t, font: .system(size: size, weight: weight))
+                line(t, font: face(size, weight))
             }
         case .code(let t):
             Text(t)
@@ -630,7 +645,7 @@ struct CardView: View {
                 .opacity(0.62)
                 .padding(.top, size * 0.2)
         case .paragraph(let t):
-            line(t, font: .system(size: size, weight: weight))
+            line(t, font: face(size, weight))
         case .table(let header, let rows):
             let columns = ((header.map { [$0] } ?? []) + rows).map(\.count).max() ?? 0
             Grid(alignment: .leading, horizontalSpacing: size * 1.1, verticalSpacing: size * 0.35) {
@@ -638,7 +653,7 @@ struct CardView: View {
                     GridRow {
                         ForEach(0..<columns, id: \.self) { c in
                             Text(ScreenText.attributed(header.indices.contains(c) ? header[c] : ""))
-                                .font(.system(size: size * 0.82, weight: .bold)).opacity(0.7)
+                                .font(face(size * 0.82, .bold)).opacity(0.7)
                         }
                     }
                     Rectangle().fill(foreground.opacity(0.25)).frame(height: 1).gridCellUnsizedAxes(.horizontal)
@@ -647,7 +662,7 @@ struct CardView: View {
                     GridRow {
                         ForEach(0..<columns, id: \.self) { c in
                             Text(ScreenText.attributed(row.indices.contains(c) ? row[c] : ""))
-                                .font(.system(size: size, weight: weight))
+                                .font(face(size, weight))
                         }
                     }
                 }

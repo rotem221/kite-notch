@@ -63,6 +63,7 @@ public static partial class Program
             LoginItem.Mend();
             // What this PC is, read from Windows itself.
             PCInfo.Reader = new PCFacts();
+            FontBook.Catalog = new InstalledFonts();
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             var shell = new AppDelegate(app, args);
             AppDelegate.Shared = shell;

@@ -99,7 +99,7 @@ public sealed partial class AgentLoop
                     card.Text = SafetyPolicy.WithoutKeys(card.Text);
                     Delegate?.ShowCard(card);
                     ShownCards = true;
-                    return Answer($"Card \"{card.Id}\" is on the screen.");
+                    return Answer($"Card \"{card.Id}\" is on the screen." + FontBook.News(card.Fonts, card.Text));
                 }
                 catch (Exception e) { return Answer(e.Message, isError: true); }
             }
@@ -125,7 +125,7 @@ public sealed partial class AgentLoop
                     ownDrawings[card.Id] = Session.Renewals;
                     Delegate?.ShowCard(card);
                     ShownCards = true;
-                    return Answer($"The user watched you draw it: drawing \"{card.Id}\", {(card.Picture?.Elements.Count ?? 0).Plain()} shapes.");
+                    return Answer($"The user watched you draw it: drawing \"{card.Id}\", {(card.Picture?.Elements.Count ?? 0).Plain()} shapes." + FontBook.News(card.Picture));
                 }
                 catch (Exception e) { return Answer(e.Message, isError: true); }
             }
@@ -150,7 +150,7 @@ public sealed partial class AgentLoop
                     ownDrawings[card.Id] = Session.Renewals;
                     Delegate?.ShowCard(card);
                     ShownCards = true;
-                    return AsItIs(card, @new.Drawing, $"Changed in place: {@new.Pen.Count.Plain()} shapes drawn, the rest stayed as it was. This is how it looks now.");
+                    return AsItIs(card, @new.Drawing, $"Changed in place: {@new.Pen.Count.Plain()} shapes drawn, the rest stayed as it was. This is how it looks now." + FontBook.News(@new.Drawing));
                 }
                 catch (Drawing.ChangeError e) { return Answer(e.Message, isError: true); }
             }

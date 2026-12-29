@@ -11,12 +11,15 @@ enum CardsDemo {
         func c(_ id: String, _ text: String, size: Double = 21, bold: Bool = false, width: Double = 480, bg: String? = nil, error: Bool = false) -> ScreenCard {
             ScreenCard(id: id, text: text, fontSize: size, bold: bold, backgroundHex: bg, maxWidth: width, placement: .place(.top), display: d, isError: error)
         }
+        let geo = ScreenshotGeometry(display: .init(id: 1, name: "", frame: d, scaleFactor: 2, isMain: true), imageWidth: 1440, imageHeight: 900)
         // Words asked for big, as the brain sends them.
         func big(_ text: String, _ size: Double) -> ScreenCard {
-            let geo = ScreenshotGeometry(display: .init(id: 1, name: "", frame: d, scaleFactor: 2, isMain: true), imageWidth: 1440, imageHeight: 900)
             return try! ScreenCard.parse(["text": .string(text), "font_size": .number(size), "place": "center", "bold": true], geometry: geo, defaultID: "big")
         }
         return [
+            ("14-fonts", try! ScreenCard.parse(["text": .string(say("# שלום ב-Arial\nשלום ב-Times New Roman\nשלום ב-Courier New\nשלום ב-Raanana\nשלום ב-Corsiva Hebrew", "# Hello in Arial\nHello in Times New Roman\nHello in Courier New\nHello in Snell Roundhand\nHello in Chalkboard")),
+                "fonts": .array((AppLanguage.current == .hebrew ? ["Arial", "Times New Roman", "Courier New", "Raanana", "Corsiva Hebrew"] : ["Arial", "Times New Roman", "Courier New", "Snell Roundhand", "Chalkboard"]).map { .string($0) }), "size": "large"], geometry: geo, defaultID: "fonts")),
+            ("15-font-big", try! ScreenCard.parse(["text": .string(say("שלום", "Hello")), "fonts": [.string(say("Times New Roman", "Snell Roundhand"))], "font_size": 260, "background": "none"], geometry: geo, defaultID: "font")),
             ("11-big-one", big(say("שלום", "Hello"), 300)),
             ("12-big-few", big(say("שלום אביב, מה שלומך?", "Hello Aviv, how are you?"), 160)),
             ("13-big-many", big(say("# בוקר טוב לכולם!\nהפגישה מתחילה בעשר, בחדר הגדול בקומה השנייה", "# Good morning everyone!\nThe meeting starts at ten, in the big room upstairs"), 200)),
