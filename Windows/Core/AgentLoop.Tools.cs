@@ -273,6 +273,18 @@ public sealed partial class AgentLoop
                 return new ToolResult(call.Id, null, [new ResultContent.Text("The camera photo (what the user shows you):"), new ResultContent.Image(photo.Value!)]);
             }
 
+            case KitteTools.CopyShape:
+                return await CopyShape(call, cancel);
+
+            case KitteTools.AppCommands:
+            {
+                Started(call, Say("קורא את הפקודות של התוכנה", "Reading the app's commands"), "menubar.rectangle");
+                if (Delegate is not { } app) return NotAvailable();
+                var list = await app.AppCommands(Text("find"));
+                Finished(call, true);
+                return Answer(list);
+            }
+
             case KitteTools.CopyScreenArea:
             {
                 if (Geometry is not { } geo) return NoLookYet();

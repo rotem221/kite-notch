@@ -134,6 +134,10 @@ final class FakeDelegate: AgentDelegate {
         self.annotations = annotations
     }
 
+    /// Where the cursor set out for, and how many steps were begun by then.
+    var heads: [(to: CGPoint, after: Int)] = []
+    func headOn(to global: CGPoint) { heads.append((global, performed.count)) }
+
     func willPerform(_ action: ComputerAction, at global: CGPoint?, display: DisplayInfo) async {
         performed.append((action, global))
         onWillPerform?(performed.count)

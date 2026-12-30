@@ -149,6 +149,9 @@ final class AppModel: AgentDelegate {
     /// Where the latest result is: the last zoom region, or the last target.
     @ObservationIgnored private var lastFocus: CGRect?
     @ObservationIgnored private var lastActionPoint: CGPoint?
+    /// Where the cursor already set out for, and when.
+    @ObservationIgnored private var headedTo: (to: CGPoint, at: Date)?
+    @ObservationIgnored private var headTask: Task<Void, Never>?
     @ObservationIgnored private var lastInputWasVoice = false
     @ObservationIgnored private var collapseTask: Task<Void, Never>?
     @ObservationIgnored var overlay: OverlayController?
@@ -797,6 +800,7 @@ final class AppModel: AgentDelegate {
         isRunning = true
         lastFocus = nil
         lastActionPoint = nil
+        headedTo = nil
         relistenOnce = false
         // The blocks already on the screen stay: the brain sees them listed and
         // decides (move one aside, close it, or leave it to fade by itself).
@@ -983,6 +987,7 @@ final class AppModel: AgentDelegate {
             options: options
         )
         loop.elements = axReader
+        Pace.note = { VoiceLog.write($0) }
         return loop
     }
 
@@ -1003,6 +1008,7 @@ final class AppModel: AgentDelegate {
         activity.stop()
         overlayModel.preview = nil
         overlayModel.confirmTarget = nil
+        headTask?.cancel()
         overlayModel.retireCursor(after: 3.5, home: cursorHome)
         runTask = nil
         scheduleLiveStop()
@@ -3153,6 +3159,18 @@ final class AppModel: AgentDelegate {
         spokenEntryID != nil && !sideUtterance && voice.isListening && utterance.hasUnsent(afterTalk(voice.partial, whole: false) ?? "")
     }
 
+    func headOn(to global: CGPoint) {
+        guard settings.showAgentCursor, overlayModel.cursorVisible, headedTo?.to != global else { return }
+        headTask?.cancel()
+        // (A moment for the click to be seen where it was made.)
+        headTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 90_000_000)
+            guard let self, !Task.isCancelled, self.overlayModel.cursorVisible else { return }
+            self.overlayModel.moveCursor(to: global, from: self.cursorHome, label: self.overlayModel.cursorLabel)
+            self.headedTo = (global, Date())
+        }
+    }
+
     func strokeMoved(to global: CGPoint) {
         lastActionPoint = global
         if settings.showAgentCursor { overlayModel.followCursor(to: global) }
@@ -3174,7 +3192,12 @@ final class AppModel: AgentDelegate {
         // The cursor shows where it acts: only its way there takes time.
         // (Without the live picture nothing says when the screen is ready.)
         var delay = following || settings.showAgentCursor && settings.liveScreen ? 0 : settings.previewDelay
-        let glide = following || Pace.quick ? 0.12 : 0.18
+        var glide = following || Pace.quick ? 0.12 : 0.18
+        headTask?.cancel()
+        if let global, let headed = headedTo, overlayModel.cursorVisible, hypot(headed.to.x - global.x, headed.to.y - global.y) < 2 {
+            glide = max(0, glide - Date().timeIntervalSince(headed.at)) // it is on its way, or there
+        }
+        headedTo = nil
         if settings.showAgentCursor {
             if let global {
                 overlayModel.moveCursor(to: global, from: cursorHome, label: Self.cursorLabel(action.summary), quick: following)
@@ -3288,6 +3311,13 @@ final class AppModel: AgentDelegate {
             items = kids(item).flatMap { kids($0) }
         }
         return nil
+    }
+
+    func appCommands(find: String?) async -> String {
+        guard !blind else { return "Not read: the user asked Kitte not to look now." }
+        guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier != Bundle.main.bundleIdentifier else { return "No app is in front." }
+        let pid = app.processIdentifier, name = app.localizedName ?? "The app"
+        return await Task.detached(priority: .userInitiated) { MenuReader.list(pid: pid, app: name, find: find) }.value
     }
 
     func cameraPhoto(countdown: Double) async -> Result<ImagePayload, CameraError> {

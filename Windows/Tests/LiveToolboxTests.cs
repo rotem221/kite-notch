@@ -32,6 +32,7 @@ public sealed class LiveToolboxTests
         ("תשנה את הבועות שלך ללבן", [KitteTools.SetBubbleStyle]),
         ("תסתכל במצלמה ותגיד מה אני מחזיק", [KitteTools.LookCamera]),
         ("תעתיק ללוח את התמונה של אזור הכפתורים", [KitteTools.CopyScreenArea]),
+        ("יש לי כאן תוכנה שאני לא מכיר, תבדוק אילו פקודות וקיצורים יש לה בתפריטים", [KitteTools.AppCommands]),
         ("כמה סוללה נשארה במחשב?", [KitteTools.PCInfo]),
         ("תעבור למסך השני", [KitteTools.SwitchDisplay, KitteTools.ListDisplays]),
     ];

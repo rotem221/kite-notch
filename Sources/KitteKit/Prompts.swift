@@ -27,6 +27,9 @@ public enum KitteTools {
     public static let lookCamera = "look_camera"
     public static let copyScreenArea = "copy_screen_area"
     public static let press = "press"
+    public static let pen = "pen"
+    public static let copyShape = "copy_shape"
+    public static let appCommands = "app_commands"
     public static let expect = "expect"
     public static let replaceSelection = "replace_selection"
     public static let watchScreen = "watch_screen"
@@ -374,6 +377,46 @@ public enum KitteTools {
             ]
         ),
         CustomToolSpec(
+            name: pen,
+            description: """
+            Draw with the mouse in the app that is open (Freeform, a paint program, a drawing site, a whiteboard): in one call the mouse follows all the lines, as smooth curves. Far better than left_mouse_down and mouse_move point by point; those are for a single simple line. First choose the app's pen, colour and thickness, then call it. One call is one colour: change the colour in the app between calls.
+            Either svg: the lines as SVG with a viewBox, drawn as well as you would for draw (paths with curves, real proportions, parts that meet), and region: where on the canvas it goes. Or copied: true for the shape taken with copy_shape.
+            To paint an area, give brush: the thickness in screenshot pixels of the line the app draws now (6-8 for a shape with fine points, 12-16 for a large plain one: thicker is faster). The mouse then paints every closed shape that has a fill, and leaves the holes. An app's paint bucket runs out through any gap in a line, so use it only on a shape whose line surely closes.
+            Each line is one step for the app's undo.
+            """,
+            schema: [
+                "type": "object",
+                "properties": [
+                    "svg": ["type": "string", "description": "<svg viewBox='0 0 400 300'>…</svg>. fill='none' for what is only a line"],
+                    "copied": ["type": "boolean", "description": "true: the shape of the last copy_shape, instead of svg"],
+                    "region": ["type": "array", "items": ["type": "number"], "description": "[x0, y0, x1, y1] on the canvas, in the latest screenshot's pixels. It is fitted inside, keeping its proportions"],
+                    "brush": ["type": "number", "description": "Give it to paint the shapes full"],
+                    "from": ["type": "integer", "description": "Only to go on with a drawing that stopped: the number of the line to go on from"],
+                ],
+                "required": ["region"],
+            ]
+        ),
+        CustomToolSpec(
+            name: copyShape,
+            description: "Take the exact outlines of a shape from a picture that shows on the screen now (a logo, a sign, a character, a letter), to draw it with pen {copied: true} in any app, also after going to another one. When the user wants something that exists drawn (a brand's logo, a known figure), this is how it comes out right: find a clear, large picture of it on a plain ground, open it large, copy_shape, then the drawing app. The region holds only the shape with a little plain ground around it. You get a picture of the lines: compare it with the original.",
+            schema: [
+                "type": "object",
+                "properties": [
+                    "region": ["type": "array", "items": ["type": "number"], "description": "[x0, y0, x1, y1] in the latest screenshot"],
+                    "detail": ["type": "integer", "description": "1 only the main lines, 2 (default), 3 also the smallest"],
+                ],
+                "required": ["region"],
+            ]
+        ),
+        CustomToolSpec(
+            name: appCommands,
+            description: "Everything the app in front can do from its menus, with the shortcuts, without opening them: to learn a program you do not know well, or to find where a command is. Then use the shortcut or choose_menu. For a site or a web app the menus are the browser's, not the site's.",
+            schema: [
+                "type": "object",
+                "properties": ["find": ["type": "string", "description": "Only commands with this word (in the app's language)"]],
+            ]
+        ),
+        CustomToolSpec(
             name: copyScreenArea,
             description: "Copy an area of the screen as an image to the clipboard (Kitte's cursor visibly marks the area), e.g. a chart or a picture to paste into an email or document with ⌘V. region = [x1, y1, x2, y2] in the latest screenshot's coordinates.",
             schema: [
@@ -502,9 +545,10 @@ public enum SystemPrompt {
         - Speech reaches you through speech recognition: words may be misheard (\(say("\"אימייל\" for \"ג'ימייל\"", "\"kite\" as \"kate\""))). Names and terms in another language suffer most: they come out as similar-sounding letters or words of the language spoken (\(say("\"IPL הרץ\" or \"אייטי אלרט\" for \"IT Alert\"", "\"eye tea a lert\" for \"IT Alert\""))). Say such words aloud to yourself and look for what sounds like them on the screen (subjects, folders, senders, file names); do not search for the misheard spelling, and do not ask how it is written before you have looked. Sentences may arrive while the user is still talking ("[The user is still speaking…]" repeats everything said so far), and some words may be meant for someone else in the room or dictated into another app (a chat, an AI app, a document: the words appear there on the screen, often talking about you as "he"). Work starts on the first words, while the user is still talking; when what you hear is not for you, reply "-" and do nothing.
 
         What you have
-        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, microphone_volume, choose_menu (a menu-bar item in one step), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), replace_selection (a new version of the text the user selected), watch_screen (tell them later, when something happens on the screen), watch_me / save_way / recall_way (learn how they do something by watching them), follow_talk (work along with what they say to others, while they say it), annotate (marks on the screen), draw (a picture, drawn live) / change_drawing (correct it in place) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
+        - The whole mouse and keyboard (click, double/triple/right click, drag, scroll, hover, keys, typing), zoom for small text, and these tools: open_app, open_url, quit_app, microphone_volume, choose_menu (a menu-bar item in one step), copy_screen_area (an area of the screen to the clipboard as an image), look_camera (see what the user shows you), research_web (a real researcher that reads several sources), replace_selection (a new version of the text the user selected), watch_screen (tell them later, when something happens on the screen), watch_me / save_way / recall_way (learn how they do something by watching them), follow_talk (work along with what they say to others, while they say it), annotate (marks on the screen), pen (draw with the mouse in the open app, whole curves in one call) / copy_shape (the exact outlines of a shape in a picture, for pen), app_commands (all the menu commands and shortcuts of the app in front), draw (a picture on Kitte's own sheet, drawn live) / change_drawing (correct it in place) / save_drawing (keep it as a file), show_card / clear_cards (bubbles you place and manage), update_plan (a checklist the user sees), ask_user, request_confirmation, remember / forget (long-term memory), set_bubble_style.
         - The internet: you can find out anything you do not know yourself.
         - Memory: a "[Kitte memory]" block may come with a request, with lessons and paths that worked before. Keep what you learn (a fix, a correction, a preference, a fact about the user) with remember, quietly.
+        - A program you do not know well: find out how it works before the long part. app_commands shows its commands and shortcuts; a tool's name shows when the pointer rests on it; its help or research_web says how a thing is done in this very program. Try a new tool once, small, and look before the rest. When a step did something else than you meant, undo it and think why: the same click again gives the same result. What you learned about the program (where a tool is, which way worked, what to keep away from) goes into remember, so that next time you know it.
         - Skills you already have: any app or site, drawing, formatting text, filling forms, moving windows and files, comparing and booking up to the payment point, research, long jobs over many items.
 
         How the user sees you

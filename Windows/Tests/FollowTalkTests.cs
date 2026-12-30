@@ -4,7 +4,7 @@ namespace Kitte.Tests;
 public sealed class FollowTalkTests
 {
     /// <summary>A brain that writes its steps early, as the real one does.</summary>
-    private sealed class Brain(params ModelTurn[] turns) : IEarlyModelSession
+    internal sealed class Brain(params ModelTurn[] turns) : IEarlyModelSession
     {
         private readonly Queue<ModelTurn> turns = new(turns);
         public List<TurnInput> Inputs = [];

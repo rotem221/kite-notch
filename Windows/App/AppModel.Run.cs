@@ -56,6 +56,7 @@ public sealed partial class AppModel
         IsRunning = true;
         lastFocus = null;
         lastActionPoint = null;
+        headedTo = null;
         relistenOnce = false;
         // The blocks already on the screen stay: the brain sees them listed and
         // decides (move one aside, close it, or leave it to fade by itself).
@@ -231,6 +232,7 @@ public sealed partial class AppModel
 
     private AgentLoop MakeLoop(string request)
     {
+        Pace.Note = VoiceLog.Write;
         var (provider, limits) = ProviderChoice(request);
         loopLimits = limits;
         loopProvider = Settings.Provider with { };
@@ -273,6 +275,7 @@ public sealed partial class AppModel
         activity.Stop();
         OverlayModel.Preview = null;
         OverlayModel.ConfirmTarget = null;
+        heading?.Cancel();
         OverlayModel.RetireCursor(3.5, CursorHome);
         runTask = null;
         ScheduleLiveStop();

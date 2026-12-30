@@ -87,6 +87,12 @@ English or Hebrew, including the direction of the screen. The first run starts i
 
 Ask "draw me a…" and it draws in front of you (`draw`): the brain writes the picture, and the pen follows it stroke by stroke as it comes, with colour, shading and text. In tests the first stroke appeared after 2–3 seconds with Claude and 7 seconds with Codex, and a whole picture took about 20–80 seconds. To keep a drawing, point at it and press the arrow, or say "save the drawing" (`save_drawing`): it becomes a PNG picture in Pictures › Kitte, or in the folder you name. It can also mark things on the screen (`annotate`): an arrow, an ellipse, a frame or a line, with a short label beside it.
 
+In another app, such as Freeform, a paint program or a whiteboard on a site, it draws with the mouse (`pen`): whole lines and smooth curves, and areas painted in. Want a logo or a figure that exists? It opens a picture of it, takes the exact outlines from there (`copy_shape`) and draws by them. When you speak in the middle, the mouse stops, and the drawing can go on from the same line. ⌘Z takes back one line at a time.
+
+### Menus
+
+When it needs a command that does not show on the screen, it reads the app's menus without opening them (`app_commands`), with their shortcuts. So it finds what can be done in an app it does not know, too.
+
 ### Safety
 
 - **Four approval levels:** always; only for sensitive actions (the default); only for dangerous ones; never (open mode). In the first three, dangerous shortcuts (⌘Q, emptying the Trash, logging out), `sudo`, `rm -rf`, `curl | sh`, numbers that look like a credit card, and Return in a terminal need approval.

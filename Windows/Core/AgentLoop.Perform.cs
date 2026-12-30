@@ -28,9 +28,13 @@ public sealed partial class AgentLoop
             case ComputerAction.Zoom(var zoomed):
             {
                 Started(call, action.Summary, action.SymbolName);
+                settling = call.Id;
+                HeadOn();
                 var rect = geo.GlobalRect(zoomed);
                 Emit(new AgentEvent.FocusRegion(rect));
-                var img = await Screen.CaptureRegion(rect, geo.Display, Options.Limits);
+                ImagePayload img;
+                try { img = await Screen.CaptureRegion(rect, geo.Display, Options.Limits); }
+                finally { settling = null; }
                 Finished(call, true);
                 return new ToolResult(call.Id, call.Toolset, [new ResultContent.Image(img)]);
             }
@@ -45,6 +49,8 @@ public sealed partial class AgentLoop
 
             case ComputerAction.Wait(var seconds):
                 Started(call, action.Summary, action.SymbolName);
+                settling = call.Id;
+                HeadOn();
                 // Short waits are for loading: watch the screen and go on once it
                 // is still. Longer ones may be what the user asked for ("wait 30
                 // seconds"), so they run in full.
@@ -278,6 +284,8 @@ public sealed partial class AgentLoop
         NoteCommand(action, line, asked: Policy.Mode != ConfirmationMode.EveryAction && Policy.NeedsConfirmation(action, assessment));
 
         CheckStop(cancel);
+        settling = null;
+        var before = DateTime.UtcNow;
         if (Delegate is { } showing) await showing.WillPerform(action, target, geo.Display);
         CheckStop(cancel);
         // Paused, or the user took the mouse, while the cursor was on its way.
@@ -321,10 +329,15 @@ public sealed partial class AgentLoop
                 await Screen.WaitForScreen(began, 0.03);
                 return ToolResult.Text(call, "OK");
         }
+        var acted = DateTime.UtcNow;
+        settling = call.Id;
+        HeadOn();
         var brief = ScreenSettling.Brief(action);
         var ordinary = ScreenSettling.Work(action);
         var changed = Following ? await Screen.WaitForScreen(began, Math.Min(Options.SettleDelay, brief.Quiet), brief.Idle, brief.Quiet)
             : await Screen.WaitForScreen(began, Math.Min(Options.SettleDelay, ordinary.Minimum), ordinary.Idle, ordinary.Quiet);
+        settling = null;
+        Pace.Note?.Invoke($"step ms: cursor {(int)(began - before).TotalMilliseconds} act {(int)(acted - began).TotalMilliseconds} screen {(int)(DateTime.UtcNow - acted).TotalMilliseconds} changed {(changed is { } c ? c ? "yes" : "no" : "unknown")}");
         // The app a click brought forward (along with a talk not one the user
         // went to at that very moment).
         if (action is ComputerAction.Click or ComputerAction.Drag

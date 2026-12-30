@@ -6,7 +6,7 @@
 
 **Ask out loud or in writing, and Kitte does it on your computer.**
 
-Version 1.0.4 · macOS 26 or later, Apple silicon · Windows 10 or 11 · Open source (GPL-3.0)
+Version 1.0.5 · macOS 26 or later, Apple silicon · Windows 10 or 11 · Open source (GPL-3.0)
 
 [Website](https://kitte.app) · [עברית](README.he.md) · English
 
@@ -53,6 +53,8 @@ Watch the film, on [**a Mac**](site/media/en/kite-film.mp4) or on [**Windows**](
 <img src="docs/media/draw.gif" width="320" alt="Kitte draws a cat, stroke by stroke">
 
 <sub>"Draw me a cat": a real drawing made by the Claude brain, as it appeared on the screen. Shown at double speed.</sub>
+
+It also draws with the mouse in the app you have open, and can copy the outlines of a logo from a picture.
 
 ## Screens from the app
 

@@ -76,6 +76,10 @@ public protocol AgentDelegate: AnyObject {
     /// Called right before an input action runs: show it, move the panel out
     /// of the way, give the user a moment to react.
     func willPerform(_ action: ComputerAction, at global: CGPoint?, display: DisplayInfo) async
+    /// The place of the next step is known while the screen still settles
+    /// after this one: only the shown cursor sets out for it. Nothing is
+    /// clicked, and every check is made when the step's turn comes.
+    func headOn(to global: CGPoint)
     /// The pointer moved while the button is held (drawing, dragging): the
     /// cursor follows at once, with no preview pause.
     func strokeMoved(to global: CGPoint)
@@ -131,6 +135,8 @@ public protocol AgentDelegate: AnyObject {
     func cameraPhoto(countdown: Double) async -> Result<ImagePayload, CameraError>
     /// Copies a screen area (global points) to the clipboard. Nil when done.
     func copyScreenArea(_ rect: CGRect) async -> String?
+    /// The menu commands of the app in front, with their shortcuts.
+    func appCommands(find: String?) async -> String
     /// Long-term memory. Returns what to tell the model.
     func remember(kind: MemoryItem.Kind, text: String) -> String
     func forget(_ text: String) -> String
@@ -151,6 +157,7 @@ public extension AgentDelegate {
     func chooseMenu(path: [String]) async -> String? { "Menus are not available." }
     func cameraPhoto(countdown: Double) async -> Result<ImagePayload, CameraError> { .failure(CameraError("No camera.")) }
     func copyScreenArea(_ rect: CGRect) async -> String? { "Not available." }
+    func appCommands(find: String?) async -> String { "Not available." }
     func showCard(_ card: ScreenCard) {}
     func saveDrawing(id: String?, name: String?, folder: String?) -> Result<String, DrawingFile.SaveError> { .failure(.init("Saving is not available.")) }
     func drawnCard(id: String?) -> ScreenCard? { nil }
@@ -949,6 +956,28 @@ public final class AgentLoop {
         if !shown.isEmpty { emit(.assistantText(shown)) }
     }
 
+    /// The calls of the reply being carried out, as they are written, and the
+    /// one the hands are done with while the screen settles after it.
+    private var written: [ToolCall] = [], settling: String?
+
+    /// The cursor sets out for the next place, over a wait in between.
+    private func headOn() {
+        guard Pace.headsOn, Pace.quick, !following, !strokeHeld, let id = settling, let i = written.firstIndex(where: { $0.id == id }),
+              !stopRequested, !isPaused, pendingInterjections.isEmpty, pendingNotes.isEmpty, let geo = geometry else { return }
+        for next in written.dropFirst(i + 1).prefix(2) {
+            guard next.isComputerAction, let action = try? ComputerAction.parse(name: next.name, input: next.input) else { return }
+            switch action {
+            case .wait: continue
+            case .click(_, _, let at?, _), .drag(let at, _, _), .scroll(_, _, let at?, _):
+                guard geo.contains(screenshotPoint: at) else { return }
+                settling = nil
+                delegate?.headOn(to: geo.landing(at))
+            default: break
+            }
+            return
+        }
+    }
+
     /// One model call. When the model can say its actions as it writes them,
     /// they are carried out meanwhile, one after the other through the same
     /// checks (stop, pause, corrections, approvals), and the results come
@@ -958,6 +987,8 @@ public final class AgentLoop {
         let batch = Batch()
         let (parts, pipe) = AsyncStream<EarlyPart>.makeStream()
         var started: [ToolCall] = []
+        written = []
+        settling = nil
         // Along with a talk the hands may still be at the steps before these.
         var before = inHand
         let worker = Task { [weak self] in
@@ -1000,7 +1031,7 @@ public final class AgentLoop {
             let turn = try await withTaskCancellationHandler {
                 try await session.send(input) { part in
                     if case .trouble(let trouble) = part { self.emit(.brainTrouble(trouble)); return }
-                    if case .call(let call) = part { started.append(call) }
+                    if case .call(let call) = part { started.append(call); self.written.append(call); self.headOn() }
                     pipe.yield(part)
                 }
             } onCancel: { worker.cancel() }
@@ -1066,7 +1097,7 @@ public final class AgentLoop {
             // ("mailto:dana@…" has no "://" and is no site.)
             return !["http", "https"].contains(url.scheme?.lowercased() ?? "") || url.query != nil || url.user != nil
         }
-        return [KitteTools.press, KitteTools.replaceSelection, KitteTools.watchMe, KitteTools.chooseMenu, KitteTools.quitApp, KitteTools.microphoneVolume, KitteTools.requestConfirmation].contains(call.name)
+        return [KitteTools.press, KitteTools.pen, KitteTools.replaceSelection, KitteTools.watchMe, KitteTools.chooseMenu, KitteTools.quitApp, KitteTools.microphoneVolume, KitteTools.requestConfirmation].contains(call.name)
     }
 
     /// The step put off because the user said more. Chosen again by the brain,
@@ -1172,7 +1203,7 @@ public final class AgentLoop {
             batch.results.append(.text(call, "Error: \(error.localizedDescription)", isError: true))
             batch.halt = Self.haltText
             // Something is not as foreseen: the brain gets to see what.
-            if [KitteTools.press, KitteTools.expect].contains(call.name) { batch.changedScreen = true; batch.endedWithImage = false }
+            if [KitteTools.press, KitteTools.expect, KitteTools.pen].contains(call.name) { batch.changedScreen = true; batch.endedWithImage = false }
         }
     }
 
@@ -1242,11 +1273,121 @@ public final class AgentLoop {
             return (result, true)
         }
         if call.name == KitteTools.expect { return (try await expect(call), false) }
+        if call.name == KitteTools.pen { return (try await pen(call), true) }
         if call.name == KitteTools.replaceSelection { return (try await replaceSelection(call), true) }
         typedCommand = nil // a menu, another app: no longer the plain command
         let result = try await runCustomTool(call)
         if call.name == KitteTools.openApp || call.name == KitteTools.openURL { noteWorkApp() }
         return (result, false)
+    }
+
+    // MARK: Drawing with the mouse
+
+    private var copiedShape: ShapeCopy?
+
+    private func region(_ call: ToolCall, _ geo: ScreenshotGeometry) throws -> CGRect {
+        let n = (call.input["region"]?.arrayValue ?? []).compactMap(\.doubleValue)
+        guard n.count == 4 else { throw ActionFailed(message: "region = [x0, y0, x1, y1] in the latest screenshot.") }
+        let r = CGRect(x: min(n[0], n[2]), y: min(n[1], n[3]), width: abs(n[2] - n[0]), height: abs(n[3] - n[1]))
+        guard r.width >= 8, r.height >= 8 else { throw ActionFailed(message: "The region is too small.") }
+        guard geo.contains(screenshotPoint: CGPoint(x: r.minX, y: r.minY)), geo.contains(screenshotPoint: CGPoint(x: r.maxX - 1, y: r.maxY - 1)) else {
+            throw ActionFailed(message: "The region is outside the screenshot (\(geo.imageWidth)x\(geo.imageHeight)).")
+        }
+        return r
+    }
+
+    private func pen(_ call: ToolCall) async throws -> ToolResult {
+        guard let geo = geometry else { throw ActionRefused(message: "Take a screenshot first.") }
+        let room = geo.globalRect(fromScreenshotRegion: try region(call, geo))
+        let brush = call.input["brush"]?.doubleValue.map { max(1.5, $0 * room.width / max(1, (try? region(call, geo).width) ?? room.width)) }
+        var lines: [[CGPoint]]
+        if call.input["copied"]?.boolValue == true {
+            guard let copiedShape else { throw ActionFailed(message: "Nothing was copied yet: use copy_shape on a picture first.") }
+            lines = copiedShape.lines(in: room, brush: brush)
+        } else {
+            guard let svg = call.input["svg"]?.stringValue, let drawing = MousePen.read(svg) else { throw ActionFailed(message: "Give svg with a viewBox, or copied: true.") }
+            lines = MousePen.lines(drawing, in: room, brush: brush)
+        }
+        guard !lines.isEmpty else { throw ActionFailed(message: "There are no lines in it.") }
+        // The far edge of this display is the first point of the one beside it.
+        let edge = geo.display.frame
+        lines = lines.map { $0.map { CGPoint(x: min($0.x, edge.maxX - 0.5), y: min($0.y, edge.maxY - 0.5)) } }
+        let from = max(1, call.input["from"]?.intValue ?? 1) - 1
+        guard from < lines.count, let first = lines[from].first else { throw ActionFailed(message: "It has only \(lines.count) lines, and they are drawn.") }
+        // A line this short is a click where it is: on a button that sends, pays
+        // or deletes that is not drawing, and the click has its own approval.
+        func onButton(_ line: [CGPoint]) -> String? {
+            let x = line.map(\.x), y = line.map(\.y)
+            guard policy.mode != .open, x.max()! - x.min()! <= 40, y.max()! - y.min()! <= 40, let delegate else { return nil }
+            let context = placed(delegate.riskContext(at: line[0]))
+            return context.targetLabel.flatMap { policy.labelReason($0, in: context) == nil ? nil : $0 }
+        }
+        if let button = onButton(lines[from]) {
+            throw ActionFailed(message: "Nothing was drawn: \"\(button)\" is there, not the canvas. Give the region of the canvas; to press that button, click it.")
+        }
+        // The first line begins through every check a press of the button has
+        // (the app in front, what covers the place, approvals).
+        let began = try await perform(.leftMouseDown(geo.toScreenshot(first)), call: call)
+        if began.isError { return began }
+        let canvas = delegate?.windowOwners().first { $0.frame.contains(first) }
+        var done = from
+        func off(_ why: String) -> ActionFailed {
+            ActionFailed(message: "\(why) \(done) of \(lines.count) lines are drawn. Look at what is there and go on from it.")
+        }
+        defer { if strokeHeld { input.releaseAll(); strokeHeld = false } }
+        // What the user says meanwhile comes first: a drawing can take a while.
+        func heard() -> ToolResult {
+            .text(call, "The user said something, so the mouse stopped: \(done) of \(lines.count) lines are drawn. If the drawing goes on as it was, call pen again with the same values and from: \(done + 1).")
+        }
+        for (i, line) in lines.enumerated().dropFirst(from) {
+            try checkStop()
+            let lineBegan = Date()
+            if i > from {
+                if !pendingInterjections.isEmpty { return heard() }
+                if isPaused { throw off("The user took over.") }
+                if let canvas {
+                    guard let there = delegate?.windowOwners().first(where: { $0.frame.contains(line[0]) }) else { throw off("The next line would be outside the window.") }
+                    if there.bundleID != canvas.bundleID || there.frame != canvas.frame { throw off("A window of \(there.name) is over the place now.") }
+                }
+                if let button = onButton(line) { throw off("\"\(button)\" is there now, not the canvas.") }
+                delegate?.strokeMoved(to: line[0])
+                strokeHeld = true
+                do { try await input.perform(.leftDown(at: line[0])) } catch { throw off(error.localizedDescription) }
+            }
+            try checkStop()
+            if isPaused { throw off("The user took over.") }
+            do {
+                for (n, p) in line.dropFirst().enumerated() {
+                    if n % 4 == 0 { delegate?.strokeMoved(to: p) }
+                    try await input.perform(.move(p))
+                    try checkStop()
+                    if isPaused { throw off("The user took over.") }
+                    if !pendingInterjections.isEmpty, Date().timeIntervalSince(lineBegan) > 0.7 {
+                        try await input.perform(.leftUp(at: p))
+                        strokeHeld = false
+                        return heard()
+                    }
+                }
+                try await input.perform(.leftUp(at: line[line.count - 1]))
+            } catch is StopRequested { throw StopRequested() } catch let e as ActionFailed where e.message.hasSuffix("go on from it.") { throw e } catch { throw off(error.localizedDescription) }
+            strokeHeld = false
+            done += 1
+        }
+        delegate?.strokeMoved(to: lines[lines.count - 1].last ?? first)
+        _ = await screen.waitForScreen(since: Date(), minimum: 0.05, idle: 0.3, quiet: 0.12)
+        return .text(call, "OK: \(done) lines drawn (cmd+Z takes back one at a time).")
+    }
+
+    private func copyShape(_ call: ToolCall) async throws -> ToolResult {
+        guard let geo = geometry else { throw ActionRefused(message: "Take a screenshot first.") }
+        emit(.actionStarted(id: call.id, summary: say("מעתיק צורה מהתמונה", "Copying a shape from the picture"), symbol: "scribble.variable", risk: .none))
+        let picture = try await screen.captureRegion(geo.globalRect(fromScreenshotRegion: try region(call, geo)), display: geo.display, limits: ImageLimits())
+        let detail = call.input["detail"]?.intValue ?? 2
+        let shape = await Task.detached(priority: .userInitiated) { ShapeCopy(picture, detail: detail) }.value
+        emit(.actionFinished(id: call.id, success: shape != nil, message: nil))
+        guard let shape else { return .text(call, "No clear shape there. It needs a picture that stands out from a plain ground: open a larger or clearer one.", isError: true) }
+        copiedShape = shape
+        return ToolResult(toolUseID: call.id, toolset: nil, content: [.text("Copied: \(shape.lines.count) closed lines, \(String(format: "%.2f", shape.size.width / max(shape.size.height, 0.0001))) times as wide as high. This is how they look:")] + (shape.preview().map { [.image($0)] } ?? []))
     }
 
     // MARK: Steps by name
@@ -1596,6 +1737,9 @@ public final class AgentLoop {
 
         case .zoom(let region):
             emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+            settling = call.id
+            headOn()
+            defer { settling = nil }
             let rect = geo.globalRect(fromScreenshotRegion: region)
             emit(.focusRegion(rect))
             let img = try await screen.captureRegion(rect, display: geo.display, limits: options.limits)
@@ -1612,6 +1756,9 @@ public final class AgentLoop {
 
         case .wait(let seconds):
             emit(.actionStarted(id: call.id, summary: action.summary, symbol: action.symbolName, risk: .none))
+            settling = call.id
+            headOn()
+            defer { settling = nil }
             // Short waits are for loading: watch the screen and go on once it
             // is still. Longer ones may be what the user asked for ("wait 30
             // seconds"), so they run in full.
@@ -1835,6 +1982,8 @@ public final class AgentLoop {
         noteCommand(action, line: line, asked: policy.mode != .everyAction && policy.needsConfirmation(action, assessment: assessment))
 
         try checkStop()
+        settling = nil
+        let before = Date()
         await delegate?.willPerform(action, at: target, display: geo.display)
         try checkStop()
         // Paused, or the user took the mouse, while the cursor was on its way.
@@ -1875,9 +2024,14 @@ public final class AgentLoop {
             return .text(call, "OK")
         default: break
         }
+        let acted = Date()
+        settling = call.id
+        headOn()
+        defer { settling = nil }
         let brief = ScreenSettling.brief(after: action), work = ScreenSettling.work(after: action)
         let changed = following ? await screen.waitForScreen(since: started, minimum: min(options.settleDelay, brief.quiet), idle: brief.idle, quiet: brief.quiet)
             : await screen.waitForScreen(since: started, minimum: min(options.settleDelay, work.minimum), idle: work.idle, quiet: work.quiet)
+        Pace.note?("step ms: cursor \(Int(started.timeIntervalSince(before) * 1000)) act \(Int(acted.timeIntervalSince(started) * 1000)) screen \(Int(Date().timeIntervalSince(acted) * 1000)) changed \(changed.map { $0 ? "yes" : "no" } ?? "unknown")")
         switch action {
         // The app a click brought forward (along with a talk not one the user
         // went to at that very moment).
@@ -2172,6 +2326,15 @@ public final class AgentLoop {
                 return .text(call, e.message, isError: true)
             }
 
+        case KitteTools.copyShape:
+            return try await copyShape(call)
+
+        case KitteTools.appCommands:
+            emit(.actionStarted(id: call.id, summary: say("קורא את התפריטים", "Reading the menus"), symbol: "menubar.rectangle", risk: .none))
+            let list = await delegate?.appCommands(find: call.input["find"]?.stringValue) ?? "Not available."
+            emit(.actionFinished(id: call.id, success: true, message: nil))
+            return .text(call, list)
+
         case KitteTools.copyScreenArea:
             guard let geo = geometry else { return .text(call, "Take a screenshot first.", isError: true) }
             let n = (call.input["region"]?.arrayValue ?? []).compactMap { $0.doubleValue }
@@ -2373,6 +2536,7 @@ public final class AgentLoop {
 
 public extension AgentDelegate {
     func strokeMoved(to global: CGPoint) {}
+    func headOn(to global: CGPoint) {}
     func userIsSpeaking() -> Bool { false }
     func typingMissed(_ text: String) async -> Bool? { nil }
     func windowOwners() -> [WindowOwner] { [] }

@@ -44,6 +44,8 @@ public sealed partial class AgentLoop
         // The hands' own: they are cancelled only while the brain is still writing.
         var hands = new CancellationTokenSource();
         List<ToolCall> started = [];
+        written.Clear();
+        settling = null;
         // Along with a talk the hands may still be at the steps before these.
         var before = inHand;
         var worker = MainActor.Start(async () =>
@@ -99,7 +101,7 @@ public sealed partial class AgentLoop
                 turn = await session.Send(input, part =>
                 {
                     if (part is EarlyPart.Trouble(var trouble)) { Emit(new AgentEvent.BrainTrouble(trouble)); return; }
-                    if (part is EarlyPart.Call(var call)) started.Add(call);
+                    if (part is EarlyPart.Call(var call)) { started.Add(call); written.Add(call); HeadOn(); }
                     pipe.Writer.TryWrite(part);
                 }, cancel);
             if (started.Count == 0)
@@ -153,7 +155,7 @@ public sealed partial class AgentLoop
     /// <summary>Clicks, drags, keys and typing: their outcome is known without looking.</summary>
     private static bool HandsOnly(ToolCall call) => call.Name == KitteTools.FollowTalk || ActionOf(call)?.IsInput == true;
 
-    private static readonly string[] Changing = [KitteTools.Press, KitteTools.ReplaceSelection, KitteTools.WatchMe, KitteTools.ChooseMenu, KitteTools.QuitApp, KitteTools.MicrophoneVolume, KitteTools.RequestConfirmation];
+    private static readonly string[] Changing = [KitteTools.Press, KitteTools.Pen, KitteTools.ReplaceSelection, KitteTools.WatchMe, KitteTools.ChooseMenu, KitteTools.QuitApp, KitteTools.MicrophoneVolume, KitteTools.RequestConfirmation];
 
     /// <summary>A step that is hard to take back if the user's next words change the
     /// request. Looking, waiting, scrolling and opening an app are not.</summary>
@@ -279,7 +281,7 @@ public sealed partial class AgentLoop
             batch.Results.Add(ToolResult.Text(call, "Error: " + e.Message, isError: true));
             batch.Halt = HaltText;
             // Something is not as foreseen: the brain gets to see what.
-            if (call.Name is KitteTools.Press or KitteTools.Expect) { batch.ChangedScreen = true; batch.EndedWithImage = false; }
+            if (call.Name is KitteTools.Press or KitteTools.Expect or KitteTools.Pen) { batch.ChangedScreen = true; batch.EndedWithImage = false; }
         }
     }
 
@@ -349,6 +351,7 @@ public sealed partial class AgentLoop
         }
         if (call.Name == KitteTools.Press) return (await Press(call, cancel), true);
         if (call.Name == KitteTools.Expect) return (await Expect(call, cancel), false);
+        if (call.Name == KitteTools.Pen) return (await Pen(call, cancel), true);
         if (call.Name == KitteTools.ReplaceSelection) return (await ReplaceSelection(call, cancel), true);
         typedCommand = null; // a menu, another app: no longer the plain command
         var result = await RunCustomTool(call, cancel);

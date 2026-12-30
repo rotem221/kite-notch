@@ -170,6 +170,9 @@ public sealed partial class AppModel
     public Task<string?> OpenURL(Uri url, string? app) => AppLauncher.OpenURL(url, app);
     public Task<string?> ChooseMenu(IReadOnlyList<string> path) => AppLauncher.ChooseMenu(path);
     public Task<string?> CopyScreenArea(CGRect rect) => AppLauncher.CopyScreenArea(rect);
+    public Task<string> AppCommands(string? find) =>
+        Blind ? Task.FromResult("Not read: the user asked Kitte not to look now.") : AppLauncher.Commands(find);
+    public Task<PictureDots?> Dots(ImagePayload picture) => ScreenCapturer.Dots(picture);
 
     public void ShowAnnotations(IReadOnlyList<Annotation> annotations, bool clearPrevious, double seconds) =>
         OverlayModel.ShowAssistant(annotations, clearPrevious, seconds);
@@ -208,6 +211,27 @@ public sealed partial class AppModel
     public bool UserIsAddingWords() =>
         spokenEntryID is not null && !sideUtterance && Voice.IsListening && utterance.HasUnsent(AfterTalk(Voice.Partial, whole: false) ?? "");
 
+    /// <summary>Where the cursor already set out for, and when.</summary>
+    private (CGPoint To, DateTime At)? headedTo;
+    private CancellationTokenSource? heading;
+
+    public void HeadOn(CGPoint to)
+    {
+        if (!Settings.ShowAgentCursor || !OverlayModel.CursorVisible || headedTo?.To == to) return;
+        heading?.Cancel();
+        var mine = heading = new CancellationTokenSource();
+        _ = SetOut();
+
+        // (A moment for the click to be seen where it was made.)
+        async Task SetOut()
+        {
+            await MainActor.Sleep(0.09);
+            if (mine.IsCancellationRequested || !OverlayModel.CursorVisible) return;
+            OverlayModel.MoveCursor(to, from: CursorHome, label: OverlayModel.CursorLabel);
+            headedTo = (to, DateTime.UtcNow);
+        }
+    }
+
     public void StrokeMoved(CGPoint to)
     {
         lastActionPoint = to;
@@ -234,6 +258,10 @@ public sealed partial class AppModel
         // (Without the live picture nothing says when the screen is ready.)
         var delay = Following || (Settings.ShowAgentCursor && Settings.LiveScreen) ? 0 : Settings.PreviewDelay;
         var glide = Following || Pace.Quick ? 0.12 : 0.18;
+        heading?.Cancel();
+        if (at is { } next && headedTo is { } headed && OverlayModel.CursorVisible && headed.To.DistanceTo(next) < 2)
+            glide = Math.Max(0, glide - Since(headed.At)); // it is on its way, or there
+        headedTo = null;
         if (Settings.ShowAgentCursor)
         {
             if (at is { } global)

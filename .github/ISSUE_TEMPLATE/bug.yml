@@ -23,5 +23,5 @@ body:
     attributes: { label: "Brain / מוח", options: ["Claude, API key", "Codex, ChatGPT plan", "Codex, API key"] }
   - type: input
     id: version
-    attributes: { label: "Kitte's version / הגרסה של Kitte", placeholder: "1.0.4" }
+    attributes: { label: "Kitte's version / הגרסה של Kitte", placeholder: "1.0.5" }
     validations: { required: true }

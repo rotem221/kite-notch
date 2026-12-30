@@ -4,6 +4,11 @@ import Foundation
 /// be compared on the same sentences.
 public enum Pace {
     nonisolated(unsafe) public static var quick = true
+    /// The shown cursor sets out for the next place while the screen settles
+    /// after this step.
+    nonisolated(unsafe) public static var headsOn = true
+    /// How long the parts of a step took: numbers only, for the log.
+    nonisolated(unsafe) public static var note: ((String) -> Void)?
 }
 
 /// Is there something to do in the words said so far? Starting on "אני רוצה

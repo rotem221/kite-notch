@@ -70,6 +70,9 @@ public interface IAgentDelegate
     /// <summary>Called right before an input action runs: show it, move the panel out
     /// of the way, give the user a moment to react.</summary>
     Task WillPerform(ComputerAction action, CGPoint? at, DisplayInfo display);
+    /// <summary>The place of the next step is known while the screen still settles after
+    /// this one: only the shown cursor sets out for it. Nothing is clicked.</summary>
+    void HeadOn(CGPoint to) { }
     /// <summary>The pointer moved while the button is held (drawing, dragging): the
     /// cursor follows at once, with no preview pause.</summary>
     void StrokeMoved(CGPoint to) { }
@@ -127,6 +130,10 @@ public interface IAgentDelegate
         Task.FromResult(Outcome<ImagePayload, CameraError>.Failure(new CameraError("No camera.")));
     /// <summary>Copies a screen area (global points) to the clipboard. Null when done.</summary>
     Task<string?> CopyScreenArea(CGRect rect) => Task.FromResult<string?>("Not available.");
+    /// <summary>The commands of the app in front, with their shortcuts.</summary>
+    Task<string> AppCommands(string? find) => Task.FromResult("Not available.");
+    /// <summary>The dots of a picture of the screen; null when it cannot be read.</summary>
+    Task<PictureDots?> Dots(ImagePayload picture) => Task.FromResult<PictureDots?>(null);
     /// <summary>Long-term memory. Returns what to tell the model.</summary>
     string Remember(MemoryItemKind kind, string text) => "Memory is not available.";
     string Forget(string text) => "Memory is not available.";

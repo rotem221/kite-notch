@@ -178,6 +178,7 @@ final class InputController: InputDriver {
             // dragged on the way from the last point.
             try postMouse(.mouseMoved, at: p, button: .left)
             try await sleep(0.02)
+            try checkInterrupted("Nothing was pressed.")
             try postMouse(.leftMouseDown, at: p, button: .left)
             leftButtonDown = true
             strokeAt = p

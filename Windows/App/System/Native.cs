@@ -109,6 +109,20 @@ internal static unsafe class Native
     [DllImport("user32.dll", ExactSpelling = true)] public static extern bool ClientToScreen(nint window, ref Point at);
     [DllImport("dwmapi.dll", ExactSpelling = true)] private static extern int DwmGetWindowAttribute(nint window, uint attribute, void* value, uint size);
 
+    [DllImport("user32.dll", ExactSpelling = true)] public static extern nint GetMenu(nint window);
+    [DllImport("user32.dll", ExactSpelling = true)] public static extern nint GetSubMenu(nint menu, int at);
+    [DllImport("user32.dll", ExactSpelling = true)] public static extern int GetMenuItemCount(nint menu);
+    [DllImport("user32.dll", ExactSpelling = true)] public static extern uint GetMenuState(nint menu, uint item, uint flags);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern int GetMenuStringW(nint menu, uint item, char* text, int size, uint flags);
+    public const uint MfByPosition = 0x400, MfOwnerDrawn = 0x100, MfSeparator = 0x800;
+
+    /// <summary>The words of an item by its place, as written: "&amp;Save\tCtrl+S".</summary>
+    public static string MenuWords(nint menu, int at)
+    {
+        var text = stackalloc char[256];
+        return new string(text, 0, Math.Max(0, GetMenuStringW(menu, (uint)at, text, 256, MfByPosition)));
+    }
+
     public static string ClassOf(nint window)
     {
         var text = stackalloc char[257];

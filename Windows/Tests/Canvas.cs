@@ -157,6 +157,7 @@ internal sealed partial class Canvas
         ['ת'] = ".####/.#..#/.#..#/.#..#/.#..#/.#..#/##..#",
     };
 
+    public PictureDots Dots() => new(width, height, points);
     public ImagePayload Image() => new(Convert.ToBase64String(Png()), "image/png", width, height);
 
     public byte[] Png()

@@ -5,6 +5,10 @@ namespace Kitte.Core;
 public static class Pace
 {
     public static bool Quick { get; set; } = true;
+    /// <summary>The shown cursor sets out for the next place while the screen settles after this step.</summary>
+    public static bool HeadsOn { get; set; } = true;
+    /// <summary>How long the parts of a step took: numbers only, for the log.</summary>
+    public static Action<string>? Note { get; set; }
 }
 
 /// <summary>Is there something to do in the words said so far? Starting on "אני רוצה

@@ -216,9 +216,12 @@ public sealed class InputController : IInputDriver
                 // dragged on the way from the last point.
                 MoveTo(p);
                 await Pause(0.02);
+                CheckInterrupted("Nothing was pressed.");
                 Press(MouseButton.Left, down: true, p);
                 leftButtonDown = true;
                 strokeAt = p;
+                // (Windows goes from press to press: where the button is let go has no part in it.)
+                lastClick = (MouseButton.Left, p, DateTime.UtcNow);
                 break;
 
             case InputOperation.LeftUp(var p):
@@ -226,7 +229,6 @@ public sealed class InputController : IInputDriver
                 Press(MouseButton.Left, down: false, p);
                 leftButtonDown = false;
                 strokeAt = null;
-                lastClick = (MouseButton.Left, p, DateTime.UtcNow);
                 break;
 
             case InputOperation.Scroll(var direction, var amount, var p, var mods):

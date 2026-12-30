@@ -457,6 +457,77 @@ public static class AppLauncher
         catch (Exception x) when (x is ElementNotAvailableException or ElementNotEnabledException or InvalidOperationException or COMException) { return false; }
     }
 
+    // MARK: What a program can do
+
+    /// <summary>Its menus as they are, without opening them; in a program without any, the buttons that show in its window.</summary>
+    public static async Task<string> Commands(string? find)
+    {
+        if (FrontApp.Current is not { IsKitte: false, AppId: not ("desktop" or "taskbar") } app) return "No app is in front.";
+        var name = app.LocalizedName ?? "The app";
+        var menus = await Uia.Run(() => WrittenMenus(app.Window), 1.5, []);
+        if (menus.Count == 0) menus = await Uia.Run(() => ShownCommands(app.Window), 4, []);
+        return MenuList.Text(name, menus, find);
+    }
+
+    private static List<MenuList.Menu> WrittenMenus(nint window)
+    {
+        List<MenuList.Menu> menus = [];
+        if (Native.GetMenu(window) is not (var bar and not 0)) return menus;
+        var end = DateTime.UtcNow.AddSeconds(1.3);
+        for (var i = 0; i < Math.Min(Native.GetMenuItemCount(bar), 40) && DateTime.UtcNow < end; i++)
+        {
+            var title = MenuList.Name(Native.MenuWords(bar, i));
+            if (title.Length == 0) continue;
+            List<MenuList.Item> items = [];
+            if (Native.GetSubMenu(bar, i) is var inside and not 0) Read(inside, [], items, 0);
+            menus.Add(new(title, items));
+        }
+        // (Titles alone say too little: some programs fill a menu only when it opens.)
+        return menus.Any(m => m.Items.Count > 0) ? menus : [];
+
+        void Read(nint menu, List<string> above, List<MenuList.Item> items, int depth)
+        {
+            for (var i = 0; i < Native.GetMenuItemCount(menu) && items.Count < 250 && DateTime.UtcNow < end; i++)
+            {
+                var state = Native.GetMenuState(menu, (uint)i, Native.MfByPosition);
+                var inside = Native.GetSubMenu(menu, i);
+                // The words of one the program draws itself are not there to read.
+                // (With a submenu that part of the state is its number of items.)
+                if (state == uint.MaxValue || inside == 0 && (state & (Native.MfOwnerDrawn | Native.MfSeparator)) != 0) continue;
+                // (What is off now, a program often says only when the menu opens.)
+                if (MenuList.Item.Written(above, Native.MenuWords(menu, i), true) is not { } item) continue;
+                if (inside != 0 && depth < 3) Read(inside, [.. item.Path], items, depth + 1);
+                else items.Add(item);
+            }
+        }
+    }
+
+    private static List<MenuList.Menu> ShownCommands(nint window)
+    {
+        var request = Uia.Request(TreeScope.Element);
+        request.Add(AutomationElement.AcceleratorKeyProperty);
+        using var _ = request.Activate();
+        var kinds = new Dictionary<ControlType, string>
+        {
+            [ControlType.MenuItem] = "Menus", [ControlType.TabItem] = "Tabs", [ControlType.Button] = "Buttons", [ControlType.SplitButton] = "Buttons",
+            [ControlType.RadioButton] = "Buttons", [ControlType.CheckBox] = "Buttons", [ControlType.ComboBox] = "Buttons",
+        };
+        // In one pass: a large window takes long enough as it is.
+        var found = AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants, new OrCondition(
+            [.. kinds.Keys.Append(ControlType.Document).Select(t => new PropertyCondition(AutomationElement.ControlTypeProperty, t))])).Cast<AutomationElement>().ToList();
+        // What is inside a page or a document is not the program's own.
+        var pages = found.Where(e => e.Cached.ControlType == ControlType.Document).Select(Uia.Frame).OfType<CGRect>().ToList();
+        List<MenuList.Menu> all = [];
+        foreach (var group in found.Where(e => kinds.ContainsKey(e.Cached.ControlType) && !e.Cached.IsOffscreen).GroupBy(e => kinds[e.Cached.ControlType]))
+        {
+            var items = group.Where(e => Uia.Frame(e) is not { } f || !pages.Any(p => p.Contains(f.Center)))
+                .Select(e => new MenuList.Item([Uia.Clean(e.Cached.Name).First(60)], Uia.Clean(e.Cached.AcceleratorKey), e.Cached.IsEnabled))
+                .Where(i => i.Path[0].Length > 0).DistinctBy(i => i.Path[0]).Take(150).ToList();
+            if (items.Count > 0) all.Add(new(group.Key, items));
+        }
+        return all;
+    }
+
     // MARK: A part of the screen to the clipboard
 
     public static async Task<string?> CopyScreenArea(CGRect rect)

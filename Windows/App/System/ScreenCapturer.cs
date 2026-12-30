@@ -163,6 +163,29 @@ public sealed class ScreenCapturer : IScreenProvider
     internal static async Task<ImagePayload> Encoded(ScreenImage image, double quality) =>
         new(Convert.ToBase64String(await FileOf(image, quality)), "image/jpeg", image.Width, image.Height);
 
+    /// <summary>A picture of the screen back to its dots.</summary>
+    internal static Task<PictureDots?> Dots(ImagePayload picture) => Task.Run(async () =>
+    {
+        try
+        {
+            using var stream = new InMemoryRandomAccessStream();
+            using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
+            {
+                writer.WriteBytes(Convert.FromBase64String(picture.Base64));
+                await writer.StoreAsync();
+                writer.DetachStream();
+            }
+            var frame = await Imaging.BitmapDecoder.CreateAsync(stream);
+            var data = await frame.GetPixelDataAsync(Imaging.BitmapPixelFormat.Bgra8, Imaging.BitmapAlphaMode.Ignore, new Imaging.BitmapTransform(),
+                Imaging.ExifOrientationMode.IgnoreExifOrientation, Imaging.ColorManagementMode.DoNotColorManage);
+            var bgra = data.DetachPixelData();
+            var rgb = new byte[bgra.Length / 4 * 3];
+            for (int i = 0, k = 0; k < rgb.Length; i += 4, k += 3) (rgb[k], rgb[k + 1], rgb[k + 2]) = (bgra[i + 2], bgra[i + 1], bgra[i]);
+            return new PictureDots((int)frame.PixelWidth, (int)frame.PixelHeight, rgb);
+        }
+        catch (Exception e) when (e is COMException or ArgumentException or InvalidOperationException or FormatException) { return null; }
+    });
+
     /// <summary>JPEG with a quality from 0 to 1; PNG without one. (WPF's own encoders would
     /// leave a window behind on every thread they ran on.)</summary>
     internal static Task<byte[]> FileOf(ScreenImage image, double? quality) => Task.Run(async () =>

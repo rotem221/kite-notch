@@ -177,6 +177,15 @@ public sealed class FakeDelegate : IAgentDelegate
         return Task.CompletedTask;
     }
 
+    /// <summary>Where the cursor set out for, and after how many steps.</summary>
+    public List<(CGPoint To, int After)> Heads = [];
+    public void HeadOn(CGPoint to) => Heads.Add((to, Performed.Count));
+    /// <summary>What the pictures of the screen show.</summary>
+    public PictureDots? Screenful;
+    public Task<PictureDots?> Dots(ImagePayload picture) => Task.FromResult(Screenful);
+    public string Commands = "Commands of Notepad:";
+    public Task<string> AppCommands(string? find) => Task.FromResult(Commands + find);
+
     public RiskContext RiskContext() => Context;
     public IReadOnlyList<Annotation> UserMarks() => Marks;
 
