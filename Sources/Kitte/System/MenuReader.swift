@@ -34,6 +34,8 @@ nonisolated enum MenuReader {
             } else { read(item, path + [t], &out, depth: depth + 1, end: end) }
         }
     }
-    private static func kids(_ e: AXUIElement) -> [AXUIElement] { (AXElementReader.attr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] }
-    private static func title(_ e: AXUIElement) -> String { (AXElementReader.attr(e, kAXTitleAttribute) as? String) ?? "" }
+    private static func kids(_ e: AXUIElement) -> [AXUIElement] { (AXElementReader.attr(brief(e), kAXChildrenAttribute) as? [AXUIElement]) ?? [] }
+    /// (Each element has a patience of its own: an app that hangs is not waited for.)
+    private static func brief(_ e: AXUIElement) -> AXUIElement { AXUIElementSetMessagingTimeout(e, 0.5); return e }
+    private static func title(_ e: AXUIElement) -> String { (AXElementReader.attr(brief(e), kAXTitleAttribute) as? String) ?? "" }
 }

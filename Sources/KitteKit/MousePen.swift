@@ -29,16 +29,43 @@ public enum MousePen {
         func at(_ p: CGPoint) -> CGPoint { CGPoint(x: place.minX + (p.x - drawing.box.minX) * k, y: place.minY + (p.y - drawing.box.minY) * k) }
         return drawing.elements.filter { !$0.path.isEmpty }.flatMap { e -> [[CGPoint]] in
             let own = flat(e.path, at)
-            guard let brush, e.fill != nil else { return own }
-            return painted(own, brush: brush) + own
+            let shown = own.flatMap { clipped($0, to: room) }
+            guard let brush, e.fill != nil else { return shown }
+            return painted(own, brush: brush, in: room) + shown
         }
+    }
+
+    /// The parts of a line inside its place: as in any SVG, what is outside is not drawn.
+    static func clipped(_ line: [CGPoint], to room: CGRect) -> [[CGPoint]] {
+        // (A point more is no cut: a curve along the edge stays whole.)
+        let r = room.insetBy(dx: -1, dy: -1)
+        func inside(_ p: CGPoint) -> CGPoint { CGPoint(x: min(room.maxX, max(room.minX, p.x)), y: min(room.maxY, max(room.minY, p.y))) }
+        var out: [[CGPoint]] = [], part: [CGPoint] = []
+        func end() { if part.count > 1 { out.append(part) }; part = [] }
+        for (a, b) in zip(line, line.dropFirst()) {
+            var t0 = 0.0, t1 = 1.0
+            let dx = b.x - a.x, dy = b.y - a.y
+            for (d, room) in [(-dx, a.x - r.minX), (dx, r.maxX - a.x), (-dy, a.y - r.minY), (dy, r.maxY - a.y)] {
+                if d == 0 { if room < 0 { t1 = -1 } } else if d < 0 { t0 = max(t0, room / d) } else { t1 = min(t1, room / d) }
+            }
+            guard t0 < t1 else { end(); continue }
+            if part.isEmpty { part = [inside(CGPoint(x: a.x + dx * t0, y: a.y + dy * t0))] }
+            part.append(inside(CGPoint(x: a.x + dx * t1, y: a.y + dy * t1)))
+            if t1 < 1 { end() }
+        }
+        end()
+        return out
     }
 
     /// Curves as points close enough for a smooth line.
     static func flat(_ path: [Drawing.Step], _ at: (CGPoint) -> CGPoint) -> [[CGPoint]] {
-        // After a close only the place to go on from is left: that is no line.
-        var out: [[CGPoint]] = [], line: [CGPoint] = [], closed = false
-        func end() { if line.count > (closed ? 1 : 0) { out.append(line) }; line = []; closed = false }
+        var out: [[CGPoint]] = [], line: [CGPoint] = []
+        // One point is only a place to go on from (after a move or a close): that is no line.
+        func end() {
+            line.removeAll { !(abs($0.x) < 1e9 && abs($0.y) < 1e9) }
+            if line.count > 1 { out.append(line) }
+            line = []
+        }
         for step in path {
             switch step {
             case .move(let p): end(); line = [at(p)]
@@ -47,7 +74,7 @@ public enum MousePen {
                 guard let a = line.last else { line = [at(p)]; continue }
                 let b = at(c1), c = at(c2), d = at(p)
                 let long = hypot(b.x - a.x, b.y - a.y) + hypot(c.x - b.x, c.y - b.y) + hypot(d.x - c.x, d.y - c.y)
-                let n = min(80, max(3, Int(long / 7)))
+                let n = long.isFinite ? Int(min(80, max(3, long / 7))) : 3
                 for i in 1...n {
                     let t = Double(i) / Double(n), u = 1 - t
                     let w = (u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t)
@@ -55,11 +82,9 @@ public enum MousePen {
                 }
             case .close:
                 guard let first = line.first else { continue }
-                if line.last != first { line.append(first) }
-                closed = false
+                if line.count == 1 || line.last != first { line.append(first) } // (alone: a dot)
                 end()
                 line = [first]
-                closed = true
             }
         }
         end()
@@ -68,9 +93,9 @@ public enum MousePen {
 
     /// Strokes side by side that paint what lies inside closed lines (a line
     /// inside another one is a hole). Unlike a paint bucket nothing leaks.
-    static func painted(_ closed: [[CGPoint]], brush: Double) -> [[CGPoint]] {
+    static func painted(_ closed: [[CGPoint]], brush: Double, in room: CGRect) -> [[CGPoint]] {
         let all = closed.flatMap { $0 }
-        guard brush >= 1, let top = all.map(\.y).min(), let bottom = all.map(\.y).max() else { return [] }
+        guard brush >= 1, let top = all.map(\.y).min().map({ max($0, room.minY) }), let bottom = all.map(\.y).max().map({ min($0, room.maxY) }) else { return [] }
         // Row after row in one stroke, as a hand shades, as long as the shape
         // goes on below: far fewer strokes than one for each row.
         var out: [[CGPoint]] = [], open: [(stroke: [CGPoint], from: Double, to: Double)] = []
@@ -83,7 +108,7 @@ public enum MousePen {
                 }
             }
             x.sort()
-            let rows = stride(from: 0, to: x.count - 1, by: 2).map { (from: x[$0], to: x[$0 + 1]) }.filter { $0.to - $0.from > brush * 0.6 }
+            let rows = stride(from: 0, to: x.count - 1, by: 2).map { (from: max(room.minX, x[$0]), to: min(room.maxX, x[$0 + 1])) }.filter { $0.to - $0.from > brush * 0.6 }
             var next: [(stroke: [CGPoint], from: Double, to: Double)] = []
             for r in rows {
                 let trim = min(brush / 2, (r.to - r.from) / 2), a = CGPoint(x: r.from + trim, y: y), b = CGPoint(x: r.to - trim, y: y)
@@ -161,7 +186,7 @@ public struct ShapeCopy: Sendable, Equatable {
     func lines(in room: CGRect, brush: Double? = nil) -> [[CGPoint]] {
         let place = MousePen.fit(size, in: room), k = place.width / max(size.width, 0.0001)
         let own = lines.map { $0.map { CGPoint(x: place.minX + $0.x * k, y: place.minY + $0.y * k) } }
-        return (brush.map { MousePen.painted(own, brush: $0) } ?? []) + own
+        return (brush.map { MousePen.painted(own, brush: $0, in: room) } ?? []) + own
     }
 
     /// How it came out, for the brain to compare with the picture.

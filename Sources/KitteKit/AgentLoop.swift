@@ -1314,15 +1314,14 @@ public final class AgentLoop {
         lines = lines.map { $0.map { CGPoint(x: min($0.x, edge.maxX - 0.5), y: min($0.y, edge.maxY - 0.5)) } }
         let from = max(1, call.input["from"]?.intValue ?? 1) - 1
         guard from < lines.count, let first = lines[from].first else { throw ActionFailed(message: "It has only \(lines.count) lines, and they are drawn.") }
-        // A line this short is a click where it is: on a button that sends, pays
-        // or deletes that is not drawing, and the click has its own approval.
-        func onButton(_ line: [CGPoint]) -> String? {
-            let x = line.map(\.x), y = line.map(\.y)
-            guard policy.mode != .open, x.max()! - x.min()! <= 40, y.max()! - y.min()! <= 40, let delegate else { return nil }
-            let context = placed(delegate.riskContext(at: line[0]))
-            return context.targetLabel.flatMap { policy.labelReason($0, in: context) == nil ? nil : $0 }
+        // A line that begins and ends on one button is a click on it: when it sends,
+        // pays or deletes that is not drawing, and the click has its own approval.
+        func onButton(_ line: [CGPoint], _ under: RiskContext?) -> String? {
+            guard policy.mode != .open, let under, let label = under.targetLabel, policy.labelReason(label, in: placed(under)) != nil else { return nil }
+            return delegate?.riskContext(at: line[line.count - 1]).targetLabel == label ? label : nil
         }
-        if let button = onButton(lines[from]) {
+        let ground = delegate?.riskContext(at: first)
+        if let button = onButton(lines[from], ground) {
             throw ActionFailed(message: "Nothing was drawn: \"\(button)\" is there, not the canvas. Give the region of the canvas; to press that button, click it.")
         }
         // The first line begins through every check a press of the button has
@@ -1349,7 +1348,10 @@ public final class AgentLoop {
                     guard let there = delegate?.windowOwners().first(where: { $0.frame.contains(line[0]) }) else { throw off("The next line would be outside the window.") }
                     if there.bundleID != canvas.bundleID || there.frame != canvas.frame { throw off("A window of \(there.name) is over the place now.") }
                 }
-                if let button = onButton(line) { throw off("\"\(button)\" is there now, not the canvas.") }
+                // (Also what is no ordinary window: a question of macOS, a floating panel.)
+                let under = delegate?.riskContext(at: line[0])
+                if let under, policy.isBlocked(under) || under.frontmostBundleID != ground?.frontmostBundleID { throw off("A window of \(under.frontmostAppName ?? "another app") is over the place now.") }
+                if let button = onButton(line, under) { throw off("\"\(button)\" is there now, not the canvas.") }
                 delegate?.strokeMoved(to: line[0])
                 strokeHeld = true
                 do { try await input.perform(.leftDown(at: line[0])) } catch { throw off(error.localizedDescription) }
@@ -1380,8 +1382,13 @@ public final class AgentLoop {
 
     private func copyShape(_ call: ToolCall) async throws -> ToolResult {
         guard let geo = geometry else { throw ActionRefused(message: "Take a screenshot first.") }
+        let place = geo.globalRect(fromScreenshotRegion: try region(call, geo))
         emit(.actionStarted(id: call.id, summary: say("מעתיק צורה מהתמונה", "Copying a shape from the picture"), symbol: "scribble.variable", risk: .none))
-        let picture = try await screen.captureRegion(geo.globalRect(fromScreenshotRegion: try region(call, geo)), display: geo.display, limits: ImageLimits())
+        let picture: ImagePayload
+        do { picture = try await screen.captureRegion(place, display: geo.display, limits: ImageLimits()) } catch {
+            emit(.actionFinished(id: call.id, success: false, message: error.localizedDescription))
+            throw error
+        }
         let detail = call.input["detail"]?.intValue ?? 2
         let shape = await Task.detached(priority: .userInitiated) { ShapeCopy(picture, detail: detail) }.value
         emit(.actionFinished(id: call.id, success: shape != nil, message: nil))

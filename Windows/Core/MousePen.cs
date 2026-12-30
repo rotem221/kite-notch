@@ -35,9 +35,41 @@ public static class MousePen
         foreach (var e in drawing.Elements.Where(e => e.Path.Count > 0))
         {
             var own = Flat(e.Path, At);
-            if (brush is { } b && e.Fill is not null) all.AddRange(Painted(own, b));
-            all.AddRange(own);
+            if (brush is { } b && e.Fill is not null) all.AddRange(Painted(own, b, room));
+            foreach (var line in own) all.AddRange(Clipped(line, room));
         }
+        return all;
+    }
+
+    /// <summary>The parts of a line inside its place: as in any SVG, what is outside is not drawn.</summary>
+    internal static List<List<CGPoint>> Clipped(IReadOnlyList<CGPoint> line, CGRect room)
+    {
+        // (A point more is no cut: a curve along the edge stays whole.)
+        double left = room.MinX - 1, right = room.MaxX + 1, top = room.MinY - 1, bottom = room.MaxY + 1;
+        CGPoint Inside(double x, double y) => new(Math.Min(room.MaxX, Math.Max(room.MinX, x)), Math.Min(room.MaxY, Math.Max(room.MinY, y)));
+        List<List<CGPoint>> all = [];
+        List<CGPoint> part = [];
+        void End()
+        {
+            if (part.Count > 1) all.Add(part);
+            part = [];
+        }
+        for (var i = 1; i < line.Count; i++)
+        {
+            CGPoint a = line[i - 1], b = line[i];
+            double t0 = 0, t1 = 1, dx = b.X - a.X, dy = b.Y - a.Y;
+            foreach (var (d, space) in new[] { (-dx, a.X - left), (dx, right - a.X), (-dy, a.Y - top), (dy, bottom - a.Y) })
+            {
+                if (d == 0) { if (space < 0) t1 = -1; }
+                else if (d < 0) t0 = Math.Max(t0, space / d);
+                else t1 = Math.Min(t1, space / d);
+            }
+            if (t0 >= t1) { End(); continue; }
+            if (part.Count == 0) part.Add(Inside(a.X + dx * t0, a.Y + dy * t0));
+            part.Add(Inside(a.X + dx * t1, a.Y + dy * t1));
+            if (t1 < 1) End();
+        }
+        End();
         return all;
     }
 
@@ -46,13 +78,12 @@ public static class MousePen
     {
         List<List<CGPoint>> all = [];
         List<CGPoint> line = [];
-        // After a close only the place to go on from is left: that is no line.
-        var closed = false;
+        // One point is only a place to go on from (after a move or a close): that is no line.
         void End()
         {
-            if (line.Count > (closed ? 1 : 0)) all.Add(line);
+            line.RemoveAll(p => !(Math.Abs(p.X) < 1e9 && Math.Abs(p.Y) < 1e9));
+            if (line.Count > 1) all.Add(line);
             line = [];
-            closed = false;
         }
         foreach (var step in path)
             switch (step)
@@ -63,7 +94,8 @@ public static class MousePen
                 {
                     if (line.Count == 0) { line = [at(p)]; break; }
                     CGPoint a = line[^1], b = at(c1), c = at(c2), d = at(p);
-                    var n = Math.Clamp((int)((a.DistanceTo(b) + b.DistanceTo(c) + c.DistanceTo(d)) / 7), 3, 80);
+                    var length = a.DistanceTo(b) + b.DistanceTo(c) + c.DistanceTo(d);
+                    var n = double.IsFinite(length) ? (int)Math.Clamp(length / 7, 3, 80) : 3;
                     for (var i = 1; i <= n; i++)
                     {
                         double t = (double)i / n, u = 1 - t;
@@ -76,11 +108,9 @@ public static class MousePen
                 {
                     if (line.Count == 0) break;
                     var first = line[0];
-                    if (line[^1] != first) line.Add(first);
-                    closed = false;
+                    if (line.Count == 1 || line[^1] != first) line.Add(first); // (alone: a dot)
                     End();
                     line = [first];
-                    closed = true;
                     break;
                 }
             }
@@ -95,12 +125,12 @@ public static class MousePen
 
     /// <summary>Strokes side by side that paint what lies inside closed lines (a line
     /// inside another one is a hole). Unlike a paint bucket nothing leaks.</summary>
-    internal static List<List<CGPoint>> Painted(IReadOnlyList<List<CGPoint>> closed, double brush)
+    internal static List<List<CGPoint>> Painted(IReadOnlyList<List<CGPoint>> closed, double brush, CGRect room)
     {
         List<List<CGPoint>> done = [];
         var points = closed.SelectMany(l => l).ToList();
         if (brush < 1 || points.Count == 0) return done;
-        double top = points.Min(p => p.Y), bottom = points.Max(p => p.Y);
+        double top = Math.Max(room.MinY, points.Min(p => p.Y)), bottom = Math.Min(room.MaxY, points.Max(p => p.Y));
         // Row after row in one stroke, as a hand shades, as long as the shape
         // goes on below: far fewer strokes than one for each row.
         List<Shade> open = [];
@@ -116,7 +146,10 @@ public static class MousePen
             x.Sort();
             List<(double From, double To)> rows = [];
             for (var i = 0; i + 1 < x.Count; i += 2)
-                if (x[i + 1] - x[i] > brush * 0.6) rows.Add((x[i], x[i + 1]));
+            {
+                double from = Math.Max(room.MinX, x[i]), to = Math.Min(room.MaxX, x[i + 1]);
+                if (to - from > brush * 0.6) rows.Add((from, to));
+            }
             List<Shade> next = [];
             foreach (var r in rows)
             {
@@ -200,7 +233,7 @@ public sealed class ShapeCopy
         var place = MousePen.Fit(Size, room);
         var k = place.Width / Math.Max(Size.Width, 0.0001);
         List<List<CGPoint>> own = [.. Outlines.Select(l => l.Select(p => new CGPoint(place.MinX + p.X * k, place.MinY + p.Y * k)).ToList())];
-        return brush is { } b ? [.. MousePen.Painted(own, b), .. own] : own;
+        return brush is { } b ? [.. MousePen.Painted(own, b, room), .. own] : own;
     }
 
     /// <summary>As a drawing, for the brain to compare with the picture.</summary>

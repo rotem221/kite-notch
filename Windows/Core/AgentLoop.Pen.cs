@@ -38,7 +38,8 @@ public sealed partial class AgentLoop
         var from = Math.Max(1, call.Input["from"]?.IntValue ?? 1) - 1;
         if (from >= lines.Count) throw new ActionFailed($"It has only {lines.Count} lines, and they are drawn.");
         var first = lines[from][0];
-        if (OnButton(lines[from]) is { } button) throw new ActionFailed($"Nothing was drawn: \"{button}\" is there, not the canvas. Give the region of the canvas; to press that button, click it.");
+        var ground = Delegate?.RiskContext(first);
+        if (OnButton(lines[from], ground) is { } button) throw new ActionFailed($"Nothing was drawn: \"{button}\" is there, not the canvas. Give the region of the canvas; to press that button, click it.");
         // The first line begins through every check a press of the button has
         // (the app in front, what covers the place, approvals).
         var began = await Perform(new ComputerAction.LeftMouseDown(geo.ToScreenshot(first)), call, cancel);
@@ -65,7 +66,10 @@ public sealed partial class AgentLoop
                         if (there is null) throw Off("The next line would be outside the window.");
                         if (there.AppId != canvas.AppId || there.Frame != canvas.Frame) throw Off($"A window of {there.Name} is over the place now.");
                     }
-                    if (OnButton(line) is { } at) throw Off($"\"{at}\" is there now, not the canvas.");
+                    // (Also what is no ordinary window: a question of Windows, a floating panel.)
+                    var under = Delegate?.RiskContext(line[0]);
+                    if (under is not null && (Policy.IsBlocked(under) || under.FrontmostAppId != ground?.FrontmostAppId)) throw Off($"A window of {under.FrontmostAppName ?? "another program"} is over the place now.");
+                    if (OnButton(line, under) is { } at) throw Off($"\"{at}\" is there now, not the canvas.");
                     Delegate?.StrokeMoved(line[0]);
                     strokeHeld = true;
                     await Try(new InputOperation.LeftDown(line[0]));
@@ -102,13 +106,13 @@ public sealed partial class AgentLoop
         await Screen.WaitForScreen(DateTime.UtcNow, 0.05, 0.3, 0.12);
         return ToolResult.Text(call, $"OK: {done} lines drawn (ctrl+z takes back one at a time).");
 
-        // A line this short is a click where it is: on a button that sends, pays
-        // or deletes that is not drawing, and the click has its own approval.
-        string? OnButton(List<CGPoint> line)
+        // A line that begins and ends on one button is a click on it: when it sends,
+        // pays or deletes that is not drawing, and the click has its own approval.
+        string? OnButton(List<CGPoint> line, RiskContext? under)
         {
-            if (Policy.Mode == ConfirmationMode.Open || line.Max(p => p.X) - line.Min(p => p.X) > 40 || line.Max(p => p.Y) - line.Min(p => p.Y) > 40) return null;
-            var context = Placed(Delegate?.RiskContext(line[0]) ?? new RiskContext());
-            return context.TargetLabel is { } label && (Policy.LabelReason(label, context) is not null || SafetyPolicy.ReachesCredentials(label)) ? label : null;
+            if (Policy.Mode == ConfirmationMode.Open || under?.TargetLabel is not { } label) return null;
+            if (Policy.LabelReason(label, Placed(under)) is null && !SafetyPolicy.ReachesCredentials(label)) return null;
+            return Delegate?.RiskContext(line[^1]).TargetLabel == label ? label : null;
         }
 
         async Task Try(InputOperation op)
@@ -123,7 +127,9 @@ public sealed partial class AgentLoop
         if (Geometry is not { } geo) return ToolResult.Text(call, "Take a screenshot first.", isError: true);
         var place = geo.GlobalRect(Region(call, geo));
         Started(call, Say("מעתיק צורה מהתמונה", "Copying a shape from the picture"), "scribble.variable");
-        var picture = await Screen.CaptureRegion(place, geo.Display, Options.Limits);
+        ImagePayload picture;
+        try { picture = await Screen.CaptureRegion(place, geo.Display, Options.Limits); }
+        catch { Finished(call, false); throw; }
         CheckStop(cancel);
         var detail = call.Input["detail"]?.IntValue ?? 2;
         var dots = Delegate is { } app ? await app.Dots(picture) : null;
