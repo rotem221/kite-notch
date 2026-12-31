@@ -292,9 +292,11 @@ public sealed partial class AgentLoop
                 if (n.Count != 4) return Answer("region = [x1, y1, x2, y2].", isError: true);
                 var r = Between(n[0], n[1], n[2], n[3]);
                 if (r.Width < 8 || r.Height < 8) return Answer("The area is too small.", isError: true);
+                var area = geo.GlobalRect(r);
+                if (area.IsEmpty) return Answer($"The region is outside the screenshot ({geo.ImageWidth}x{geo.ImageHeight}).", isError: true);
                 Started(call, Say("מעתיק אזור מהמסך", "Copying an area of the screen"), "camera.viewfinder");
                 if (Delegate is not { } app) return NotAvailable();
-                if (await app.CopyScreenArea(geo.GlobalRect(r)) is { } error) return Answer(error, isError: true);
+                if (await app.CopyScreenArea(area) is { } error) return Answer(error, isError: true);
                 return Answer("The area is on the clipboard as an image: click where it should go and press ctrl+v.");
             }
 
@@ -361,6 +363,7 @@ public sealed partial class AgentLoop
                 if (@event.Length == 0) return Answer("Say what to wait for.", isError: true);
                 CGRect? region = null;
                 if (Numbers(call.Input["region"]) is { Count: 4 } n && Geometry is { } geo) region = geo.GlobalRect(Between(n[0], n[1], n[2], n[3]));
+                if (region is { IsEmpty: true }) return Answer($"The region is outside the screenshot ({Geometry!.ImageWidth}x{Geometry.ImageHeight}).", isError: true);
                 Started(call, Say("מתחיל לעקוב", "Starting to watch"), "eye");
                 if (Delegate is not { } app) return NotAvailable();
                 var problem = await app.StartWatching(@event, Text("title") ?? "", region, call.Input["minutes"]?.DoubleValue);

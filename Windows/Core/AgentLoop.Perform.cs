@@ -31,6 +31,7 @@ public sealed partial class AgentLoop
                 settling = call.Id;
                 HeadOn();
                 var rect = geo.GlobalRect(zoomed);
+                if (rect.IsEmpty) throw new ActionFailed($"The region is outside the screenshot ({geo.ImageWidth}x{geo.ImageHeight}).");
                 Emit(new AgentEvent.FocusRegion(rect));
                 ImagePayload img;
                 try { img = await Screen.CaptureRegion(rect, geo.Display, Options.Limits); }

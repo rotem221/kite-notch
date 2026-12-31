@@ -65,7 +65,7 @@ public sealed class ChatGPTPlan
             return new Record
             {
                 Host = host, Client = o["client"]?.StringValue, Subject = o["subject"]?.StringValue, Email = o["email"]?.StringValue, IdToken = o["idToken"]?.StringValue,
-                Access = o["access"]?.StringValue, Refresh = o["refresh"]?.StringValue, Ends = DateTime.UnixEpoch.AddSeconds(o["ends"]?.DoubleValue ?? 0),
+                Access = o["access"]?.StringValue, Refresh = o["refresh"]?.StringValue, Ends = DateTime.UnixEpoch.AddSeconds(o["ends"]?.AnyNumber is { } at && at is > 0 and < 1e11 ? at : 0),
                 AskAgain = o["askAgain"]?.BoolValue == true, Wanted = o["wanted"]?.BoolValue == true,
             };
         }
@@ -351,7 +351,7 @@ public sealed class ChatGPTPlan
             using var rsa = RSA.Create(new RSAParameters { Modulus = Bytes(n), Exponent = Bytes(e) });
             var signed = rsa.VerifyData(Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]), Bytes(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             var audience = body["aud"]?.ArrayValue?.Any(a => a.StringValue == client) ?? body["aud"]?.StringValue == client;
-            if (!signed || !audience || body["iss"]?.StringValue != Issuer || body["nonce"]?.StringValue != nonce || body["exp"]?.DoubleValue is not { } ends
+            if (!signed || !audience || body["iss"]?.StringValue != Issuer || body["nonce"]?.StringValue != nonce || body["exp"]?.AnyNumber is not { } ends
                 || (now - DateTime.UnixEpoch).TotalSeconds >= ends + 60 || body["sub"]?.StringValue is not { Length: > 0 } subject) throw new SignInFailed(Problem.NotTrusted);
             return (subject, body["email"]?.StringValue);
         }

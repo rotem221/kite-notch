@@ -168,7 +168,12 @@ public sealed class FakeDelegate : IAgentDelegate
 
     public Task<string?> Ask(string question) => Task.FromResult(Answer);
 
-    public void ShowAnnotations(IReadOnlyList<Annotation> annotations, bool clearPrevious, double seconds) => Annotations = annotations;
+    public void ShowAnnotations(IReadOnlyList<Annotation> annotations, bool clearPrevious, double seconds)
+    {
+        Annotations = annotations;
+        ShownFor.Add(seconds);
+    }
+    public List<double> ShownFor { get; } = [];
 
     public Task WillPerform(ComputerAction action, CGPoint? at, DisplayInfo display)
     {

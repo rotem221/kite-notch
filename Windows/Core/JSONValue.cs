@@ -84,17 +84,21 @@ public abstract record JSONValue
     public JSONValue? this[int index] => this is Array a && index >= 0 && index < a.Items.Count ? a.Items[index] : null;
 
     public string? StringValue => (this as String)?.Value;
-    public double? DoubleValue => this switch
+    /// <summary>Any number there is, also a moment in time.</summary>
+    public double? AnyNumber => this switch
     {
         Number n => n.Value,
         String s => s.Value.Number(),
         _ => null,
     };
+    /// <summary>A place, a size or a time in a tool's input. What is none ("nan", 1e300) counts
+    /// as missing: made a wait or a window, it would end the program.</summary>
+    public double? DoubleValue => AnyNumber is { } d && Math.Abs(d) < 1e9 ? d : null;
     public int? IntValue
     {
         get
         {
-            if (DoubleValue is not { } d || !double.IsFinite(d) || Math.Abs(d) >= 1e15) return null;
+            if (AnyNumber is not { } d || !double.IsFinite(d) || Math.Abs(d) >= 1e15) return null;
             // An int is smaller here than on the Mac: too large a number stays the largest.
             return (int)Math.Clamp(Math.Round(d, MidpointRounding.AwayFromZero), int.MinValue, int.MaxValue);
         }

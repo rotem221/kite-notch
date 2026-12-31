@@ -251,7 +251,7 @@ public sealed record ScreenCard
         {
             // Exactly there, on the screen itself.
             CGPoint a = geo.ToGlobal(new(Math.Min(r[0], r[2]), Math.Min(r[1], r[3]))), b = geo.ToGlobal(new(Math.Max(r[0], r[2]), Math.Max(r[1], r[3])));
-            room = new(Math.Max(20, b.X - a.X), Math.Max(20, b.Y - a.Y));
+            room = new(Math.Min(geo.Display.Frame.Width * 2, Math.Max(20, b.X - a.X)), Math.Min(geo.Display.Frame.Height * 2, Math.Max(20, b.Y - a.Y)));
             card.Placement = new CardPlacement.At(a);
             card.BackgroundHex = paper ?? "none";
         }
