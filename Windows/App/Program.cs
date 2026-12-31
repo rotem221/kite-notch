@@ -60,6 +60,7 @@ public static partial class Program
             }
 #endif
             LastRun.Begin(args);
+            Stillness.Watch();
             LoginItem.Mend();
             // What this PC is, read from Windows itself.
             PCInfo.Reader = new PCFacts();
@@ -104,7 +105,8 @@ internal static class Safety
         app.DispatcherUnhandledException += (_, e) =>
         {
             // One thing that failed does not close Kitte. One that fails without end does, and it opens again.
-            e.Handled = Took("error", e.Exception) != Mishaps.Verdict.StartAgain || !StartAgain(shell);
+            // (Opened again too often already: it goes on as it is, unless its windows are dead, which nobody could use or close.)
+            e.Handled = Took("error", e.Exception) != Mishaps.Verdict.StartAgain || !StartAgain(shell) && !Mishaps.IsDrawingGone(e.Exception);
             if (!e.Handled) shell.Rescue();
         };
         MainActor.Failed += e => Took("error in the background", e);

@@ -27,6 +27,8 @@ internal static partial class LastRun
     public static bool Begin(string[] args)
     {
         var again = args.Contains(Argument);
+        // (The lines have only the hour: the day and the version stand here.)
+        VoiceLog.Write($"Kitte {typeof(LastRun).Assembly.GetName().Version?.ToString(3)} opened, {DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
         if (again) Preferences.Set(Opened, Openings.Where(t => Now - t < 600).Append(Now).Select(t => t.ToString("F0", CultureInfo.InvariantCulture)).Joined(" "));
         if (Preferences.Double(Running) is > 0 and var since)
         {
@@ -51,6 +53,7 @@ internal static partial class LastRun
     public static void End()
     {
         ended = true;
+        VoiceLog.Write("Kitte quits");
         Preferences.Remove(Running);
     }
 
@@ -115,6 +118,41 @@ internal static partial class LastRun
     private const uint NotAfterHang = 2, NotAfterPatch = 4, NotAfterReboot = 8;
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)] private static partial int RegisterApplicationRestart(string arguments, uint flags);
     [LibraryImport("kernel32.dll")] private static partial int UnregisterApplicationRestart();
+}
+
+/// <summary>A main thread that is held up leaves no error anywhere: the person sees a Kitte that
+/// does not move, and closes it. So the log says that it happened, and for how long.</summary>
+internal static class Stillness
+{
+    private const int Every = 5000;
+    private static long asked, answered, looked;
+    private static bool told;
+    private static Timer? timer;
+
+    public static void Watch() => timer = new Timer(_ => { try { Look(); } catch (Exception e) { MainActor.Report(e); } }, null, Every, Every);
+
+    private static void Look()
+    {
+        var now = Environment.TickCount64;
+        // (The clock goes on while the PC sleeps, and then this look is late itself: it says nothing about Kitte.)
+        var slept = looked != 0 && now - looked > 2 * Every;
+        looked = now;
+        if (slept) { Volatile.Write(ref asked, now); told = false; return; }
+        // The question before this one has its answer: the next one.
+        if (Volatile.Read(ref answered) >= asked)
+        {
+            told = false;
+            Volatile.Write(ref asked, now);
+            MainActor.Post(() =>
+            {
+                var late = Environment.TickCount64 - Volatile.Read(ref asked);
+                Volatile.Write(ref answered, Environment.TickCount64);
+                if (late > Every) VoiceLog.Write($"Kitte did not move for {late / 1000} s");
+            });
+        }
+        // (Told already while it lasts: it may never end.)
+        else if (!told && now - asked >= Every) { told = true; VoiceLog.Write("Kitte does not move"); }
+    }
 }
 
 /// <summary>Work that is done with every picture on the screen: when it fails it stops,

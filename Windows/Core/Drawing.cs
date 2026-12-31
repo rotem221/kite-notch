@@ -442,6 +442,8 @@ internal sealed class SVGReader(string svg)
         return t;
     }
 
+    private const double SmallestDash = 0.25;
+
     private void Add(IReadOnlyList<Drawing.Step> steps, Dictionary<string, string> a)
     {
         if (steps.Count <= 1) return;
@@ -457,7 +459,8 @@ internal sealed class SVGReader(string svg)
             Fill = fill,
             Stroke = stroke,
             Width = t.Width * grown,
-            Dash = t.Dash.Sum() > 0 ? t.Dash.Select(d => d * grown).ToValueList() : [],
+            // (Dashes too small to be seen make a whole line, and drawing hundreds of thousands of them can stop Windows' drawing.)
+            Dash = t.Dash.Sum() / Math.Max(1, t.Dash.Count) * grown >= SmallestDash ? t.Dash.Select(d => d * grown).ToValueList() : [],
             RoundCap = t.Cap is not ("butt" or "square"),
             RoundJoin = t.Join is not ("miter" or "bevel"),
             Opacity = Math.Min(1, t.Opacity),

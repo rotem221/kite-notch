@@ -112,12 +112,14 @@ public partial class KitteWindow : Window
             if (Handle == 0 || !IsVisible || !GetWindowRect(Handle, out var r)) return;
             int w = r.Right - r.Left, h = r.Bottom - r.Top;
             if (Math.Abs(ActualWidth * UiScale - w) <= 1.5 && Math.Abs(ActualHeight * UiScale - h) <= 1.5) return;
-            Put(r.Left, r.Top, w + 1, h);
-            Put(r.Left, r.Top, w, h);
+            // (With its middle just at the edge between two displays this one dot takes it over and back,
+            // and each time it would come here again.)
+            if (!told.Begin(Environment.TickCount64 / 1000.0)) return;
+            try { Put(r.Left, r.Top, w + 1, h); Put(r.Left, r.Top, w, h); } finally { told.Done(); }
         });
     }
 
-    private readonly FewTries tries = new();
+    private readonly FewTries tries = new(), told = new();
 
     /// <summary>It came to a display of another scale: puts it in its place again, in a moment.
     /// Just at the edge between two displays its new size may take it back to the first

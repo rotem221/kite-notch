@@ -11,6 +11,17 @@ public sealed class DrawingTests
     })];
     private static bool Near(CGPoint a, double x, double y) => Math.Sqrt((a.X - x) * (a.X - x) + (a.Y - y) * (a.Y - y)) < 0.01;
 
+    /// <summary>Dashes that nobody can see are a whole line: there would be hundreds of thousands of them.</summary>
+    [Test] public void DashesTooSmallToSeeAreAWholeLine()
+    {
+        static int Dashes(string more) => new SVGReader($"<svg viewBox=\"0 0 100 100\"><g fill=\"none\" stroke=\"red\" {more}><path d=\"M0 0H90\" /></g></svg>").Read()!.Elements[0].Dash.Count;
+        Same(Dashes("stroke-dasharray=\"0.01\""), 0);
+        Same(Dashes("stroke-dasharray=\"0\""), 0);
+        Same(Dashes("stroke-dasharray=\"6 4\""), 2);
+        Same(Dashes("stroke-dasharray=\"0 8\""), 2);
+        Same(Dashes("stroke-dasharray=\"0.1 0.1\" transform=\"scale(10)\""), 2);
+    }
+
     // Reading a picture
 
     [Test] public void PathsInEveryCommand()

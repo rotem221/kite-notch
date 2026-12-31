@@ -114,6 +114,9 @@ public sealed class SpeechEngine
         var clock = Stopwatch.StartNew();
         try
         {
+            // Looked for before a recogniser is made: one whose library is not there fails twice, now, where
+            // it is caught, and once more when .NET clears it away, where nothing can catch it and Kitte ends.
+            if (!NativeLibrary.TryLoad("sherpa-onnx-c-api", typeof(OnlineRecognizer).Assembly, null, out _)) throw new DllNotFoundException();
             // The files' names reach the recogniser through Windows' old one-byte text.
             if (Readable(models.Folder) is not { } folder)
                 return Say("שם התיקייה של Windows לא מתאים לזיהוי הדיבור.", "The name of your Windows folder does not work with speech recognition.");

@@ -315,6 +315,7 @@ public sealed partial class CardPanel : KitteWindow
         if (!h.Went)
         {
             slide.Stop();
+            State.Moving = placing = false; // (its end, which says so, does not come any more)
             hold = h with { Went = true };
             State.Pinned = true; // the user moved it: it stays
         }
@@ -500,7 +501,11 @@ public sealed partial class CardPanel : KitteWindow
             PlaceAt(new CGRect(now.Origin, size));
             GlideTo(origin);
         }
-        else { slide.Stop(); PlaceAt(new CGRect(origin, size)); }
+        else
+        {
+            if (slide.IsMoving) { slide.Stop(); State.Moving = placing = false; }
+            PlaceAt(new CGRect(origin, size));
+        }
     }
 
     /// <summary>Every second: when the window in use now lies over the bubble (it

@@ -57,7 +57,8 @@ public static class Surroundings
     {
         get
         {
-            var place = Around.Value ?? Of(MainDisplay) ?? new(new(0, 0, 1920, 1080), new(0, 0, 1920, 1040), 1, 0, []);
+            // (No answer in time: Explorer is busy, so it is not asked about its taskbar here, where it would hold Kitte up.)
+            var place = Around.Value ?? Of(MainDisplay, askExplorer: false) ?? new(new(0, 0, 1920, 1080), new(0, 0, 1920, 1040), 1, 0, []);
             var inTheWay = place.OnTop.ToList();
             if (Field.Value is { } writing) inTheWay.Add(writing);
             if (NextClick is { } p) { var half = 24 * place.Scale; inTheWay.Add(new(p.X - half, p.Y - half, 2 * half, 2 * half)); }
@@ -79,8 +80,8 @@ public static class Surroundings
         return Of(MainDisplay) is { } place ? place with { OnTop = WindowLookup.AlwaysOnTop(place.Display).ToValueList() } : null;
     }
 
-    private static Place? Of(nint monitor) =>
-        Native.Monitor(monitor, out var whole, out var free, out _, out _) ? new(whole, free, Native.UiScaleOf(monitor), HiddenTaskbar(whole), []) : null;
+    private static Place? Of(nint monitor, bool askExplorer = true) =>
+        Native.Monitor(monitor, out var whole, out var free, out _, out _) ? new(whole, free, Native.UiScaleOf(monitor), askExplorer ? HiddenTaskbar(whole) : 0, []) : null;
 
     /// <summary>The main taskbar: only a visible one, along the lower edge.</summary>
     private static TaskbarAnswer? LookAtTaskbar()

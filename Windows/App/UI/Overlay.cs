@@ -407,7 +407,15 @@ public sealed partial class OverlayController
 
     // MARK: Kitte's pointer
 
-    private PointerWindow Pointing => pointer ??= new PointerWindow();
+    private PointerWindow Pointing => pointer ??= Kept(new PointerWindow(), () => pointer = null);
+
+    /// <summary>These stay for as long as Kitte runs. One that something outside closed cannot be
+    /// shown again: the next time there is a new one.</summary>
+    private static T Kept<T>(T window, Action closed) where T : Window
+    {
+        window.Closed += (_, _) => closed();
+        return window;
+    }
 
     private void Pointer()
     {
@@ -479,7 +487,7 @@ public sealed partial class OverlayController
     {
         if (Model.HoveredMark is { } id && Model.AssistantMarks.FirstOrDefault(m => m.Id == id) is { } mark && Model.CloseRect(mark) is { } place)
         {
-            close ??= new CloseMarkWindow(() => { if (Model.HoveredMark is { } gone) Model.RemoveMark(gone); });
+            close ??= Kept(new CloseMarkWindow(() => { if (Model.HoveredMark is { } gone) Model.RemoveMark(gone); }), () => close = null);
             close.At(place);
         }
         else close?.Hide();
@@ -531,7 +539,7 @@ public sealed partial class OverlayController
         {
             // A thin ring around the result.
             var line = Model.AnswerStyle == AnswerStyle.Light ? Theme.Brush(Colors.Black, 0.55) : Theme.Brush(Colors.White, 0.9);
-            ring ??= new SmallWindow();
+            ring ??= Kept(new SmallWindow(), () => ring = null);
             ring.Put(new Grid
             {
                 Children =
@@ -542,7 +550,7 @@ public sealed partial class OverlayController
             }, a.InsetBy(-10 * k, -10 * k).Intersection(d));
         }
         if (c.Text.Length == 0) return;
-        words ??= new SmallWindow();
+        words ??= Kept(new SmallWindow(), () => words = null);
         const double room = 16; // for its shadow
         ScreenText text;
         CGRect place;
@@ -582,7 +590,7 @@ public sealed partial class OverlayController
         var k = Screens.Scale(p.Point);
         var view = new ActionPulse(p.Label, p.Symbol);
         var size = Measured(view, 0, k);
-        pulse ??= new SmallWindow();
+        pulse ??= Kept(new SmallWindow(), () => pulse = null);
         pulse.Put(view, new CGRect(p.Point.X - size.Width / 2, p.Point.Y - ActionPulse.Middle * k, size.Width, size.Height));
     }
 
@@ -590,7 +598,7 @@ public sealed partial class OverlayController
     {
         if (Model.ConfirmTarget is not { } p) { target?.Leave(); return; }
         var side = 68 * Screens.Scale(p);
-        target ??= new SmallWindow();
+        target ??= Kept(new SmallWindow(), () => target = null);
         target.Put(new Ellipse { Width = 64, Height = 64, Stroke = Theme.Brush("#FF9500"), StrokeThickness = 4, StrokeDashArray = [2, 1.5] },
             new CGRect(p.X - side / 2, p.Y - side / 2, side, side));
     }

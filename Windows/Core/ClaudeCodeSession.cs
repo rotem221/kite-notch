@@ -485,7 +485,7 @@ public sealed partial class ClaudeCodeSession : IEarlyModelSession, IDisposable
         return new Extracted.Calls(StripMarkup(text[..start.Index]).Trim(), calls);
     }
 
-    [GeneratedRegex(@"\A(\s*`{3,}\w*)+\s*\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(?>\s*`{3,}\w*)+\s*\z", RegexOptions.CultureInvariant)]
     private static partial Regex LoneFence();
     [GeneratedRegex(@"</?(antml:)?(invoke|parameter|function_calls|tool_use|tool_call)\w*\b[^>]*>", RegexOptions.CultureInvariant)]
     private static partial Regex Markup();

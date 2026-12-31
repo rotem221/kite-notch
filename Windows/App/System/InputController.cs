@@ -494,7 +494,7 @@ public sealed class InputController : IInputDriver
         var mustPaste = text.AsSpan().IndexOfAny('\n', '\r') >= 0;
         UserClipboard.Kept? was;
         if (borrowed is { } before && before.Change == UserClipboard.ChangeCount) was = before.Was;
-        else if ((was = UserClipboard.Keep(patient: mustPaste)) is null && !mustPaste) return false;
+        else if ((was = await UserClipboard.Keep(patient: mustPaste)) is null && !mustPaste) return false;
         if (!await UserClipboard.Lend(text))
         {
             if (borrowed is not null) giveBack = Job.After(1.5, ReturnClipboard);

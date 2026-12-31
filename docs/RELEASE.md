@@ -14,6 +14,7 @@ Already have Kitte? It offers the update by itself within a few hours, or right 
 - Kitte reads an app's menus and shortcuts without opening them, so it finds its way in apps it does not know
 - Its cursor sets out for the next place while the screen is still settling, so steps follow each other faster
 - Speak in the middle of a long drawing and the mouse stops; the drawing can go on from the same line
+- Windows: Kitte no longer closes when its speech part is missing, and no longer waits on a program that does not answer
 
 If something goes wrong, please [open an issue](https://github.com/rotem221/kite-notch/issues/new/choose).
 
@@ -37,6 +38,7 @@ If something goes wrong, please [open an issue](https://github.com/rotem221/kite
 - ‏Kitte קורא את התפריטים וקיצורי המקשים של אפליקציה בלי לפתוח אותם, ומסתדר גם באפליקציות שהוא לא מכיר
 - הסמן שלו יוצא למקום הבא כבר בזמן שהמסך מתייצב, והצעדים באים מהר יותר זה אחרי זה
 - מדברים באמצע ציור ארוך? העכבר עוצר, והציור יכול להמשיך מאותו קו
+- ‏Windows: ‏Kitte לא נסגר יותר כשרכיב הדיבור חסר, ולא נתקע בהמתנה לתוכנה שלא עונה
 
 אם משהו משתבש, אפשר [לפתוח פנייה](https://github.com/rotem221/kite-notch/issues/new/choose).
 

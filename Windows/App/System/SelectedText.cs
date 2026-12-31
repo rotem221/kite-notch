@@ -69,9 +69,11 @@ internal static class SelectedText
     public static async Task<TextSelection?> ThroughClipboard(RunningApp app)
     {
         if (app.AppId is not { } id || NotThere.Contains(id) || Native.IsAboveKitte(app.ProcessIdentifier) || await WindowLookup.FocusedIsSecureNow()) return null;
+        if (await UserClipboard.Keep() is not { } was) return null;
+        // (That may have taken a moment: another window may have the keyboard by now.)
+        if (FrontApp.Current?.ProcessIdentifier != app.ProcessIdentifier) return null;
         // With a key of the user's held it would be another shortcut.
         if (InputController.UserHolds(Modifiers.Shift | Modifiers.Control | Modifiers.Alt | Modifiers.Win)) return null;
-        if (UserClipboard.Keep() is not { } was) return null;
         var before = UserClipboard.ChangeCount;
         // (Refused while a question of Windows' own has the screen.)
         try { InputController.PressCopy(); } catch (InputError) { return null; }
@@ -118,10 +120,18 @@ internal static class UserClipboard
     /// <summary>Null when it cannot be kept whole (too large, or it did not answer in time):
     /// then it is left alone.</summary>
     /// <param name="patient">There is no other way than the clipboard: more may be copied, and take longer.</param>
-    public static unsafe Kept? Keep(bool patient = false)
+    public static async Task<Kept?> Keep(bool patient = false)
+    {
+        // Not on the main thread: the program that has the data makes it only now (a large part of a
+        // table), and Windows waits for it without end.
+        var kept = Task.Run(() => KeepNow(patient));
+        return await Task.WhenAny(kept, Task.Delay(patient ? 3500 : 900)) == kept ? await kept : null;
+    }
+
+    private static unsafe Kept? KeepNow(bool patient)
     {
         if (IsFarAway) return null;
-        if (!Open()) return null;
+        if (!OpenClipboard(0)) return null; // (only to read: no window of its own is needed)
         try
         {
             var kept = new Kept();

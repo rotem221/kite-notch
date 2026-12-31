@@ -124,6 +124,11 @@ public sealed class WholeRequestTests
         Same(ClaudeCodeSession.StripMarkup("```\n"), "");
         Same(ClaudeCodeSession.StripMarkup("```json"), "");
         Same(ClaudeCodeSession.StripMarkup("```\nls\n```"), "```\nls\n```");
+        Same(ClaudeCodeSession.StripMarkup("```\n```json\n``````"), "");
+        // Many in a row with words after them took minutes.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Expect(ClaudeCodeSession.StripMarkup(new string('`', 400) + " words").EndsWith("words", StringComparison.Ordinal));
+        Expect(clock.Elapsed.TotalSeconds < 2);
     }
 
     [Test] public void ChatsWhereSpeechIsDictated()
