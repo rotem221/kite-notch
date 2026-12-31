@@ -2,7 +2,7 @@
 
 **Ask out loud or in writing, and Kitte does it on your PC.**
 
-Version 1.0.6 · Windows 10 (2004) or later, Windows 11 is better · x64 and Arm · Open source (GPL-3.0) · [עברית](README.he.md)
+Version 1.0.7 · Windows 10 (2004) or later, Windows 11 is better · x64 and Arm · Open source (GPL-3.0) · [עברית](README.he.md)
 
 Kitte stays in the taskbar by the clock, floats on the screen, or sits at the top: you choose. It sees what is open, clicks and types with a cursor of its own, and checks that it worked. Before sending, paying or deleting it asks you, unless you turned that off in Settings.
 
