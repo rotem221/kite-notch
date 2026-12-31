@@ -473,7 +473,7 @@ public final class ClaudeCodeSession: EarlyModelSession {
     static func stripMarkup(_ text: String) -> String {
         let text = fixLatinInitials(text)
         // A fence left alone beside the calls is not something to say.
-        func bare(_ s: String) -> Bool { s.range(of: #"^(\s*`{3,}\w*)+\s*$"#, options: .regularExpression) != nil }
+        func bare(_ s: String) -> Bool { s.range(of: #"^(?>\s*`{3,}+\w*+)++\s*$"#, options: .regularExpression) != nil }
         if bare(text) { return "" }
         guard text.contains("<") else { return text }
         let pattern = #"</?(antml:)?(invoke|parameter|function_calls|tool_use|tool_call)\w*\b[^>]*>"#

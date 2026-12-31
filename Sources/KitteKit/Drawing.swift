@@ -296,7 +296,8 @@ struct SVGReader {
         guard e.fill != nil || e.stroke != nil, t.opacity > 0 else { return }
         let grown = sqrt(abs(t.transform.a * t.transform.d - t.transform.b * t.transform.c))
         e.width = t.width * grown
-        e.dash = t.dash.reduce(0, +) > 0 ? t.dash.map { $0 * grown } : []
+        // (Dashes too small to be seen make a whole line: hundreds of thousands of them hold up the drawing.)
+        e.dash = t.dash.reduce(0, +) / Double(max(1, t.dash.count)) * grown >= 0.25 ? t.dash.map { $0 * grown } : []
         e.roundCap = t.cap != "butt" && t.cap != "square"
         e.roundJoin = t.join != "miter" && t.join != "bevel"
         e.opacity = min(1, t.opacity)

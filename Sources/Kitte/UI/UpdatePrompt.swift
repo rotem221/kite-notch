@@ -195,7 +195,7 @@ struct UpdatePromptView: View {
     private var detail: String {
         if let updated { return updated.news.isEmpty ? say("הכול מוכן", "Everything is ready") : updated.news }
         switch phase {
-        case .downloading(let part): return say("\(Int(part * 100))% · אפשר להמשיך לעבוד", "\(Int(part * 100))% · You can keep working")
+        case .downloading(let part): return say("\(Int(min(1, part) * 100))% · אפשר להמשיך לעבוד", "\(Int(min(1, part) * 100))% · You can keep working")
         case .installing: return say("Kitte ייסגר לרגע וייפתח מחדש", "Kitte will reopen in a moment")
         default: return offered
         }
@@ -218,7 +218,7 @@ private struct DownloadBar: View {
             .animation(.easeOut(duration: 0.3), value: part)
             .accessibilityElement()
             .accessibilityLabel(say("הורדה", "Download"))
-            .accessibilityValue("\(Int(part * 100))%")
+            .accessibilityValue("\(Int(min(1, part) * 100))%")
     }
 }
 

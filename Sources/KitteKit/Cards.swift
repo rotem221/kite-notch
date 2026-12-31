@@ -246,7 +246,7 @@ public struct ScreenCard: Sendable, Equatable {
         if let r = input["region"]?.arrayValue?.compactMap(\.doubleValue), r.count == 4 {
             // Exactly there, on the screen itself.
             let a = geo.toGlobal(CGPoint(x: min(r[0], r[2]), y: min(r[1], r[3]))), b = geo.toGlobal(CGPoint(x: max(r[0], r[2]), y: max(r[1], r[3])))
-            room = CGSize(width: max(20, b.x - a.x), height: max(20, b.y - a.y))
+            room = CGSize(width: min(geo.display.frame.width * 2, max(20, b.x - a.x)), height: min(geo.display.frame.height * 2, max(20, b.y - a.y)))
             card.placement = .at(a)
             card.backgroundHex = paper ?? "none"
         } else if input["place"] == nil, input["at"] == nil, input["near"] == nil {

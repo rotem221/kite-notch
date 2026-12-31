@@ -30,6 +30,8 @@ enum VoiceLog {
     static func described(_ value: Any) -> String { LogPrivacy.described(value, debug: debug) }
 
     private static var lines = 0
+    private static var waiting = Data()
+    private static let atQuit: Void = { atexit { if Thread.isMainThread { MainActor.assumeIsolated { VoiceLog.flush() } } } }()
 
     /// Past 5 MB the log moves aside and a new one starts; one older file is
     /// kept (all of them with: defaults write app.kitenotch.kite KeepVoiceLog -bool YES).
@@ -43,16 +45,33 @@ enum VoiceLog {
         try? files.moveItem(at: url, to: old)
     }
 
+    /// The lines go to the file together, a second after the first of them: each write costs the
+    /// disk a whole block, and one for every line came to two gigabytes in a day of talk.
     static func write(_ line: String) {
-        if lines % 500 == 0 {
+        _ = atQuit
+        if waiting.isEmpty {
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                flush()
+            }
+        }
+        waiting.append(Data((formatter.string(from: Date()) + "  " + line + "\n").utf8))
+        lines += 1
+    }
+
+    private static var checked = -500
+
+    static func flush() {
+        guard !waiting.isEmpty else { return }
+        let data = waiting
+        waiting = Data()
+        if lines - checked >= 500 {
+            checked = lines
             rotate()
             // Only this user reads it.
             if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
             try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         }
-        lines += 1
-        let text = formatter.string(from: Date()) + "  " + line + "\n"
-        guard let data = text.data(using: .utf8) else { return }
         if let handle = try? FileHandle(forWritingTo: url) {
             defer { try? handle.close() }
             _ = try? handle.seekToEnd()

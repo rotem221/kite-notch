@@ -1748,6 +1748,7 @@ public final class AgentLoop {
             headOn()
             defer { settling = nil }
             let rect = geo.globalRect(fromScreenshotRegion: region)
+            guard !rect.isEmpty else { throw ActionFailed(message: "The region is outside the screenshot (\(geo.imageWidth)x\(geo.imageHeight)).") }
             emit(.focusRegion(rect))
             let img = try await screen.captureRegion(rect, display: geo.display, limits: options.limits)
             emit(.actionFinished(id: call.id, success: true, message: nil))
@@ -2348,6 +2349,7 @@ public final class AgentLoop {
             guard n.count == 4 else { return .text(call, "region = [x1, y1, x2, y2].", isError: true) }
             let r = CGRect(x: min(n[0], n[2]), y: min(n[1], n[3]), width: abs(n[2] - n[0]), height: abs(n[3] - n[1]))
             guard r.width >= 8, r.height >= 8 else { return .text(call, "The area is too small.", isError: true) }
+            guard !geo.globalRect(fromScreenshotRegion: r).isEmpty else { return .text(call, "The area is outside the screenshot (\(geo.imageWidth)x\(geo.imageHeight)).", isError: true) }
             emit(.actionStarted(id: call.id, summary: say("מעתיק אזור מהמסך", "Copying an area of the screen"), symbol: "camera.viewfinder", risk: .none))
             guard let delegate else { return .text(call, "Not available.", isError: true) }
             if let error = await delegate.copyScreenArea(geo.globalRect(fromScreenshotRegion: r)) { return .text(call, error, isError: true) }
@@ -2406,6 +2408,7 @@ public final class AgentLoop {
             var region: CGRect?
             if let n = call.input["region"]?.arrayValue?.compactMap(\.doubleValue), n.count == 4, let geo = geometry {
                 region = geo.globalRect(fromScreenshotRegion: CGRect(x: min(n[0], n[2]), y: min(n[1], n[3]), width: abs(n[2] - n[0]), height: abs(n[3] - n[1])))
+                guard region?.isEmpty == false else { return .text(call, "The region is outside the screenshot (\(geo.imageWidth)x\(geo.imageHeight)).", isError: true) }
             }
             emit(.actionStarted(id: call.id, summary: say("מתחיל לעקוב", "Starting to watch"), symbol: "eye", risk: .none))
             guard let delegate else { return .text(call, "Not available.", isError: true) }

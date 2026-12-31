@@ -339,7 +339,7 @@ public final class ChatGPTPlan {
         else { throw Problem.notTrusted }
         let audience = body["aud"]?.arrayValue?.compactMap(\.stringValue) ?? [body["aud"]?.stringValue].compactMap { $0 }
         guard body["iss"]?.stringValue == issuer, audience.contains(client), body["nonce"]?.stringValue == nonce,
-              let ends = body["exp"]?.doubleValue, now.timeIntervalSince1970 < ends + 60, let subject = body["sub"]?.stringValue, !subject.isEmpty
+              let ends = body["exp"]?.intValue, now.timeIntervalSince1970 < Double(ends) + 60, let subject = body["sub"]?.stringValue, !subject.isEmpty
         else { throw Problem.notTrusted }
         return (subject, body["email"]?.stringValue)
     }

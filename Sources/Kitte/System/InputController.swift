@@ -1,4 +1,5 @@
 import AppKit
+import os
 import ApplicationServices
 import CoreGraphics
 import KitteKit
@@ -295,7 +296,19 @@ final class InputController: InputDriver {
     private func paste(_ text: String) async throws {
         // Copied on the iPhone: reading it here can take seconds.
         if borrowed == nil, !text.contains(where: \.isNewline), board.types?.contains(.init("com.apple.is-remote-clipboard")) == true { return try await type(text) }
-        borrowClipboard(for: text)
+        var kept: [NSPasteboardItem]?
+        if borrowed == nil || borrowed?.change != board.changeCount {
+            // A program that does not answer for what was copied in it would hold up all of Kitte.
+            let several = text.contains(where: \.isNewline)
+            let read = await Self.contents(of: board.name, within: several ? 4 : 1)
+            if read == nil, !several { return try await type(text) }
+            kept = (read ?? []).map { one in
+                let item = NSPasteboardItem()
+                for (type, data) in one { item.setData(data, forType: type) }
+                return item
+            }
+        }
+        borrowClipboard(for: text, kept: kept)
         defer {
             giveBack = Task { [weak self] in
                 // Slow apps (web pages) read it a moment after the key.
@@ -306,10 +319,24 @@ final class InputController: InputDriver {
         try await press(KeyCombo(modifiers: .command, keyCode: 0x09, keyName: "v"))
     }
 
-    func borrowClipboard(for text: String) {
+    /// All that is on a clipboard, read beside the main thread. Nil: it took too long.
+    nonisolated static func contents(of name: NSPasteboard.Name, within seconds: Double) async -> [[(NSPasteboard.PasteboardType, Data)]]? {
+        await withCheckedContinuation { waiter in
+            let answered = OSAllocatedUnfairLock(initialState: false)
+            @Sendable func answer(_ found: [[(NSPasteboard.PasteboardType, Data)]]?) {
+                if answered.withLock({ was in defer { was = true }; return !was }) { waiter.resume(returning: found) }
+            }
+            DispatchQueue.global(qos: .userInitiated).async {
+                answer((NSPasteboard(name: name).pasteboardItems ?? []).map { item in item.types.compactMap { t in item.data(forType: t).map { (t, $0) } } })
+            }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + seconds) { answer(nil) }
+        }
+    }
+
+    func borrowClipboard(for text: String, kept: [NSPasteboardItem]? = nil) {
         giveBack?.cancel()
         if borrowed == nil || borrowed?.change != board.changeCount {
-            let items = (board.pasteboardItems ?? []).map { item in
+            let items = kept ?? (board.pasteboardItems ?? []).map { item in
                 let copy = NSPasteboardItem()
                 for type in item.types { if let data = item.data(forType: type) { copy.setData(data, forType: type) } }
                 return copy

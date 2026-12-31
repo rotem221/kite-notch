@@ -132,7 +132,9 @@ final class FakeDelegate: AgentDelegate {
 
     func showAnnotations(_ annotations: [Annotation], clearPrevious: Bool, seconds: Double) {
         self.annotations = annotations
+        shownFor.append(seconds)
     }
+    var shownFor: [Double] = []
 
     /// Where the cursor set out for, and how many steps were begun by then.
     var heads: [(to: CGPoint, after: Int)] = []

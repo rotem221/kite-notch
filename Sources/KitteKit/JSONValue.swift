@@ -28,7 +28,7 @@ public enum JSONValue: Sendable, Equatable, Hashable {
         return nil
     }
 
-    public var doubleValue: Double? {
+    private var anyNumber: Double? {
         switch self {
         case .number(let n): return n
         case .string(let s): return Double(s)
@@ -36,8 +36,12 @@ public enum JSONValue: Sendable, Equatable, Hashable {
         }
     }
 
+    /// A place, a size or a time in a tool's input. What is none ("nan", 1e300) counts as
+    /// missing: made a whole number or a wait, it would end the program.
+    public var doubleValue: Double? { anyNumber.flatMap { abs($0) < 1e9 ? $0 : nil } }
+
     public var intValue: Int? {
-        guard let d = doubleValue, d.isFinite, abs(d) < 1e15 else { return nil }
+        guard let d = anyNumber, abs(d) < 1e15 else { return nil }
         return Int(d.rounded())
     }
 

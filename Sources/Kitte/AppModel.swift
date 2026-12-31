@@ -2822,6 +2822,7 @@ final class AppModel: AgentDelegate {
         surface(focus: true)
         sounds.play(.wait)
         if conversationActive, !voice.isListening { beginListening(quiet: true) }
+        answerWaiter?.resume(returning: nil)
         return await withCheckedContinuation { answerWaiter = $0 }
     }
 
