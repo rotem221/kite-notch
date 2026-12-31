@@ -2,8 +2,8 @@ Kitte draws in the app you have open, with whole curves and exact shapes, and fi
 
 | Your computer | Download |
 |---|---|
-| Mac: macOS 26 or later, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.5/Kitte.dmg)**, approved by Apple |
-| Windows 10 or 11: Intel, AMD or Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.5/Kitte-Setup.exe)**, not signed yet: choose More info, then Run anyway |
+| Mac: macOS 26 or later, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.6/Kitte.dmg)**, approved by Apple |
+| Windows 10 or 11: Intel, AMD or Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.6/Kitte-Setup.exe)**, not signed yet: choose More info, then Run anyway |
 
 Already have Kitte? It offers the update by itself within a few hours, or right away from Settings.
 
@@ -26,8 +26,8 @@ If something goes wrong, please [open an issue](https://github.com/rotem221/kite
 
 | המחשב שלך | להורדה |
 |---|---|
-| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.5/Kitte.dmg)**, באישור Apple |
-| ‏Windows 10 או 11: ‏Intel, ‏AMD או Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.5/Kitte-Setup.exe)**, עוד לא חתום: בוחרים ״מידע נוסף״ ואז ״הפעל בכל זאת״ |
+| ‏Mac: ‏macOS 26 ומעלה, Apple silicon | **[Kitte.dmg](https://github.com/rotem221/kite-notch/releases/download/v1.0.6/Kitte.dmg)**, באישור Apple |
+| ‏Windows 10 או 11: ‏Intel, ‏AMD או Arm | **[Kitte-Setup.exe](https://github.com/rotem221/kite-notch/releases/download/v1.0.6/Kitte-Setup.exe)**, עוד לא חתום: בוחרים ״מידע נוסף״ ואז ״הפעל בכל זאת״ |
 
 כבר יש לך Kitte? העדכון יוצע לבד תוך כמה שעות, או מיד דרך ההגדרות.
 
